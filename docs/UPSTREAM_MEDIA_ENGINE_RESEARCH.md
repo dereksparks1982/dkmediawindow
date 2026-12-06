@@ -24,3 +24,5 @@ Candidates, not imported dependencies or completed compatibility.
 | [mpv](https://github.com/mpv-player/mpv) | Clock, audio gapless and track switching |
 
 FFmpeg documents --enable-libdavs2, --enable-libuavs3d, --enable-libxevd, --enable-liblcevc-dec (https://ffmpeg.org/ffmpeg-codecs.html). Compile pinned reviewed sources into the same private engine; record GPL configuration, corresponding source and notices, not a separate player. Preserve release approval and distribution obligations. Independent decoder research remains a target even where reuse fails.
+
+Teletext acceleration: evaluate [ZVBI](https://github.com/zapping-vbi/zvbi) and VLC's teletext decoder modules for complete national sets, enhancements and authored presentation. The new basic graphical renderer does not import those libraries.

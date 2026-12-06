@@ -197,8 +197,13 @@ class CodecInventoryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
             self.make_bundle(root,gpl=True)
-            with self.assertRaisesRegex(RuntimeError,"GPL/nonfree"):
+            with self.assertRaisesRegex(RuntimeError,"FFMPEG_LICENSE"):
                 verify(root)
+            (root/"FFMPEG_LICENSE.txt").write_text("GPL test fixture")
+            with self.assertRaisesRegex(RuntimeError,"FFMPEG_SOURCE"):
+                verify(root)
+            (root/"FFMPEG_SOURCE.txt").write_text("source test fixture")
+            verify(root)
 
 if __name__=="__main__":
     unittest.main()

@@ -10,6 +10,7 @@ const c=ttBroadcastCache();
 ttLine(c,line(1,0,[0,0,1,8,0,0,0,0],"INDEX"));ttLine(c,line(1,1,[],"News"));
 ttLine(c,line(1,0,[0,0,2,8,0,0,0,0],"INDEX"));ttLine(c,line(1,1,[],"Weather"));
 assert(broadcastTeletextSnapshot(c,"100","0001").entry.body.includes("News"));
+assert.deepEqual(broadcastTeletextSnapshot(c,"100","0001").entry.display[1].slice(0,4),[78,101,119,115]);
 assert(broadcastTeletextSnapshot(c,"100","0002").entry.body.includes("Weather"));
 assert.equal(broadcastTeletextSnapshot(c,"100","0003").entry,null);
 const unit=line(2,0,[3,0,0,8,0,0,0,0],"PAGE");

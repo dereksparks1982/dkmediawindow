@@ -7960,17 +7960,88 @@
   const ttBrowsePage=document.createElement("input");ttBrowsePage.type="text";ttBrowsePage.inputMode="numeric";ttBrowsePage.maxLength=3;ttBrowsePage.value="100";ttBrowsePage.setAttribute("aria-label","Broadcast page number");
   const ttBrowseList=document.createElement("select");ttBrowseList.setAttribute("aria-label","Received pages and subpages");
   const ttBrowseStatus=document.createElement("p");ttBrowseStatus.className="helper";ttBrowseStatus.setAttribute("role","status");
+  // Base-level spacing attributes and six-element mosaics.
+  const ttPalette=["#000000","#ff0000","#00ff00","#ffff00","#0000ff","#ff00ff","#00ffff","#ffffff"];
+  function teletextGraphicCells(codes){
+    const rows=[];
+    for(let y=0;y<25;y++){
+      let foreground=7,background=0,graphics=false,separated=false,conceal=false,flash=false,hold=false,held=0,height=1;
+      const row=[];
+      for(let x=0;x<40;x++){
+        const c=Number.isInteger(codes?.[y]?.[x])&&codes[y][x]>=0&&codes[y][x]<=127?codes[y][x]:32;
+        if(c===9)flash=false;
+        if(c===12)height=1;
+        if(c===24)conceal=true;
+        if(c===25)separated=false;
+        if(c===26)separated=true;
+        if(c===28)background=0;
+        if(c===29)background=foreground;
+        if(c===30)hold=true;
+        const mosaic=graphics&&(c>=32&&c<=63||c>=96&&c<=127);
+        const bits=mosaic?((c&31)|((c&64)>>>1)):c<32&&graphics&&hold?held:null;
+        row.push({foreground,background,separated,conceal,flash,height,bits,text:bits===null&&c>=32?String.fromCharCode(c):" "});
+        if(mosaic)held=bits;
+        if(c<=7){foreground=c;graphics=false;conceal=false;held=0;}
+        else if(c>=16&&c<=23){foreground=c-16;graphics=true;conceal=false;}
+        else if(c===8)flash=true;
+        else if(c===13)height=2;
+        else if(c===31)hold=false;
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
+  function paintTeletextCanvas(canvas,codes,reveal,blink){
+    const ctx=canvas.getContext("2d");if(!ctx)return;
+    const cells=teletextGraphicCells(codes),w=12,h=20,lower=new Set();
+    for(let y=0;y<25;y++)for(let x=0;x<40;x++){
+      const index=y*40+x;if(lower.has(index))continue;
+      const c=cells[y][x],height=c.height===2&&y<24?2:1;
+      if(height===2)lower.add(index+40);
+      ctx.fillStyle=ttPalette[c.background];ctx.fillRect(x*w,y*h,w,h*height);
+      if((c.conceal&&!reveal)||(c.flash&&!blink))continue;
+      ctx.fillStyle=ttPalette[c.foreground];
+      if(c.bits!==null){
+        const unitH=h*height/3;
+        for(let bit=0;bit<6;bit++)if(c.bits&(1<<bit)){
+          const gap=c.separated?1:0;
+          ctx.fillRect(x*w+(bit%2)*w/2+gap,y*h+Math.floor(bit/2)*unitH+gap,w/2-gap*2,Math.ceil(unitH)-gap*2);
+        }
+      }else{
+        ctx.save();ctx.translate(x*w,y*h);ctx.scale(1,height);ctx.font="bold 17px monospace";ctx.textBaseline="top";ctx.fillText(c.text,0,1,w);ctx.restore();
+      }
+    }
+  }
+  const ttBrowseGraphic=document.createElement("canvas");ttBrowseGraphic.width=480;ttBrowseGraphic.height=500;ttBrowseGraphic.hidden=true;ttBrowseGraphic.style.cssText="width:min(100%,480px);height:auto;image-rendering:pixelated;background:black";ttBrowseGraphic.setAttribute("aria-label","Teletext graphical page");
+  const ttGraphicMode=document.createElement("input");ttGraphicMode.type="checkbox";ttGraphicMode.checked=true;
+  const ttGraphicLabel=document.createElement("label");ttGraphicLabel.append(ttGraphicMode,document.createTextNode(" Colour and mosaics"));
+  const ttReveal=document.createElement("input");ttReveal.type="checkbox";
+  const ttRevealLabel=document.createElement("label");ttRevealLabel.append(ttReveal,document.createTextNode(" Reveal hidden text"));
+  const ttHold=document.createElement("input");ttHold.type="checkbox";
+  const ttHoldLabel=document.createElement("label");ttHoldLabel.append(ttHold,document.createTextNode(" Hold page"));
+  let ttGraphicData=null,ttGraphicPhase=true,ttHeldEntry=null;
+  const redrawTTGraphics=()=>{
+    ttBrowseGraphic.hidden=!ttGraphicMode.checked||!ttGraphicData;
+    ttBrowseBody.hidden=ttGraphicMode.checked&&!!ttGraphicData;
+    if(!ttBrowseGraphic.hidden)paintTeletextCanvas(ttBrowseGraphic,ttGraphicData,ttReveal.checked,ttGraphicPhase);
+  };
+  const resetTTGraphics=()=>{ttHeldEntry=null;ttHold.checked=false;ttGraphicData=null;redrawTTGraphics();};
+  ttGraphicMode.onchange=ttReveal.onchange=redrawTTGraphics;
+  ttHold.onchange=()=>{if(!ttHold.checked)ttHeldEntry=null;};
+  setInterval(()=>{if(ttBrowsePanel.hidden||ttBrowseGraphic.hidden)return;ttGraphicPhase=!ttGraphicPhase;redrawTTGraphics();},600);
   const ttBrowseBody=document.createElement("pre");ttBrowseBody.tabIndex=0;ttBrowseBody.style.cssText="white-space:pre;overflow:auto;max-height:22rem";
   let ttBrowseSub="",ttBrowseSignature="",ttBrowseBusy=false;
-  ttBrowsePage.oninput=()=>{ttBrowseSub="";ttBrowseStatus.textContent="Waiting for requested broadcast page…";ttBrowseBody.textContent="";};
-  ttBrowseList.onchange=()=>{const [page,sub]=ttBrowseList.value.split(".");if(/^[1-8][0-9]{2}$/.test(page)){ttBrowsePage.value=page;ttBrowseSub=sub||"";ttBrowseBody.textContent="";}};
+  ttBrowsePage.oninput=()=>{resetTTGraphics();ttBrowseSub="";ttBrowseStatus.textContent="Waiting for requested broadcast page…";ttBrowseBody.textContent="";};
+  ttBrowseList.onchange=()=>{resetTTGraphics();const [page,sub]=ttBrowseList.value.split(".");if(/^[1-8][0-9]{2}$/.test(page)){ttBrowsePage.value=page;ttBrowseSub=sub||"";ttBrowseBody.textContent="";}};
   function paintBroadcastPage(result,page,sub){
     if(!result||!Array.isArray(result.list))return;
     const rows=result.list.filter(e=>/^[1-8][0-9]{2}$/.test(e.page)&&/^[0-9a-f]{4}$/.test(e.sub)).slice(0,256);
     const signature=rows.map(e=>e.page+"."+e.sub).join(",");
     if(signature!==ttBrowseSignature){ttBrowseSignature=signature;const prompt=document.createElement("option");prompt.value="";prompt.textContent="Received pages ("+rows.length+")";ttBrowseList.replaceChildren(prompt);for(const e of rows){const o=document.createElement("option");o.value=e.page+"."+e.sub;o.textContent=e.page+" / "+e.sub;ttBrowseList.append(o);}}
     if(page!==ttBrowsePage.value||sub!==ttBrowseSub)return;
-    const row=result.entry;ttBrowseList.value=row?row.page+"."+row.sub:"";
+    if(ttHold.checked&&result.entry&&!ttHeldEntry)ttHeldEntry=result.entry;
+    const row=ttHold.checked&&ttHeldEntry?ttHeldEntry:result.entry;ttBrowseList.value=row?row.page+"."+row.sub:"";
+    ttGraphicData=Array.isArray(row?.display)&&row.display.length===25&&row.display.every(r=>Array.isArray(r)&&r.length<=40)?row.display:null;redrawTTGraphics();
     ttBrowseBody.textContent=row&&typeof row.body==="string"?row.body:"";
     ttBrowseStatus.textContent=row?"Page "+row.page+" / "+row.sub+" · "+rows.length+" received subpages":result.ended?"Broadcast packet feed ended.":"Waiting for page "+page+" · "+rows.length+" received subpages";
   }
@@ -7981,7 +8052,7 @@
     try{const ok=await changeDVDSubtitle(item,index);if(!ok&&current()===item){item.teletextBrowse=previous;if(!state.stopped)await changeDVDSubtitle(item,index);}}
     finally{ttBrowseBusy=false;ttBrowse.disabled=false;if(current()===item)refreshSubtitleTrackOptions();}
   }
-  ttBrowsePanel.append(ttBrowsePage,ttBrowseList,ttBrowseStatus,ttBrowseBody);
+  ttBrowsePanel.append(ttBrowsePage,ttBrowseList,ttGraphicLabel,ttRevealLabel,ttHoldLabel,ttBrowseStatus,ttBrowseGraphic,ttBrowseBody);
   ttLivePanel.append(ttLiveStatus,ttLiveText,ttLiveBack,ttLiveForward,ttLiveLatest,ttBrowse,ttBrowsePanel);
   teletextControl.append(ttLive,ttLivePanel);
   ttLive.onclick=async()=>{
@@ -8002,7 +8073,7 @@
     if(ttLivePollBusy||ttLiveBusy||state.stopped||ttLivePanel.hidden||item!==ttLiveItem||!item?.teletextLiveReader)return;
     const token=/\/media\/([a-f0-9]{48})$/.exec(media.currentSrc||"")?.[1];
     if(!token)return;
-    if(token!==ttLiveToken){ttLiveToken=token;ttLiveRows=[];ttLiveId=null;ttLiveEpoch++;ttBrowseBody.textContent="";ttBrowseSignature="";ttBrowseList.replaceChildren();ttBrowseSub="";ttLiveText.textContent="";ttLiveStatus.textContent="Waiting for live teletext page updates…";}
+    if(token!==ttLiveToken){ttLiveToken=token;ttLiveRows=[];ttLiveId=null;ttLiveEpoch++;ttBrowseBody.textContent="";ttBrowseSignature="";ttBrowseList.replaceChildren();ttBrowseSub="";resetTTGraphics();ttLiveText.textContent="";ttLiveStatus.textContent="Waiting for live teletext page updates…";}
     const epoch=ttLiveEpoch;ttLivePollBusy=true;
     try{
       const page=ttBrowsePage.value,sub=ttBrowseSub;
@@ -8129,7 +8200,7 @@
     if(ttLiveItem!==item||!liveAvailable||!item?.teletextLiveReader||state.stopped){clearTTLive();ttLiveItem=item;}
     ttLivePanel.hidden=!liveAvailable||!item?.teletextLiveReader||state.stopped;
     ttBrowsePanel.hidden=!item?.teletextBrowse;ttBrowse.textContent=item?.teletextBrowse?"Disable broadcast page browser":"Enable broadcast page browser";
-    if(ttLivePanel.hidden||ttBrowsePanel.hidden){ttBrowseBody.textContent="";ttBrowseStatus.textContent="";ttBrowseSignature="";ttBrowseSub="";ttBrowseList.replaceChildren();}
+    if(ttLivePanel.hidden||ttBrowsePanel.hidden){ttBrowseBody.textContent="";ttBrowseStatus.textContent="";ttBrowseSignature="";ttBrowseSub="";ttBrowseList.replaceChildren();resetTTGraphics();}
     if(!ttLivePanel.hidden&&!ttLiveRows.length)ttLiveStatus.textContent="Waiting for live teletext page updates…";
     if(isTeletext){if(teletextSelection?.item!==item||teletextSelection?.index!==selectedIndex){const page=item.teletextPages?.[selectedIndex]||"subtitle";teletextInput.value=page==="subtitle"?"":page;teletextSelection={item,index:selectedIndex};}}else teletextSelection=null;
   };

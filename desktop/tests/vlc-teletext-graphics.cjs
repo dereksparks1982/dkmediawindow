@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const parse=new Function(src.slice(src.indexOf("  function teletextGraphicCells("),src.indexOf("  function paintTeletextCanvas("))+"return teletextGraphicCells")();
+const a=parse([[1,65,0x11,0x21,0x1a,0x62,0x1e,0x1d,0x18,0x22]])[0];
+assert.equal(a[1].foreground,1);assert.equal(a[1].text,"A");
+assert.equal(a[3].bits,1);assert.equal(a[5].bits,34);assert(a[5].separated);
+assert.equal(a[6].bits,34);assert.equal(a[7].background,1);assert(a[9].conceal);
+assert.equal(parse([]).length,25);assert.equal(parse([])[0].length,40);
+console.log("PASS basic teletext color and mosaic parsing");

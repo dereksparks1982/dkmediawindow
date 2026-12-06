@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.289.0  
+**Current version:** 1.290.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -424,3 +424,7 @@ Extend continuous audio preflight to native-decoded audio sources and next track
 ### 1.289.0 · Universal modern video routing and studio roadmap
 
 Inventory-driven AVS2/AVS3/EVC decoder selection in the existing native FFmpeg process, explicit source stream routing and missing-decoder diagnostics. Expanded candidate inventory validation for modern codecs and LCEVC configuration; accept accurately documented GPL-enabled candidates in the same integrated engine, retain distribution/release gate. Correct renamed repository codec archive URL acceptance. Add dual identity and unified studio roadmap, production workflow benchmarks and upstream research. No libraries compiled or installed; real-media and LCEVC enhancement unverified. Tests not executed.
+
+### 1.290.0 · VLC graphical broadcast teletext
+
+Extend the same-input DVB teletext cache to preserve 40-column base-level display codes. Add a graphical page view with basic foreground/background colours, contiguous/separated mosaics, flash, double height, held mosaics, conceal/reveal and page hold. Keep selectable plain-text view, existing subtitle mode and uninterrupted page browsing; clear retained graphics on source changes. Rendering is preliminary, not full ETSI teletext enhancement, national character or exact timing conformance. Update GPL candidate inventory fixture for 1.289.0. Tests added but not run; no real broadcast or installed playback validation. Optical navigation and continuous audio still outstanding.
