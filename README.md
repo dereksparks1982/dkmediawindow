@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.341.0  
+**Current version:** 1.342.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -559,3 +559,8 @@ Live broadcast teletext adds X/27 designation 0 editorial/Fastext page links. De
 ### Native video restoration and effects batch (1.341.0)
 
 Add 14 native FFmpeg restoration/effect presets: deflicker, Gaussian blur, sharpening, weighted temporal blend, gradfun, monochrome, RGB plane extraction, selective red/green/blue colour, vintage film grain and analog VHS chroma/noise. Reuse the existing local compatibility pipeline, fixed host/preload/renderer allowlists and runtime filter inventory; no arbitrary filter strings or new dependencies. Original mode and existing settings remain. Local system FFmpeg accepted every individual effect expression in a synthetic short-video smoke check; installed DK runtime and combined playback paths remain unverified. Vintage-film and VHS looks are explicitly approximate, not full upstream algorithm ports. 10 newly assessed modules with partial source evidence: 245/496 assessed (165 partial, 27 research, 53 platform-specific), 251 unassessed, 0 verified. No canvas padding added.
+
+
+### Native audio DSP and video effect batch (1.342.0)
+
+Seven optional native audio effects in the private mpv queue (chorus, flanger, dynamic normalization, stereo karaoke cancellation, headphone crossfeed, optional SoX 48 kHz and bandlimited 48 kHz resampling). Fixed host-only lavfi graphs with explicit Off and attempted rollback on rejected changes; no arbitrary renderer-supplied filter expressions. Add two native FFmpeg picture effects: SAR-aware 16:9 black canvas padding and time-based psychedelic hue cycling. All seven audio graphs ran against synthetic local system FFmpeg audio; native padding preserved a non-square source SAR and produced 16:9 DAR, and hue graph passed a short video smoke check. Bundled mpv and installed playback unverified; audio effects can disturb gapless transitions, and SoX requires runtime support. Eight new partially implemented module assessments: 253/496 assessed (173 partial, 27 research, 53 platform-specific), 243 unassessed, zero verified. No new dependencies.

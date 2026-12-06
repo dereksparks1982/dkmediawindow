@@ -1402,6 +1402,16 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="audio-layout"&&["auto-safe","mono","stereo"].includes(value)){
   await queueRPC(s,["set_property","audio-channels",value]);s.audioLayout=value;
  }
+ else if(action==="audio-effect"&&typeof value==="string"){
+  const graphs=Object.freeze({"off":"","chorus":"chorus=0.5:0.7:40:0.4:0.25:2","flanger":"flanger=delay=2:depth=2:regen=0:width=50:speed=0.5","normalize":"dynaudnorm=f=250:g=15:p=0.9","karaoke":"aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0","crossfeed":"aformat=channel_layouts=stereo,crossfeed=strength=0.5:range=0.5","soxr":"aresample=48000:resampler=soxr:precision=28","bandlimited":"aresample=48000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95"});
+  if(!Object.hasOwn(graphs,value))throw Error("Unsupported native audio effect");
+  const old=s.audioEffect===null?null:s.audioEffect||"off";
+  if(value!==old){
+   const apply=mode=>mode==="off"?queueRPC(s,["af","clr",""]):queueRPC(s,["af","set","lavfi=["+graphs[mode]+"]"]);
+   try{await apply(value);s.audioEffect=value;}
+   catch(_){try{await apply(old===null?"off":old);s.audioEffect=old===null?"off":old;}catch(_){s.audioEffect=null;}throw Error("Native audio effect unavailable; check the selected runtime or choose Off");}
+  }
+ }
  else if(action==="audio-info"){ /* Read only, below. */ }
  else if(action==="devices")s.devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));
  else if(action==="device"&&typeof value==="string"){
@@ -1426,7 +1436,7 @@ async function nativeQueueControl(event,id,action,value){
  if(nativeQueue!==s)return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){
@@ -2170,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2189,7 +2199,9 @@ const restorationFilters={
  "hold-green":[["colorhold","colorhold=color=green:similarity=0.18:blend=0.1"],["format","format=yuv420p"]],
  "hold-blue":[["colorhold","colorhold=color=blue:similarity=0.18:blend=0.1"],["format","format=yuv420p"]],
  "vintage-film":[["hue","hue=s=0"],["noise","noise=alls=8:allf=t+u"]],
- "analog-vhs":[["chromashift","chromashift=cbh=2:crh=-2"],["noise","noise=alls=6:allf=t+u"]]
+ "analog-vhs":[["chromashift","chromashift=cbh=2:crh=-2"],["noise","noise=alls=6:allf=t+u"]],
+ "canvas-169":[["pad","pad=aspect=16/9:x=-1:y=-1:color=black"]],
+ "psychedelic-hue":[["hue","hue=H=2*PI*t/8:s=1.5"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){

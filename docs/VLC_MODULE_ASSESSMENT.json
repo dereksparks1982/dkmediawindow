@@ -265,12 +265,31 @@
     ],
     "notes": "Existing bounded FFmpeg file and network protocol routes; full VLC AVIO module behavior and custom IO unverified."
   },
+  "bandlimited_resampler": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "48 kHz libswresample bandlimited filter with 64-tap filter size; fixed target, not VLC resampler ABI. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
+  },
   "caf": {
     "status": "partial",
     "evidence": [
       "desktop/codec-host.cjs"
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
+  "canvas": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs",
+      "desktop/codec-preload.cjs"
+    ],
+    "notes": "Native 16:9 black padding via FFmpeg pad aspect option preserving source SAR; no crop or arbitrary canvas dimensions. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
   },
   "caopengllayer": {
     "status": "platform-specific",
@@ -300,6 +319,15 @@
       "maintenance/prepare_desktop_codecs.py"
     ],
     "notes": "Alternate FFmpeg packaging target: cdgraphics and cdg demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "chorus_flanger": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "FFmpeg chorus and flanger presets through existing private mpv lavfi audio chain; fixed parameters, not VLC DSP algorithm. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
   },
   "ci_filters": {
     "status": "platform-specific",
@@ -702,6 +730,15 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "headphone_channel_mixer": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "Stereo headphone crossfeed via libavfilter crossfeed; not exact VLC virtual speaker geometry. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
+  },
   "hotkeys": {
     "status": "partial",
     "evidence": [
@@ -744,6 +781,15 @@
       "README.md"
     ],
     "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "karaoke": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "Explicit stereo downmix followed by centre cancellation; approximate vocal reduction, not stem isolation. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
   },
   "kva": {
     "status": "platform-specific",
@@ -973,6 +1019,15 @@
     ],
     "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified."
   },
+  "normvol": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "Dynamic audio normalization via dynaudnorm; not VLC's exact normalization algorithm and can add latency. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
+  },
   "nsspeechsynthesizer": {
     "status": "platform-specific",
     "evidence": [
@@ -1187,6 +1242,16 @@
     ],
     "notes": "Existing MPEG program stream conversion profiles; full VLC PS demux and seek behavior unverified."
   },
+  "psychedelic": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs",
+      "desktop/codec-preload.cjs"
+    ],
+    "notes": "Time-based native hue cycle; aesthetic approximation, not full VLC psychedelic effect. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
+  },
   "pulse": {
     "status": "partial",
     "evidence": [
@@ -1395,6 +1460,15 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
+  },
+  "soxr": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-effects.cjs"
+    ],
+    "notes": "Optional 48 kHz high precision SoX resampler via libavfilter aresample; availability depends on the installed mpv-linked FFmpeg build. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
   },
   "spatializer": {
     "status": "partial",
