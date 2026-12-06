@@ -58,3 +58,44 @@ These are engineering targets, not current features. Assess [Blender](https://pr
 | ST-28 | Capture-to-final workflow | Direct recording, preview, cleanup, rig application, virtual camera, live composite and final render; timestamp continuity and independent export |
 
 Competitive research: ASSIMILATE Live FX (virtual production and compositing), Rockstar's in-house performance capture, Dynamixyz and Faceware facial capture, NaturalMotion Euphoria procedural character motion, Autodesk MotionBuilder and Maya, Vicon and OptiTrack optical capture, inertial and camera-only capture. These are benchmarks and interoperability research targets, not claims of current integration or specific unconfirmed Rockstar hardware. Prioritize documented interfaces and independently developed functionality. Support home creators and professional stages through one integrated engine; no separate feature licences. All capture and format targets remain cumulative.
+
+## Advanced audio and music production (planned)
+
+All workflows share the same source clock, nondestructive project system and media engine. Target Pro Tools, Fairlight, Logic Pro, Cubase, REAPER, Audition, iZotope RX and FL Studio capabilities; support both home creators and high-end cinema stages without artificial feature tiers.
+
+| ID | Department | Acceptance target |
+|---|---|---|
+| ST-29 | Recording | Low-latency multitrack punch, overdub, monitor mixes, hardware clocks, microphone/instrument interfaces, recoverable takes, measured latency and dropout rates |
+| ST-30 | Editing | Sample-accurate waveform and spectral editing, nondestructive fades, elastic time/pitch, clip gain, phase alignment and undo |
+| ST-31 | Mixing | Real-time routing matrix, buses, sends, sidechains, automation, gain staging, PDC, freeze, offline bounce and recallable console sessions |
+| ST-32 | Effects/restoration | EQ, compression, limiting, gates, reverb, convolution, de-ess, denoise, de-click, de-hum, clipping repair, source separation; known reference fixtures |
+| ST-33 | Film dialogue/Foley | ADR cue lists, take matching, timecode, lip sync, multilingual dubbing, Foley recording, sound libraries and scene-linked effects |
+| ST-34 | Music and score | MIDI 1/2, piano roll, notation, tempo maps, virtual instruments, sampling, orchestral articulation and soundtrack composition |
+| ST-35 | Spatial/cinema | Stereo, multichannel, 5.1/7.1, binaural, ambisonics, object metadata, Dolby Atmos and DTS:X research; calibrated monitoring, channel mapping, authorized encoders/renderers where required |
+| ST-36 | Mastering and delivery | Loudness/true peak, EBU R128/ITU BS.1770, BWF/RF64, ADM, stems, DCP/IMF, broadcast and streaming masters; reproducible analysis and round-trip checks |
+| ST-37 | Plugin hosting | LV2, CLAP, VST3, LADSPA and other historical/current ecosystems; safe discovery, process isolation, latency reporting, presets and crash recovery |
+| ST-38 | Audio interchange | AAF/OMF, MIDI, BWF and historical/proprietary sessions; preserve metadata, media references and unsupported objects for later work |
+
+## Universal professional hardware compatibility (planned)
+
+Every generation, including discontinued gear, remains a research target. Implement documented vendor interfaces and independent compatible adapters when available; do not equate a brand name with verified device support. Maintain model/firmware/driver/transport/OS-specific capability records, latency, clock/colour validation and regression fixtures. Linux first, existing consumer workflows remain intact.
+
+| ID | Department | Hardware and standards targets |
+|---|---|---|
+| HW-01 | Cinema cameras | ARRI, RED, Blackmagic, Sony, Canon, Panavision, Phantom; RAW, lens metadata, remote control, multi-camera ingest, camera sync |
+| HW-02 | Capture | Blackmagic DeckLink, AJA, Magewell, Elgato; SDI, HDMI, USB/UVC, NDI, SMPTE ST 2110, SRT, genlock and timecode |
+| HW-03 | Audio interfaces | Focusrite, RME, Universal Audio, MOTU, Apogee, Audient, Sound Devices; ALSA, JACK, PipeWire, USB Audio, AES3, ADAT, MADI, Dante, AES67, word clock |
+| HW-04 | Consoles/control | SSL, Neve, Yamaha, Allen & Heath, Avid; MIDI, MIDI 2.0, Mackie Control, HUI, OSC, fader automation and feedback |
+| HW-05 | Motion capture | Vicon, OptiTrack, Qualisys, Xsens, Rokoko, camera-only body/face/hand/animal capture; model-specific sync and data interchange |
+| HW-06 | Tracking/lighting | Mo-Sys, stYpe, Ncam, ARRI, Aputure, ETC; DMX512, Art-Net, sACN, lens calibration and tracked stage lighting |
+| HW-07 | Colour/monitoring | Blackmagic, Tangent, JLCooper panels; Sony, EIZO, Flanders Scientific and Dolby reference displays; calibrated HDR/SDR clean feed |
+| HW-08 | Cinema/virtual stages | Christie, Barco, NEC projectors; LED volumes, controllers, virtual camera, projection mapping and calibration |
+| HW-09 | Compute/storage | NVIDIA, AMD, Intel; CUDA, Vulkan, OpenCL, VA-API, CPU fallback, RAID/NAS/SAN/LTO, render nodes and fault recovery |
+| HW-10 | Timing | PTP, LTC, VITC, genlock, word clock, timestamp mapping and drift correction across capture, sound, animation and render |
+| HW-11 | Historical equipment | Tape/deck ingest, serial controls, FireWire/DV, SCSI, MIDI legacy devices, analog capture and original clock/cadence preservation |
+
+Hardware acceptance requires actual connected-device evidence; SDK and firmware availability, redistribution and proprietary protocol issues are explicit engineering tasks, not grounds for deleting a target. No manufacturer endorsements or certifications are claimed.
+
+## Full in-house feature film production
+
+Develop screenplay, storyboards, previz, shot planning, scheduling, capture, dailies, editing, motion capture, rigging, simulation, CGI, virtual production, compositing, grading, dialogue/Foley, score, mix, mastering, QC, accessibility, localization, deliverables and archive in one project. Benchmark grounded 2007 Transformers-style effects, creator workflows, ASSIMILATE live production and professional capture without copying proprietary assets. Maintain ordinary playback, universal codec compatibility and VLC completion as independent regression gates. See the [VLC completion register](VLC_COMPLETION_REGISTER.md).

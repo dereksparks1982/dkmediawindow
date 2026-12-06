@@ -2359,3 +2359,8 @@ Expand the curated universal registry from 378 to 531 targets, including obsolet
 ### 1.293.0 · Historical audio and image codec inventory; performance-capture programme
 
 Add 79 decoder names and 50 demuxer names to the cumulative required native bundle inventory, including AMR, QCELP, EVRC, ATRAC, RealAudio, WMA, legacy speech, lossless audio, DSD and historical raster formats. Expand explicit local broadcast/media inspection allowlist for single-file legacy audio and cinematics while retaining the file-only protocol restriction. The existing library and player routes remain unchanged; no new decoder binary or verified installed playback is supplied. Extend the professional studio roadmap with live keying, virtual production, creator workflows, motion capture and physics-driven animation.
+
+
+### 1.294.0 · VLC received teletext navigation and full professional studio programme
+
+Add previous/next received page and subpage controls to the existing live teletext cache. Browse actual received pages in sorted cyclic order, preserve automatic subpage selection when changing pages, clear held graphics on manual navigation, and reset received-page controls on source token changes. No new decoder or installed verification. The studio roadmap now includes advanced DAW, film sound, immersive audio, professional equipment and legacy hardware compatibility, creator and enterprise production, plus upstream reuse and a separate VLC completion register. Continuous disc playback, full teletext conformance and sample-accurate gapless audio remain open.

@@ -28,3 +28,14 @@ FFmpeg documents --enable-libdavs2, --enable-libuavs3d, --enable-libxevd, --enab
 Teletext acceleration: evaluate [ZVBI](https://github.com/zapping-vbi/zvbi) and VLC's teletext decoder modules for complete national sets, enhancements and authored presentation. The new basic graphical renderer does not import those libraries.
 
 FFmpeg 8.0 generation includes native ProRes RAW, APV and RealVideo 6 decoders: https://ffmpeg.org/ and https://ffmpeg.org/doxygen/8.0/codec__desc_8c_source.html . The expanded candidate must include these decoder IDs and the previously specified modern codecs; actual RAW color development, genuine samples, output validation and manufacturer authorization remain separate tasks.
+
+## Audio, capture and VLC acceleration candidates
+
+- [VideoLAN VLC](https://github.com/videolan/vlc) and [libVLC API](https://videolan.videolan.me/vlc/group__libvlc.html): evaluate a private integrated backend for continuous authored optical navigation, clocked video/audio, subpictures and track controls; retain existing UI. Existing libdvdnav/libbluray and ZVBI work remains useful. Compare native API and process boundary, avoid copying UI or replacing existing working paths.
+- [Ardour](https://github.com/Ardour/ardour): professional DAW engine and audio/MIDI routing architecture; GPL integration review.
+- [PipeWire](https://gitlab.freedesktop.org/pipewire/pipewire), [JACK2](https://github.com/jackaudio/jack2), [ALSA](https://github.com/alsa-project/alsa-lib): Linux low-latency hardware interfaces and routing.
+- [libltc](https://github.com/x42/libltc), [libebur128](https://github.com/jiixyj/libebur128), [libsamplerate](https://github.com/libsndfile/libsamplerate), [libsndfile](https://github.com/libsndfile/libsndfile): timecode, loudness, resampling and sound-file I/O.
+- [CLAP](https://github.com/free-audio/clap), [LV2](https://gitlab.com/lv2/lv2), [VST3 SDK](https://github.com/steinbergmedia/vst3sdk): plugin interoperability; review each version/license and sandbox architecture.
+- [Open Sound Control](https://opensoundcontrol.stanford.edu/), [liblo](https://github.com/radarsat1/liblo), [Open Lighting Architecture](https://github.com/OpenLightingProject/ola): equipment control, lighting and synchronization.
+
+These are research candidates, not new linked or distributed dependencies. Pin versions, validate platform support and test real devices before marking any implementation complete.
