@@ -103,6 +103,11 @@ def track_options(rows):
             break
     return result
 
+def disc_audio_channel(player):
+    # libVLC 3 reports -1 when unavailable; do not guess a default.
+    value = player.audio_get_channel()
+    return value if type(value) is int and value in (1, 2, 3, 4, 5) else None
+
 def reply(ok, result=None, error=None):
     OUT.write(json.dumps({"ok": ok, "result": result, "error": error},
                          separators=(",", ":"))+"\n")
@@ -241,6 +246,12 @@ def main():
                     setter = player.audio_set_track if audio else player.video_set_spu
                     if setter(value) != 0:
                         raise RuntimeError("Disc rejected the track change")
+                elif action == "audio-channel":
+                    value = cmd.get("value")
+                    if type(value) is not int or value not in (1, 2, 3, 4, 5):
+                        raise RuntimeError("Invalid disc audio channel")
+                    if disc_audio_channel(player) is None or player.audio_set_channel(value) != 0:
+                        raise RuntimeError("Disc audio output rejected the channel mode")
                 elif action in ("audio-delay", "subtitle-delay"):
                     value = cmd.get("value")
                     if type(value) is not int or not -60000 <= value <= 60000:
@@ -286,6 +297,7 @@ def main():
                              "titleCount": max(0, min(10000, player.get_title_count())),
                              "chapterCount": max(0, min(10000, player.get_chapter_count())),
                              "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
+                             "audioChannel": disc_audio_channel(player),
                              "muted": player.audio_get_mute() == 1,
                              "audioDelay": player.audio_get_delay()/1000,
                              "subtitleDelay": player.video_get_spu_delay()/1000,

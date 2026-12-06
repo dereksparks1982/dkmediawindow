@@ -1,3 +1,8 @@
+# DK Media Window 1.330.0: Optical audio channel modes and module assessment
+
+- Continuous system LibVLC optical playback adds audio channel mode selection (stereo, reverse stereo, left, right and Dolby Surround mode) through the pinned Python binding, with native readback, bounded IPC values, unavailable-state handling and nonfatal errors. Existing disc routes remain. Dolby mode selection does not establish matrix surround decoding or multichannel output. No new dependency. Regression fixture added, not executed; installed disc audio acceptance remains open.
+- 232/496 assessed (152 partial, 27 research, 53 platform-specific); 264 unassessed; 0 verified. Twenty additional non-Linux platform classifications, one existing X11 route assessment and one Dolby decoding research assessment.
+
 # DK Media Window 1.329.0: RIST broadcast output and platform module assessment
 
 - Add unencrypted unicast IPv4 RIST MPEG-TS broadcast output through the existing FFmpeg/librist route, for direct local-file streams and scheduled/continuous playlists. Main-profile runtime defaults, compatible listener address, saved profiles and shared output-side preflight; no new dependency. The receiver must be started separately. FFmpeg protocol reference: https://ffmpeg.org/ffmpeg-protocols.html#rist. Source regression fixture added, not executed. Installed interoperability, packet-loss recovery and encrypted output remain open.

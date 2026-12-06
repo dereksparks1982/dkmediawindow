@@ -166,3 +166,10 @@ Add SRT caller-mode MPEG-TS stream output using the existing FFmpeg runtime, for
 Add unencrypted unicast IPv4 RIST MPEG-TS broadcast output through the existing FFmpeg/librist route, for direct local-file streams and scheduled/continuous playlists. Main-profile runtime defaults, compatible listener address, saved profiles and shared output-side preflight; no new dependency. The receiver must be started separately. FFmpeg protocol reference: https://ffmpeg.org/ffmpeg-protocols.html#rist. Source regression fixture added, not executed. Installed interoperability, packet-loss recovery and encrypted output remain open.
 
 210/496 assessed (151 partial, 26 research, 33 platform-specific); 286 unassessed; 0 verified. 33 platform-only classifications are not implemented features.
+
+
+### VLC-C01/C02 optical audio channel modes (1.330.0)
+
+Continuous system LibVLC optical playback adds audio channel mode selection (stereo, reverse stereo, left, right and Dolby Surround mode) through the pinned Python binding, with native readback, bounded IPC values, unavailable-state handling and nonfatal errors. Existing disc routes remain. Dolby mode selection does not establish matrix surround decoding or multichannel output. No new dependency. Regression fixture added, not executed; installed disc audio acceptance remains open.
+
+232/496 assessed (152 partial, 27 research, 53 platform-specific); 264 unassessed; 0 verified. Twenty additional non-Linux platform classifications, one existing X11 route assessment and one Dolby decoding research assessment; no platform implementations claimed.

@@ -60,6 +60,14 @@
     ],
     "notes": "networkFeatures probes SRT availability in both FFmpeg and FFprobe; actual SRT receiver and complete access behavior unverified. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
+  "access_wasapi": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "adaptive": {
     "status": "partial",
     "evidence": [
@@ -194,6 +202,22 @@
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
+  "avaudiocapture": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "avcapture": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "avcodec": {
     "status": "partial",
     "evidence": [
@@ -260,6 +284,14 @@
     ],
     "notes": "Alternate FFmpeg packaging target: cdgraphics and cdg demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
+  "ci_filters": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "compressor": {
     "status": "partial",
     "evidence": [
@@ -273,6 +305,14 @@
       "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
     "notes": "Native optical crop ratio presets and existing oriented Player clipping; arbitrary pixel crop and padding behavior not established."
+  },
+  "cvpx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "d3d11va": {
     "status": "platform-specific",
@@ -373,6 +413,14 @@
       "docs/VLC_MODULE_BASELINE.json"
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "dolby_surround_decoder": {
+    "status": "research",
+    "evidence": [
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-continuous-disc-channel.cjs"
+    ],
+    "notes": "LibVLC AudioOutputChannel.Dolbys mode is selectable; actual matrix surround decoding, filter availability and speaker output are not established by channel selection."
   },
   "drawable": {
     "status": "partial",
@@ -528,6 +576,22 @@
     ],
     "notes": "ReplayGain metadata, peak limiting and volume multiplier; standalone native gain filter and export behavior unverified. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
   },
+  "glconv_android": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "glconv_cvpx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "glspectrum": {
     "status": "partial",
     "evidence": [
@@ -598,6 +662,22 @@
       "docs/player.js"
     ],
     "notes": "Existing display CSS invert adjustment; native pixel and transcode equivalence unverified."
+  },
+  "kai": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "kva": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "libass": {
     "status": "partial",
@@ -675,6 +755,22 @@
     ],
     "notes": "Static text display overlay; full marquee parameters and export coverage unverified."
   },
+  "mediacodec": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "mft": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "minimal_macosx": {
     "status": "platform-specific",
     "evidence": [
@@ -715,9 +811,11 @@
   "mono": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-stereo-mode.cjs"
+      "desktop/tests/vlc-stereo-mode.cjs",
+      "desktop/tests/vlc-continuous-disc-channel.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
   "mp4": {
     "status": "partial",
@@ -789,12 +887,28 @@
     ],
     "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified."
   },
+  "nsspeechsynthesizer": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "nsv": {
     "status": "research",
     "evidence": [
       "maintenance/prepare_desktop_codecs.py"
     ],
     "notes": "Alternate FFmpeg packaging target: nsv demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "ntservice": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "nuv": {
     "status": "research",
@@ -825,6 +939,14 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "os2drive": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "osx_notifications": {
     "status": "platform-specific",
@@ -1014,9 +1136,11 @@
   "remap": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-stereo-mode.cjs"
+      "desktop/tests/vlc-stereo-mode.cjs",
+      "desktop/tests/vlc-continuous-disc-channel.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
   "rist": {
     "status": "partial",
@@ -1055,6 +1179,14 @@
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
   },
+  "sapi": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "scale": {
     "status": "partial",
     "evidence": [
@@ -1092,6 +1224,14 @@
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
   },
+  "securetransport": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "sepia": {
     "status": "partial",
     "evidence": [
@@ -1109,9 +1249,11 @@
   "simple_channel_mixer": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-continuous-disc-channel.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "External soundtrack output requests stereo through FFmpeg; complete channel mixing policy and native VLC filter behavior unverified."
+    "notes": "External soundtrack output requests stereo through FFmpeg; complete channel mixing policy and native VLC filter behavior unverified. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
   "smb": {
     "status": "partial",
@@ -1299,6 +1441,14 @@
     ],
     "notes": "Existing start-timecode parsing, planning and output verification; live VLC timecode generator behavior not established."
   },
+  "tizen_audio": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "tospdif": {
     "status": "partial",
     "evidence": [
@@ -1316,9 +1466,11 @@
   "trivial_channel_mixer": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-continuous-disc-channel.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "Existing stereo conversion request through FFmpeg; exact channel selection and VLC trivial mixer behavior not established."
+    "notes": "Existing stereo conversion request through FFmpeg; exact channel selection and VLC trivial mixer behavior not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
   "ts": {
     "status": "partial",
@@ -1368,6 +1520,14 @@
       "maintenance/prepare_desktop_codecs.py"
     ],
     "notes": "Alternate FFmpeg packaging target: vc1 and vc1image. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "videotoolbox": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "visual": {
     "status": "partial",
@@ -1482,6 +1642,14 @@
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
+  "windrive": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
   "wingdi": {
     "status": "platform-specific",
     "evidence": [
@@ -1489,6 +1657,14 @@
       "docs/VLC_MODULE_BASELINE.json"
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "winhibit": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
   "winstore": {
     "status": "platform-specific",
@@ -1525,6 +1701,14 @@
       "docs/continuous-disc-vlc.py"
     ],
     "notes": "Alternate Xlib embedded child drawable provides partial Linux X11 window behavior; actual XCB module integration and full windowing parity not established."
+  },
+  "xcb_x11": {
+    "status": "partial",
+    "evidence": [
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-optical-runtime-probe.cjs"
+    ],
+    "notes": "Existing system LibVLC X11 child drawable embedding through Xlib, not a new VLC XCB output module. Installed rendering and authored menu interaction remain unverified."
   },
   "xwd": {
     "status": "research",
