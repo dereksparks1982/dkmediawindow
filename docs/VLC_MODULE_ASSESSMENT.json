@@ -48,6 +48,13 @@
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
   },
+  "adjust": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing brightness, contrast, saturation, hue and gamma adjustments in regular Player; native optical adjustment filter and output equivalence not established."
+  },
   "aiff": {
     "status": "partial",
     "evidence": [
@@ -146,6 +153,13 @@
     ],
     "notes": "Existing optional DynamicsCompressor and makeup gain for audio leveling; complete VLC compressor parameter and output equivalence unverified."
   },
+  "croppadd": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
+    ],
+    "notes": "Native optical crop ratio presets and existing oriented Player clipping; arbitrary pixel crop and padding behavior not established."
+  },
   "dca": {
     "status": "partial",
     "evidence": [
@@ -156,9 +170,10 @@
   "deinterlace": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
-    "notes": "deinterlacePlan selects yadif or bwdif, field parity and single/double-rate operation; actual interlaced output and VLC algorithm equivalence unverified."
+    "notes": "deinterlacePlan selects yadif or bwdif, field parity and single/double-rate operation; actual interlaced output and VLC algorithm equivalence unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
   "demux_stl": {
     "status": "partial",
@@ -173,6 +188,13 @@
       "maintenance/tests/smoke_legacy_formats.py"
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "drawable": {
+    "status": "partial",
+    "evidence": [
+      "docs/continuous-disc-vlc.py"
+    ],
+    "notes": "Existing X11 child drawable passed to LibVLC set_xwindow; installed embedding and Wayland not verified."
   },
   "dvb": {
     "status": "partial",
@@ -194,9 +216,10 @@
       "desktop/tests/vlc-dvd-first-play.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
-      "desktop/tests/vlc-continuous-disc-transport.cjs"
+      "desktop/tests/vlc-continuous-disc-transport.cjs",
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
   "dvdread": {
     "status": "partial",
@@ -204,9 +227,10 @@
       "desktop/tests/vlc-dvd-first-play.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
-      "desktop/tests/vlc-continuous-disc-transport.cjs"
+      "desktop/tests/vlc-continuous-disc-transport.cjs",
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
   "edgedetection": {
     "status": "partial",
@@ -221,6 +245,13 @@
       "docs/player.js"
     ],
     "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established."
+  },
+  "export": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing conversion and recording export workflow; full VLC module-specific behavior not established."
   },
   "flac": {
     "status": "partial",
@@ -287,6 +318,13 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "hotkeys": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing validatedHotkeys, applyHotkey and user settings; complete VLC action mapping and global hotkeys unverified."
+  },
   "hqdn3d": {
     "status": "partial",
     "evidence": [
@@ -328,9 +366,10 @@
       "desktop/tests/vlc-hdmv-position-handoff.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
-      "desktop/tests/vlc-continuous-disc-transport.cjs"
+      "desktop/tests/vlc-continuous-disc-transport.cjs",
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
-    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
   "libmpeg2": {
     "status": "partial",
@@ -370,9 +409,10 @@
   "magnify": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/picture-orientation.cjs"
+      "desktop/tests/picture-orientation.cjs",
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
-    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
+    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
   "marq": {
     "status": "partial",
@@ -422,6 +462,13 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "MP3 output via libmp3lame and MP3 input allowlisting in external audio route; no claim of actual mpg123 linkage or decoder equivalence."
+  },
+  "mpgv": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated MPEG1/2 elementary stream fixtures and FFmpeg decode; full VLC elementary stream demux and runtime not verified."
   },
   "mux_asf": {
     "status": "partial",
@@ -486,6 +533,20 @@
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
+  "packetizer_copy": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing conversionTrackOptions copy mode; no claim of equivalent raw packetizer or full stream-copy compatibility."
+  },
+  "packetizer_mpegvideo": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated MPEG1/2 elementary stream fixture route; independent packetizer and timestamp handling not established."
+  },
   "param_eq": {
     "status": "partial",
     "evidence": [
@@ -499,6 +560,13 @@
       "desktop/tests/vlc-local-playlist-export.cjs"
     ],
     "notes": "M3U8, PLS, XSPF, WPL and ASX export routes; full playlist parser and service parity not verified."
+  },
+  "png": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing canvas PNG encoding in Player; full PNG input decoder, image metadata and VLC encoder equivalence not established."
   },
   "posterize": {
     "status": "partial",
@@ -576,6 +644,13 @@
       "desktop/tests/vlc-sdp-import.cjs"
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "scale": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-continuous-disc-picture.cjs"
+    ],
+    "notes": "Native LibVLC scaling presets and existing Player zoom geometry; actual optical scaling and native filter equivalence unverified."
   },
   "scaletempo": {
     "status": "partial",
@@ -698,6 +773,13 @@
       "desktop/tests/broadcast-network.cjs"
     ],
     "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+  },
+  "stream_out_transcode": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing bounded FFmpeg conversion routes and progress/cancellation; complete VLC streaming transcode chain not established."
   },
   "subsdec": {
     "status": "partial",
@@ -860,6 +942,13 @@
       "desktop/library-host.cjs"
     ],
     "notes": "Existing libx265 recording export route; installed encoder availability, profiles and full parameter coverage unverified."
+  },
+  "xcb_window": {
+    "status": "partial",
+    "evidence": [
+      "docs/continuous-disc-vlc.py"
+    ],
+    "notes": "Alternate Xlib embedded child drawable provides partial Linux X11 window behavior; actual XCB module integration and full windowing parity not established."
   },
   "zvbi": {
     "status": "partial",

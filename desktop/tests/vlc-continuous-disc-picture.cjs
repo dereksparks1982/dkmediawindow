@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+new vm.Script(host);new vm.Script(player);
+const a=host.indexOf("const opticalPicturePresets="),b=host.indexOf("async function continuousDiscControl(",a);
+const valid=new Function(host.slice(a,b)+"return opticalPictureValue")();
+assert(valid("aspect","16:9"));assert(valid("crop","2.35:1"));assert(valid("scale","fit"));assert(valid("deinterlace","yadif2x"));
+for(const [key,value] of [["crop","999999:1"],["aspect",null],["scale",2],["deinterlace","arbitrary"],["__proto__","fit"]])assert.equal(valid(key,value),false);
+for(const name of ["video_set_aspect_ratio","video_set_crop_geometry","video_set_scale","video_set_deinterlace"])assert(worker.includes(name));
+assert(player.includes('paintDiscPicture(result)'));assert(player.includes('result.pictureRequested[action]'));
+console.log("PASS native optical picture preset validation and source wiring");

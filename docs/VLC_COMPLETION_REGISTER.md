@@ -131,3 +131,10 @@ Extend continuous optical playback using the existing system LibVLC binding: pla
 Native gapless audio queue now exposes track/album ReplayGain with explicit clipping prevention, and pitch preservation during speed changes. Use the existing private mpv runtime and bounded property IPC with readback; unavailable properties disable their controls, and rejected changes are nonfatal. Defaults remain ReplayGain off and pitch preservation on. The mpv reference manual documents these options (https://mpv.io/manual/stable/). The pinned v0.41.0 runtime has not been executed in this source commit. Audio filter changes may interrupt playback and do not establish gapless continuity. No new dependencies.
 
 22 additional partial source assessments, 122/496 assessed, 374 remaining, 0 verified. These represent existing alternate routes or partial equivalent capabilities, not added upstream VLC modules. Native queue mocked IPC regression fixture added but not run. Full Player integration, physical continuity and mixed-rate transition tests remain open.
+
+
+### VLC-C01/C02/C05 native optical picture controls (1.325.0)
+
+Extend the existing system LibVLC continuous optical route with bounded native aspect ratio and crop presets, automatic fit or 50/100/200-percent source scaling, and off/blend/bob/yadif/yadif2x deinterlacing. Group controls under collapsed Picture options, reset on session launch, validate at host and worker boundaries, and preserve nonfatal command handling. The binding exposes void setters, so the UI labels the values as requested settings rather than claiming verified video output. Native output and menu behavior vary. No new dependency; source fixtures added, installed verification deferred.
+
+12 additional partial source assessments, 134/496 assessed, 362 remaining, 0 verified. Existing alternate paths are explicitly not new upstream module implementations. Native picture source regression fixture added but not executed. Verify the collapsed and expanded dialog on small displays, output geometry, authored menu hit testing and actual deinterlacing before closure.

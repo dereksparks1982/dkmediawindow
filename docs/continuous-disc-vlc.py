@@ -164,6 +164,12 @@ def main():
         player.video_set_mouse_input(True)
         player.video_set_key_input(True)
         started = False
+        picture = {"aspect": "default", "crop": "default", "scale": "fit", "deinterlace": "off"}
+        ratios = ("default", "4:3", "16:9", "16:10", "1:1", "2.21:1", "2.35:1")
+        # Use integer ratio strings accepted by VLC's aspect/crop parsers.
+        ratio_values = {"2.21:1": "221:100", "2.35:1": "235:100"}
+        scales = {"fit": 0, "half": 0.5, "original": 1, "double": 2}
+        deinterlace_modes = ("off", "blend", "bob", "yadif", "yadif2x")
         nav = {"activate": vlc.NavigateMode.activate, "up": vlc.NavigateMode.up,
                "down": vlc.NavigateMode.down, "left": vlc.NavigateMode.left,
                "right": vlc.NavigateMode.right, "popup": vlc.NavigateMode.popup}
@@ -242,6 +248,25 @@ def main():
                     setter = player.audio_set_delay if action == "audio-delay" else player.video_set_spu_delay
                     if setter(value * 1000) != 0:
                         raise RuntimeError("Disc rejected the synchronization delay")
+                elif action in ("aspect", "crop", "scale", "deinterlace"):
+                    value = cmd.get("value")
+                    if type(value) is not str:
+                        raise RuntimeError("Invalid optical picture preset")
+                    if action in ("aspect", "crop"):
+                        if value not in ratios:
+                            raise RuntimeError("Unsupported optical picture ratio")
+                        ratio = None if value == "default" else ratio_values.get(value, value)
+                        setter = player.video_set_aspect_ratio if action == "aspect" else player.video_set_crop_geometry
+                        setter(ratio)
+                    elif action == "scale":
+                        if value not in scales:
+                            raise RuntimeError("Unsupported optical scale")
+                        player.video_set_scale(scales[value])
+                    else:
+                        if value not in deinterlace_modes:
+                            raise RuntimeError("Unsupported optical deinterlace mode")
+                        player.video_set_deinterlace(None if value == "off" else value)
+                    picture[action] = value
                 elif action == "mute":
                     value = cmd.get("value")
                     if type(value) is not bool:
@@ -255,6 +280,7 @@ def main():
                              "seekable": bool(player.is_seekable()),
                              "pausable": bool(player.can_pause()),
                              "rate": player.get_rate(),
+                             "pictureRequested": picture,
                              "volume": player.audio_get_volume(),
                              "title": player.get_title(), "chapter": player.get_chapter(),
                              "titleCount": max(0, min(10000, player.get_title_count())),

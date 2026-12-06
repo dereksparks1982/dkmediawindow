@@ -862,6 +862,7 @@ async function continuousDiscStart(event,id,rect){
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
    if(typeof result.pausable!=="boolean"||!Number.isFinite(result.rate)||Math.abs(result.rate)>100)throw Error("Invalid optical transport state");
+   if(!result.pictureRequested||!Object.keys(opticalPicturePresets).every(k=>opticalPictureValue(k,result.pictureRequested[k])))throw Error("Invalid optical picture state");
    if(!["audioDelay","subtitleDelay"].every(k=>Number.isFinite(result[k])&&Math.abs(result[k])<=86400000))throw Error("Invalid optical synchronization state");
    p.resolve(result);
   }catch(error){p.reject(error);}
@@ -869,6 +870,15 @@ async function continuousDiscStart(event,id,rect){
  });
  try{return {id:s.id,state:await discRPC(s,{action:"start",rect})};}
  catch(error){if(continuousDisc===s)closeContinuousDisc();throw error;}
+}
+const opticalPicturePresets=Object.freeze({
+ aspect:["default","4:3","16:9","16:10","1:1","2.21:1","2.35:1"],
+ crop:["default","4:3","16:9","16:10","1:1","2.21:1","2.35:1"],
+ scale:["fit","half","original","double"],
+ deinterlace:["off","blend","bob","yadif","yadif2x"]
+});
+function opticalPictureValue(action,value){
+ return Object.hasOwn(opticalPicturePresets,action)&&opticalPicturePresets[action].includes(value);
 }
 async function continuousDiscControl(event,id,action,value){
  const s=continuousDisc;
@@ -879,6 +889,7 @@ async function continuousDiscControl(event,id,action,value){
  if(["pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
  if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
+ if(opticalPictureValue(action,value))return discRPC(s,{action,value});
  if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
  if(["audio-delay","subtitle-delay"].includes(action)&&Number.isInteger(value)&&Math.abs(value)<=60000)return discRPC(s,{action,value});
  if(["audio-track","subtitle-track"].includes(action)&&Number.isInteger(value)&&value>=-1&&value<=2147483647||action==="mute"&&typeof value==="boolean")return discRPC(s,{action,value});
