@@ -228,6 +228,9 @@
     const offset=Number.isFinite(item?.libraryResumeOverride)?item.libraryResumeOverride:Number(resume?.[item?.key]||0);
     return Number.isFinite(offset)&&offset>0;
   }
+  function continuousPreflightWindow(duration,position){
+    return Number.isFinite(duration)&&Number.isFinite(position)&&position>=0&&duration>0&&duration>=position&&duration-position<=35;
+  }
   function seamlessDirectCandidate(item){
     return Boolean(item?.audio&&item.kind==="file"&&item.file&&!item.file.dvdToken&&!item.compatSrc&&!item.fastSrc&&/\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac)$/i.test(item.name||""));
   }
@@ -244,7 +247,7 @@
   // Keep a second local audio decoder warmed for the next compatible track.
   // The primary media element and its queue, subtitle and video handling stay
   // untouched. Incompatible tracks retain the existing no-countdown fallback.
-  let seamlessWarm=null,seamlessHandoff=null,seamlessDeadline=null;
+  let seamlessWarm=null,seamlessHandoff=null,seamlessDeadline=null,continuousPreflight=null;
   let seamlessGain=()=>1,seamlessAllowed=()=>true,seamlessRestore=()=>{};
   const disposeSeamlessAudio=entry=>{
     if(!entry?.audio)return;
@@ -252,7 +255,7 @@
     audio.pause();audio.removeAttribute("src");audio.load();
   };
   const resetSeamlessAudio=(preserve=false)=>{
-    clearTimeout(seamlessDeadline);seamlessDeadline=null;
+    clearTimeout(seamlessDeadline);seamlessDeadline=null;continuousPreflight=null;
     if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}
     if(seamlessHandoff){
       const old=seamlessHandoff;seamlessHandoff=null;
@@ -271,15 +274,25 @@
     const from=current(),next=state.queue[state.current+1]||(playbackOrder.loop==="all"?state.queue[0]:null);
     const eligible=playbackSettings.continuousAudio&&!state.stopped&&!media.paused&&!media.seeking&&
       !activeAB()&&playbackOrder.loop!=="one"&&media.playbackRate===1&&seamlessAllowed()&&
-      continuousAudioPair(from,next,playbackSettings.format)&&typeof next.src==="string"&&!!next.src&&!continuousAudioResume(next,state.resume)&&
-      seamlessDirectCandidate(from)&&seamlessDirectCandidate(next)&&
-      seamlessAllowed(from,next)&&!codecPlayback?.isActive(from);
-    if(!eligible){
+      continuousAudioPair(from,next,playbackSettings.format)&&typeof next.src==="string"&&!!next.src&&!continuousAudioResume(next,state.resume);
+    const nativeCurrent=!!codecPlayback?.isActive(from);
+    const duration=nativeCurrent?codecPlayback.sourceDuration(from):Number(media.duration);
+    const position=nativeCurrent?codecPlayback.position(from):Number(media.currentTime);
+    if(!eligible||!continuousPreflightWindow(duration,position)){
       if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}
+      if(!eligible)continuousPreflight=null;
       return;
     }
-    const remaining=Number(media.duration)-Number(media.currentTime);
-    if(!Number.isFinite(remaining)||remaining<0||remaining>35){if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}return;}
+    // Warm the host's deduplicated, bounded native probe cache for every
+    // eligible local audio pair, including legacy/native-to-native tracks.
+    if(playbackSettings.format==="auto"&&codecPlayback&&localCodecBridge?.probe&&
+       !(continuousPreflight?.from===from&&continuousPreflight.next===next&&continuousPreflight.source===next.src)){
+      const pre={from,next,source:next.src,promise:null};
+      continuousPreflight=pre;
+      pre.promise=localCodecBridge.probe(next.file).catch(()=>null);
+    }
+    const directEligible=(nativeCurrent||seamlessDirectCandidate(from))&&seamlessDirectCandidate(next)&&seamlessAllowed(from,next);
+    if(!directEligible){if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}return;}
     if(seamlessWarm?.from===from&&seamlessWarm?.next===next&&seamlessWarm.source===next.src&&seamlessWarm.format===playbackSettings.format){
       // A failed warm decoder must not be repeatedly reopened on every timeupdate.
       return;
@@ -298,8 +311,11 @@
     // Native mode probes the next track early; this also warms the existing
     // bounded FFprobe cache. Don't play the wrong alternate audio track.
     if(entry.format==="auto"&&codecPlayback&&localCodecBridge?.probe){
-      void localCodecBridge.probe(next.file).then(info=>{
+      const pre=continuousPreflight;
+      const probe=pre?.from===from&&pre.next===next&&pre.source===entry.source?pre.promise:localCodecBridge.probe(next.file);
+      void probe.then(info=>{
         if(!stillWarm())return;
+        if(!info){entry.failed=true;return;}
         const tracks=info.audioTracks||[],preferred=state.audioPreferences[next.key];
         const ordinal=Math.max(0,audioApi?.sourceIndex(tracks,preferred,next.embeddedAudio)||0);
         if(seamlessProbeAllowed(info,ordinal,needsNativeAudio(tracks[ordinal])))prepare();
@@ -2285,6 +2301,7 @@
     clearWatchCheckin();
     if(seamlessHandoff?.next!==state.queue[index])resetSeamlessAudio();
     if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}
+    continuousPreflight=null;
     cancelNextCountdown();resetVoiceover();cancelNetworkRetry();
     clearAB();
     const previous=current();

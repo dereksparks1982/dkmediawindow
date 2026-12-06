@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.287.0  
+**Current version:** 1.288.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -408,3 +408,7 @@ Allow explicit bounded HDMV moving-sequence preview even before an interactive g
 ### 1.287.0 · VLC live broadcast teletext page browser
 
 Add an opt-in live DVB broadcast page browser alongside the existing selected-page WebVTT reader. The same authorized FFmpeg input copies the selected teletext stream to a dedicated MPEG-TS pipe; a bounded packet/PES cache decodes basic Hamming-coded page and subpage addresses, odd-parity text rows and erase/serial-header controls. Retain up to 256 received page/subpage combinations in session memory, with a received-page selector and direct page number browsing without restarting playback on page changes. Existing graphical and selected-page modes remain available. This is basic plain-text teletext, not a full graphical Level 2.5 renderer, national character mapping, enhancement packets or complete subpage presentation; real broadcaster and packaged muxer compatibility remain unverified. Regression fixtures added but not executed per owner direction. References: ETSI EN 300 472 and EN 300 706; FFmpeg mpegtsenc and libzvbi teletext decoder source.
+
+### 1.288.0 · VLC native continuous audio preflight
+
+Extend continuous audio preflight to native-decoded audio sources and next tracks, including legacy formats that cannot warm a browser decoder. Use the native source duration and position to start a bounded, deduplicated probe up to 35 seconds before the end; share the same promise with compatible direct warmup. Permit native-to-direct warm handoff when the existing track-selection and output-effect restrictions allow it. Retain no-countdown fallback, user seek/pause/output restrictions and original decoder path; no new decoder or dependency. Native-to-native remains probe-warmed sequential playback, not sample-accurate gapless output. Fixtures updated but not executed per owner direction.

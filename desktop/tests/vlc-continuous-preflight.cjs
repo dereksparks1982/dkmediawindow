@@ -1,9 +1,12 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const src=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
-const api=new Function(src.slice(src.indexOf("  function continuousAudioPair("),src.indexOf("  // Keep a second local audio decoder"))+"return {continuousAudioPair,seamlessDirectCandidate,seamlessProbeAllowed,seamlessAudibleTime}")();
+const api=new Function(src.slice(src.indexOf("  function continuousAudioPair("),src.indexOf("  // Keep a second local audio decoder"))+"return {continuousAudioPair,continuousPreflightWindow,seamlessDirectCandidate,seamlessProbeAllowed,seamlessAudibleTime}")();
 const a={kind:"file",audio:true,file:{},name:"a.flac"},b={...a,name:"b.wv"};
 assert(api.continuousAudioPair(a,b,"auto"));
+assert(api.continuousPreflightWindow(100,65));assert(!api.continuousPreflightWindow(100,64));assert(!api.continuousPreflightWindow(null,0));assert(!api.continuousPreflightWindow(100,101));
+assert(src.includes("const directEligible=(nativeCurrent||seamlessDirectCandidate(from))"));
+assert(src.includes("pre.promise=localCodecBridge.probe(next.file)"));
 assert(api.seamlessDirectCandidate(a));assert(!api.seamlessDirectCandidate(b));assert(!api.seamlessDirectCandidate({...a,compatSrc:"blob:converted"}));
 const info={hasAudio:true,hasVideo:false,audioTracks:[{default:false},{default:true}]};
 assert(api.seamlessProbeAllowed(info,1,false));assert(!api.seamlessProbeAllowed(info,0,false));assert(!api.seamlessProbeAllowed(info,1,true));assert(!api.seamlessProbeAllowed({...info,hasVideo:true},1,false));
