@@ -32,10 +32,10 @@
     "digital_audio_runtime_packaged_verified": false,
     "digital_audio_receiver_and_sync_verified": false
   },
-  "reason": "Experimental native HDMV menu VM and graphics preview; real optical playback, synchronized rendering, BD-J and full VLC parity pending.",
+  "reason": "Experimental HDMV pointer navigation, timed stills and chapter/angle handoff; native worker, physical discs, continuous optical playback and BD-J remain pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.270.0",
+  "development_version": "1.271.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

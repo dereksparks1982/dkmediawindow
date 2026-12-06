@@ -4766,46 +4766,55 @@
     for(const img of [bdVMImage,bdVMOverlay])img.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:fill";
     bdVMFrame.append(bdVMImage,bdVMOverlay);bdVMFrame.hidden=true;
     const bdVMControls=document.createElement("div");bdVMControls.className="dk-disc-menu-actions";
-    let bdVMBusy=false,bdVMEpoch=0,bdVMItem=null,bdVMResult=null,bdVMStarted=false;
+    let bdVMBusy=false,bdVMEpoch=0,bdVMItem=null,bdVMResult=null,bdVMStarted=false,bdStillTimer=null;
+    const clearBDStill=()=>{clearTimeout(bdStillTimer);bdStillTimer=null;};
+    function bdStillDelay(result){return result?.releasable&&Number.isInteger(result.stillRemainingMs)&&result.stillRemainingMs>=0&&result.stillRemainingMs<=300000?Math.max(100,result.stillRemainingMs+50):null;}
+    const scheduleBDStill=()=>{
+      clearBDStill();const delay=bdStillDelay(bdVMResult),epoch=bdVMEpoch,item=bdVMItem;
+      if(delay===null||!dvdDialog.open||current()!==item)return;
+      const tick=()=>{bdStillTimer=null;if(epoch!==bdVMEpoch||!dvdDialog.open||current()!==item)return;if(bdVMBusy||choosing){bdStillTimer=setTimeout(tick,250);return;}void runBDVM("bd-still-tick");};
+      bdStillTimer=setTimeout(tick,delay);
+    };
     const bdVMButtons=[];
-    const bdVMAllowed=(action,started,result,busy)=>!busy&&(action==="bd-start"?!started:started&&(action!=="bd-continue"||result?.still===true));
+    const bdVMAllowed=(action,started,result,busy)=>!busy&&(action==="bd-start"?!started:started&&((action!=="bd-continue"&&action!=="bd-still-tick")||result?.releasable===true)&&(action!=="bd-click"||result?.pointer===true));
     const updateBDVM=()=>{
       for(const b of bdVMButtons)b.disabled=!bdVMAllowed(b.dataset.action,bdVMStarted,bdVMResult,bdVMBusy);
       bdVMPlay.disabled=bdVMBusy||!Number.isInteger(bdVMResult?.playlist);
     };
     const clearBDVM=()=>{
-      bdVMEpoch++;bdVMBusy=false;bdVMStarted=false;bdVMResult=null;bdVMItem=null;
+      clearBDStill();bdVMEpoch++;bdVMBusy=false;bdVMStarted=false;bdVMResult=null;bdVMItem=null;
       bdVMImage.removeAttribute("src");bdVMOverlay.removeAttribute("src");bdVMFrame.hidden=true;
       bdVMStatus.textContent="Start the HDMV-only preview. BD-J and mixed discs use playlist playback instead.";updateBDVM();
     };
-    const runBDVM=async action=>{
+    const runBDVM=async (action,x=null,y=null)=>{
       const item=current(),token=item?.file?.dvdToken;
       if(!item?.file?.bluray||!token||item!==bdVMItem||choosing||!bdVMAllowed(action,bdVMStarted,bdVMResult,bdVMBusy))return;
-      bdVMBusy=true;const epoch=++bdVMEpoch;updateBDVM();media.pause();
+      clearBDStill();bdVMBusy=true;const epoch=++bdVMEpoch;updateBDVM();media.pause();
       bdVMStatus.textContent="Reading authored Blu-ray navigation…";
       try{
-        const r=await window.DKCodecBridge.dvdVM(token,action);
+        const r=await window.DKCodecBridge.dvdVM(token,action,x,y);
         if(epoch!==bdVMEpoch||!dvdDialog.open||current()!==item)return;
         bdVMStarted=true;bdVMResult=r;
         if(r.image)bdVMImage.src="data:image/jpeg;base64,"+r.image;else bdVMImage.removeAttribute("src");
         if(r.overlay)bdVMOverlay.src="data:image/png;base64,"+r.overlay;else bdVMOverlay.removeAttribute("src");
-        bdVMFrame.hidden=!r.image&&!r.overlay;
-        bdVMStatus.textContent=(r.menuVisible?"Authored menu reported":"No menu reported")+(r.playlist===null?"":" · Playlist "+String(r.playlist).padStart(5,"0"))+(r.still?" · Still frame":"")+(r.partial?" · Some graphics unsupported":"")+". Preview only; use Refresh or a navigation key.";
+        bdVMFrame.hidden=!r.image&&!r.overlay;bdVMFrame.style.cursor=r.pointer?"pointer":"default";
+        bdVMStatus.textContent=(r.menuVisible?"Authored menu reported":"No menu reported")+(r.playlist===null?"":" · Playlist "+String(r.playlist).padStart(5,"0"))+(r.still?(r.stillRemainingMs!==null?" · Timed still "+Math.ceil(r.stillRemainingMs/1000)+"s":" · Still frame"):"")+(r.partial?" · Some graphics unsupported":"")+". Preview only; use Refresh or a navigation key.";
       }catch(error){
         if(epoch===bdVMEpoch&&dvdDialog.open&&current()===item){
           bdVMStatus.textContent=String(error?.message||error);
           bdVMStarted=false;bdVMResult=null;bdVMFrame.hidden=true;
           await window.DKCodecBridge.dvdVM("", "close").catch(()=>{});
         }
-      }finally{if(epoch===bdVMEpoch){bdVMBusy=false;updateBDVM();}}
+      }finally{if(epoch===bdVMEpoch){bdVMBusy=false;updateBDVM();scheduleBDStill();}}
     };
     for(const [action,label] of [["bd-start","Disc start"],["bd-top","Top menu"],["bd-popup","Pop-up menu"],["bd-up","↑"],["bd-left","←"],["bd-enter","Select"],["bd-right","→"],["bd-down","↓"],["bd-red","Red"],["bd-green","Green"],["bd-yellow","Yellow"],["bd-blue","Blue"],["bd-refresh","Refresh frame"],["bd-continue","Continue still"]]){
       const b=document.createElement("button");b.type="button";b.className="btn small";b.textContent=label;b.dataset.action=action;b.onclick=()=>void runBDVM(action);bdVMControls.append(b);bdVMButtons.push(b);
     }
-    const bdVMPlay=document.createElement("button");bdVMPlay.type="button";bdVMPlay.className="btn small";bdVMPlay.textContent="Play current playlist from beginning";bdVMPlay.disabled=true;
+    bdVMFrame.addEventListener("click",event=>{if(!bdVMResult?.pointer||bdVMBusy)return;const r=bdVMFrame.getBoundingClientRect();if(!r.width||!r.height)return;const x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;if(x>=0&&x<1&&y>=0&&y<1)void runBDVM("bd-click",x,y);});
+    const bdVMPlay=document.createElement("button");bdVMPlay.type="button";bdVMPlay.className="btn small";bdVMPlay.textContent="Play current playlist / chapter / angle";bdVMPlay.disabled=true;
     bdVMPlay.onclick=()=>{
       if(bdVMBusy||choosing||current()!==bdVMItem||!Number.isInteger(bdVMResult?.playlist))return;
-      bdPlaylist.value=String(bdVMResult.playlist);bdChapter.value="1";bdAngle.value="1";paintBDPlaylists();showBDInfo();bdChange.click();
+      bdPlaylist.value=String(bdVMResult.playlist);paintBDPlaylists();showBDInfo();bdChapter.value=String(bdVMResult.chapter??1);bdAngle.value=String(bdVMResult.angle??1);bdChange.click();
     };
     bdVMPanel.tabIndex=0;bdVMPanel.addEventListener("keydown",event=>{
       if(event.target.closest("input,select,button")||event.ctrlKey||event.altKey||event.metaKey)return;

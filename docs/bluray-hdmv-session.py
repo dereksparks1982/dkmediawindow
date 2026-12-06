@@ -3,6 +3,8 @@
 import base64
 import ctypes as C
 import json
+import math
+import time
 import os
 from pathlib import Path
 import struct
@@ -166,6 +168,8 @@ class Navigator:
         self.menu = self.bind("bd_menu_call",I,P,C.c_int64)
         self.read = self.bind("bd_read_ext",I,P,P,I,C.POINTER(Event))
         self.input = self.bind("bd_user_input",I,P,C.c_int64,U)
+        self.mouse = self.bind("bd_mouse_select",I,P,C.c_int64,W,W)
+        self.get_event = self.bind("bd_get_event",I,P,C.POINTER(Event))
         self.skip = self.bind("bd_read_skip_still",I,P)
         register = self.bind("bd_register_overlay_proc",None,P,P,CALLBACK)
         self.handle = op(os.fsencode(disc),None)
@@ -190,6 +194,8 @@ class Navigator:
         self.started = False
         self.playlist = self.chapter = self.angle = None
         self.still = self.menu_visible = False
+        self.releasable = False
+        self.deadline = None
         self.picture = ""
 
     def bind(self,name,result,*args):
@@ -218,33 +224,65 @@ class Navigator:
             pass
         return ""
 
-    def advance(self):
+    def apply_event(self, code, param):
+        if code in (1,2,3):
+            raise RuntimeError("Blu-ray navigation read failed or disc is unsupported")
+        if code in (6,10,22):
+            self.playlist = param if code==6 and param<=99999 else None
+            self.chapter = self.angle = None
+            self.picture = ""
+            self.still = self.releasable = False
+            self.deadline = None
+        elif code == 8:
+            self.chapter = param if 1<=param<=999 else None
+        elif code == 4:
+            self.angle = param if 1<=param<=9 else None
+        elif code == 30:
+            self.menu_visible = bool(param)
+        elif code == 26:
+            if not self.releasable:
+                self.deadline = time.monotonic()+param if 1<=param<=300 else None
+            self.still = self.releasable = True
+        elif code == 25:
+            self.still = bool(param)
+            if not self.still:
+                self.releasable = False
+                self.deadline = None
+        elif code in (23,24):
+            self.picture = ""
+        return code in (6,10,22,23,24)
+
+    def drain_events(self):
+        event = Event()
+        for _ in range(128):
+            if not self.get_event(self.handle,C.byref(event)):
+                break
+            self.apply_event(event.event,event.param)
+
+    def result(self):
+        remaining = None
+        if self.releasable and self.deadline is not None:
+            remaining = max(0,min(300000,math.ceil((self.deadline-time.monotonic())*1000)))
+        pointer = self.graphics.visible is not None and 0<self.graphics.width<=1920 and 0<self.graphics.height<=1080
+        return {"kind":"bd-preview","playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
+                "still":self.still,"releasable":self.releasable,"stillRemainingMs":remaining,
+                "menuVisible":self.menu_visible or self.graphics.visible is not None,
+                "pointer":pointer,"image":self.picture,"overlay":self.graphics.png(),"partial":self.graphics.partial}
+
+    def advance(self, probe_held=False):
         data = bytearray()
         buf = C.create_string_buffer(61440)
         event = Event()
         before = self.graphics.revision
         for _ in range(128):
-            if self.still:
+            if self.still and not (probe_held and _ == 0):
                 break
             n = self.read(self.handle,buf,len(buf),C.byref(event))
-            if n<0 or n>len(buf) or event.event in (1,2,3):
-                raise RuntimeError("Blu-ray navigation read failed or disc is unsupported")
+            if n<0 or n>len(buf):
+                raise RuntimeError("Blu-ray navigation read failed")
             code,param = event.event,event.param
-            if code == 6:
-                self.playlist = param if param<=99999 else None
-                self.chapter = self.angle = None
-                self.picture = ""
+            if self.apply_event(code,param):
                 data.clear()
-            elif code == 8:
-                self.chapter = param if 1<=param<=999 else None
-            elif code == 4:
-                self.angle = param if 1<=param<=9 else None
-            elif code == 30:
-                self.menu_visible = bool(param)
-            elif code == 26 or (code==25 and param):
-                self.still = True
-            elif code == 25:
-                self.still = False
             if n and len(data)+n<=MAX_READ:
                 data.extend(buf.raw[:n])
             if self.still or code in (10,28) or len(data)>=MAX_READ-len(buf):
@@ -255,9 +293,7 @@ class Navigator:
                 break
         if data:
             self.picture = self.snapshot(data) or self.picture
-        return {"kind":"bd-preview","playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
-                "still":self.still,"menuVisible":self.menu_visible or self.graphics.visible is not None,
-                "image":self.picture,"overlay":self.graphics.png(),"partial":self.graphics.partial}
+        return self.result()
 
     def command(self,cmd):
         action = cmd.get("action")
@@ -272,19 +308,39 @@ class Navigator:
         elif action=="bd-top":
             if self.menu(self.handle,-1)!=1:
                 raise RuntimeError("Authored top menu unavailable")
-            self.still = False
-        elif action=="bd-continue":
-            if not self.still or self.skip(self.handle)!=1:
+            self.still = self.releasable = False
+            self.deadline = None
+        elif action in ("bd-continue","bd-still-tick"):
+            if not self.releasable:
+                return self.result()
+            if action=="bd-still-tick" and (self.deadline is None or time.monotonic()<self.deadline):
+                return self.result()
+            if self.skip(self.handle)==0:
                 raise RuntimeError("No releasable authored still")
-            self.still = False
+            self.still = self.releasable = False
+            self.deadline = None
+        elif action=="bd-click":
+            x,y = cmd.get("x"),cmd.get("y")
+            if not all(type(v) in (int,float) and math.isfinite(v) and 0<=v<1 for v in (x,y)):
+                raise RuntimeError("Invalid pointer coordinates")
+            if self.graphics.visible is None or not (0<self.graphics.width<=1920 and 0<self.graphics.height<=1080):
+                raise RuntimeError("No visible interactive graphics")
+            px,py = int(x*self.graphics.width),int(y*self.graphics.height)
+            selected = self.mouse(self.handle,-1,px,py)
+            if selected<0:
+                raise RuntimeError("Blu-ray rejected the pointer")
+            if selected==0:
+                return self.result()
+            if self.input(self.handle,-1,17)<0:
+                raise RuntimeError("Blu-ray rejected mouse activation")
         elif action in KEYS:
             if self.input(self.handle,-1,KEYS[action])<0:
                 raise RuntimeError("Blu-ray rejected the key")
-            # The selected button may have changed the current playlist.
-            self.still = False
+            # Native events, not a directional key, determine whether the hold ended.
         elif action!="bd-refresh":
             raise RuntimeError("Unsupported Blu-ray navigation command")
-        return self.advance()
+        self.drain_events()
+        return self.advance(probe_held=action in KEYS or action in ("bd-click","bd-top"))
 
 def main():
     out = os.fdopen(os.dup(1),"w",encoding="utf-8",buffering=1)

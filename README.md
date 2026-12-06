@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.270.0  
+**Current version:** 1.271.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -388,3 +388,7 @@ Add explicit Play menu excerpt to the existing authorized native DVD VM. Collect
 ### 1.270.0 · VLC native Blu-ray HDMV navigation preview
 
 Add a bounded, session-authorized native libbluray HDMV worker using authored first-play, top-menu call, pop-up, directional/select and four colored key commands. Read native playlist and still events, render a bounded video snapshot with the authored interactive graphics plane via native RLE/palette callbacks, and allow explicit manual still release or playlist handoff from its beginning. Reuse the existing isolated optical worker lifecycle and validate every returned payload. Reject BD-J/mixed/unsupported discs before starting their menu engine; keep direct playlist playback. No continuous synchronized audio/video or overlay presentation clock, pointer interaction, exact color fidelity, BD-J execution or verified real-media menu support claimed. JavaScript syntax and isolated payload/command-policy fixtures passed; native Python ABI, actual graphics rendering, installed integration and physical discs remain unverified. References: https://videolan.videolan.me/libbluray/bluray_8h_source.html and https://videolan.videolan.me/libbluray/keys_8h_source.html .
+
+### 1.271.0 · Native Blu-ray pointer navigation and authored stills
+
+Add normalized click/touch selection through bd_mouse_select followed by native mouse activation only when the pointer hits a button. Retain menu holds during directional input; distinguish ordinary pause from explicitly skippable still-time events, respect finite still deadlines with guarded native release, and extend worker idle lifetime for long holds. Clear stale playlist information on stop/end and snapshots on discontinuity; process bounded native event queues. Playlist handoff now uses reported chapter and angle with explicit first-chapter/angle fallback when unknown. The HDMV path remains a bounded preview: no continuous optical video/audio, BD-J, presentation-clock synchronization or physical media acceptance claimed. Native Python execution and packaged codec integration remain unverified. JavaScript syntax and isolated payload, timing and input-policy fixtures passed. References: https://videolan.videolan.me/libbluray/bluray_8h.html and https://videolan.videolan.me/libbluray/keys_8h_source.html .
