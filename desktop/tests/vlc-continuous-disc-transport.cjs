@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+new vm.Script(host);new vm.Script(player);
+assert(host.includes('action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value)'));
+assert(worker.includes('player.set_rate(value) != 0'));
+assert(worker.includes('player.next_frame()'));
+assert(worker.includes('player.get_state() != vlc.State.Paused'));
+assert(worker.includes('player.can_pause()'));
+assert(player.includes('stepDisc.disabled=result.state!=="Paused"'));
+assert(player.includes('discRate.value=rate'));
+console.log("PASS optical transport source wiring");

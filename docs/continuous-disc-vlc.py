@@ -187,7 +187,19 @@ def main():
                 elif action == "status":
                     surface.place(cmd.get("rect"))
                 elif action == "pause":
+                    if player.get_state() != vlc.State.Paused and not player.can_pause():
+                        raise RuntimeError("Disc cannot pause at this position")
                     player.pause()
+                elif action == "frame-step":
+                    if player.get_state() != vlc.State.Paused:
+                        raise RuntimeError("Pause the disc before stepping a frame")
+                    player.next_frame()
+                elif action == "rate":
+                    value = cmd.get("value")
+                    if type(value) not in (int, float) or value not in (0.25, 0.5, 0.75, 1, 1.25, 1.5, 2):
+                        raise RuntimeError("Unsupported optical playback rate")
+                    if player.set_rate(value) != 0:
+                        raise RuntimeError("Disc rejected the playback rate")
                 elif action in nav:
                     player.navigate(nav[action])
                 elif action == "previous":
@@ -241,6 +253,8 @@ def main():
                 reply(True, {"state": state, "time": max(0,player.get_time())/1000,
                              "duration": max(0,player.get_length())/1000,
                              "seekable": bool(player.is_seekable()),
+                             "pausable": bool(player.can_pause()),
+                             "rate": player.get_rate(),
                              "volume": player.audio_get_volume(),
                              "title": player.get_title(), "chapter": player.get_chapter(),
                              "titleCount": max(0, min(10000, player.get_title_count())),

@@ -117,3 +117,10 @@ Reference: https://decode-orc.github.io/analogue-video-specifications/teletext/E
 Extend continuous system LibVLC optical playback with signed audio and subtitle delays in milliseconds (±60 seconds), converted to native microseconds, engine readback and bounded IPC validation. Rejected adjustments are nonfatal. Expand persistent module evidence using existing codec, orientation, audio, statistics, tuner and conversion fixtures. Every build report must include the current assessed/total meter, remaining count and explicit distinction from verified playback parity. No new dependencies; installed tests deferred.
 
 35 additional partial module assessments; 76 of 496 assessed, 420 remaining, 0 verified. This is source evidence review, not a new codec implementation or installed certification. The audit summary now emits assessed_total, verified_total, assessment_percent and remaining_assessments for consistent build reports.
+
+
+### VLC-C01/C02/C05 optical transport and source review (1.323.0)
+
+Extend continuous optical playback using the existing system LibVLC binding: playback rate presets 0.25x–2x, capability-aware pause/resume, paused forward frame stepping, native rate readback and bounded commands. Unsupported rate/step requests do not automatically close the session. Frame output and actual playback speed depend on the underlying disc and runtime. No new dependencies; installed verification deferred. Review additional existing source routes for the VLC module audit.
+
+24 additional partial module assessments, 100/496 assessed, 396 remaining, 0 verified. These records describe existing routes and their limitations; no claim of newly implemented equivalent VLC modules. The new source regression fixture is not executed in this commit.

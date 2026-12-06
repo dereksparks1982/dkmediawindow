@@ -1,4 +1,11 @@
 {
+  "access_mms": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "MMS input route and ASF demux whitelist in mmsInputArgs; runtime server interoperability and full ASF demux behavior unverified."
+  },
   "access_output_http": {
     "status": "partial",
     "evidence": [
@@ -20,6 +27,13 @@
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
   },
+  "access_srt": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "networkFeatures probes SRT availability in both FFmpeg and FFprobe; actual SRT receiver and complete access behavior unverified."
+  },
   "adaptive": {
     "status": "partial",
     "evidence": [
@@ -27,12 +41,40 @@
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
   },
+  "aiff": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
   "alsa": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-digital-receiver.cjs"
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
+  },
+  "anaglyph": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "spatialPlan provides bounded stereo3d red/cyan anaglyph conversion; native rendering and other anaglyph modes unverified."
+  },
+  "asf": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "MMS input route and ASF demux whitelist in mmsInputArgs; runtime server interoperability and full ASF demux behavior unverified."
+  },
+  "au": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
   "audio_format": {
     "status": "partial",
@@ -69,6 +111,13 @@
     ],
     "notes": "Generated AVI decode and frame-count regression cases; full indexes, malformed AVI, seek behavior and runtime not established."
   },
+  "caf": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
   "cc": {
     "status": "partial",
     "evidence": [
@@ -82,6 +131,13 @@
       "desktop/tests/vlc-audio-cd-navigation.cjs"
     ],
     "notes": "CD identity, track navigation and nine rip output choices; physical discs and complete CD access behavior not verified."
+  },
+  "deinterlace": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "deinterlacePlan selects yadif or bwdif, field parity and single/double-rate operation; actual interlaced output and VLC algorithm equivalence unverified."
   },
   "demux_stl": {
     "status": "partial",
@@ -116,18 +172,20 @@
     "evidence": [
       "desktop/tests/vlc-dvd-first-play.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
-      "desktop/tests/vlc-continuous-disc-sync.cjs"
+      "desktop/tests/vlc-continuous-disc-sync.cjs",
+      "desktop/tests/vlc-continuous-disc-transport.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
   },
   "dvdread": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-dvd-first-play.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
-      "desktop/tests/vlc-continuous-disc-sync.cjs"
+      "desktop/tests/vlc-continuous-disc-sync.cjs",
+      "desktop/tests/vlc-continuous-disc-transport.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
   },
   "edgedetection": {
     "status": "partial",
@@ -153,9 +211,17 @@
   "fps": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-frame-rate-targets.cjs"
+      "desktop/tests/vlc-frame-rate-targets.cjs",
+      "desktop/tests/vlc-continuous-disc-transport.cjs"
     ],
-    "notes": "Native cadence and interpolation options; output timing not verified."
+    "notes": "Native cadence and interpolation options; output timing not verified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
+  },
+  "ftp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
   },
   "gain": {
     "status": "partial",
@@ -192,6 +258,13 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "hqdn3d": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "restorationPlan exposes bounded FFmpeg hqdn3d denoise profiles when filter is available; full parameter and output equivalence unverified."
+  },
   "http": {
     "status": "partial",
     "evidence": [
@@ -206,14 +279,22 @@
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
   },
+  "libass": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Authored styled-subtitle render route using FFmpeg subtitles filter and libass capability detection; full font/ASS behavior unverified."
+  },
   "libbluray": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-hdmv-position-handoff.cjs",
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
-      "desktop/tests/vlc-continuous-disc-sync.cjs"
+      "desktop/tests/vlc-continuous-disc-sync.cjs",
+      "desktop/tests/vlc-continuous-disc-transport.cjs"
     ],
-    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified."
   },
   "libmpeg2": {
     "status": "partial",
@@ -221,6 +302,13 @@
       "maintenance/tests/smoke_legacy_formats.py"
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "live555": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "RTSP input route via FFmpeg rtspInputArgs and selected transport modes; no claim of Live555 integration or full RTSP behavior."
   },
   "logo": {
     "status": "partial",
@@ -271,6 +359,13 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "mkv": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Matroska admitted by network and external audio input routes; complete demux, attachment, chapter and seeking compatibility not established."
+  },
   "mono": {
     "status": "partial",
     "evidence": [
@@ -291,6 +386,13 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "ogg": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
   "opus": {
     "status": "partial",
@@ -341,6 +443,13 @@
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
   },
+  "rist": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "networkFeatures probes RIST protocol availability; full profile, recovery and installed transport operation unverified."
+  },
   "rotate": {
     "status": "partial",
     "evidence": [
@@ -382,6 +491,27 @@
       "desktop/tests/vlc-sdp-import.cjs"
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "sftp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
+  },
+  "smb": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
+  },
+  "smb2": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
   },
   "spatializer": {
     "status": "partial",
@@ -461,6 +591,13 @@
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
   },
+  "tcp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "TCP admitted by bounded native network input routes; raw VLC TCP access module and full socket behavior not established."
+  },
   "telx": {
     "status": "partial",
     "evidence": [
@@ -483,6 +620,20 @@
     ],
     "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
   },
+  "ts": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "MPEG-TS admitted in network input and DVB teletext transport parsing; full demux/program/clock handling not established."
+  },
+  "tta": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
   "ttml": {
     "status": "partial",
     "evidence": [
@@ -496,6 +647,20 @@
       "desktop/tests/vlc-network-media-bundle.cjs"
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "vaapi": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified."
+  },
+  "vaapi_drm": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified."
   },
   "visual": {
     "status": "partial",
@@ -517,6 +682,13 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "wav": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
   "wave": {
     "status": "partial",
