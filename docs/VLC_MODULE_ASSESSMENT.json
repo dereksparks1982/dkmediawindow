@@ -1,4 +1,11 @@
 {
+  "a52": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "AC3 external audio input route; full A52 codec profiles and installed decode not established."
+  },
   "access_mms": {
     "status": "partial",
     "evidence": [
@@ -132,6 +139,20 @@
     ],
     "notes": "CD identity, track navigation and nine rip output choices; physical discs and complete CD access behavior not verified."
   },
+  "compressor": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing optional DynamicsCompressor and makeup gain for audio leveling; complete VLC compressor parameter and output equivalence unverified."
+  },
+  "dca": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "DTS external audio input route; full DTS profiles and installed decode not established."
+  },
   "deinterlace": {
     "status": "partial",
     "evidence": [
@@ -194,6 +215,13 @@
     ],
     "notes": "Display-only edge/gradient effect; VLC pixel-level equivalence and transcode route not verified."
   },
+  "equalizer": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established."
+  },
   "flac": {
     "status": "partial",
     "evidence": [
@@ -226,9 +254,10 @@
   "gain": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-replaygain.cjs"
+      "desktop/tests/vlc-replaygain.cjs",
+      "desktop/tests/vlc-native-queue-processing.cjs"
     ],
-    "notes": "ReplayGain metadata, peak limiting and volume multiplier; standalone native gain filter and export behavior unverified."
+    "notes": "ReplayGain metadata, peak limiting and volume multiplier; standalone native gain filter and export behavior unverified. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
   },
   "glspectrum": {
     "status": "partial",
@@ -278,6 +307,13 @@
       "desktop/tests/vlc-network-media-bundle.cjs"
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "invert": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing display CSS invert adjustment; native pixel and transcode equivalence unverified."
   },
   "libass": {
     "status": "partial",
@@ -380,12 +416,61 @@
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
+  "mpg123": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "MP3 output via libmp3lame and MP3 input allowlisting in external audio route; no claim of actual mpg123 linkage or decoder equivalence."
+  },
+  "mux_asf": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing ASF/WMV historical conversion profile; actual output round-trip and metadata coverage unverified."
+  },
+  "mux_avi": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing AVI converter output profile; mux indexing and runtime round-trip behavior unverified."
+  },
   "mux_mp4": {
     "status": "partial",
     "evidence": [
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "mux_ogg": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing Ogg Opus/Vorbis CD rip and external audio conversion output routes; full multiplexing compatibility unverified."
+  },
+  "mux_ps": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing MPEG program stream conversion profiles; full stream mux behavior unverified."
+  },
+  "mux_ts": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing MPEG-TS converter output profile; complete transport mux and stream-output behavior unverified."
+  },
+  "mux_wav": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified."
   },
   "ogg": {
     "status": "partial",
@@ -401,6 +486,13 @@
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
+  "param_eq": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing Web Audio peaking filters with frequency and Q configuration; full independently editable parametric equalizer parity not established."
+  },
   "playlist": {
     "status": "partial",
     "evidence": [
@@ -414,6 +506,13 @@
       "desktop/tests/vlc-picture-posterize.cjs"
     ],
     "notes": "Display color quantization; native/export equivalence unverified."
+  },
+  "ps": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing MPEG program stream conversion profiles; full VLC PS demux and seek behavior unverified."
   },
   "rawdv": {
     "status": "partial",
@@ -435,6 +534,13 @@
       "maintenance/tests/smoke_legacy_formats.py"
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "record": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing media/camera/screen capture and bounded recording export; original packet recording and full VLC recording behavior not established."
   },
   "remap": {
     "status": "partial",
@@ -474,16 +580,25 @@
   "scaletempo": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/playback-pitch.cjs"
+      "desktop/tests/playback-pitch.cjs",
+      "desktop/tests/vlc-native-queue-processing.cjs"
     ],
-    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established."
+    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
   },
   "scaletempo_pitch": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/playback-pitch.cjs"
+      "desktop/tests/playback-pitch.cjs",
+      "desktop/tests/vlc-native-queue-processing.cjs"
     ],
-    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established."
+    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
+  },
+  "screen": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing explicit screen capture source selection and recording path; VLC screen input capture and cross-platform equivalence unverified."
   },
   "sdp": {
     "status": "partial",
@@ -491,6 +606,13 @@
       "desktop/tests/vlc-sdp-import.cjs"
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "sepia": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing display CSS sepia adjustment; native pixel and transcode equivalence unverified."
   },
   "sftp": {
     "status": "partial",
@@ -563,6 +685,13 @@
     ],
     "notes": "Cast planning and SDR conversion routing with cancellation fixtures; full receiver and streaming protocol interoperability not verified."
   },
+  "stream_out_record": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing recording workflow provides partial equivalent outcome, not a VLC stream-output module integration or transport-recording certification."
+  },
   "stream_out_rtp": {
     "status": "partial",
     "evidence": [
@@ -605,6 +734,13 @@
       "desktop/tests/vlc-teletext-enhancements.cjs"
     ],
     "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
+  },
+  "timecode": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing start-timecode parsing, planning and output verification; live VLC timecode generator behavior not established."
   },
   "tospdif": {
     "status": "partial",
@@ -676,6 +812,13 @@
     ],
     "notes": "FFmpeg bitmap subtitle routing including DVB and DVD; full DVB segment and VobSub IDX/SUB behavior unverified."
   },
+  "vorbis": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing libvorbis CD rip profile; decoder and full encoder capability unverified."
+  },
   "vpx": {
     "status": "partial",
     "evidence": [
@@ -703,6 +846,20 @@
       "desktop/tests/vlc-caption-compatibility.cjs"
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "x264": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing libx264 conversion/MP4 export argument routes; installed encoder availability and full parameters unverified."
+  },
+  "x265": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing libx265 recording export route; installed encoder availability, profiles and full parameter coverage unverified."
   },
   "zvbi": {
     "status": "partial",

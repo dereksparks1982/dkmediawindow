@@ -1,0 +1,20 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js");
+new vm.Script(host);new vm.Script(player);
+const start=host.indexOf("async function nativeQueueControl("),end=host.indexOf("async function digitalAudioDiagnostics()",start);
+assert(start>=0&&end>start);
+const calls=[],properties={replaygain:"no","audio-pitch-correction":true},owner={},nativeQueue={owner,id:"q",ready:true,size:3};
+const control=new Function("nativeQueue","onlyWindow","queueRPC","queueGet",host.slice(start,end)+"return nativeQueueControl")(nativeQueue,()=>true,async(_s,cmd)=>{calls.push(cmd);properties[cmd[1]]=cmd[2];},async(_s,key)=>properties[key]??null);
+(async()=>{
+ const event={sender:owner};
+ assert.equal((await control(event,"q","replaygain","album")).replaygain,"album");
+ assert.equal((await control(event,"q","pitch-correction",false)).pitchCorrection,false);
+ assert.deepEqual(calls,[["set_property","replaygain","album"],["set_property","audio-pitch-correction",false]]);
+ await assert.rejects(control(event,"q","replaygain","invalid"));await assert.rejects(control(event,"q","pitch-correction","false"));
+ assert.equal(await control({sender:{}},"q","replaygain","track"),null);
+ assert(host.includes('"--replaygain-clip=no"'));
+ assert(player.includes('request("replaygain",nativeGain.value)'));
+ console.log("PASS native audio processing control fixture");
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -6243,6 +6243,8 @@
     device.setAttribute("aria-label","Audio output device");speed.setAttribute("aria-label","Playback speed");mute.type="checkbox";mute.setAttribute("aria-label","Mute native audio");
     const defaultDevice=document.createElement("option");defaultDevice.value="auto";defaultDevice.textContent="System default";device.append(defaultDevice);
     for(const rate of [0.5,0.75,1,1.25,1.5,2]){const option=document.createElement("option");option.value=String(rate);option.textContent=rate+"×";speed.append(option);}speed.value="1";
+    const nativeGain=document.createElement("select"),nativePitch=document.createElement("input"),nativeGainLabel=document.createElement("label"),nativePitchLabel=document.createElement("label");nativeGain.setAttribute("aria-label","Native ReplayGain");nativePitch.type="checkbox";nativePitch.setAttribute("aria-label","Preserve pitch when changing speed");
+    for(const [value,label] of [["no","Off"],["track","Track"],["album","Album"]]){const option=document.createElement("option");option.value=value;option.textContent=label;nativeGain.append(option);}nativeGainLabel.append("ReplayGain ",nativeGain);nativePitchLabel.append(nativePitch," Preserve pitch");nativeGain.disabled=nativePitch.disabled=true;
     const refreshDevices=button("Refresh audio devices",()=>void request("devices"));
     deviceLabel.append("Audio output ",device);speedLabel.append("Speed ",speed);muteLabel.append(mute," Mute");
     const paint=r=>{
@@ -6259,13 +6261,15 @@
       if(Number.isFinite(r.volume)&&document.activeElement!==vol)vol.value=String(r.volume);
       if(typeof r.muted==="boolean")mute.checked=r.muted;
       if([0.5,0.75,1,1.25,1.5,2].includes(r.speed)&&document.activeElement!==speed)speed.value=String(r.speed);
+      nativeGain.disabled=!["no","track","album"].includes(r.replaygain);if(!nativeGain.disabled&&document.activeElement!==nativeGain)nativeGain.value=r.replaygain;
+      nativePitch.disabled=typeof r.pitchCorrection!=="boolean";if(!nativePitch.disabled)nativePitch.checked=r.pitchCorrection;
       if(Array.isArray(r.devices)){
         device.replaceChildren();
         for(const d of r.devices){if(typeof d?.name!=="string")continue;const option=document.createElement("option");option.value=d.name;option.textContent=d.description||d.name;device.append(option);}
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices])b.disabled=!id||starting;};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices])b.disabled=!id||starting;if(!id||starting)nativeGain.disabled=nativePitch.disabled=true;};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
@@ -6279,7 +6283,7 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","volume","repeat","select"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
+        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","volume","repeat","select","replaygain","pitch-correction"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
@@ -6288,7 +6292,8 @@
     seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
     track.onchange=()=>void request("select",Number(track.value));repeat.onchange=()=>void request("repeat",repeat.value);
     device.onchange=()=>void request("device",device.value);speed.onchange=()=>void request("speed",Number(speed.value));mute.onchange=()=>void request("mute",mute.checked);
-    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
+    nativeGain.onchange=()=>void request("replaygain",nativeGain.value);nativePitch.onchange=()=>void request("pitch-correction",nativePitch.checked);
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,nativeGainLabel,nativePitchLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
     dialog.addEventListener("close",()=>{if(id||starting)end();});
     dialog.addEventListener("cancel",()=>end());
     window.addEventListener("pagehide",()=>{if(id||starting)end();});
@@ -6300,7 +6305,7 @@
       }
       const startIndex=Number.isInteger(state.current)&&state.current>=0&&state.current<items.length?state.current:0;
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;
+      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value),startIndex);

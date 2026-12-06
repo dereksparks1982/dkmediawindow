@@ -124,3 +124,10 @@ Extend continuous system LibVLC optical playback with signed audio and subtitle 
 Extend continuous optical playback using the existing system LibVLC binding: playback rate presets 0.25x–2x, capability-aware pause/resume, paused forward frame stepping, native rate readback and bounded commands. Unsupported rate/step requests do not automatically close the session. Frame output and actual playback speed depend on the underlying disc and runtime. No new dependencies; installed verification deferred. Review additional existing source routes for the VLC module audit.
 
 24 additional partial module assessments, 100/496 assessed, 396 remaining, 0 verified. These records describe existing routes and their limitations; no claim of newly implemented equivalent VLC modules. The new source regression fixture is not executed in this commit.
+
+
+### VLC-C03/C05 native queue audio processing and source review (1.324.0)
+
+Native gapless audio queue now exposes track/album ReplayGain with explicit clipping prevention, and pitch preservation during speed changes. Use the existing private mpv runtime and bounded property IPC with readback; unavailable properties disable their controls, and rejected changes are nonfatal. Defaults remain ReplayGain off and pitch preservation on. The mpv reference manual documents these options (https://mpv.io/manual/stable/). The pinned v0.41.0 runtime has not been executed in this source commit. Audio filter changes may interrupt playback and do not establish gapless continuity. No new dependencies.
+
+22 additional partial source assessments, 122/496 assessed, 374 remaining, 0 verified. These represent existing alternate routes or partial equivalent capabilities, not added upstream VLC modules. Native queue mocked IPC regression fixture added but not run. Full Player integration, physical continuity and mixed-rate transition tests remain open.
