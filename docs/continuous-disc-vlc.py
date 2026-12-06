@@ -223,6 +223,13 @@ def main():
                     setter = player.audio_set_track if audio else player.video_set_spu
                     if setter(value) != 0:
                         raise RuntimeError("Disc rejected the track change")
+                elif action in ("audio-delay", "subtitle-delay"):
+                    value = cmd.get("value")
+                    if type(value) is not int or not -60000 <= value <= 60000:
+                        raise RuntimeError("Invalid synchronization delay")
+                    setter = player.audio_set_delay if action == "audio-delay" else player.video_set_spu_delay
+                    if setter(value * 1000) != 0:
+                        raise RuntimeError("Disc rejected the synchronization delay")
                 elif action == "mute":
                     value = cmd.get("value")
                     if type(value) is not bool:
@@ -240,6 +247,8 @@ def main():
                              "chapterCount": max(0, min(10000, player.get_chapter_count())),
                              "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
                              "muted": player.audio_get_mute() == 1,
+                             "audioDelay": player.audio_get_delay()/1000,
+                             "subtitleDelay": player.video_get_spu_delay()/1000,
                              "audioTracks": track_options(player.audio_get_track_description()),
                              "subtitleTracks": track_options(player.video_get_spu_description())})
             except Exception as error:

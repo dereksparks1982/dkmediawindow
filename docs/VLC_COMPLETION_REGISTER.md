@@ -110,3 +110,10 @@ Run `python3 maintenance/check_mpv_gapless.py --mpv /path/to/mpv --ffmpeg /path/
 Add bounded X/26 Latin character enhancements to the live broadcast teletext page cache: Hamming 24/18 single-bit correction and double-bit rejection, designation-ordered triplets, explicit row positioning and common accented-character overlays in both plain text and graphical display. Preserve the base-level row cache, held pages and erase-page behavior. Unsupported object and character-set commands stop enhancement interpretation rather than guessing. Original adapter based on ETSI EN 300 706 clauses 8.3 and 12.3; no new upstream code or dependency. Full G2/G3, X/28, M/29, advanced attributes and installed broadcast acceptance remain outstanding.
 
 Reference: https://decode-orc.github.io/analogue-video-specifications/teletext/ETSI-EN-300-706-2003/ETSI-EN-300-706-2003/ . Added synthetic error-correction and overlay regression fixture; not run in this source commit. Updated five existing module evidence records and added three partial module assessments. 41 of 496 modules have partial source assessments; 455 unassessed. No verified modules claimed.
+
+
+### VLC-C01/C02/C05 optical synchronization and expanded audit (1.322.0)
+
+Extend continuous system LibVLC optical playback with signed audio and subtitle delays in milliseconds (±60 seconds), converted to native microseconds, engine readback and bounded IPC validation. Rejected adjustments are nonfatal. Expand persistent module evidence using existing codec, orientation, audio, statistics, tuner and conversion fixtures. Every build report must include the current assessed/total meter, remaining count and explicit distinction from verified playback parity. No new dependencies; installed tests deferred.
+
+35 additional partial module assessments; 76 of 496 assessed, 420 remaining, 0 verified. This is source evidence review, not a new codec implementation or installed certification. The audit summary now emits assessed_total, verified_total, assessment_percent and remaining_assessments for consistent build reports.

@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+assert(host.includes('["audio-delay","subtitle-delay"].includes(action)&&Number.isInteger(value)&&Math.abs(value)<=60000'));
+assert(worker.includes('type(value) is not int or not -60000 <= value <= 60000'));
+assert(worker.includes('setter(value * 1000) != 0'));
+assert(worker.includes('player.audio_get_delay()/1000'));
+assert(worker.includes('player.video_get_spu_delay()/1000'));
+assert(player.includes('paintDelay(discAudioDelay,result.audioDelay)'));
+assert(player.includes('paintDelay(discSubtitleDelay,result.subtitleDelay)'));
+console.log("PASS optical synchronization source wiring");

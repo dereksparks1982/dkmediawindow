@@ -1,3 +1,7 @@
+## 1.322.0: Optical synchronization and expanded VLC assessment
+
+- Extend continuous system LibVLC optical playback with signed audio and subtitle delays in milliseconds (±60 seconds), converted to native microseconds, engine readback and bounded IPC validation. Rejected adjustments are nonfatal. Expand persistent module evidence using existing codec, orientation, audio, statistics, tuner and conversion fixtures. Every build report must include the current assessed/total meter, remaining count and explicit distinction from verified playback parity. No new dependencies; installed tests deferred.
+
 ## 1.321.0: Enhanced teletext character overlays
 
 - Add bounded X/26 Latin character enhancements to the live broadcast teletext page cache: Hamming 24/18 single-bit correction and double-bit rejection, designation-ordered triplets, explicit row positioning and common accented-character overlays in both plain text and graphical display. Preserve the base-level row cache, held pages and erase-page behavior. Unsupported object and character-set commands stop enhancement interpretation rather than guessing. Original adapter based on ETSI EN 300 706 clauses 8.3 and 12.3; no new upstream code or dependency. Full G2/G3, X/28, M/29, advanced attributes and installed broadcast acceptance remain outstanding.

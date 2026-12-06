@@ -47,6 +47,10 @@ def main():
     if args.summary:
         rows = report.pop("modules")
         report["baseline_total"] = len(rows)
+        report["assessed_total"] = sum(row["status"] != "unassessed" for row in rows)
+        report["verified_total"] = sum(row["status"] == "verified" for row in rows)
+        report["assessment_percent"] = round(100 * report["assessed_total"] / len(rows), 2) if rows else 0
+        report["remaining_assessments"] = len(rows) - report["assessed_total"]
         report["unassessed_ids"] = [row["id"] for row in rows if row["status"] == "unassessed"]
         report["open_review_ids"] = [row["id"] for row in rows if row["status"] not in {"unassessed", "verified", "platform-specific"}]
     print(json.dumps(report, indent=2))

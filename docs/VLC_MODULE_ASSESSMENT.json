@@ -1,4 +1,18 @@
 {
+  "access_output_http": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/broadcast-network.cjs"
+    ],
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+  },
+  "access_output_udp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/broadcast-network.cjs"
+    ],
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+  },
   "access_realrtsp": {
     "status": "partial",
     "evidence": [
@@ -20,12 +34,40 @@
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
   },
+  "audio_format": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/professional-audio.cjs"
+    ],
+    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified."
+  },
+  "audiobargraph_a": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/audio-visualizers.cjs"
+    ],
+    "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
+  },
+  "audiobargraph_v": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/audio-visualizers.cjs"
+    ],
+    "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
+  },
   "avcodec": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-native-bitmap-bluray.cjs"
     ],
     "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established."
+  },
+  "avi": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_remaining_video.py"
+    ],
+    "notes": "Generated AVI decode and frame-count regression cases; full indexes, malformed AVI, seek behavior and runtime not established."
   },
   "cc": {
     "status": "partial",
@@ -48,21 +90,44 @@
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
   },
+  "diracsys": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "dvb": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/atsc-playback.cjs"
+    ],
+    "notes": "Linux DVB device API used for ATSC transport filtering and channel navigation; DVB-T/S/C and full hardware parity unverified."
+  },
+  "dvbsub": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+    ],
+    "notes": "FFmpeg bitmap subtitle routing including DVB and DVD; full DVB segment and VobSub IDX/SUB behavior unverified."
+  },
   "dvdnav": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-dvd-first-play.cjs",
-      "desktop/tests/vlc-continuous-disc-navigation.cjs"
+      "desktop/tests/vlc-continuous-disc-navigation.cjs",
+      "desktop/tests/vlc-continuous-disc-sync.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
   },
   "dvdread": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-dvd-first-play.cjs",
-      "desktop/tests/vlc-continuous-disc-navigation.cjs"
+      "desktop/tests/vlc-continuous-disc-navigation.cjs",
+      "desktop/tests/vlc-continuous-disc-sync.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
   },
   "edgedetection": {
     "status": "partial",
@@ -71,12 +136,40 @@
     ],
     "notes": "Display-only edge/gradient effect; VLC pixel-level equivalence and transcode route not verified."
   },
+  "flac": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/check_mpv_gapless.py"
+    ],
+    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified."
+  },
+  "flacsys": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/check_mpv_gapless.py"
+    ],
+    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified."
+  },
   "fps": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-frame-rate-targets.cjs"
     ],
     "notes": "Native cadence and interpolation options; output timing not verified."
+  },
+  "gain": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-replaygain.cjs"
+    ],
+    "notes": "ReplayGain metadata, peak limiting and volume multiplier; standalone native gain filter and export behavior unverified."
+  },
+  "glspectrum": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/audio-visualizers.cjs"
+    ],
+    "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
   },
   "gradient": {
     "status": "partial",
@@ -91,6 +184,13 @@
       "desktop/tests/vlc-picture-grain.cjs"
     ],
     "notes": "Display film grain effect; not a claim of native or export parity."
+  },
+  "h26x": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
   "http": {
     "status": "partial",
@@ -110,9 +210,17 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-hdmv-position-handoff.cjs",
-      "desktop/tests/vlc-continuous-disc-navigation.cjs"
+      "desktop/tests/vlc-continuous-disc-navigation.cjs",
+      "desktop/tests/vlc-continuous-disc-sync.cjs"
     ],
-    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
+  },
+  "libmpeg2": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
   "logo": {
     "status": "partial",
@@ -121,12 +229,26 @@
     ],
     "notes": "Static display overlay with nine placements; animation and stream/export coverage not established."
   },
+  "lpcm": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/professional-audio.cjs"
+    ],
+    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified."
+  },
   "lua": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-lua-package.cjs"
     ],
     "notes": "Restricted Lua package integration; full VLC extension API not established."
+  },
+  "magnify": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/picture-orientation.cjs"
+    ],
+    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
   },
   "marq": {
     "status": "partial",
@@ -135,12 +257,47 @@
     ],
     "notes": "Static text display overlay; full marquee parameters and export coverage unverified."
   },
+  "mirror": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/picture-orientation.cjs"
+    ],
+    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
+  },
+  "mjpeg": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
   "mono": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-stereo-mode.cjs"
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+  },
+  "mp4": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/codec-policy.cjs"
+    ],
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "mux_mp4": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/codec-policy.cjs"
+    ],
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "opus": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/codec-policy.cjs"
+    ],
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
   "playlist": {
     "status": "partial",
@@ -156,12 +313,40 @@
     ],
     "notes": "Display color quantization; native/export equivalence unverified."
   },
+  "rawdv": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "rawvideo": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
+  "real": {
+    "status": "partial",
+    "evidence": [
+      "maintenance/tests/smoke_legacy_formats.py"
+    ],
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+  },
   "remap": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-stereo-mode.cjs"
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+  },
+  "rotate": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/picture-orientation.cjs"
+    ],
+    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
   },
   "rtp": {
     "status": "partial",
@@ -176,6 +361,20 @@
       "desktop/tests/vlc-sdp-import.cjs"
     ],
     "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "scaletempo": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/playback-pitch.cjs"
+    ],
+    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established."
+  },
+  "scaletempo_pitch": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/playback-pitch.cjs"
+    ],
+    "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established."
   },
   "sdp": {
     "status": "partial",
@@ -201,9 +400,17 @@
   "spudec": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+      "desktop/tests/vlc-native-bitmap-bluray.cjs",
+      "desktop/tests/vlc-continuous-disc-sync.cjs"
     ],
-    "notes": "DVD bitmap subtitle decoder routing exists; complete VLC SPU decoding, highlight synchronization and runtime behavior not verified."
+    "notes": "DVD bitmap subtitle decoder routing exists; complete VLC SPU decoding, highlight synchronization and runtime behavior not verified. Native optical synchronization delay controls added; actual runtime readback and timing unverified."
+  },
+  "stats": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/playback-statistics.cjs"
+    ],
+    "notes": "Measured playback frame, buffer and bitrate statistics; full stream-output counters and VLC API equivalence unverified."
   },
   "stereo_widen": {
     "status": "partial",
@@ -226,12 +433,26 @@
     ],
     "notes": "Cast planning and SDR conversion routing with cancellation fixtures; full receiver and streaming protocol interoperability not verified."
   },
+  "stream_out_rtp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/broadcast-network.cjs"
+    ],
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+  },
   "subsdec": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-caption-compatibility.cjs"
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "subsdelay": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-continuous-disc-sync.cjs"
+    ],
+    "notes": "Native optical subtitle delay via LibVLC with bounded commands and readback; dynamic subtitle-duration filter parity and runtime verification open."
   },
   "subtitle": {
     "status": "partial",
@@ -255,6 +476,13 @@
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
   },
+  "transform": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/picture-orientation.cjs"
+    ],
+    "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
+  },
   "ttml": {
     "status": "partial",
     "evidence": [
@@ -268,6 +496,27 @@
       "desktop/tests/vlc-network-media-bundle.cjs"
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "visual": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/audio-visualizers.cjs"
+    ],
+    "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
+  },
+  "vobsub": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+    ],
+    "notes": "FFmpeg bitmap subtitle routing including DVB and DVD; full DVB segment and VobSub IDX/SUB behavior unverified."
+  },
+  "vpx": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/codec-policy.cjs"
+    ],
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
   "wave": {
     "status": "partial",
