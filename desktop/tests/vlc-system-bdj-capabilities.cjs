@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=p=>fs.readFileSync(path.resolve(__dirname,"../..",p),"utf8");
+const host=read("desktop/codec-host.cjs"),preload=read("desktop/codec-preload.cjs"),player=read("docs/player.js");
+assert(host.includes('source.path,"/dev/null"],15000,8192,opticalRuntimeEnv()'));
+assert(host.includes('systemBlurayCapabilities(event,String(id))'));
+assert(preload.includes('systemBlurayCapabilities:id=>'));
+assert(player.includes('if(!opticalCurrent())return;'));
+assert(player.includes('b.javaHandled?"Java VM and Blu-ray Java library detected"'));
+const normalize=new Function(host.slice(host.indexOf("function normalizeBlurayCapabilities("),host.indexOf("const blurayCapabilitiesPython="))+"return normalizeBlurayCapabilities")();
+const valid={version:"1.3.4",firstPlay:true,topMenu:true,noMenu:false,javaDetected:true,javaHandled:false,hdmv:1,bdj:2,unsupported:0};
+assert.deepEqual(normalize(valid),valid);assert.equal(normalize({...valid,bdj:-1}),null);assert.equal(normalize({...valid,javaHandled:1}),null);
+console.log("PASS system BD-J diagnostic normalization and source wiring");

@@ -38,6 +38,7 @@ contextBridge.exposeInMainWorld("DKCodecBridge",{
   exportDisc:(id,language)=>ipcRenderer.invoke("dk-codec:disc-export",String(id),language==="ru"?"ru":"en"),
   ripAudioCD:(id,language)=>ipcRenderer.invoke("dk-codec:cd-rip",String(id),language==="ru"?"ru":"en"),
   continuousDiscProbe:()=>ipcRenderer.invoke("dk-codec:continuous-disc-probe"),
+  systemBlurayCapabilities:id=>ipcRenderer.invoke("dk-codec:system-bluray-capabilities",String(id)),
   continuousDiscStart:(id,rect)=>ipcRenderer.invoke("dk-codec:continuous-disc-start",String(id),rect),
   continuousDiscControl:(id,action,value=null)=>ipcRenderer.invoke("dk-codec:continuous-disc-control",String(id),String(action),value),
   continuousDiscCancel:()=>ipcRenderer.invoke("dk-codec:continuous-disc-cancel"),

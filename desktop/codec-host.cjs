@@ -1586,6 +1586,20 @@ function normalizeBlurayCapabilities(r){
 }
 const blurayCapabilitiesPython="import ctypes as C, ctypes.util, json, os, sys\nfrom pathlib import Path\nP=C.c_void_p\nU=C.c_uint32\nB=C.c_uint8\nclass Disc(C.Structure):\n    _fields_=[(\"detected\",B),(\"name\",P),(\"volume\",P),(\"id\",B*20),\n      (\"no_menu\",B),(\"first_play\",B),(\"top_menu\",B),(\"titles\",U),\n      (\"title_table\",P),(\"first_title\",P),(\"top_title\",P),\n      (\"hdmv\",U),(\"bdj\",U),(\"unsupported\",U),(\"bdj_detected\",B),\n      (\"bdj_supported\",B),(\"jvm\",B),(\"bdj_handled\",B)]\ndef main():\n    names=[str(p) for p in sorted(Path(sys.argv[2]).glob(\"libbluray.so*\")) if p.is_file()]\n    names.append(ctypes.util.find_library(\"bluray\"))\n    lib=None\n    for name in names:\n        if not name: continue\n        try:\n            candidate=C.CDLL(name)\n            if all(hasattr(candidate,k) for k in (\"bd_open\",\"bd_close\",\"bd_get_version\",\"bd_get_disc_info\")):\n                lib=candidate\n                break\n        except OSError: pass\n    if lib is None: return None\n    def bind(n,r,*args):\n        f=getattr(lib,n);f.restype=r;f.argtypes=args;return f\n    version=bind(\"bd_get_version\",None,C.POINTER(C.c_int),C.POINTER(C.c_int),C.POINTER(C.c_int))\n    a,b,c=C.c_int(),C.c_int(),C.c_int()\n    version(C.byref(a),C.byref(b),C.byref(c))\n    # This public struct prefix matches the modern libbluray 1.x ABI.\n    if a.value!=1 or b.value<1: return None\n    op=bind(\"bd_open\",P,C.c_char_p,C.c_char_p)\n    close=bind(\"bd_close\",None,P)\n    get=bind(\"bd_get_disc_info\",C.POINTER(Disc),P)\n    disc=op(os.fsencode(sys.argv[1]),None)\n    if not disc: return None\n    try:\n        ptr=get(disc)\n        if not ptr: return None\n        d=ptr.contents\n        if d.detected!=1 or any(v>100000 for v in (d.titles,d.hdmv,d.bdj,d.unsupported)): return None\n        return {\"version\":f\"{a.value}.{b.value}.{c.value}\",\"firstPlay\":bool(d.first_play),\"topMenu\":bool(d.top_menu),\n                \"noMenu\":bool(d.no_menu),\"hdmv\":d.hdmv,\"bdj\":d.bdj,\"unsupported\":d.unsupported,\n                \"javaDetected\":bool(d.jvm),\"javaHandled\":bool(d.bdj_handled)}\n    finally: close(disc)\ntry: print(json.dumps(main(),separators=(\",\",\":\")))\nexcept Exception: print(\"null\")\n";
 let blurayCapabilitiesBusy=false;
+const opticalDiscChecks=new Set();
+async function systemBlurayCapabilities(event,id){
+ if(!onlyWindow(event)||!opticalX11Ready(process.platform,process.env))return null;
+ const source=await resolvePlaybackSource({kind:"dvd",id});
+ if(!source.bluray||!onlyWindow(event)||opticalDiscChecks.size)return null;
+ opticalDiscChecks.add(source);
+ try{
+  verifyDVD(source);
+  // Empty search directory forces the shared capability probe to use the system library, never the private decoder bundle.
+  const raw=await processOutput("/usr/bin/python3",["-I","-c",blurayCapabilitiesPython,source.path,"/dev/null"],15000,8192,opticalRuntimeEnv());
+  if(!onlyWindow(event))return null;
+  verifyDVD(source);return normalizeBlurayCapabilities(JSON.parse(raw));
+ }catch(_){return null;}finally{opticalDiscChecks.delete(source);}
+}
 async function blurayCapabilities(id){
  if(blurayCapabilitiesBusy)throw Error("Blu-ray capability check is busy");
  const source=await resolvePlaybackSource({kind:"dvd",id});
@@ -3135,6 +3149,7 @@ function install(win,contents=win?.webContents) {
     return ripAudioCD(windowRef,String(id),language==="ru"?"ru":"en");
   });
   ipcMain.handle("dk-codec:continuous-disc-probe",continuousDiscProbe);
+  ipcMain.handle("dk-codec:system-bluray-capabilities",(event,id)=>systemBlurayCapabilities(event,String(id)));
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
   ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});

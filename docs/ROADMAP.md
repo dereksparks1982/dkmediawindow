@@ -1,3 +1,7 @@
+# DK Media Window 1.318.0 — System BD-J diagnostics
+
+- Distinguish system libbluray capabilities from the private preview engine, report HDMV and BD-J counts and JVM/JAR detection for the selected disc. Keep existing playback paths available, guard stale responses and provide Ubuntu package guidance when Java support is unavailable. No new dependency or bundled Java runtime; actual BD-J playback remains unverified.
+
 # DK Media Window 1.317.0 — Optical runtime preflight
 
 - Check system LibVLC 3.x core initialization and X11 session eligibility before enabling continuous disc playback. Report detected version or fallback reason, guard asynchronous results and leave existing playback available. Reuse pinned binding and sanitized runtime environment. No new dependencies or system installation. Installed playback and BD-J remain unverified.

@@ -86,3 +86,8 @@ Use the existing LibVLC runtime to enumerate and select audio/subpicture tracks 
 ### VLC-C01/C02 system runtime preflight (1.317.0)
 
 The existing disc dialogue now checks Linux X11 session eligibility and initializes a system LibVLC 3.x instance/player with the pinned Python binding, using the same sanitized environment as playback. Disable the optional continuous route if unavailable and retain existing disc playback; reject stale probe responses. This is not detection of particular optical plugins, successful video embedding, real disc playback or BD-J. No system package is installed or redistributed. Installed Python/LibVLC verification remains pending.
+
+
+### VLC-C02 system BD-J diagnostics (1.318.0)
+
+Reuse the existing bounded libbluray disc-info probe against the system library only, with the continuous LibVLC worker environment. Distinguish this report from the private preview library's capabilities. Expose HDMV/BD-J counts and detected JVM/JAR status; retain the continuous route and playlist fallback even when capability information is unavailable. The libbluray API defines `bdj_handled` as detection of a usable JVM and libbluray.jar (https://videolan.videolan.me/libbluray/structBLURAY__DISC__INFO.html). Ubuntu supplies libbluray-bdj separately (https://packages.ubuntu.com/noble/libbluray-bdj). The probe does not establish the exact library linked by every installed VLC plugin, successful Java execution or authored menu playback. No Java packages installed or bundled. Java/runtime compatibility, actual BD-J menus and installed acceptance remain open.

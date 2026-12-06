@@ -5032,6 +5032,7 @@
     // title/playlist playback and bounded menu previews remain available.
     const continuousButton=document.createElement("button");continuousButton.type="button";continuousButton.className="btn small";continuousButton.textContent="Play continuous disc menus (LibVLC)";continuousButton.hidden=true;section.append(continuousButton);
     const opticalStatus=document.createElement("p");opticalStatus.className="helper";opticalStatus.setAttribute("role","status");opticalStatus.hidden=true;section.append(opticalStatus);
+    const systemBDStatus=document.createElement("p");systemBDStatus.className="helper";systemBDStatus.setAttribute("role","status");systemBDStatus.hidden=true;section.append(systemBDStatus);
     let opticalRevision=0,opticalReady=false;
     const continuousDialog=document.createElement("dialog");continuousDialog.className="dk-continuous-disc";
     const continuousHeading=document.createElement("h2");continuousHeading.textContent="Continuous optical playback";
@@ -5102,11 +5103,25 @@
       if(dvdDialog.open)return;
       const file=current()?.file;
       continuousButton.hidden=!file?.dvdToken||file.audioCD||!!file.legacyVideoCD||!window.DKCodecBridge.continuousDiscStart;
-      opticalStatus.hidden=continuousButton.hidden;opticalReady=false;continuousButton.disabled=true;
+      opticalStatus.hidden=continuousButton.hidden;systemBDStatus.hidden=true;systemBDStatus.textContent="";opticalReady=false;continuousButton.disabled=true;
       const opticalCheck=++opticalRevision;
       if(!continuousButton.hidden){
         opticalStatus.textContent="Checking system LibVLC…";
-        const showOptical=r=>{if(opticalCheck!==opticalRevision||!dvdDialog.open||current()?.file!==file)return;opticalReady=r?.available===true;continuousButton.disabled=!opticalReady;opticalStatus.textContent=opticalReady?"LibVLC "+r.version+" initialized. Disc, plugin and BD-J support depend on runtime.":(r?.reason||"LibVLC check unavailable.")+" Existing disc playback remains available.";};
+        const opticalCurrent=()=>opticalCheck===opticalRevision&&dvdDialog.open&&current()?.file===file;
+        const showOptical=r=>{
+          if(!opticalCurrent())return;
+          opticalReady=r?.available===true;continuousButton.disabled=!opticalReady;
+          opticalStatus.textContent=opticalReady?"LibVLC "+r.version+" initialized. Disc, plugin and BD-J support depend on runtime.":(r?.reason||"LibVLC check unavailable.")+" Existing disc playback remains available.";
+          if(!opticalReady||!file.bluray)return;
+          systemBDStatus.hidden=false;systemBDStatus.textContent="Checking system Blu-ray and Java support…";
+          const paintSystemBD=b=>{
+            if(!opticalCurrent())return;
+            if(!b){systemBDStatus.textContent="System libbluray disc capability unavailable; continuous playback can still be attempted.";return;}
+            systemBDStatus.textContent="System libbluray "+b.version+" · HDMV titles: "+b.hdmv+" · BD-J titles: "+b.bdj+(b.bdj?" · "+(b.javaHandled?"Java VM and Blu-ray Java library detected":b.javaDetected?"Java VM detected; Blu-ray Java library unavailable or incompatible":"Compatible Java VM not detected"):"")+(b.noMenu?" · No menu support reported":"")+". Detection does not verify disc playback.";
+            if(b.bdj&&!b.javaHandled)systemBDStatus.textContent+=" On Ubuntu, check the libbluray-bdj package and compatible Java runtime. Playlist playback remains available.";
+          };
+          if(window.DKCodecBridge.systemBlurayCapabilities)void window.DKCodecBridge.systemBlurayCapabilities(file.dvdToken).then(paintSystemBD).catch(()=>paintSystemBD(null));else paintSystemBD(null);
+        };
         if(window.DKCodecBridge.continuousDiscProbe)void window.DKCodecBridge.continuousDiscProbe().then(showOptical).catch(()=>showOptical(null));else queueMicrotask(()=>showOptical(null));
       }
       change.hidden=!file?.dvdToken||file.bluray||file.audioCD||!!file.legacyVideoCD||!window.DKCodecBridge.changeDVD;
