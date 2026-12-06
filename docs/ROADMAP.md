@@ -2421,3 +2421,8 @@ Remove the four persistent replay overlay buttons from the shared full/mini Play
 ### 1.305.0 · Radio tile actions
 
 Separate Windows Radio tile actions: Go to Radio Guide highlights the captured station without requesting playback; Tune to Radio Station releases the preview, tunes the captured local or worldwide station independently of Home autoplay, and explicitly opens the Player. Already playing stations open without retuning. Disable Tune when no station is displayed. Preserve ordinary guide-first left-click, favourites, rotation, previews and autoplay. No native playback engine changes; installed validation pending.
+
+
+### 1.306.0 · Full upstream Python libVLC bindings and optical route
+
+Import the complete unmodified python-vlc 3.0.21203 generated binding and LGPL-2.1 license text from oaubert/python-vlc (upstream blob 4a088abc8aee581c7950ccb0e310813e876d5246). Add an explicit continuous DVD/Blu-ray navigation route using system libVLC 3.x with an embedded X11 child video drawable, authored input navigation, pause, chapter, seek, volume and session lifecycle control. Existing FFmpeg title routes and bounded menu previews remain available. Requires a separately installed compatible system LibVLC and X11 session; Wayland, standard Player transport/history integration, real DVD/HDMV/BD-J and packaging validation remain open. BD-J depends on native runtime/Java/disc capabilities and is not certified. No binary bundled, no system packages installed.

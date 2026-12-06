@@ -71,3 +71,8 @@ See studio/README.md and studio/upstream-lock.json. Original DK project source s
 ## VLC teletext national character tables
 
 Adapted eight base-level national subsets from VideoLAN VLC 3.0.21 [`modules/codec/telx.c`](https://github.com/videolan/vlc/blob/3.0.21/modules/codec/telx.c), blob `ffbaae513268c2d11e836c5437eff10c5ece04d4`. Copyright (C) 2007 Vincent Penne; some original code converted from ProjectX (c) 2001–2005 dvb.matt. Licensed under LGPL-2.1-or-later; [license text](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). Source adaptation in `desktop/codec-host.cjs`. Preserve these notices and the applicable license text on distribution.
+
+
+## Complete Python LibVLC bindings
+
+`docs/vendor/python-vlc/vlc.py`: unmodified generated Python bindings 3.0.21203 for LibVLC 3.0.21, [oaubert/python-vlc](https://github.com/oaubert/python-vlc/blob/master/generated/3.0/vlc.py), blob `4a088abc8aee581c7950ccb0e310813e876d5246`. Copyright (C) 2009–2017 the VideoLAN team; authors Olivier Aubert, Jean Brouwers and Geoff Salmon. LGPL-2.1-or-later. Full upstream license reproduced in `docs/vendor/python-vlc/COPYING` (blob `4362b49151d7b34ef83b3067a8f9c9f877d72a0e`). The native LibVLC runtime and its plugins are separate system packages with independent licenses; none is redistributed by this change.
