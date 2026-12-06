@@ -96,3 +96,10 @@ Reuse the existing bounded libbluray disc-info probe against the system library 
 ### VLC-C01/C02 direct title and chapter selection (1.319.0)
 
 Add direct title and chapter selection to the continuous system LibVLC optical route. Use engine-reported zero-based indexes and current counts, validate commands at both IPC and native worker boundaries, refresh controls after navigation, report rejected volume changes and retain previous playback routes. No new dependencies; actual disc and BD-J verification pending. Counts are bounded to 10,000; selection uses raw engine indices rather than assuming disc-authored title numbering. No angle, exact subpicture synchronization or authored disc acceptance claim.
+
+
+### VLC-C03 selected-track startup and encoded boundary fixtures (1.320.0)
+
+Native gapless audio starts at the selected queue item, retaining the original queue order and validating the start index through renderer, preload and native engine. Check the actual mpv playlist position before unpausing, close conflicting optical playback and recover from rejected nonfatal controls without automatically ending the queue. Expand the offline PCM boundary fixture with optional FFmpeg-generated FLAC, MP3 and Opus cases and decoded sample-count comparison. No new dependency or runtime bundled; encoded tests and physical audio continuity remain unverified.
+
+Run `python3 maintenance/check_mpv_gapless.py --mpv /path/to/mpv --ffmpeg /path/to/ffmpeg` (optional `--libdir` for the private runtime). Compare decoded PCM and original sample counts separately; different decoder rounding can produce a strict comparison failure without proving a gap. See https://mpv.io/manual/stable/ for `--playlist-start` and `--gapless-audio`. This fixture does not establish physical output continuity, mixed-rate transitions, full Player history or effect integration.

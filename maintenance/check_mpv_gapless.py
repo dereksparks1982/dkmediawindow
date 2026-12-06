@@ -43,8 +43,8 @@ def compare(expected, actual):
             "actual_samples": len(actual)//2, "partial_sample": bool(len(actual)%2),
             "first_differing_sample": None if first is None else first//2}
 
-def run(mpv, env, files, expected, root, mode):
-    output = root / ("output-" + mode + ".pcm")
+def run(mpv, env, files, expected, root, mode, label=None):
+    output = root / ("output-" + (label or mode) + ".pcm")
     args = [str(mpv), "--no-config", "--load-scripts=no", "--ytdl=no",
             "--autoload-files=no", "--access-references=no", "--no-video",
             "--audio-display=no", "--no-terminal", "--idle=no",
@@ -63,14 +63,53 @@ def run(mpv, env, files, expected, root, mode):
         return {"mode": mode, "exact": False, "error": "Unexpected output size"}
     return {"mode": mode, **compare(expected, output.read_bytes())}
 
+def encoded_cases(mpv, ffmpeg, env, files, root):
+    """Compare encoded queues with separately decoded PCM and source lengths."""
+    results = []
+    for suffix, options in (("flac", ["-c:a", "flac"]),
+                            ("mp3", ["-c:a", "libmp3lame", "-q:a", "2"]),
+                            ("opus", ["-c:a", "libopus", "-b:a", "96k"])):
+        encoded = []
+        reference = bytearray()
+        try:
+            for i, file in enumerate(files):
+                dest = root / ("%s-%d.%s" % (suffix, i, suffix))
+                subprocess.run([str(ffmpeg), "-nostdin", "-v", "error", "-y",
+                                "-i", str(file), *options, str(dest)],
+                               cwd=root, env=env, check=True, timeout=30,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                pcm = subprocess.run([str(ffmpeg), "-nostdin", "-v", "error",
+                                      "-i", str(dest), "-f", "s16le", "-ac", "1",
+                                      "-ar", str(RATE), "-c:a", "pcm_s16le", "-"],
+                                     cwd=root, env=env, check=True, timeout=30,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+                if len(pcm) > 16 * 1024 * 1024 or len(pcm) % 2:
+                    raise ValueError("Invalid decoded PCM length")
+                reference.extend(pcm)
+                encoded.append(dest)
+            result = run(mpv, env, encoded, bytes(reference), root, "yes", suffix)
+            result["codec"] = suffix
+            result["original_samples"] = sum(LENGTHS)
+            result["decoder_length_matches_source"] = len(reference) == sum(LENGTHS)*2
+            results.append(result)
+        except (subprocess.SubprocessError, OSError, ValueError) as error:
+            results.append({"codec": suffix, "exact": False,
+                            "error": str(error)[:240]})
+    return results
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--mpv", required=True, type=Path)
     p.add_argument("--libdir", type=Path)
+    p.add_argument("--ffmpeg", type=Path, help="Trusted FFmpeg executable for FLAC/MP3/Opus fixtures")
     args = p.parse_args()
     mpv = args.mpv.resolve(strict=True)
     if not mpv.is_file() or not os.access(mpv, os.X_OK):
         p.error("Choose a trusted executable mpv candidate")
+    ffmpeg = args.ffmpeg.resolve(strict=True) if args.ffmpeg else None
+    if ffmpeg and (not ffmpeg.is_file() or not os.access(ffmpeg, os.X_OK)):
+        p.error("Choose a trusted executable FFmpeg candidate")
     env = dict(os.environ, LC_ALL="C")
     for key in ("LD_PRELOAD", "LD_AUDIT", "LD_LIBRARY_PATH"):
         env.pop(key, None)
@@ -81,12 +120,13 @@ def main():
         files, expected = fixtures(root)
         results = [run(mpv, env, files, expected, root, mode)
                    for mode in ("yes", "no")]
+        encoded = encoded_cases(mpv, ffmpeg, env, files, root) if ffmpeg else []
     print(json.dumps({"fixture": "three mono s16 WAVs", "rate": RATE,
                       "boundaries": [LENGTHS[0], sum(LENGTHS[:2])],
-                      "results": results,
+                      "results": results, "encoded_results": encoded,
                       "note": "Exact PCM is not evidence of real-time device continuity."},
                      indent=2))
-    return 0 if results[0]["exact"] else 1
+    return 0 if results[0]["exact"] and all(r.get("exact") and r.get("decoder_length_matches_source") for r in encoded) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

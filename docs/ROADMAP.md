@@ -1,3 +1,7 @@
+# DK Media Window 1.320.0 — Native gapless queue startup and encoded boundary fixtures
+
+- Native gapless audio starts at the selected queue item, retaining the original queue order and validating the start index through renderer, preload and native engine. Check the actual mpv playlist position before unpausing, close conflicting optical playback and recover from rejected nonfatal controls without automatically ending the queue. Expand the offline PCM boundary fixture with optional FFmpeg-generated FLAC, MP3 and Opus cases and decoded sample-count comparison. No new dependency or runtime bundled; encoded tests and physical audio continuity remain unverified.
+
 # DK Media Window 1.319.0 — Direct optical title and chapter selection
 
 - Add direct title and chapter selection to the continuous system LibVLC optical route. Use engine-reported zero-based indexes and current counts, validate commands at both IPC and native worker boundaries, refresh controls after navigation, report rejected volume changes and retain previous playback routes. No new dependencies; actual disc and BD-J verification pending.

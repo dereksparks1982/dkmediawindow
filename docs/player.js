@@ -6272,7 +6272,7 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){if(action==="device"||action==="devices"||action==="speed"||action==="mute"){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(!r&&rev===epoch)end();}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
+        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","volume","repeat","select"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
@@ -6291,11 +6291,12 @@
       if(items.length<2||items.length>64||items.some(item=>item.kind!=="file"||!item.audio||!item.file||item.file.dvdToken||item.sourceVideoExpected===true)){
         status("Native gapless playback requires 2–64 local audio-only queue items.");return;
       }
+      const startIndex=Number.isInteger(state.current)&&state.current>=0&&state.current<items.length?state.current:0;
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;
+      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
-        const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value));
+        const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value),startIndex);
         if(rev!==epoch){return;}
         id=result.id;starting=false;controls();await request("devices");
         if(id&&rev===epoch)timer=setInterval(()=>{if(!polling&&id){polling=true;void request("status").finally(()=>{if(rev===epoch)polling=false;});}},500);

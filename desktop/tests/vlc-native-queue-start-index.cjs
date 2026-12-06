@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),preload=read("desktop/codec-preload.cjs"),player=read("docs/player.js");
+assert(host.includes('"--playlist-start="+startIndex'));
+assert(host.includes('index!==startIndex||count!==entries.length'));
+assert(host.includes('startIndex<0||startIndex>=entries.length'));
+assert(preload.includes('startIndex<0||startIndex>=files.length'));
+assert(preload.includes('names,Number(volume),startIndex'));
+assert(player.includes('Number(vol.value),startIndex'));
+assert(player.includes('track.value=String(startIndex)'));
+console.log("PASS native queue starting index source wiring");
