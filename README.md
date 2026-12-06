@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.302.0  
+**Current version:** 1.303.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -492,3 +492,8 @@ Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (
 ### 1.302.0 · Native mpv continuous audio queue
 
 Add an explicit local audio-only queue mode in Player playback settings. One private upstream mpv process owns the queue and audio output with gapless-audio=yes, inherited validated file descriptors and narrowly scoped native IPC. In-window controls include pause, previous/next, seek, position and volume. Stop on close, player replacement or normal playback; existing default playback remains unchanged. Limit 2–64 finite local audio-only tracks; no video, radio, effects, history, shuffle or physical-output continuity claim. Runtime validation and full Player transport integration remain pending.
+
+
+### 1.303.0 · Live TV tile guide and direct tune
+
+Separate Windows-screen Live TV tile context actions: Go to TV Guide highlights the captured channel without tuning; Tune to Live Channel opens the captured channel in Player, including an already tuned channel. Disable tune when no preview is ready. Left-click tunes the visible channel or opens the guide when none is available. Sidebar and Radio behavior unchanged. Installed verification pending.

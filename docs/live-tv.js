@@ -1292,6 +1292,18 @@ async function nextMetroTV(previous){
 }
 function metroTVFail(row){if(row)metroTVFailed.set(builtin.rotationKey(row),Date.now());while(metroTVFailed.size>30000)metroTVFailed.delete(metroTVFailed.keys().next().value);}
 function matchesTunedTV(playing,row){return !!(playing?.liveChannel&&!playing.radio&&playing.tuned?.kind===row.kind&&playing.tuned?.value===row.value);}
+// Windows-screen direct tune is separate from guide-only navigation and sidebar tuning.
+async function tuneMetroTV(row){
+ if(!row?.kind||!row.value||metroTuning)return;
+ metroTuning=true;
+ try{
+  await bridge.metroTVPreview?.("stop");
+  const playing=await bridge.metroNowPlaying?.(true).catch(()=>null);
+  if(matchesTunedTV(playing,row))await bridge.showPlayer();
+  else await bridge.liveTvPlay(row.kind,row.value,row.name,"",[],row.headers||null,false);
+ }catch(error){report("Channel unavailable: "+String(error?.message||error),"Channel unavailable.");}
+ finally{metroTuning=false;void refreshStationStatus();}
+}
 async function playMetroTV(row){
  if(!row||metroTuning)return;
  metroTuning=true;
@@ -1328,5 +1340,5 @@ function bindPreviewAudio(tile,video,token){
  const untrack=api.liveTracker(video,()=>bridge.metroTVPreview("programme",{token}),null,()=>owner.isAuditioning?.()===true);
  return ()=>{unhover();untrack();};
 }
-window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroRadioTile,playMetroRadio,nextMetroTV,metroTVFail,playMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroRadioTile,playMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();
