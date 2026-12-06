@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.267.0  
+**Current version:** 1.268.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -376,3 +376,7 @@ Require a freshly preloaded auxiliary audio decoder near the start of its track.
 ### 1.267.0 · VLC recorded teletext graphics
 
 Offer the original graphical teletext page renderer as an explicit option for local recorded broadcasts. Preserve default timed-text extraction, selected page and existing native network teletext behavior; use the native libzvbi bitmap decoder and sub2video compositor only for supported regular media files, and restore text extraction when graphical rendering cannot start. No new network grants or dependencies. JavaScript syntax and isolated decoder/renderer-routing checks passed. Actual recorded broadcast graphics, seek/restart and live hardware acceptance remain pending; this is not a full interactive teletext page cache or subpage browser.
+
+### 1.268.0 · VLC authored DVD still timing
+
+Read the native DVDNAV_STILL_FRAME event length, preserve indefinite/unknown holds, and use a monotonic native deadline for finite stills. The existing menu dialog schedules a single guarded tick, rechecks the native deadline before release, and cancels on close or user action. Longer authored holds receive a bounded session-idle extension. No automatic title playback, continuous menu video/audio or exact subpicture rendering claim. JavaScript syntax and isolated timing policy fixtures passed; actual native worker, disc timing and installed acceptance remain pending. Reference: https://sources.debian.org/src/libdvdnav/5.0.1-1%2Bdeb8u1/src/dvdnav/dvdnav_events.h/ .

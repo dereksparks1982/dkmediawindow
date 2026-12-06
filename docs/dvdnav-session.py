@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
+import math
 
 # libdvdread/libdvdnav may write to stdout; keep the protocol on its own fd.
 OUT = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
@@ -31,6 +33,7 @@ class Navigator:
         self.picture = ""
         self.pci = None
         self.still = False
+        self.still_deadline = None
         self.lib = None
         for file in sorted(Path(libs).glob("libdvdnav.so*")):
             try:
@@ -117,6 +120,7 @@ class Navigator:
         video = bytearray()
         buf, event, length = C.create_string_buffer(2048), I(), I()
         self.still = False
+        self.still_deadline = None
         # Retain the current PCI/picture until a new NAV packet changes its context.
         for _ in range(MAX_BLOCKS):
             if self.next(self.handle, buf, C.byref(event), C.byref(length)) != OK:
@@ -148,6 +152,10 @@ class Navigator:
                 if self.highlight_area():
                     self.still = True
                     self.picture = self.snapshot(video) or self.picture
+                    # dvdnav_still_event_t contains a native int length in seconds.
+                    # 255 is an indefinite hold; invalid events also remain held.
+                    seconds = I.from_buffer_copy(buf.raw[:C.sizeof(I)]).value if length.value >= C.sizeof(I) else -1
+                    self.still_deadline = time.monotonic() + seconds if 0 <= seconds < 255 else None
                     return self.state()
                 self.still_skip(self.handle)
         raise RuntimeError("No interactive menu found within the bounded DVD read")
@@ -156,16 +164,22 @@ class Navigator:
         area = self.highlight_area()
         if not area or not self.pci:
             raise RuntimeError("DVD has no currently highlighted interactive button")
-        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still}
+        remaining = None
+        if self.still and self.still_deadline is not None:
+            remaining = max(0, min(254000, math.ceil((self.still_deadline - time.monotonic()) * 1000)))
+        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still, "stillRemainingMs": remaining}
 
     def command(self, cmd):
         action = cmd.get("action")
-        if action in ("refresh", "skip-still"):
+        if action in ("refresh", "skip-still", "still-tick"):
             if not self.pci or not self.highlight_area():
                 raise RuntimeError("Select an interactive DVD menu first")
             if action == "refresh" and self.still:
                 return self.state()
-            if action == "skip-still":
+            if action == "still-tick":
+                if not self.still or self.still_deadline is None or time.monotonic() < self.still_deadline:
+                    return self.state()
+            if action in ("skip-still", "still-tick"):
                 if not self.still:
                     raise RuntimeError("The DVD menu is not in a still frame")
                 if self.still_skip(self.handle) != OK:

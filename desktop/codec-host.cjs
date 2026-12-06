@@ -683,6 +683,7 @@ async function previewDVDMenu(win,id,menu,language){
  }finally{dvdPicking=false;}
 }
 
+function validDVDStill(r){return typeof r.still==="boolean"&&(r.stillRemainingMs===null||(r.still&&Number.isInteger(r.stillRemainingMs)&&r.stillRemainingMs>=0&&r.stillRemainingMs<=254000));}
 let dvdVM=null;
 function closeDVDVM(){
  const s=dvdVM;dvdVM=null;if(!s)return;
@@ -702,6 +703,7 @@ function nativeDVDVM(source,owner){
   const line=s.buffer.slice(0,end);s.buffer=s.buffer.slice(end+1);
   if(!s.pending||s.buffer.length){fail();return;}
   const pending=s.pending;s.pending=null;clearTimeout(s.timer);
+  let idleMs=120000;
   try{
    const msg=JSON.parse(line);
    if(msg.ok!==true)throw Error(String(msg.error||"DVD menu command failed").slice(0,240));
@@ -709,12 +711,13 @@ function nativeDVDVM(source,owner){
    const r=msg.result;
    if(!r||!["menu","title","end"].includes(r.kind))throw Error("Invalid DVD menu result");
    if(r.kind==="menu"){
-    const h=r.highlight;if(!h||!Number.isInteger(h.button)||h.button<1||h.button>36||![h.x,h.y,h.width,h.height].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||h.x+h.width>1.00001||h.y+h.height>1.00001||typeof r.still!=="boolean"||typeof r.image!=="string"||r.image.length>670000||!/^[A-Za-z0-9+/=]*$/.test(r.image))throw Error("Invalid DVD menu snapshot");
+    const h=r.highlight;if(!h||!Number.isInteger(h.button)||h.button<1||h.button>36||![h.x,h.y,h.width,h.height].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||h.x+h.width>1.00001||h.y+h.height>1.00001||!validDVDStill(r)||typeof r.image!=="string"||r.image.length>670000||!/^[A-Za-z0-9+/=]*$/.test(r.image))throw Error("Invalid DVD menu snapshot");
    }
    if(r.kind==="title"&&(!Number.isInteger(r.title)||r.title<1||r.title>99||!Number.isInteger(r.chapter)||r.chapter<1||r.chapter>999||r.angle!==undefined&&(!Number.isInteger(r.angle)||r.angle<1||r.angle>9)))throw Error("Invalid DVD title");
+   if(r.kind==="menu"&&r.stillRemainingMs!==null)idleMs=Math.max(idleMs,r.stillRemainingMs+30000);
    pending.resolve(r);
   }catch(error){pending.reject(error);}
-  s.idle=setTimeout(fail,120000);
+  s.idle=setTimeout(fail,idleMs);
  });
  return s;
 }
@@ -723,7 +726,7 @@ async function dvdVMCommand(event,id,command){
  if(!onlyWindow(event))throw Error("Rejected DVD menu request");
  const action=command?.action;
  if(action==="close"){if(dvdVM?.owner===event.sender)closeDVDVM();return null;}
- if(!dvdVMMenuActions.has(action)&&!["up","down","left","right","activate","mouse","mouse-select","resume-menu","refresh","skip-still"].includes(action))throw Error("Invalid DVD menu command");
+ if(!dvdVMMenuActions.has(action)&&!["up","down","left","right","activate","mouse","mouse-select","resume-menu","refresh","skip-still","still-tick"].includes(action))throw Error("Invalid DVD menu command");
  const source=await resolvePlaybackSource({kind:"dvd",id});
  if(source.bluray||source.audioCD||source.legacyVideoCD||process.platform!=="linux")throw Error("Select a Linux DVD source");
  if(dvdVM?.pending)throw Error("DVD menu is busy");
