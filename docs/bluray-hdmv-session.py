@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Bounded HDMV-only authored navigation preview using the libbluray 1.x API."""
+import base64
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import zlib
+
+P, U, I = C.c_void_p, C.c_uint32, C.c_int
+B, W = C.c_uint8, C.c_uint16
+MAX_PIXELS = 1920 * 1080
+MAX_READ = 3 * 1024 * 1024
+KEYS = {"bd-popup": 11, "bd-up": 12, "bd-down": 13, "bd-left": 14,
+        "bd-right": 15, "bd-enter": 16, "bd-red": 403, "bd-green": 404,
+        "bd-yellow": 405, "bd-blue": 406}
+class Disc(C.Structure):
+    _fields_ = [("detected", B), ("name", P), ("volume", P), ("id", B*20),
+                ("no_menu", B), ("first_play", B), ("top_menu", B), ("titles", U),
+                ("table", P), ("first_title", P), ("top_title", P), ("hdmv", U),
+                ("bdj", U), ("unsupported", U), ("bdj_detected", B)]
+class Event(C.Structure):
+    _fields_ = [("event", U), ("param", U)]
+class Palette(C.Structure):
+    _fields_ = [("y", B), ("cr", B), ("cb", B), ("alpha", B)]
+class Run(C.Structure):
+    _fields_ = [("length", W), ("color", W)]
+class Overlay(C.Structure):
+    _fields_ = [("pts", C.c_int64), ("plane", B), ("cmd", B), ("palette_update", B),
+                ("x", W), ("y", W), ("w", W), ("h", W),
+                ("palette", C.POINTER(Palette)), ("image", C.POINTER(Run))]
+CALLBACK = C.CFUNCTYPE(None, P, C.POINTER(Overlay))
+
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data)&0xffffffff)
+
+def rgba(entry):
+    y = 1.164383 * (entry.y - 16)
+    cr, cb = entry.cr-128, entry.cb-128
+    return bytes([max(0,min(255,round(v))) for v in
+                  (y+1.792741*cr, y-.532909*cr-.213249*cb, y+2.112402*cb)] + [entry.alpha])
+
+class Graphics:
+    def __init__(self):
+        self.width = self.height = 0
+        self.work = None
+        self.visible = None
+        self.revision = 0
+        self.partial = False
+
+    def update(self, event):
+        if not event:
+            self.__init__()
+            return
+        e = event.contents
+        if e.plane != 1:
+            return
+        if e.cmd == 0:
+            if e.x or e.y or not (0 < e.w <= 1920 and 0 < e.h <= 1080 and e.w*e.h <= MAX_PIXELS):
+                self.partial = True
+                return
+            self.width, self.height = e.w, e.h
+            self.work = bytearray(e.w*e.h*4)
+            self.visible = None
+            self.revision += 1
+            return
+        if e.cmd == 1:
+            self.work = self.visible = None
+            self.revision += 1
+            return
+        if self.work is None:
+            return
+        if e.cmd == 2:
+            self.work[:] = bytes(len(self.work))
+            return
+        if e.cmd == 5:
+            self.visible = None
+            self.revision += 1
+            return
+        if e.cmd == 6:
+            self.visible = bytes(self.work)
+            self.revision += 1
+            return
+        if e.cmd not in (3,4):
+            self.partial = True
+            return
+        x,y,w,h = e.x,e.y,e.w,e.h
+        if not w or not h or x+w>self.width or y+h>self.height:
+            self.partial = True
+            return
+        if e.cmd == 4:
+            clear = bytes(w*4)
+            for row in range(y,y+h):
+                i = (row*self.width+x)*4
+                self.work[i:i+w*4] = clear
+            return
+        if not e.palette or not e.image:
+            self.partial = True
+            return
+        colors = [rgba(e.palette[i]) for i in range(256)]
+        # Native library owns the RLE buffer. Copy it only during the callback.
+        # Each validated positive run must fit the announced rectangle.
+        rect = bytearray()
+        remaining = w*h
+        index = 0
+        while remaining:
+            if index >= w*h:
+                self.partial = True
+                return
+            r = e.image[index]
+            if not 0 < r.length <= remaining or r.color > 255:
+                self.partial = True
+                return
+            rect.extend(colors[r.color]*r.length)
+            remaining -= r.length
+            index += 1
+        for row in range(h):
+            i = ((y+row)*self.width+x)*4
+            self.work[i:i+w*4] = rect[row*w*4:(row+1)*w*4]
+
+    def png(self):
+        if self.visible is None:
+            return ""
+        # Full native coordinate space is retained; use a bounded half-size
+        # raster for the preview where the native plane exceeds 960x540.
+        step = 2 if self.width>960 or self.height>540 else 1
+        w,h = (self.width+step-1)//step,(self.height+step-1)//step
+        raw = bytearray()
+        for y in range(0,self.height,step):
+            row = self.visible[y*self.width*4:(y+1)*self.width*4]
+            raw.append(0)
+            if step == 1:
+                raw.extend(row)
+            else:
+                for x in range(0,self.width,step):
+                    raw.extend(row[x*4:x*4+4])
+        data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,6,0,0,0)) + chunk(b"IDAT",zlib.compress(raw,3)) + chunk(b"IEND",b"")
+        if len(data)>900000:
+            self.partial = True
+            return ""
+        return base64.b64encode(data).decode("ascii")
+
+class Navigator:
+    def __init__(self, disc, libs, ffmpeg):
+        self.lib = None
+        for file in sorted(Path(libs).glob("libbluray.so*")):
+            try:
+                self.lib = C.CDLL(str(file))
+                break
+            except OSError:
+                pass
+        if self.lib is None:
+            raise RuntimeError("Bundled libbluray is unavailable")
+        version = self.bind("bd_get_version",None,C.POINTER(I),C.POINTER(I),C.POINTER(I))
+        a,b,c = I(),I(),I()
+        version(C.byref(a),C.byref(b),C.byref(c))
+        if a.value!=1 or b.value<1:
+            raise RuntimeError("Unsupported libbluray ABI")
+        self.close = self.bind("bd_close",None,P)
+        op = self.bind("bd_open",P,C.c_char_p,C.c_char_p)
+        get = self.bind("bd_get_disc_info",C.POINTER(Disc),P)
+        self.play = self.bind("bd_play",I,P)
+        self.menu = self.bind("bd_menu_call",I,P,C.c_int64)
+        self.read = self.bind("bd_read_ext",I,P,P,I,C.POINTER(Event))
+        self.input = self.bind("bd_user_input",I,P,C.c_int64,U)
+        self.skip = self.bind("bd_read_skip_still",I,P)
+        register = self.bind("bd_register_overlay_proc",None,P,P,CALLBACK)
+        self.handle = op(os.fsencode(disc),None)
+        if not self.handle:
+            raise RuntimeError("Cannot open Blu-ray")
+        try:
+            ptr = get(self.handle)
+            if not ptr:
+                raise RuntimeError("Disc information unavailable")
+            d = ptr.contents
+            # Do not start Java programs or mixed HDMV/BD-J discs in this path.
+            if d.detected!=1 or d.no_menu or not d.hdmv or d.bdj or d.bdj_detected or d.unsupported:
+                raise RuntimeError("HDMV-only supported disc required; use playlist playback for other discs")
+            self.graphics = Graphics()
+            self.callback = CALLBACK(self.on_overlay)
+            register(self.handle,None,self.callback)
+        except Exception:
+            self.close(self.handle)
+            self.handle = None
+            raise
+        self.ffmpeg = ffmpeg
+        self.started = False
+        self.playlist = self.chapter = self.angle = None
+        self.still = self.menu_visible = False
+        self.picture = ""
+
+    def bind(self,name,result,*args):
+        fn = getattr(self.lib,name)
+        fn.restype,fn.argtypes = result,args
+        return fn
+
+    def on_overlay(self,_,event):
+        try:
+            self.graphics.update(event)
+        except Exception:
+            self.graphics.partial = True
+
+    def snapshot(self,data):
+        if not data:
+            return ""
+        try:
+            out = subprocess.run([self.ffmpeg,"-nostdin","-hide_banner","-loglevel","error",
+                "-protocol_whitelist","pipe","-f","mpegts","-i","pipe:0","-map","0:v:0","-an","-sn",
+                "-frames:v","1","-vf","scale=960:540,setsar=1","-c:v","mjpeg","-q:v","4",
+                "-f","image2pipe","pipe:1"],input=bytes(data),stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,timeout=7)
+            if out.returncode==0 and 4<len(out.stdout)<=400000 and out.stdout.startswith(b"\xff\xd8"):
+                return base64.b64encode(out.stdout).decode("ascii")
+        except (OSError,subprocess.TimeoutExpired):
+            pass
+        return ""
+
+    def advance(self):
+        data = bytearray()
+        buf = C.create_string_buffer(61440)
+        event = Event()
+        before = self.graphics.revision
+        for _ in range(128):
+            if self.still:
+                break
+            n = self.read(self.handle,buf,len(buf),C.byref(event))
+            if n<0 or n>len(buf) or event.event in (1,2,3):
+                raise RuntimeError("Blu-ray navigation read failed or disc is unsupported")
+            code,param = event.event,event.param
+            if code == 6:
+                self.playlist = param if param<=99999 else None
+                self.chapter = self.angle = None
+                self.picture = ""
+                data.clear()
+            elif code == 8:
+                self.chapter = param if 1<=param<=999 else None
+            elif code == 4:
+                self.angle = param if 1<=param<=9 else None
+            elif code == 30:
+                self.menu_visible = bool(param)
+            elif code == 26 or (code==25 and param):
+                self.still = True
+            elif code == 25:
+                self.still = False
+            if n and len(data)+n<=MAX_READ:
+                data.extend(buf.raw[:n])
+            if self.still or code in (10,28) or len(data)>=MAX_READ-len(buf):
+                break
+            if self.graphics.revision!=before and len(data)>=512*1024:
+                break
+            if not n and not code:
+                break
+        if data:
+            self.picture = self.snapshot(data) or self.picture
+        return {"kind":"bd-preview","playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
+                "still":self.still,"menuVisible":self.menu_visible or self.graphics.visible is not None,
+                "image":self.picture,"overlay":self.graphics.png(),"partial":self.graphics.partial}
+
+    def command(self,cmd):
+        action = cmd.get("action")
+        if action=="bd-start":
+            if self.started:
+                raise RuntimeError("Close and reopen the navigation session to restart")
+            if self.play(self.handle)!=1:
+                raise RuntimeError("Disc first-play is unavailable")
+            self.started = True
+        elif not self.started:
+            raise RuntimeError("Start authored navigation first")
+        elif action=="bd-top":
+            if self.menu(self.handle,-1)!=1:
+                raise RuntimeError("Authored top menu unavailable")
+            self.still = False
+        elif action=="bd-continue":
+            if not self.still or self.skip(self.handle)!=1:
+                raise RuntimeError("No releasable authored still")
+            self.still = False
+        elif action in KEYS:
+            if self.input(self.handle,-1,KEYS[action])<0:
+                raise RuntimeError("Blu-ray rejected the key")
+            # The selected button may have changed the current playlist.
+            self.still = False
+        elif action!="bd-refresh":
+            raise RuntimeError("Unsupported Blu-ray navigation command")
+        return self.advance()
+
+def main():
+    out = os.fdopen(os.dup(1),"w",encoding="utf-8",buffering=1)
+    os.dup2(2,1)
+    engine = None
+    def reply(value):
+        out.write(json.dumps(value,separators=(",",":"))+"\n")
+    try:
+        engine = Navigator(*sys.argv[1:4])
+        for line in sys.stdin:
+            if len(line)>4096:
+                break
+            try:
+                reply({"ok":True,"result":engine.command(json.loads(line))})
+            except Exception as error:
+                reply({"ok":False,"error":str(error)[:240]})
+    except Exception as error:
+        reply({"ok":False,"error":str(error)[:240]})
+    finally:
+        if engine and engine.handle:
+            engine.close(engine.handle)
+if __name__=="__main__":
+    main()
