@@ -463,9 +463,11 @@
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
       "desktop/tests/vlc-continuous-disc-transport.cjs",
-      "desktop/tests/vlc-continuous-disc-picture.cjs"
+      "desktop/tests/vlc-continuous-disc-picture.cjs",
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-optical-descriptions.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified. Native LibVLC optical authored title/chapter names, durations and offsets now have an on-demand source route; runtime behavior unverified."
   },
   "dvdread": {
     "status": "partial",
@@ -474,9 +476,11 @@
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
       "desktop/tests/vlc-continuous-disc-transport.cjs",
-      "desktop/tests/vlc-continuous-disc-picture.cjs"
+      "desktop/tests/vlc-continuous-disc-picture.cjs",
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-optical-descriptions.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified. Native LibVLC optical authored title/chapter names, durations and offsets now have an on-demand source route; runtime behavior unverified."
   },
   "dxva2": {
     "status": "platform-specific",
@@ -701,9 +705,11 @@
       "desktop/tests/vlc-continuous-disc-navigation.cjs",
       "desktop/tests/vlc-continuous-disc-sync.cjs",
       "desktop/tests/vlc-continuous-disc-transport.cjs",
-      "desktop/tests/vlc-continuous-disc-picture.cjs"
+      "desktop/tests/vlc-continuous-disc-picture.cjs",
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-optical-descriptions.cjs"
     ],
-    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified. Native LibVLC optical authored title/chapter names, durations and offsets now have an on-demand source route; runtime behavior unverified."
   },
   "libmpeg2": {
     "status": "partial",
@@ -1329,9 +1335,11 @@
   "stats": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/playback-statistics.cjs"
+      "desktop/tests/playback-statistics.cjs",
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-optical-descriptions.cjs"
     ],
-    "notes": "Measured playback frame, buffer and bitrate statistics; full stream-output counters and VLC API equivalence unverified."
+    "notes": "Measured playback frame, buffer and bitrate statistics; full stream-output counters and VLC API equivalence unverified. Native LibVLC optical media-statistics counters now have an on-demand source route; runtime behavior unverified."
   },
   "stereo_widen": {
     "status": "partial",

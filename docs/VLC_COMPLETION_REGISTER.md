@@ -201,3 +201,10 @@ Continuous optical playback extends the native LibVLC equalizer with actual runt
 Local playback performance: remove the network-only VA-API restriction for regular local files, allow 10-bit 4:2:0 HEVC/VP9 decode surfaces, and prefer runtime-listed h264_vaapi/scale_vaapi for clean local MP4 compatibility streams. If hardware encoding is unavailable, VA-API decode may feed software encoding; hardware startup failure keeps existing software fallback. Bound local software MP4 encoder and filter threads on low-memory hosts. Local Media Information statistics now request decoder mode, output encoder and video-copy state using the existing session-token route. This is still compatibility transcoding, not full native zero-copy HEVC presentation. Full direct playback, background-preview and scan throttling, hardware initialization on the Surface, memory improvement and frame continuity remain open. No new dependency.
 
 235/496 assessed (155 partial, 27 research, 53 platform-specific); 261 unassessed; 0 verified.
+
+
+### VLC-C01/C02/C05 optical descriptions and native statistics (1.335.0)
+
+Native system LibVLC optical title and chapter descriptions now load on demand with real authored names, durations and chapter start offsets. Copy a bounded first 64 records per list and release the original native allocation using its full count; retain numeric navigation for unlisted entries. Clear stale chapter descriptions when titles change. Native media counters now expose input/demux bytes, corruption/discontinuities, decoded video/audio, displayed/lost pictures and played/lost audio buffers, with unavailable counters labelled and native bitrate converted to Mbps. The query is manual, not part of the 350 ms status loop. Existing X11-only optical route and software fallback remain unchanged; installed DVD/Blu-ray tests and full BD-J behavior remain open. No new dependency.
+
+235/496 assessed (155 partial, 27 research, 53 platform-specific); 261 unassessed; 0 verified. Existing partial assessments strengthened; no new module classification or verification claimed.

@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),native=read("docs/continuous-disc-vlc.py");
+new vm.Script(host);new vm.Script(player);
+const start=host.indexOf("function opticalDescriptions("),end=host.indexOf("async function continuousDiscControl(",start);
+assert(start>=0&&end>start);
+const {opticalDescriptions, opticalStatistics}=new Function(host.slice(start,end)+"return {opticalDescriptions,opticalStatistics}")();
+const descriptions={title:1,titles:{count:2,rows:[{id:1,label:"Feature",duration:7200,flags:0}]},chapters:{count:1,rows:[{id:0,label:"Opening",offset:0,duration:90}]}};
+assert(opticalDescriptions(descriptions));
+assert(!opticalDescriptions({...descriptions,chapters:{count:1,rows:[{id:2,label:"Bad",offset:0,duration:90}]}}));
+assert(!opticalDescriptions({...descriptions,title:-2}));
+const stats=Object.fromEntries(["read_bytes","demux_read_bytes","demux_corrupted","demux_discontinuity","decoded_video","decoded_audio","displayed_pictures","lost_pictures","played_abuffers","lost_abuffers","input_bitrate","demux_bitrate"].map(k=>[k,0]));
+assert(opticalStatistics(stats));assert(opticalStatistics(null));assert(!opticalStatistics({...stats,lost_pictures:-1}));assert(!opticalStatistics({...stats,input_bitrate:Infinity}));
+assert(native.includes("release(pointer, count)"));assert(native.includes("min(count, 64)"));assert(native.includes("libvlc_media_get_stats(media, C.byref(stats))"));
+assert(player.includes("discDescriptions?.title===result.title"));assert(player.includes("resetDiscInformation()"));assert(player.includes("disc-statistics"));
+console.log("PASS optical descriptions and statistics validation");

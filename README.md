@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.334.0  
+**Current version:** 1.335.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -524,3 +524,8 @@ Separate Windows Radio tile actions: Go to Radio Guide highlights the captured s
 Local regular-file VA-API decoding now supports 10-bit 4:2:0 HEVC/VP9 surfaces; clean local MP4 compatibility streams prefer runtime-listed h264_vaapi and scale_vaapi where available, with existing software fallback. Low-memory local software MP4 encoding and filters use bounded threads. Local playback statistics expose actual FFmpeg decoder mode, encoder and video-copy state. This still transcodes when required; direct native HEVC presentation and installed performance verification remain open.
 
 Windows screen right-click View Movie/Episode Details, Media Information and Show in Folder target the displayed local item without playing it. Available versions now wrap full filenames in an expandable panel with individual playback and technical file information. File probe includes codec profile, pixel format and available bit depth/bitrate; existing edition and preferred-copy controls retained.
+
+
+### Native optical titles, chapters and statistics (1.335.0)
+
+The existing system LibVLC optical engine now exposes authored title and chapter names, duration and chapter start timestamps, with bounded on-demand enumeration and explicit native allocation release. Numeric navigation remains available, and stale chapter lists clear on title changes. Native on-demand playback statistics include decoded and displayed/lost pictures, audio-buffer counts, input/demux bytes, corruption, discontinuities and bitrate. No new dependency or paid licensing. X11-only optical runtime and installed acceptance remain open; test fixture added but not executed. VLC assessment coverage unchanged: 235/496 assessed, 261 remaining, 0 verified.

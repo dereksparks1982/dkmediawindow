@@ -186,6 +186,57 @@ def apply_custom_equalizer(vlc, player, value, frequencies):
     finally:
         vlc.libvlc_audio_equalizer_release(eq)
 
+# The convenience generators in python-vlc do not release the native
+# descriptions. Copy bounded records while the allocation is alive, then
+# release exactly once using the original count, including truncated lists.
+def disc_descriptions(vlc, player, chapter_title=None):
+    chapters = chapter_title is not None
+    record = vlc.ChapterDescription if chapters else vlc.TitleDescription
+    pointer = C.POINTER(record)()
+    if chapters:
+        count = vlc.libvlc_media_player_get_full_chapter_descriptions(player, chapter_title, C.byref(pointer))
+        release = vlc.libvlc_chapter_descriptions_release
+    else:
+        count = vlc.libvlc_media_player_get_full_title_descriptions(player, C.byref(pointer))
+        release = vlc.libvlc_title_descriptions_release
+    rows = []
+    try:
+        if count <= 0 or not pointer:
+            return {"count": max(0, count), "rows": rows}
+        array = C.cast(pointer, C.POINTER(C.POINTER(record)))
+        for index in range(min(count, 64)):
+            entry = array[index]
+            if not entry:
+                continue
+            item = entry.contents
+            label = " ".join((item.name or b"")[:96].decode("utf-8", errors="replace").split())[:64]
+            row = {"id": index, "label": label, "duration": item.duration / 1000 if 0 <= item.duration <= 864000000 else None}
+            if chapters:
+                row["offset"] = item.time_offset / 1000 if 0 <= item.time_offset <= 864000000 else None
+            else:
+                row["flags"] = int(item.flags)
+            rows.append(row)
+        return {"count": min(count, 10000), "rows": rows}
+    finally:
+        if pointer and count >= 0:
+            release(pointer, count)
+
+DISC_COUNTERS = ("read_bytes", "demux_read_bytes", "demux_corrupted", "demux_discontinuity",
+                 "decoded_video", "decoded_audio", "displayed_pictures", "lost_pictures",
+                 "played_abuffers", "lost_abuffers")
+
+def disc_statistics(vlc, media):
+    stats = vlc.MediaStats()
+    if not vlc.libvlc_media_get_stats(media, C.byref(stats)):
+        return None
+    result = {name: getattr(stats, name) if getattr(stats, name) >= 0 else None for name in DISC_COUNTERS}
+    # LibVLC's input/demux rate is bytes per millisecond (not bits/sec).
+    # Preserve its native units rather than imply measured display FPS.
+    for name in ("input_bitrate", "demux_bitrate"):
+        value = getattr(stats, name)
+        result[name] = value if math.isfinite(value) and 0 <= value <= 1e9 else None
+    return result
+
 def disc_audio_channel(player):
     # libVLC 3 reports -1 when unavailable; do not guess a default.
     value = player.audio_get_channel()
@@ -275,6 +326,7 @@ def main():
             try:
                 cmd = json.loads(line)
                 action = cmd.get("action")
+                extra = {}
                 if action == "close":
                     break
                 if action == "start":
@@ -288,6 +340,13 @@ def main():
                     raise RuntimeError("Start optical playback first")
                 elif action == "status":
                     surface.place(cmd.get("rect"))
+                elif action == "disc-descriptions":
+                    title = player.get_title()
+                    extra["discDescriptions"] = {"title": title,
+                        "titles": disc_descriptions(vlc, player),
+                        "chapters": disc_descriptions(vlc, player, title) if title >= 0 else {"count": 0, "rows": []}}
+                elif action == "disc-statistics":
+                    extra["discStatistics"] = disc_statistics(vlc, media)
                 elif action == "pause":
                     if player.get_state() != vlc.State.Paused and not player.can_pause():
                         raise RuntimeError("Disc cannot pause at this position")
@@ -444,7 +503,7 @@ def main():
                              "audioDelay": player.audio_get_delay()/1000,
                              "subtitleDelay": player.video_get_spu_delay()/1000,
                              "audioTracks": track_options(player.audio_get_track_description()),
-                             "subtitleTracks": track_options(player.video_get_spu_description())})
+                             "subtitleTracks": track_options(player.video_get_spu_description()), **extra})
             except Exception as error:
                 reply(False, error=str(error)[:240])
     except Exception as error:
