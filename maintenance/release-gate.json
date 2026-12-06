@@ -32,10 +32,10 @@
     "digital_audio_runtime_packaged_verified": false,
     "digital_audio_receiver_and_sync_verified": false
   },
-  "reason": "Blu-ray segment-relative duration and chapter navigation from verified native chapter tables; real disc seeking and native ABI acceptance pending.",
+  "reason": "Native DVD moving-menu snapshot refresh and explicit still release; real worker and disc acceptance pending. Continuous DVD/Blu-ray menu playback and full VLC parity remain incomplete.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.264.0",
+  "development_version": "1.265.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

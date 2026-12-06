@@ -30,6 +30,7 @@ class Navigator:
         self.ffmpeg = ffmpeg
         self.picture = ""
         self.pci = None
+        self.still = False
         self.lib = None
         for file in sorted(Path(libs).glob("libdvdnav.so*")):
             try:
@@ -115,7 +116,8 @@ class Navigator:
     def advance(self):
         video = bytearray()
         buf, event, length = C.create_string_buffer(2048), I(), I()
-        self.pci = None
+        self.still = False
+        # Retain the current PCI/picture until a new NAV packet changes its context.
         for _ in range(MAX_BLOCKS):
             if self.next(self.handle, buf, C.byref(event), C.byref(length)) != OK:
                 raise RuntimeError("DVD navigation read failed")
@@ -131,6 +133,7 @@ class Navigator:
             if code == NAV:
                 # New VOBU: clear obsolete picture data. Keep its exact native PCI.
                 video.clear()
+                self.picture = ""
                 self.pci = self.nav(self.handle) if self.highlight_area() else None
             elif code == BLOCK and 0 < length.value <= 2048:
                 if len(video) + length.value <= MAX_VIDEO:
@@ -143,6 +146,7 @@ class Navigator:
             elif code == STILL:
                 self.pci = self.nav(self.handle)
                 if self.highlight_area():
+                    self.still = True
                     self.picture = self.snapshot(video) or self.picture
                     return self.state()
                 self.still_skip(self.handle)
@@ -152,10 +156,21 @@ class Navigator:
         area = self.highlight_area()
         if not area or not self.pci:
             raise RuntimeError("DVD has no currently highlighted interactive button")
-        return {"kind": "menu", "highlight": area, "image": self.picture}
+        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still}
 
     def command(self, cmd):
         action = cmd.get("action")
+        if action in ("refresh", "skip-still"):
+            if not self.pci or not self.highlight_area():
+                raise RuntimeError("Select an interactive DVD menu first")
+            if action == "refresh" and self.still:
+                return self.state()
+            if action == "skip-still":
+                if not self.still:
+                    raise RuntimeError("The DVD menu is not in a still frame")
+                if self.still_skip(self.handle) != OK:
+                    raise RuntimeError("DVD did not release the still frame")
+            return self.advance()
         if action == "first-play":
             self.picture = ""
             self.pci = None
@@ -198,6 +213,7 @@ class Navigator:
             raise RuntimeError("DVD did not accept that menu command")
         if action in ("activate", "mouse"):
             self.picture = ""
+            self.pci = None
             return self.advance()
         title = self.current_title()
         return title or self.state()
