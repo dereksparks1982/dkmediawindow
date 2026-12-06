@@ -109,9 +109,10 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/professional-audio.cjs",
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/tests/vlc-external-audio-preflight.cjs"
     ],
-    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified."
+    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
   },
   "audiobargraph_a": {
     "status": "partial",
@@ -131,9 +132,17 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-native-bitmap-bluray.cjs",
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/tests/vlc-external-audio-preflight.cjs"
     ],
-    "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established."
+    "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
+  },
+  "avformat": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-external-audio-preflight.cjs"
+    ],
+    "notes": "Existing FFmpeg/FFprobe demuxing route, with source container/audio metadata preflight and runtime inventory intersection. Full libavformat/VLC module behavior not established."
   },
   "avi": {
     "status": "partial",
@@ -141,6 +150,13 @@
       "maintenance/tests/smoke_remaining_video.py"
     ],
     "notes": "Generated AVI decode and frame-count regression cases; full indexes, malformed AVI, seek behavior and runtime not established."
+  },
+  "avio": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing bounded FFmpeg file and network protocol routes; full VLC AVIO module behavior and custom IO unverified."
   },
   "caf": {
     "status": "partial",
@@ -221,6 +237,13 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "directory_demux": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing localPlaylistPaths and library file discovery offer partial navigation outcome; directory demux access and playback semantics not established."
+  },
   "drawable": {
     "status": "partial",
     "evidence": [
@@ -291,6 +314,13 @@
       "maintenance/prepare_desktop_codecs.py"
     ],
     "notes": "Alternate FFmpeg packaging target: aac (native FFmpeg alternate, not FAAD integration). Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "filesystem": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing selectedFile validation and local source routes; full VLC filesystem access module parity not established."
   },
   "flac": {
     "status": "partial",
@@ -737,9 +767,10 @@
   "rawaud": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/tests/vlc-external-audio-preflight.cjs"
     ],
-    "notes": "Bounded external soundtrack candidate route: raw G.726/G.729 candidate inputs. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified."
+    "notes": "Bounded external soundtrack candidate route: raw G.726/G.729 candidate inputs. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
   },
   "rawdv": {
     "status": "partial",
@@ -798,6 +829,13 @@
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
   },
+  "samplerate": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing broadcast aresample 48 kHz route; no claim of libsamplerate linkage or full resampling algorithm equivalence."
+  },
   "sap": {
     "status": "partial",
     "evidence": [
@@ -855,6 +893,13 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
+  },
+  "simple_channel_mixer": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "External soundtrack output requests stereo through FFmpeg; complete channel mixing policy and native VLC filter behavior unverified."
   },
   "smb": {
     "status": "partial",
@@ -927,6 +972,13 @@
     ],
     "notes": "Cast planning and SDR conversion routing with cancellation fixtures; full receiver and streaming protocol interoperability not verified."
   },
+  "stream_out_cycle": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing broadcast playlist advancement and schedule logic; VLC stream output cycle semantics unverified."
+  },
   "stream_out_record": {
     "status": "partial",
     "evidence": [
@@ -940,6 +992,20 @@
       "desktop/tests/broadcast-network.cjs"
     ],
     "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+  },
+  "stream_out_standard": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing broadcastDestination and runBroadcast output routes; complete VLC standard stream output configuration not established."
+  },
+  "stream_out_stats": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing broadcastSnapshot and FFmpeg progress collection; complete stream output statistics unverified."
   },
   "stream_out_transcode": {
     "status": "partial",
@@ -968,6 +1034,13 @@
       "desktop/tests/vlc-caption-compatibility.cjs"
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "swscale": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing FFmpeg broadcast scale and pixel format conversion arguments; exact libswscale implementation and output behavior unverified."
   },
   "tcp": {
     "status": "partial",
@@ -1011,6 +1084,13 @@
       "desktop/tests/picture-orientation.cjs"
     ],
     "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
+  },
+  "trivial_channel_mixer": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing stereo conversion request through FFmpeg; exact channel selection and VLC trivial mixer behavior not established."
   },
   "ts": {
     "status": "partial",
@@ -1078,9 +1158,10 @@
   "voc": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/tests/vlc-external-audio-preflight.cjs"
     ],
-    "notes": "Bounded external soundtrack candidate route: voc. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified."
+    "notes": "Bounded external soundtrack candidate route: voc. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
   },
   "vorbis": {
     "status": "partial",

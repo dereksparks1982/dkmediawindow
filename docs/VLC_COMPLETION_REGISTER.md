@@ -145,3 +145,10 @@ Extend the existing system LibVLC continuous optical route with bounded native a
 Align external soundtrack file picker and native FFmpeg adapter with 60 extensions and 43 allowed demuxer names, including legacy mobile, voice, MiniDisc/ATRAC containers, Shorten, DSD, RealAudio, Speex and ADPCM routes. Reuse the existing bounded local decoder, stereo Opus output and synchronization path. File/pipe protocol policy, duration and output limits retained. This adds candidate input routes, not guaranteed playback of every extension or codec; raw headerless formats may need explicit parameters in a future implementation. No new dependencies. Source regression fixture added but not executed.
 
 28 additional assessment records; 162/496 assessed (136 partial, 26 research), 334 remaining, 0 verified. Packaging inventory targets alone are research records, not implemented or verified packetizers. Preserve the distinction in every build report.
+
+
+### VLC-C05 soundtrack runtime preflight and module review (1.327.0)
+
+External soundtrack fallback now intersects the configured single-file demuxer allowlist with actual FFmpeg and FFprobe runtime demuxer inventories, then probes the selected source for an audio stream, recognized container and six-hour duration ceiling before conversion. Preserve file/pipe-only protocol policy, cancellation checks, original soundtrack fallback, and existing output limits. Report a small allowlisted set of useful errors to the renderer. Runtime preflight detects demuxer availability but is not a successful decode test; headerless codec parameters and actual installed compatibility remain open. No new dependencies. Source regression fixtures added/updated but not executed.
+
+11 additional partial source assessments; 173/496 assessed (147 partial, 26 research), 323 remaining, 0 verified. Source routes are not runtime certification. The preflight uses bounded asynchronous process calls; cancellation is checked after each probe, not an immediate kill of an in-flight inventory/probe command.

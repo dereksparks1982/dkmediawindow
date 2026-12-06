@@ -127,7 +127,7 @@
      if(!current()){callback("releaseNative",stamp);return;}
      if(typeof result?.url!=="string"||!/^http:\/\/127\.0\.0\.1:\d+\/audio\/[a-f0-9]{48}$/.test(result.url))throw Error("Invalid external audio grant");
      startDecoder(result.url,true);
-    }catch(_){fail("Included decoder could not prepare this soundtrack. Original audio retained.");}
+    }catch(error){const detail=String(error?.message||"");const known=["External audio decoder inventory unavailable","Included decoder cannot recognize this audio file","Unsupported external audio container","No recognizable audio stream in selected file","External audio exceeds six hours"];const reason=known.find(x=>detail.endsWith(x));fail((reason||"Included decoder could not prepare this soundtrack")+". Original audio retained.");}
    }
    callback("onLoading",label,false);
    if(forceNative&&typeof options.prepareNative==="function"){void prepare();return true;}

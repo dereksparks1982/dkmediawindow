@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),host=fs.readFileSync(path.join(root,"desktop/codec-host.cjs"),"utf8");
+new vm.Script(host);
+const a=host.indexOf("function externalAudioInventory("),b=host.indexOf("let externalAudioInventoryPromise",a);
+const api=new Function("EXTERNAL_AUDIO_SECONDS",host.slice(a,b)+"return {externalAudioInventory,externalAudioProbeInfo}")(21600);
+assert.deepEqual([...api.externalAudioInventory(" D  mov,mp4,m4a QuickTime\n D  voc Creative Voice\n E  bogus encoder\n D  = demuxer")],["mov","mp4","m4a","voc"]);
+const data={format:{format_name:"mov,mp4,m4a",duration:"90"},streams:[{codec_type:"video",codec_name:"h264"},{codec_type:"audio",codec_name:"aac"}]};
+assert.deepEqual(api.externalAudioProbeInfo(JSON.stringify(data),["mov"]),{codec:"aac",duration:90});
+assert.throws(()=>api.externalAudioProbeInfo(JSON.stringify(data),["voc"]),/container/);
+assert.throws(()=>api.externalAudioProbeInfo(JSON.stringify({...data,streams:[]}),["mov"]),/audio stream/);
+assert.throws(()=>api.externalAudioProbeInfo(JSON.stringify({...data,format:{format_name:"mov",duration:21601}}),["mov"]),/six hours/);
+assert.throws(()=>api.externalAudioProbeInfo("bad",["mov"]),/metadata/);
+assert(host.includes('rows.every(row=>row.has(name))'));
+console.log("PASS external audio inventory and preflight fixture");

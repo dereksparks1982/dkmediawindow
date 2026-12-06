@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.326.0  
+**Current version:** 1.327.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -35,7 +35,7 @@ Every known and subsequently discovered media format is a permanent research and
 - Play local video and audio in a wide range of modern and legacy formats, subject to available codec support.
 - Playback queues, resume positions, chapter navigation, frame stepping, playback speed, A–B repeat, zoom, fullscreen and picture-in-picture.
 - Embedded and external subtitles, audio track selection, picture adjustments, equalizer and volume up to 200%. External plain-text import includes PJS, AQTitle, MPSub, VPlayer, basic RealText and basic JACOSub, PowerDivX PSB, DKS and SubViewer 1 scripts, plus UTF/WebVTT aliases. Explicit sidecar extensions are discovered automatically; ambiguous TXT/SUB variants are manual imports. Frame-based subtitles use the selected source FPS. Expanded manual subtitle encodings include UTF-16, UTF-32, Central European, Greek, Turkish, Hebrew, Baltic, Vietnamese, Thai, KOI8, Big5, EUC-JP and DOS Cyrillic.
-- External soundtrack native fallback accepts 60 candidate file extensions, including legacy mobile, voice, ATRAC, Shorten, DSD and RealAudio formats; actual decoder availability and file characteristics determine support.
+- External soundtrack native fallback accepts 60 candidate file extensions, including legacy mobile, voice, ATRAC, Shorten, DSD and RealAudio formats; actual decoder availability and file characteristics determine support. Native fallback checks both bundled demuxer inventories and selected-file audio metadata before conversion.
 - Network playback and playlist imports for supported streams.
 - Live teletext page/subpage browser with base-level colour and mosaic graphics, national glyph subsets and limited X/26 Latin character enhancements; installed broadcast verification pending.
 - Optional automatic title/playlist handoff from authored DVD and HDMV Blu-ray menu selections, with manual playback retained; continuous optical navigation has an optional system LibVLC 3.x route on Linux X11, pending installed verification. Existing native title and preview routes remain available. The continuous disc route includes native audio/subtitle track selection, mute, direct engine-indexed title/chapter selection, audio/subtitle synchronization delays, playback speed, paused forward frame stepping and native picture presets for aspect, crop, scaling and deinterlacing. Disc controls check system LibVLC initialization before enabling continuous playback, with a clear fallback message. The continuous route checks the selected Blu-ray's capabilities with system libbluray separately from the private preview engine, including reported Java VM and BD-J library support. System LibVLC and its compatible optical plugins must already be installed; no runtime is bundled by this change.

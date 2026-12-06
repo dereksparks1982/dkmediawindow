@@ -10,5 +10,5 @@ for(const name of ["track.m3u","track.concat","track.exe","track","track.wav.exe
 const accepted=player.match(/fileInput\.accept="audio\/\*,([^"]+)"/)[1].split(",").map(x=>x.slice(1));
 assert.deepEqual(new Set(accepted),api.externalAudioExtensions);
 for(const fmt of ["amr","qcp","mmf","gsm","voc","oma","shn","dsf","iff","dss","rm","loas"])assert(api.externalAudioDemuxers.split(",").includes(fmt));
-assert(host.includes('"file,pipe","-format_whitelist",externalAudioDemuxers'));
+assert(host.includes('"file,pipe","-format_whitelist",allowed'));
 console.log("PASS legacy external soundtrack source policy and picker alignment");

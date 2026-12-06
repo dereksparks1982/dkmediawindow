@@ -1,3 +1,7 @@
+# DK Media Window 1.327.0: Native soundtrack preflight and module review
+
+- External soundtrack fallback now intersects the configured single-file demuxer allowlist with actual FFmpeg and FFprobe runtime demuxer inventories, then probes the selected source for an audio stream, recognized container and six-hour duration ceiling before conversion. Preserve file/pipe-only protocol policy, cancellation checks, original soundtrack fallback, and existing output limits. Report a small allowlisted set of useful errors to the renderer. Runtime preflight detects demuxer availability but is not a successful decode test; headerless codec parameters and actual installed compatibility remain open. No new dependencies. Source regression fixtures added/updated but not executed.
+
 # DK Media Window 1.326.0: Legacy external soundtrack compatibility
 
 - Align external soundtrack file picker and native FFmpeg adapter with 60 extensions and 43 allowed demuxer names, including legacy mobile, voice, MiniDisc/ATRAC containers, Shorten, DSD, RealAudio, Speex and ADPCM routes. Reuse the existing bounded local decoder, stereo Opus output and synchronization path. File/pipe protocol policy, duration and output limits retained. This adds candidate input routes, not guaranteed playback of every extension or codec; raw headerless formats may need explicit parameters in a future implementation. No new dependencies. Source regression fixture added but not executed.
