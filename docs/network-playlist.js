@@ -30,6 +30,17 @@
   function title(value){
     return String(value||"").replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,120);
   }
+  // Find the EXTINF separator outside quoted IPTV attributes.
+  function extendedTitle(line){
+    let quote="";
+    for(let i=8;i<line.length;i++){
+      const c=line[i];
+      if(quote){if(c===quote)quote="";continue;}
+      if(c==='"'||c==="'"){quote=c;continue;}
+      if(c===",")return title(line.slice(i+1));
+    }
+    return "";
+  }
   function parse(text,name,parser){
     if(typeof text!=="string"||text.length>MAX_BYTES||/[\x00]/.test(text))
       throw Error("Network playlist is empty, too large or not UTF-8 text");
@@ -42,18 +53,21 @@
       rows.push(Object.freeze({address:safe,label:title(label)||safe.slice(0,100)}));
     };
     if(ext==="m3u"||ext==="m3u8"){
+      // HLS segments and variants are not independent queue items.
+      if(/^\s*#EXT-X-[A-Z0-9-]+(?::|\s*$)/im.test(text))throw Error("HLS manifest: open its original network URL instead of importing segments as a playlist");
       let label="";
       for(const line of text.replace(/^\uFEFF/,"").split(/\r?\n/)){
         const raw=line.trim();if(!raw)continue;
-        if(/^#EXTINF:/i.test(raw)){label=title(raw.includes(",")?raw.slice(raw.lastIndexOf(",")+1):"");continue;}
+        if(/^#EXTINF:/i.test(raw)){label=extendedTitle(raw);continue;}
         if(raw.startsWith("#"))continue;
         add(raw,label);label="";
       }
     }else if(ext==="pls"){
-      const values=new Map();let inPlaylist=false;
+      const values=new Map();let inPlaylist=false,foundPlaylist=false;
       for(const line of text.replace(/^\uFEFF/,"").split(/\r?\n/)){
         const raw=line.trim();
-        if(/^\[playlist\]$/i.test(raw)){inPlaylist=true;continue;}
+        if(/^\[playlist\]$/i.test(raw)){inPlaylist=true;foundPlaylist=true;continue;}
+        if(/^\[.*\]$/.test(raw)){inPlaylist=false;continue;}
         if(!inPlaylist||!raw||/^[;#\[]/.test(raw))continue;
         const match=/^(File|Title)(\d{1,3})\s*=\s*(.*)$/i.exec(raw);
         if(!match)continue;
@@ -62,7 +76,7 @@
         if(!values.has(number))values.set(number,{});
         values.get(number)[match[1].toLowerCase()]=match[3];
       }
-      if(!inPlaylist)throw Error("Invalid PLS playlist");
+      if(!foundPlaylist)throw Error("Invalid PLS playlist");
       for(const [key,val]of[...values].sort((a,b)=>a[0]-b[0]))add(val.file,val.title);
     }else{
       if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error("External XML entities are not supported");
@@ -75,20 +89,21 @@
       if(root?.localName?.toLowerCase()!==required)throw Error("Unexpected playlist XML document");
       const tagged=(element,tag)=>Array.from(element.getElementsByTagName("*"))
         .filter(node=>node.localName?.toLowerCase()===tag);
+      const attr=(node,name)=>node?.getAttribute(name)??node?.getAttribute(name.toUpperCase())??Array.from(node?.attributes||[]).find(a=>a.name.toLowerCase()===name)?.value;
       if(ext==="xspf"){
         for(const track of tagged(root,"track")){
-          const location=tagged(track,"location")[0]?.textContent;
           const caption=tagged(track,"title")[0]?.textContent;
-          add(location,caption);
+          const selected=tagged(track,"location").map(node=>node.textContent).find(value=>address(value));
+          add(selected,caption);
         }
       }else if(ext==="asx"){
         for(const entry of tagged(root,"entry")){
-          const ref=tagged(entry,"ref")[0];
+          const ref=tagged(entry,"ref").map(node=>attr(node,"href")).find(value=>address(value));
           const caption=tagged(entry,"title")[0]?.textContent;
-          add(ref?.getAttribute("href"),caption);
+          add(ref,caption);
         }
       }else{
-        for(const media of tagged(root,"media"))add(media.getAttribute("src"),media.getAttribute("name"));
+        for(const media of tagged(root,"media"))add(attr(media,"src"),attr(media,"name"));
       }
     }
     if(!rows.length)throw Error("No supported network stream addresses in playlist");
