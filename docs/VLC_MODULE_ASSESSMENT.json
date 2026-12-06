@@ -604,6 +604,15 @@
     ],
     "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established. Continuous optical playback now exposes upstream LibVLC equalizer presets; actual filter output and arbitrary parametric equalization are not verified. Native optical custom graphic equalizer adds actual runtime frequencies, preamp and band gains, preset readback and handle cleanup; audible effect and full export equivalence remain unverified."
   },
+  "erase": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-ripple-puzzle-erase.cjs"
+    ],
+    "notes": "FFmpeg delogo dimension-bounded fixed top-left and top-right regions; no arbitrary image masks or interactive region editor. Installed runtime unverified."
+  },
   "export": {
     "status": "partial",
     "evidence": [
@@ -1382,6 +1391,15 @@
     ],
     "notes": "Existing mpv audio device list normalization and new LibVLC output device enumeration offer an alternative listing route. Full PulseAudio enumeration and hotplug behavior remain unverified."
   },
+  "puzzle": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-ripple-puzzle-erase.cjs"
+    ],
+    "notes": "FFmpeg shufflepixels deterministic block scrambling preset; no interactive puzzle board or game controls. Installed runtime unverified."
+  },
   "pva": {
     "status": "research",
     "evidence": [
@@ -1445,6 +1463,15 @@
       "docs/continuous-disc-vlc.py"
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
+  },
+  "ripple": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-ripple-puzzle-erase.cjs"
+    ],
+    "notes": "FFmpeg geq animated per-plane sinusoidal horizontal displacement; exact VLC wave shape and installed runtime unverified."
   },
   "rist": {
     "status": "partial",

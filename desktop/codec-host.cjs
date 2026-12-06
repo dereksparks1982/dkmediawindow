@@ -2180,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2222,13 +2222,26 @@ const restorationFilters={
  "cool-tone":[["colorbalance","colorbalance=rs=-.12:bs=.12"]],
  "punchy-colour":[["eq","eq=contrast=1.25:brightness=0.03:saturation=1.15"]],
  "auto-levels":[["normalize","normalize=blackpt=black:whitept=white:smoothing=20"]],
- "alignment-grid":[["drawgrid","drawgrid=w=iw/8:h=ih/8:t=1:c=white@0.4"]]
+ "alignment-grid":[["drawgrid","drawgrid=w=iw/8:h=ih/8:t=1:c=white@0.4"]],
+ "puzzle-blocks":[["shufflepixels","shufflepixels=mode=block:width=32:height=32:seed=42"]],
+ "ripple-wave":[["geq","geq=lum='lum(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cb='cb(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cr='cr(X+W/100*sin(2*PI*(Y/H*4-T)),Y)'"]],
+ "logo-top-left":[["delogo",""]],
+ "logo-top-right":[["delogo",""]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){
  if(!info.hasVideo||!Object.hasOwn(restorationFilters,mode))return null;
  const plan=restorationFilters[mode];
  if(!plan.every(([name])=>available.includes(name)))return null;
+ if(mode==="logo-top-left"||mode==="logo-top-right"){
+  const w=info.width,h=info.height;
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<64||h<48||w>32768||h>32768)return null;
+  const even=n=>Math.max(4,Math.floor(n/2)*2);
+  const margin=even(w*.02),y=even(h*.02),rw=even(w*.22),rh=even(h*.10),x=mode==="logo-top-left"?margin:Math.floor((w-margin-rw)/2)*2;
+  if(x<2||y<2||x+rw>w-2||y+rh>h-2)return null;
+  return {mode,filters:[`delogo=x=${x}:y=${y}:w=${rw}:h=${rh}`]};
+ }
+ if(mode==="puzzle-blocks"&&(!Number.isInteger(info.width)||!Number.isInteger(info.height)||info.width<32||info.height<32))return null;
  return {mode,filters:plan.map(([,expression])=>expression)};
 }
 async function restorationAvailable(){

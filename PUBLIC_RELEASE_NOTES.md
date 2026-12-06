@@ -1,3 +1,7 @@
+## 1.347.0: Native puzzle, ripple and logo removal
+
+Four native video presets: deterministic block scrambling, animated ripple distortion, and dimension-bounded top-left/top-right logo removal. Existing FFmpeg filter discovery controls availability. Three additional VLC modules receive partial assessments (puzzle, ripple, erase); interactive puzzle controls, arbitrary mask editing, exact VLC equivalence and installed playback remain open.
+
 ## 1.346.0: Collection navigation in live-tile previews
 
 - Local movie previews now offer their named collections, All Collections and Library using the same routes as full Movie Details. Existing Play, Movie Details and trailer actions remain intact.
