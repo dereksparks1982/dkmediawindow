@@ -1468,7 +1468,7 @@ async function digitalAudioDiagnostics(){
   decoders:decoded,backend:digitalSession?.format?"native-digital":"decoded-pcm",passthroughActive:!!digitalSession?.format,nativeRuntime:!!digitalMpv()};
 }
 // Explicit software decoder selection from the actual private inventory.
-const modernVideoDecoders=Object.freeze({avs2:["avs2","libdavs2"],avs3:["avs3","libuavs3d"],evc:["evc","libxevd"],prores_raw:["prores_raw"],apv:["apv"],rv60:["rv60"]});
+const modernVideoDecoders=Object.freeze({av1:["libdav1d","libaom-av1","av1"],avs2:["avs2","libdavs2"],avs3:["avs3","libuavs3d"],evc:["evc","libxevd"],prores_raw:["prores_raw"],apv:["apv"],rv60:["rv60"]});
 function modernDecoder(codec,inventory){
  const choices=Object.hasOwn(modernVideoDecoders,codec)?modernVideoDecoders[codec]:null;
  if(!choices)return null;
@@ -2331,9 +2331,10 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
   const spatialUnavailable=!!spatialRequested&&!spatial;
   const copyVideo=!dvd&&bitmapSubtitle===null&&!styledSubtitle&&!filterMode&&!smoothFps&&!cadenceFps&&!hdrPlan&&!colourPlan&&!restoration&&!spatial&&info.videoCodec==="h264"&&/^(yuv420p|yuvj420p)$/.test(info.videoPixelFormat)&&position===0;
   const selectedFormat=chooseOutput(available,format,copyVideo,!info.hasVideo);
-  const selectedModern=info.hasVideo?await selectModernDecoder(info.videoCodec):null;
+  let selectedModern=info.hasVideo&&info.videoCodec!=="av1"?await selectModernDecoder(info.videoCodec):null;
   const cleanLocalMP4=!network&&!dvd&&!sequence&&!audioAdvance&&!filterMode&&!smoothFps&&!cadenceFps&&selectedFormat==="mp4";
   const hardware=await hardwarePlan(info,!dvd&&!sequence&&!selectedModern&&hardwareEnabled&&bitmapSubtitle===null&&!styledSubtitle&&!hdrPlan&&!colourPlan&&!restoration&&!spatial,selectedFormat==="mp4"&&copyVideo,network,frameStep,cleanLocalMP4);
+  if(info.hasVideo&&info.videoCodec==="av1"&&!hardware)selectedModern=await selectModernDecoder("av1");
   const audioTrack=info.audioTracks[audioOrdinal];
   const audioOutput=audioOutputPlan(audioTrack,selectedFormat,network,Boolean(dvd));
   const copyAudio=network&&selectedFormat==="mp4"&&audioTrack?.codec==="aac"&&audioTrack.profile==="LC"&&audioTrack.channels===2&&[44100,48000].includes(audioTrack.sampleRate);

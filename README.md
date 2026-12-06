@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.342.0  
+**Current version:** 1.343.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -564,3 +564,8 @@ Add 14 native FFmpeg restoration/effect presets: deflicker, Gaussian blur, sharp
 ### Native audio DSP and video effect batch (1.342.0)
 
 Seven optional native audio effects in the private mpv queue (chorus, flanger, dynamic normalization, stereo karaoke cancellation, headphone crossfeed, optional SoX 48 kHz and bandlimited 48 kHz resampling). Fixed host-only lavfi graphs with explicit Off and attempted rollback on rejected changes; no arbitrary renderer-supplied filter expressions. Add two native FFmpeg picture effects: SAR-aware 16:9 black canvas padding and time-based psychedelic hue cycling. All seven audio graphs ran against synthetic local system FFmpeg audio; native padding preserved a non-square source SAR and produced 16:9 DAR, and hue graph passed a short video smoke check. Bundled mpv and installed playback unverified; audio effects can disturb gapless transitions, and SoX requires runtime support. Eight new partially implemented module assessments: 253/496 assessed (173 partial, 27 research, 53 platform-specific), 243 unassessed, zero verified. No new dependencies.
+
+
+### Native format and AV1 compatibility batch (1.343.0)
+
+22 new native converter presets: 13 video (I420, NV12, planar 4:2:2, YUY2, UYVY, BGR24, BGRA32, 10-bit planar 4:2:0, grayscale, v210, r210, AV1/libaom and Motion JPEG 4:2:2) and nine audio (TwoLAME MP2, Shine MP3, AIFF 24-bit, AU 16-bit, CAF 24-bit, AC-3, WavPack, TTA and SMPTE 302M AES3). Runtime inventory gates optional encoders; all new outputs require full decoding and expected video codec/pixel format or audio codec readback before publication. Software AV1 playback prefers libdav1d, falls back to libaom or native AV1; preserve VA-API hardware path. Individual synthetic files on system FFmpeg 7.1.5 encoded, probed and decoded. Excluded P010/NUT due to incorrect reopen pixel format and multipart JPEG due to demux error. No new dependencies. 16 newly partially assessed modules: 269/496 assessed (189 partial, 27 research, 53 platform-specific), 227 unassessed, 0 verified. Installed runtime, UI and full real-media parity remain unverified.

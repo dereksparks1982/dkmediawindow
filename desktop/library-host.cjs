@@ -4582,7 +4582,7 @@ function verifyProfessionalAudio(probe,plan){
 
 function conversionTimecodeProbe(file){
  return new Promise((resolve,reject)=>{
-  audioExtractChild=require("node:child_process").execFile(path.join(app.getAppPath(),"bin","ffprobe"),["-v","error","-protocol_whitelist","file","-format_whitelist","mov,matroska,webm,avi,asf,mpeg,mpegts,flv,ogg,mxf,rm,dv,gxf,lxf,nut,wtv,flic,h264,hevc,vc1,mpegvideo,ivf,roq,ser,fits,apng,gif","-show_format","-show_streams","-of","json",file],{env:tvCodecEnv(),timeout:30000,maxBuffer:4*1024*1024},(err,out)=>{if(err)return reject(Error("Timecode inspection failed"));try{resolve(JSON.parse(out));}catch(e){reject(e);}});
+  audioExtractChild=require("node:child_process").execFile(path.join(app.getAppPath(),"bin","ffprobe"),["-v","error","-protocol_whitelist","file","-format_whitelist","mov,matroska,webm,avi,asf,mpeg,mpegts,flv,ogg,mxf,rm,dv,gxf,lxf,nut,wtv,flic,h264,hevc,vc1,mpegvideo,ivf,roq,ser,fits,apng,gif,aiff,au,caf,ac3,wv,tta,mp3","-show_format","-show_streams","-of","json",file],{env:tvCodecEnv(),timeout:30000,maxBuffer:4*1024*1024},(err,out)=>{if(err)return reject(Error("Timecode inspection failed"));try{resolve(JSON.parse(out));}catch(e){reject(e);}});
  });
 }
 
@@ -4624,7 +4624,101 @@ function conversionTrackOptions(selection,profile,video,format,options,copy=fals
  return [...maps,...rest,...extra];
 }
 // Historical/professional export profiles: identifiers are distinct from file suffixes.
+const expandedAudioConversionProfiles={
+ "mp2-twolame": {
+  "ext": "mp2",
+  "muxer": "mp2",
+  "encoder": "libtwolame",
+  "codec": "mp2",
+  "extra": [
+   "-b:a",
+   "192k"
+  ]
+ },
+ "mp3-shine": {
+  "ext": "mp3",
+  "muxer": "mp3",
+  "encoder": "libshine",
+  "codec": "mp3",
+  "extra": [
+   "-b:a",
+   "128k"
+  ]
+ },
+ "aiff24": {
+  "ext": "aiff",
+  "muxer": "aiff",
+  "encoder": "pcm_s24be",
+  "codec": "pcm_s24be",
+  "extra": []
+ },
+ "au16": {
+  "ext": "au",
+  "muxer": "au",
+  "encoder": "pcm_s16be",
+  "codec": "pcm_s16be",
+  "extra": []
+ },
+ "caf24": {
+  "ext": "caf",
+  "muxer": "caf",
+  "encoder": "pcm_s24le",
+  "codec": "pcm_s24le",
+  "extra": []
+ },
+ "ac3": {
+  "ext": "ac3",
+  "muxer": "ac3",
+  "encoder": "ac3",
+  "codec": "ac3",
+  "extra": [
+   "-b:a",
+   "192k"
+  ]
+ },
+ "wavpack": {
+  "ext": "wv",
+  "muxer": "wv",
+  "encoder": "wavpack",
+  "codec": "wavpack",
+  "extra": []
+ },
+ "tta": {
+  "ext": "tta",
+  "muxer": "tta",
+  "encoder": "tta",
+  "codec": "tta",
+  "extra": []
+ },
+ "aes3": {
+  "ext": "ts",
+  "muxer": "mpegts",
+  "encoder": "s302m",
+  "codec": "s302m",
+  "extra": [
+   "-strict",
+   "-2",
+   "-ac",
+   "2",
+   "-ar",
+   "48000"
+  ]
+ }
+};
 const historicalConversionProfiles={
+ "raw420":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"yuv420p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawnv12":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"nv12","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "raw422":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"yuv422p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawyuy2":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"yuyv422","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawuyvy":{"ext":"mov","muxer":"mov","encoder":"rawvideo","codec":"rawvideo","pixel":"uyvy422","audio":"pcm_s16le","extra":["-tag:v","2vuy"],"verifyAll":true,"verifyPixel":true},
+ "rawrgb":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"bgr24","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "raw32":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"bgra","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "raw42010":{"ext":"nut","muxer":"nut","encoder":"rawvideo","codec":"rawvideo","pixel":"yuv420p10le","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawgray":{"ext":"avi","muxer":"avi","encoder":"rawvideo","codec":"rawvideo","pixel":"gray","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawv210":{"ext":"mov","muxer":"mov","encoder":"v210","codec":"v210","pixel":"yuv422p10le","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawr210":{"ext":"mov","muxer":"mov","encoder":"r210","codec":"r210","pixel":"gbrp10le","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "aomav1":{"ext":"mkv","muxer":"matroska","encoder":"libaom-av1","codec":"av1","pixel":"yuv420p","audio":"pcm_s16le","extra":["-cpu-used","6","-crf","30","-b:v","0"],"verifyAll":true,"verifyPixel":true},
+ "mjpeg422":{"ext":"avi","muxer":"avi","encoder":"mjpeg","codec":"mjpeg","pixel":"yuvj422p","audio":"pcm_s16le","extra":["-q:v","4"],"verifyAll":true,"verifyPixel":true},
  "cinepak": {
   "ext": "avi",
   "muxer": "avi",
@@ -5045,7 +5139,9 @@ async function historicalConversionAvailability(){
  const [enc,mux,dec,demux]=await Promise.all(["-encoders","-muxers","-decoders","-demuxers"].map(flag=>castExec(tvDecoder(),["-hide_banner",flag])));
  const codecNames=txt=>new Set(txt.split(/\r?\n/).map(line=>/^\s*[VAS][A-Z.]{5}\s+([\w-]+)\s/.exec(line)?.[1]).filter(Boolean));
  const encoders=codecNames(enc),decoders=codecNames(dec),muxers=new Set(mux.split(/\r?\n/).flatMap(line=>(/^\s*(?:DE|E)\s+(\S+)\s/.exec(line)?.[1]||"").split(",")));
- const available=Object.entries(historicalConversionProfiles).filter(([,p])=>encoders.has(p.encoder)&&encoders.has(p.audio)&&decoders.has(p.codec==="flv1"?"flv":p.codec)&&muxers.has(p.muxer)).map(([id])=>id);
+ const decodeAvailable=codec=>decoders.has(codec==="flv1"?"flv":codec)||codec==="av1"&&(decoders.has("libdav1d")||decoders.has("libaom-av1"));
+ const available=Object.entries(historicalConversionProfiles).filter(([,p])=>encoders.has(p.encoder)&&encoders.has(p.audio)&&decodeAvailable(p.codec)&&muxers.has(p.muxer)).map(([id])=>id);
+ available.push(...Object.entries(expandedAudioConversionProfiles).filter(([,p])=>encoders.has(p.encoder)&&decodeAvailable(p.codec)&&muxers.has(p.muxer)).map(([id])=>id));
  if(encoders.has("rawvideo")&&muxers.has("rawvideo")&&decoders.has("flic")&&/^\s*D\s+flic\s/m.test(demux))available.push("fli","flc");
  return available;
 }
@@ -5062,7 +5158,8 @@ async function extractAudio(event,format,profile={},id){
  };
  const flic=["fli","flc"].includes(format);
  const historical=Object.hasOwn(historicalConversionProfiles,format)?historicalConversionProfiles[format]:null;
- const outputExt=historical?.ext||format;
+ const expandedAudio=Object.hasOwn(expandedAudioConversionProfiles,format)?expandedAudioConversionProfiles[format]:null;
+ const outputExt=historical?.ext||expandedAudio?.ext||format;
  const video=flic||!!historical||Object.hasOwn(videoFormats,format);
  const timecodeSupported=!copy&&video&&["mov","mxf"].includes(historical?.muxer||(Object.hasOwn(videoFormats,format)?videoFormats[format][0]:null));
  const professionalAudioMode=String(profile?.professionalAudioMode??"default"),professionalAudioDepth=Number(profile?.professionalAudioDepth??24);
@@ -5076,11 +5173,11 @@ async function extractAudio(event,format,profile={},id){
  if(copy&&!video)throw Error("Stream copy is available in video conversion");
  const height=Number(profile?.height??0),quality=String(profile?.quality??"standard"),bitrate=Number(profile?.bitrate??0);
  if(![0,480,720,1080,1440,2160].includes(height)||!["high","standard","small"].includes(quality)||![0,64,96,128,192,256,320].includes(bitrate))throw Error("Invalid conversion profile");
- if((!video&&!Object.hasOwn(formats,format))||audioExtractBusy||conversionPicking||jfClosing)throw Error("Conversion unavailable");
+ if((!video&&!expandedAudio&&!Object.hasOwn(formats,format))||audioExtractBusy||conversionPicking||jfClosing)throw Error("Conversion unavailable");
  conversionBegin(event,id);audioExtractBusy=true;let folder=null;
  try{
   fs.accessSync(tvDecoder(),fs.constants.X_OK);
-  if((flic||historical)&&!(await historicalConversionAvailability()).includes(format))throw Error("Selected encoder, decoder or container is unavailable in the installed codec bundle");
+  if((flic||historical||expandedAudio)&&!(await historicalConversionAvailability()).includes(format))throw Error("Selected encoder, decoder or container is unavailable in the installed codec bundle");
   const ru=readInterfaceLanguage("en")==="ru";
   let selection=null;
   if(!batch&&profile.sourceToken){const selected=conversionSource;if(!selected||selected.owner!==event.sender.id||selected.token!==profile.sourceToken)throw Error("Choose the media file again");const st=fs.statSync(selected.source);if(st.size!==selected.size||st.mtimeMs!==selected.mtime)throw Error("Source changed; choose the file again");selection=selected;}
@@ -5118,6 +5215,7 @@ async function extractAudio(event,format,profile={},id){
    if(q>=0)args[q+1]=String({high:2,standard:4,small:8}[quality]);
    const filter=(height?"scale=-2:min(ih\\,"+height+"),":"")+"pad=ceil(iw/2)*2:ceil(ih/2)*2";
    options=["-map","0:V:0","-map","0:a:0?","-sn","-dn","-map_metadata","-1","-vf",filter,"-pix_fmt","yuv420p",...args,"-f",muxer];
+  }else if(expandedAudio){options=["-map","0:a:0","-vn","-sn","-dn","-map_metadata","-1","-c:a",expandedAudio.encoder,...expandedAudio.extra,"-f",expandedAudio.muxer];
   }else{const [codec,muxer,args]=formats[format];options=["-map","0:a:0","-vn","-sn","-dn","-map_metadata","-1","-c:a",codec,...applyBitrate(args),"-f",muxer];}
   if(copy){const muxer=videoFormats[format][0];options=["-map","0:V:0","-map","0:a?","-map","0:s?","-c","copy","-map_metadata","0","-map_chapters","0",...(["mp4","mov"].includes(format)?["-movflags","+faststart"]:[]),"-f",muxer];}
   let flicTrack="0:V:0";
@@ -5147,7 +5245,10 @@ async function extractAudio(event,format,profile={},id){
     conversionCheck();const bytes=fs.statSync(output).size;if(!bytes)throw Error("No media output");
     // Verify that a new historical export can actually decode before publishing it.
     if(flic||historical||audioPlan){await conversionRun(["-xerror","-abort_on","empty_output","-protocol_whitelist","file","-i",output,"-map","0:V:0",...(flic||historical?.verifyAll||audioPlan?[]:["-frames:v","1"]),...(historical?.verifyAll||audioPlan?["-map","0:a?"]:["-an"]),"-f","null","-"]);conversionCheck();}
-    const outputProbe=timecodePlan||audioPlan?await conversionTimecodeProbe(output):null;
+    if(expandedAudio){await conversionRun(["-xerror","-abort_on","empty_output","-protocol_whitelist","file","-i",output,"-map","0:a:0","-vn","-f","null","-"]);conversionCheck();}
+    const outputProbe=timecodePlan||audioPlan||historical?.verifyPixel||expandedAudio?await conversionTimecodeProbe(output):null;
+    if(historical?.verifyPixel){const stream=outputProbe?.streams?.find(st=>st.codec_type==="video");if(stream?.codec_name!==historical.codec||stream.pix_fmt!==historical.pixel)throw Error("Output pixel format or codec differs from the selected preset");}
+    if(expandedAudio&&outputProbe?.streams?.find(st=>st.codec_type==="audio")?.codec_name!==expandedAudio.codec)throw Error("Output audio codec differs from the selected preset");
     const verifiedTimecode=timecodePlan?verifyStartTimecode(outputProbe,timecodePlan):null;
     const verifiedAudio=audioPlan?verifyProfessionalAudio(outputProbe,audioPlan):null;conversionCheck();
     fs.linkSync(output,dest);results.push({name:path.basename(dest),bytes,ok:true,timecode:verifiedTimecode,audio:verifiedAudio});
