@@ -109,7 +109,7 @@ def main(root):
         download(asset,archive,digest)
         unpack(archive,staging)
         from prepare_desktop_codecs import verify
-        verify(staging, require_digital=True)
+        verify(staging, require_digital=True, execute_modern=True)
         os.replace(staging,root/"desktop-codecs")
     print("Verified full standalone codec payload. Runtime integration may proceed.")
 

@@ -1135,7 +1135,7 @@ async function digitalAudioDiagnostics(){
   decoders:decoded,backend:digitalSession?.format?"native-digital":"decoded-pcm",passthroughActive:!!digitalSession?.format,nativeRuntime:!!digitalMpv()};
 }
 // Explicit software decoder selection from the actual private inventory.
-const modernVideoDecoders=Object.freeze({avs2:["avs2","libdavs2"],avs3:["avs3","libuavs3d"],evc:["evc","libxevd"]});
+const modernVideoDecoders=Object.freeze({avs2:["avs2","libdavs2"],avs3:["avs3","libuavs3d"],evc:["evc","libxevd"],prores_raw:["prores_raw"],apv:["apv"],rv60:["rv60"]});
 function modernDecoder(codec,inventory){
  const choices=Object.hasOwn(modernVideoDecoders,codec)?modernVideoDecoders[codec]:null;
  if(!choices)return null;

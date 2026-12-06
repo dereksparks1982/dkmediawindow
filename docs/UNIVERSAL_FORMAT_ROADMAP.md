@@ -109,3 +109,7 @@ The [universal format registry](UNIVERSAL_FORMAT_REGISTRY.json) and [engineering
 ### 1.289.0 · Universal modern video routing and studio roadmap
 
 Inventory-driven AVS2/AVS3/EVC decoder selection in the existing native FFmpeg process, explicit source stream routing and missing-decoder diagnostics. Expanded candidate inventory validation for modern codecs and LCEVC configuration; accept accurately documented GPL-enabled candidates in the same integrated engine, retain distribution/release gate. Correct renamed repository codec archive URL acceptance. Add dual identity and unified studio roadmap, production workflow benchmarks and upstream research. No libraries compiled or installed; real-media and LCEVC enhancement unverified. Tests not executed.
+
+### 1.291.0 · ProRes RAW generation and full creative programme
+
+Extend native decoder routing and expanded candidate requirements to Apple ProRes RAW, APV and RealVideo 6. Require actual private FFmpeg decoder inventory and configuration comparison during expanded candidate staging and release extraction. Existing legacy bundles remain supported; this does not supply a compiled FFmpeg 8+ binary, RAW development/colour accuracy or verified camera sample playback. Add full filmmaking/animation roadmap, grounded Transformers (2007) visual benchmark, free-for-now business strategy, reproducible competitive benchmarks and future licensing/acquisition options. Tests added but not executed.

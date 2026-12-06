@@ -32,10 +32,10 @@
     "digital_audio_runtime_packaged_verified": false,
     "digital_audio_receiver_and_sync_verified": false
   },
-  "reason": "VLC graphical broadcast teletext and page controls; owner deferred verification.",
+  "reason": "FFmpeg 8 generation decoder routing and creative/commercial roadmap; owner deferred verification.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.290.0",
+  "development_version": "1.291.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

@@ -26,3 +26,5 @@ Candidates, not imported dependencies or completed compatibility.
 FFmpeg documents --enable-libdavs2, --enable-libuavs3d, --enable-libxevd, --enable-liblcevc-dec (https://ffmpeg.org/ffmpeg-codecs.html). Compile pinned reviewed sources into the same private engine; record GPL configuration, corresponding source and notices, not a separate player. Preserve release approval and distribution obligations. Independent decoder research remains a target even where reuse fails.
 
 Teletext acceleration: evaluate [ZVBI](https://github.com/zapping-vbi/zvbi) and VLC's teletext decoder modules for complete national sets, enhancements and authored presentation. The new basic graphical renderer does not import those libraries.
+
+FFmpeg 8.0 generation includes native ProRes RAW, APV and RealVideo 6 decoders: https://ffmpeg.org/ and https://ffmpeg.org/doxygen/8.0/codec__desc_8c_source.html . The expanded candidate must include these decoder IDs and the previously specified modern codecs; actual RAW color development, genuine samples, output validation and manufacturer authorization remain separate tasks.

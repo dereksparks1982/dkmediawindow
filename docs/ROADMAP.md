@@ -2346,3 +2346,7 @@ Inventory-driven AVS2/AVS3/EVC decoder selection in the existing native FFmpeg p
 ### 1.290.0 · VLC graphical broadcast teletext
 
 Extend the same-input DVB teletext cache to preserve 40-column base-level display codes. Add a graphical page view with basic foreground/background colours, contiguous/separated mosaics, flash, double height, held mosaics, conceal/reveal and page hold. Keep selectable plain-text view, existing subtitle mode and uninterrupted page browsing; clear retained graphics on source changes. Rendering is preliminary, not full ETSI teletext enhancement, national character or exact timing conformance. Update GPL candidate inventory fixture for 1.289.0. Tests added but not run; no real broadcast or installed playback validation. Optical navigation and continuous audio still outstanding.
+
+### 1.291.0 · ProRes RAW generation and full creative programme
+
+Extend native decoder routing and expanded candidate requirements to Apple ProRes RAW, APV and RealVideo 6. Require actual private FFmpeg decoder inventory and configuration comparison during expanded candidate staging and release extraction. Existing legacy bundles remain supported; this does not supply a compiled FFmpeg 8+ binary, RAW development/colour accuracy or verified camera sample playback. Add full filmmaking/animation roadmap, grounded Transformers (2007) visual benchmark, free-for-now business strategy, reproducible competitive benchmarks and future licensing/acquisition options. Tests added but not executed.

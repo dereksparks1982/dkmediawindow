@@ -29,3 +29,18 @@ ASSIMILATE examples previously researched: Ozark and Dexter: New Blood (VFX revi
 ## Order
 
 Shared source/project infrastructure and universal decode first; dailies/QC, review/conform, grading/monitoring/rendering, live production, restoration. Maintain VLC parity in parallel. Preserve ordinary viewing experience and all targets in the [permanent format registry](UNIVERSAL_FORMAT_REGISTRY.json).
+
+## Full creation programme (planned)
+
+| ID | Workflow | Acceptance target |
+|---|---|---|
+| ST-14 | Nonlinear editing | Multitrack video/audio, trims, transitions, keyframes, retimes, proxies, undo, interchange; frame-accurate edit and export |
+| ST-15 | Compositing and motion graphics | Layer/node graphs, keying, masks, rotoscoping, tracking, mattes, alpha and multilayer EXR, camera solve and original footage matching |
+| ST-16 | 3D asset creation | Mesh modeling, UVs, materials, scene graph, asset import/export, non-destructive modifiers and reusable libraries |
+| ST-17 | Animation | Rigging, skinning, IK/FK, facial/blendshape animation, curves, cameras and sequencing; original character and mechanical animation fixtures |
+| ST-18 | Physical simulation | Rigid/soft bodies, particles, cloth, hair, fur, fluids, smoke/fire, debris and caches; stable reproducible motion |
+| ST-19 | Cinema rendering | Physically based materials, light transport, global illumination, reflections, shadows, motion blur, depth of field, AOVs and compositing; 2007 Transformers grounded live-action benchmark |
+| ST-20 | Audio production | Multitrack recording/editing, mixing, automation, effects, sync, routing and deliverable stems |
+| ST-21 | Feature production | Shot/sequence/scene management, asset versioning, render scheduling, recovery, collaborative interchange and final delivery |
+
+These are engineering targets, not current features. Assess [Blender](https://projects.blender.org/blender/blender), [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD), [MaterialX](https://github.com/AcademySoftwareFoundation/MaterialX), [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO), [OpenVDB](https://github.com/AcademySoftwareFoundation/openvdb) and existing media-engine work for reuse before implementation. Follow the [commercial and creative strategy](COMMERCIAL_AND_CREATIVE_STRATEGY.md).

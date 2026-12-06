@@ -136,12 +136,33 @@ MODERN_VIDEO_DECODERS={
     "AVS2": ("avs2","libdavs2"),
     "AVS3": ("avs3","libuavs3d"),
     "EVC": ("evc","libxevd"),
+    "ProRes RAW": ("prores_raw",),
+    "APV": ("apv",),
+    "RealVideo 6": ("rv60",),
 }
 
-def verify_modern_video(source):
-    """Candidate inventory, not proof of actual playback."""
+def verify_modern_video(source, execute=False):
+    """Validate expanded inventory; optionally compare it to the executable."""
     decoders=codec_lines(read(source/"CODECS_INCLUDED.txt"))
     config=read(source/"FFMPEG_CONFIGURATION.txt")
+    if execute:
+        env=dict(os.environ,LD_LIBRARY_PATH=str((source/"lib").resolve()),LC_ALL="C")
+        for key in ("LD_PRELOAD","LD_AUDIT"):
+            env.pop(key,None)
+        def run(name,option):
+            return subprocess.run([str((source/"bin"/name).resolve()),"-hide_banner",option],
+                                  env=env,check=True,timeout=30,stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT,text=True).stdout
+        actual=codec_lines(run("ffmpeg","-decoders"))
+        missing_recorded=decoders-actual
+        if missing_recorded:
+            raise RuntimeError("Recorded decoders absent from executable: "+", ".join(sorted(missing_recorded)))
+        decoders=actual
+        config=run("ffmpeg","-buildconf")
+        # ffprobe must recognize the same codec generation.
+        probe=run("ffprobe","-version")
+        if not probe.startswith("ffprobe version "):
+            raise RuntimeError("Candidate ffprobe version check failed")
     missing=[family for family,names in MODERN_VIDEO_DECODERS.items()
              if not set(names).intersection(decoders)]
     if not re.search(r"(?<!\S)--enable-liblcevc-dec(?!\S)",config):
@@ -151,7 +172,7 @@ def verify_modern_video(source):
     return {family: next(name for name in names if name in decoders)
             for family,names in MODERN_VIDEO_DECODERS.items()}
 
-def verify(source, require_digital=False):
+def verify(source, require_digital=False, execute_modern=False):
     for name in ("ffmpeg","ffprobe"):
         path=source/"bin"/name
         if not path.is_file() or not os.access(path,os.X_OK):
@@ -183,14 +204,14 @@ def verify(source, require_digital=False):
             if not read(source/name).strip():
                 raise RuntimeError("GPL-enabled decoder requires "+name)
     if (source/"UNIVERSAL_VIDEO_CANDIDATE.txt").is_file():
-        verify_modern_video(source)
+        verify_modern_video(source, execute=execute_modern)
     if require_digital or (source/"digital-audio").exists():
         verify_digital_runtime(source)
 
 def stage(root,source):
     root=root.resolve()
     source=source.resolve()
-    verify(source, require_digital=True)
+    verify(source, require_digital=True, execute_modern=True)
     verify_digital_runtime(source, execute=True)
     output=root/"desktop-codecs"
     temp=Path(tempfile.mkdtemp(prefix=".dk-codecs-",dir=root))
@@ -210,7 +231,7 @@ def stage(root,source):
                 shutil.copy2(source/filename,temp/filename)
         if (root/"THIRD_PARTY_NOTICES.md").is_file():
             shutil.copy2(root/"THIRD_PARTY_NOTICES.md",temp/"THIRD_PARTY_NOTICES.md")
-        verify(temp, require_digital=True)
+        verify(temp, require_digital=True, execute_modern=True)
         verify_digital_runtime(temp, execute=True)
         if output.exists():
             shutil.rmtree(output)

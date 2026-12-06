@@ -205,5 +205,22 @@ class CodecInventoryTest(unittest.TestCase):
             (root/"FFMPEG_SOURCE.txt").write_text("source test fixture")
             verify(root)
 
+    def test_universal_candidate_requires_ffmpeg8_video_decoders(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            self.make_bundle(root)
+            (root/"UNIVERSAL_VIDEO_CANDIDATE.txt").write_text("expanded")
+            inventory=root/"CODECS_INCLUDED.txt"
+            with inventory.open("a",encoding="utf-8") as out:
+                out.write("\n V..... libdavs2 AVS2\n V..... libuavs3d AVS3\n V..... libxevd EVC\n")
+            config=root/"FFMPEG_CONFIGURATION.txt"
+            with config.open("a",encoding="utf-8") as out:
+                out.write("\n--enable-liblcevc-dec\n")
+            with self.assertRaisesRegex(RuntimeError,"ProRes RAW"):
+                verify(root)
+            with inventory.open("a",encoding="utf-8") as out:
+                out.write(" V..... prores_raw ProRes RAW\n V..... apv APV\n V..... rv60 RealVideo 6\n")
+            verify(root)
+
 if __name__=="__main__":
     unittest.main()
