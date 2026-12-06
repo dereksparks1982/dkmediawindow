@@ -32,10 +32,10 @@
     "digital_audio_runtime_packaged_verified": false,
     "digital_audio_receiver_and_sync_verified": false
   },
-  "reason": "Episode-specific Now Playing favourites; movie, series library, channel and radio favourite behavior retained. Installed acceptance and outstanding VLC parity remain pending.",
+  "reason": "Archival subtitle compatibility; full installed acceptance and VLC parity remain pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.273.0",
+  "development_version": "1.274.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

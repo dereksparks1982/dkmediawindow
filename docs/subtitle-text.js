@@ -280,7 +280,40 @@
       if(Number.isFinite(start)&&start>=0&&(end===null||Number.isFinite(end)&&end>start))
         rows.push({start,end,body:body(value),order:rows.length});
     };
-    if(kind==="pjs"){
+    if(kind==="psb"){
+      for(const line of lines){
+        const m=/^\s*\{(\d+:[0-5]?\d:[0-5]?\d)\}\{(\d+:[0-5]?\d:[0-5]?\d)\}(.*)$/.exec(line);
+        if(m){const seconds=v=>v.split(":").reduce((n,x)=>n*60+Number(x),0);add(seconds(m[1]),seconds(m[2]),m[3]);}
+      }
+    }else if(kind==="dks"||kind==="subviewer1"){
+      const marker=/^\s*\[(\d+:[0-5]?\d:[0-5]?\d)\](.*)$/;
+      const whole=value=>{const m=/^(\d+):([0-5]?\d):([0-5]?\d)$/.exec(value);return m?+m[1]*3600+ +m[2]*60+ +m[3]:NaN;};
+      let delay=0;
+      if(kind==="subviewer1"){
+        if(!/^\s*\*{8}\s+START SCRIPT\s+\*{8}\s*$/im.test(text))throw Error("Missing SubViewer 1 script header");
+        const d=lines.findIndex(line=>/^\s*\[DELAY\]\s*$/i.test(line));
+        if(d>=0){const value=lines[d+1]?.trim();if(!/^[+-]?\d+$/.test(value||"")||!Number.isSafeInteger(Number(value)))throw Error("Invalid SubViewer 1 delay");delay=Number(value);}
+      }
+      const time=value=>whole(value)+delay;
+      for(let i=0;i<lines.length;i++){
+        const m=marker.exec(lines[i]);if(!m)continue;
+        let value=m[2],end=null;
+        if(kind==="subviewer1"){
+          if(value.trim())continue;
+          if(i+1>=lines.length||marker.test(lines[i+1]))continue;
+          value=lines[++i];
+        }
+        const next=marker.exec(lines[i+1]||"");
+        // DKS has a bare closing timestamp. SubViewer 1 uses a timestamp
+        // followed by an empty line to clear the previous caption.
+        if(next&&!next[2].trim()&&(kind==="dks"||!lines[i+2]?.trim())){
+          end=time(next[1]);i++;
+          if(kind==="subviewer1"&&i+1<lines.length&&!lines[i+1].trim())i++;
+        }
+        if(time(m[1])<0&&end!==null&&end>0)add(0,end,value.replace(/\[br\]/gi,"\n"));
+        else add(time(m[1]),end,value.replace(/\[br\]/gi,"\n"));
+      }
+    }else if(kind==="pjs"){
       for(const line of lines){
         const m=/^\s*(\d+)\s*,\s*(\d+)\s*,\s*"((?:[^"]|"")*)"\s*$/.exec(line);
         if(m)add(+m[1]/10,+m[2]/10,m[3].replace(/""/g,'"'));
@@ -348,13 +381,16 @@
     return "WEBVTT\n\n"+cues.join("\n\n")+"\n";
   }
 
-  const externalExtensions=Object.freeze(["srt","vtt","ass","ssa","sub","smi","sami","mpl","mpl2","sbv","ttml","dfxp","xml","lrc","pjs","aqt","mpsub","rt","jss","vplayer","utf","webvtt","txt"]);
+  const externalExtensions=Object.freeze(["srt","vtt","ass","ssa","sub","smi","sami","mpl","mpl2","sbv","ttml","dfxp","xml","lrc","pjs","aqt","mpsub","rt","jss","vplayer","utf","webvtt","txt","psb","dks"]);
   const supportsFilename=name=>typeof name==="string"&&externalExtensions.includes(/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase());
   function toWebVTT(input, filename, options={}) {
     const text = clean(input);
     if(text.length>8*1024*1024)throw Error("Subtitle text exceeds 8 MiB");
     const ext=String(filename||"").split(".").pop().toLowerCase();
-    if(["pjs","aqt","mpsub","rt","jss","vplayer"].includes(ext))return archiveToVTT(text,ext,options);
+    if(["pjs","aqt","mpsub","rt","jss","vplayer","psb","dks"].includes(ext))return archiveToVTT(text,ext,options);
+    if(["sub","txt"].includes(ext)&&/^\s*\*{8}\s+START SCRIPT\s+\*{8}\s*$/im.test(text))return archiveToVTT(text,"subviewer1",options);
+    if(["sub","txt"].includes(ext)&&/^\s*\{\d+:[0-5]?\d:[0-5]?\d\}\{\d+:[0-5]?\d:[0-5]?\d\}/m.test(text))return archiveToVTT(text,"psb",options);
+    if(["sub","txt"].includes(ext)&&/^\s*\[\d+:[0-5]?\d:[0-5]?\d\]\S/m.test(text))return archiveToVTT(text,"dks",options);
     if(["sub","txt"].includes(ext)&&/^\s*FORMAT\s*=/im.test(text))return archiveToVTT(text,"mpsub",options);
     if(["sub","txt"].includes(ext)&&/^\s*\d+:[0-5]\d:[0-5]\d[:=;]/m.test(text))return archiveToVTT(text,"vplayer",options);
     if(ext==="txt"&&/^\s*-->>\s*\d+\s*$/m.test(text))return archiveToVTT(text,"aqt",options);

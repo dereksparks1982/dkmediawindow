@@ -756,3 +756,8 @@ Add explicit Play menu excerpt using the active HDMV navigation session, at most
 ### 1.273.0 · Episode-specific Player Favourites
 
 The Now Playing star reads and toggles the same individual episode identity as the queue star, rather than the parent series. Its accessible label identifies an episode. Existing series-wide Favourites remain untouched and separately manageable in the Library. Movie, live channel and radio station favourite behavior and the approved bare-star appearance are preserved. JavaScript syntax and isolated production favourite storage/player-handler regression checks passed. Installed visual and playback acceptance remain pending. No unrelated player or layout changes.
+
+
+### 1.274.0 · VLC archival subtitle compatibility
+
+Add PowerDivX PSB, DKS and basic SubViewer 1 text subtitle import, including SubViewer 1 signed integer delay and explicit clearing timestamps. Register PSB/DKS in the manual file picker and adjacent subtitle scanner; recognize signatures for ambiguous SUB files and avoid treating binary Photoshop PSB files as captions. Preserve existing byte limits and plain-text rendering. No layout, playback-engine or codec payload changes. Isolated production parser and registry checks passed; full Node, browser, installed and physical-media acceptance pending. Continuous optical menu playback, BD-J, sample-accurate gapless playback and other outstanding VLC coverage remain incomplete. References: https://www.ffmpeg.org/doxygen/trunk/subviewer1dec_8c_source.html and https://videolan.videolan.me/vlc/master/subtitles_8c.html .
