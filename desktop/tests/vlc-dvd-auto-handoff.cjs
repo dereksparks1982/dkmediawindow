@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const allowed=new Function("return "+src.match(/const canVMAutoPlay=(.*?);\n/)[1])();
+const r={kind:"title",title:1,chapter:2,angle:3};
+for(const action of ["first-play","activate","mouse","resume-menu","still-tick","skip-still","motion"])assert(allowed(r,action,true,false));
+for(const action of ["refresh","mouse-select","up","root"])assert(!allowed(r,action,true,false));
+for(const invalid of [{...r,title:0},{...r,chapter:1000},{...r,angle:10},{...r,kind:"menu"}])assert(!allowed(invalid,"activate",true,false));
+assert(!allowed(r,"activate",false,false));assert(!allowed(r,"motion",true,true));
+assert(src.includes("r.title,r.chapter,r.angle||1"));
+assert(src.includes("vmAutoPlay.checked=false"));
+assert(src.includes("automatic&&!vmMotionChain"));
+console.log("PASS authored DVD automatic title handoff policy");

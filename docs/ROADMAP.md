@@ -1,3 +1,7 @@
+# DK Media Window 1.312.0 — Authored DVD title handoff
+
+- Optional automatic title playback after authored first-play, activation, pointer selection, resume or still/motion progression. Preserve the selected title, chapter and angle; reject invalid selections and cancelled automatic motion. Manual title selection remains available, with retry on failed handoff. Option defaults off each disc dialog session. No new dependencies; installed DVD verification pending.
+
 # DK Media Window 1.311.0 — Native audio output and speed controls
 
 - Extend the existing native audio queue with runtime-enumerated audio device selection, device refresh, mute and six speed presets (0.5×–2×). Validate devices against the runtime list, bound labels, and preserve the ordinary player route. Switching output can interrupt gapless playback; installed runtime and physical output verification pending. No new dependencies.

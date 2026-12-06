@@ -54,3 +54,8 @@ See [VLC_MODULE_ASSESSMENT.json](VLC_MODULE_ASSESSMENT.json). 38 of 496 modules 
 ### VLC-C03 native audio settings (1.311.0)
 
 Select enumerated output devices through the existing private runtime, refresh device list, mute and change speed using bounded presets. Device changes can interrupt output and do not establish sample-accurate continuity. Installed runtime, encoded gapless fixtures, physical output and full Player integration remain open. No new code imports.
+
+
+### VLC-C01 authored title handoff (1.312.0)
+
+Optional automatic handoff from authored DVD VM title results after explicit activation or automatic progression, with title/chapter/angle validation, cancelled-motion guard, session-local default off, and retained manual retry. Existing snapshot engine and decoder reused. Continuous DVD playback across VM domains and exact synchronized subpictures remain outstanding; no new imported code.
