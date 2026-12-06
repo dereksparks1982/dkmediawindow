@@ -2416,3 +2416,8 @@ Separate Windows-screen Live TV tile context actions: Go to TV Guide highlights 
 ### 1.304.0 · Live replay menu integration
 
 Remove the four persistent replay overlay buttons from the shared full/mini Player. Append Live TV & Replay to the existing More menu and add the same actions to the existing video context menu (including mini Player). Both surfaces invoke the original buffer start/pause/snapshot/go-live handlers, with original source eligibility, busy guard, radio replay support and radio buffer status preserved. Keep all eight prior More groups, their order and IDs, existing context sections, and the mini favourite star. Installed visual and live replay validation pending.
+
+
+### 1.305.0 · Radio tile actions
+
+Separate Windows Radio tile actions: Go to Radio Guide highlights the captured station without requesting playback; Tune to Radio Station releases the preview, tunes the captured local or worldwide station independently of Home autoplay, and explicitly opens the Player. Already playing stations open without retuning. Disable Tune when no station is displayed. Preserve ordinary guide-first left-click, favourites, rotation, previews and autoplay. No native playback engine changes; installed validation pending.

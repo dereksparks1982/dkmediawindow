@@ -1184,6 +1184,22 @@ async function playMetroRadio(selection,releasePreview){
  }catch(error){const status=document.getElementById("libraryStatus");if(status){status.classList.remove("dk-cinema-idle","dk-scan-quiet");status.classList.add("error");status.textContent="Radio station unavailable: "+String(error?.message||error).slice(0,150);}}
  finally{metroTuning=false;}
 }
+// Explicit Windows tile command: tune regardless of Home autoplay preference,
+// then open the actual Player. Ordinary Radio Guide actions stay guide-first.
+async function tuneMetroRadio(selection,releasePreview){
+ if(!selection?.radioStationId||metroTuning)return;
+ metroTuning=true;
+ try{
+  await releasePreview?.();
+  const id=selection.radioStationId,kind=selection.internetRadio||id.startsWith("rb:")?"radio":"virtual";
+  const playing=await bridge.metroNowPlaying?.(true).catch(()=>null);
+  if(!(playing?.radio&&playing.radioStationId===id&&playing.playing)){
+   if(!await bridge.liveTvPlay(kind,id,selection.name,selection.radioArtwork||"",[],null,true))throw Error("Radio tuning failed");
+  }
+  await bridge.showPlayer();
+ }catch(error){const status=document.getElementById("libraryStatus");if(status){status.classList.remove("dk-cinema-idle","dk-scan-quiet");status.classList.add("error");status.textContent="Radio station unavailable: "+String(error?.message||error).slice(0,150);}}
+ finally{metroTuning=false;}
+}
 let metroTVCache=[],metroTVAt=0,metroTVPending=null,metroSourceWarmup=null;const metroTVFailed=new Map();
 const rotationStorage=window.DKProfile.key("dk-kinehall.live.rotation.v2");
 let rotationState=read(rotationStorage,null);
@@ -1340,5 +1356,5 @@ function bindPreviewAudio(tile,video,token){
  const untrack=api.liveTracker(video,()=>bridge.metroTVPreview("programme",{token}),null,()=>owner.isAuditioning?.()===true);
  return ()=>{unhover();untrack();};
 }
-window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroRadioTile,playMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();
