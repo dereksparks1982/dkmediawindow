@@ -194,3 +194,10 @@ Continuous optical playback adds native LibVLC equalizer preset enumeration, sel
 Continuous optical playback extends the native LibVLC equalizer with actual runtime frequency bands, editable preamp and per-band gain (-20 to +20 dB), explicit Apply, preset gain readback, Custom indication and Off. Validate bounded gains and actual band count in the worker, release each native handle after use, avoid replacing an unsaved edit on routine identical status replies. No new dependency; fixed-frequency graphic equalization, not arbitrary parametric EQ. Source regression fixture added, not executed; audible effect and installed acceptance remain open.
 
 234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Existing equalizer evidence expanded.
+
+
+### VLC-C05 local hardware playback and file diagnostics (1.334.0)
+
+Local playback performance: remove the network-only VA-API restriction for regular local files, allow 10-bit 4:2:0 HEVC/VP9 decode surfaces, and prefer runtime-listed h264_vaapi/scale_vaapi for clean local MP4 compatibility streams. If hardware encoding is unavailable, VA-API decode may feed software encoding; hardware startup failure keeps existing software fallback. Bound local software MP4 encoder and filter threads on low-memory hosts. Local Media Information statistics now request decoder mode, output encoder and video-copy state using the existing session-token route. This is still compatibility transcoding, not full native zero-copy HEVC presentation. Full direct playback, background-preview and scan throttling, hardware initialization on the Surface, memory improvement and frame continuity remain open. No new dependency.
+
+235/496 assessed (155 partial, 27 research, 53 platform-specific); 261 unassessed; 0 verified.

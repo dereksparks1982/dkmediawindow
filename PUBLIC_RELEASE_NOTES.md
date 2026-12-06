@@ -1,3 +1,10 @@
+## 1.334.0: Local hardware playback and movie file navigation
+
+- Local regular-file VA-API decoding now supports 10-bit 4:2:0 HEVC/VP9 surfaces; clean local MP4 compatibility streams prefer runtime-listed h264_vaapi and scale_vaapi where available, with existing software fallback. Low-memory local software MP4 encoding and filters use bounded threads. Local playback statistics expose actual FFmpeg decoder mode, encoder and video-copy state. This still transcodes when required; direct native HEVC presentation and installed performance verification remain open.
+- Windows screen right-click View Movie/Episode Details, Media Information and Show in Folder target the displayed local item without playing it. Available versions now wrap full filenames in an expandable panel with individual playback and technical file information. File probe includes codec profile, pixel format and available bit depth/bitrate; existing edition and preferred-copy controls retained.
+- 235/496 assessed (155 partial, 27 research, 53 platform-specific); 261 unassessed; 0 verified.
+- Source fixture added; tests and installed acceptance deferred. Background previews, scan throttling and memory-pressure tuning remain outstanding.
+
 ## 1.333.0: Native optical custom graphic equalizer
 
 - Continuous optical playback extends the native LibVLC equalizer with actual runtime frequency bands, editable preamp and per-band gain (-20 to +20 dB), explicit Apply, preset gain readback, Custom indication and Off. Validate bounded gains and actual band count in the worker, release each native handle after use, avoid replacing an unsaved edit on routine identical status replies. No new dependency; fixed-frequency graphic equalization, not arbitrary parametric EQ. Source regression fixture added, not executed; audible effect and installed acceptance remain open.

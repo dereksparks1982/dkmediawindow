@@ -226,9 +226,11 @@
     "evidence": [
       "desktop/tests/vlc-native-bitmap-bluray.cjs",
       "desktop/tests/vlc-legacy-external-audio.cjs",
-      "desktop/tests/vlc-external-audio-preflight.cjs"
+      "desktop/tests/vlc-external-audio-preflight.cjs",
+      "desktop/codec-host.cjs",
+      "desktop/tests/local-hardware-playback.cjs"
     ],
-    "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
+    "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified. Local regular-file VA-API decode planning now includes supported 10-bit HEVC/VP9 surfaces, and clean MP4 output may use runtime-listed h264_vaapi plus scale_vaapi. Actual device initialization, GPU encode and frame continuity remain unverified."
   },
   "avformat": {
     "status": "partial",
@@ -1529,16 +1531,26 @@
   "vaapi": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/local-hardware-playback.cjs"
     ],
-    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified."
+    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified. Local regular-file VA-API decode planning now includes supported 10-bit HEVC/VP9 surfaces, and clean MP4 output may use runtime-listed h264_vaapi plus scale_vaapi. Actual device initialization, GPU encode and frame continuity remain unverified."
   },
   "vaapi_drm": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/local-hardware-playback.cjs"
     ],
-    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified."
+    "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified. Local regular-file VA-API decode planning now includes supported 10-bit HEVC/VP9 surfaces, and clean MP4 output may use runtime-listed h264_vaapi plus scale_vaapi. Actual device initialization, GPU encode and frame continuity remain unverified."
+  },
+  "vaapi_filters": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/tests/local-hardware-playback.cjs"
+    ],
+    "notes": "Alternate FFmpeg scale_vaapi filter route for GPU surface conversion before H.264 output; runtime inventory gating and fallback. Not a complete VLC VAAPI filter implementation; installed behavior unverified."
   },
   "vc1": {
     "status": "research",

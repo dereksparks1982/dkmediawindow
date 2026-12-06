@@ -7897,7 +7897,7 @@ function install(originalWindow,originalPlayer){
       const data=await new Promise(resolve=>{
         let child;
         try{child=spawn(probeBin,["-v","error","-protocol_whitelist","file,pipe",
-          "-show_entries","format=format_name,duration:format_tags=edition,title:stream=codec_type,codec_name,width,height,bit_rate,avg_frame_rate,r_frame_rate,channels,channel_layout,sample_rate,bits_per_raw_sample:stream_tags=language,title,BPS,BPS-eng:stream_disposition=attached_pic",
+          "-show_entries","format=format_name,duration:format_tags=edition,title:stream=codec_type,codec_name,profile,pix_fmt,width,height,bit_rate,avg_frame_rate,r_frame_rate,channels,channel_layout,sample_rate,bits_per_raw_sample:stream_tags=language,title,BPS,BPS-eng:stream_disposition=attached_pic",
           "-of","json","-i",target],{shell:false,stdio:["ignore","pipe","ignore"],
           env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib")+path.delimiter+(process.env.LD_LIBRARY_PATH||"")}});}
         catch(_){resolve(null);return;}

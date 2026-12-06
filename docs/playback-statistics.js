@@ -84,6 +84,8 @@
     state,
     observed,playing,bufferingTime,pausedTime,averageFps:frameTime>0?frameDelta/frameTime:null,dropDelta,dropPercent,peakBps,
     decoderHardware:typeof decoder.hardware==="string"?decoder.hardware:null,
+    decoderEncoder:typeof decoder.encoder==="string"?decoder.encoder:null,
+    decoderVideoCopied:typeof decoder.videoCopied==="boolean"?decoder.videoCopied:null,
     decoderSpeed:positive(decoder.speed),
     adaptiveSwitches:nonnegative(stream.adaptiveSwitches),
     datagramDrops:nonnegative(stream.datagramDrops),

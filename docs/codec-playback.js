@@ -53,13 +53,13 @@ function attach({media,bridge,current,onStatus=()=>{},onClockChanged=()=>{},
         if(token!==generation||current()!==item)return false;
         item.codecAudioIndex=audioIndex;
         const result=await bridge.start(source,Math.max(0,Number(offset)||0),
-          format,audioIndex,frameStep,item.deinterlaceMode||"off",item.smoothingMode||"off",Number.isInteger(item.dvdSubtitleIndex)?item.dvdSubtitleIndex:-1,hardwareEnabled()!==false&&!(item.kind==="network"&&item.networkSoftwareOnly),item.hdrMode||"off",item.restorationMode||"off",item.spatialOptions||null,item.audioAdvanceMs||0,item.styledSubtitleOptions||null,item.codecVideoIndex||0);
+          format,audioIndex,frameStep,item.deinterlaceMode||"off",item.smoothingMode||"off",Number.isInteger(item.dvdSubtitleIndex)?item.dvdSubtitleIndex:-1,hardwareEnabled()!==false&&!(item.kind==="network"&&item.networkSoftwareOnly)&&!item.localSoftwareOnly,item.hdrMode||"off",item.restorationMode||"off",item.spatialOptions||null,item.audioAdvanceMs||0,item.styledSubtitleOptions||null,item.codecVideoIndex||0);
         if(token!==generation||current()!==item||!result?.url)return false;
         item.historyReady=false;
         active={item,url:result.url,offset:Number(result.position)||0,
           duration:result.duration===null||result.duration===undefined?
             null:(Number.isFinite(Number(result.duration))?Number(result.duration):null)};
-        item.playbackMethod=result.deinterlace&&result.deinterlace!=="off"?"Bundled native decoder (deinterlaced)":"Bundled native decoder";
+        item.playbackMethod=result.copyVideo?"Video stream copy (no video re-encoding)":result.deinterlace&&result.deinterlace!=="off"?"Bundled native decoder (deinterlaced)":"Bundled native decoder";
         item.activeDeinterlace=result.deinterlace||"off";
         item.activeSmoothing=Number(result.smoothing)||0;
         item.activeFrameRateProcessing=["interpolation","cadence"].includes(result.frameRateProcessing)?result.frameRateProcessing:"off";

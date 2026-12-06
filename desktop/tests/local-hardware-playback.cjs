@@ -1,0 +1,23 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),library=read("docs/library-home.js"),tiles=read("docs/experimental.js");
+for(const source of [host,player,library,tiles,read("docs/codec-playback.js"),read("docs/playback-statistics.js")])new vm.Script(source);
+const start=host.indexOf("async function hardwarePlan("),end=host.indexOf("// Read-only receiver capabilities.",start);
+assert(start>=0&&end>start);
+const failed=new Set(),api=new Function("vaapiDevice","failedHardware","processOutput","binary",host.slice(start,end)+"return hardwarePlan")(()=>Promise.resolve("/dev/dri/renderD128"),failed,async(_bin,args)=>args.includes("-encoders")?" V..... h264_vaapi":" ... scale_vaapi",x=>x);
+(async()=>{
+ const info={hasVideo:true,videoCodec:"hevc",videoPixelFormat:"yuv420p10le"};
+ const result=await api(info,true,false,false,false,true);assert.equal(result.downloadFormat,"p010le");assert.equal(result.encode,true);
+ assert.equal(await api(info,false,false,false,false,true),null);
+ assert.equal(await api(info,true,true,false,false,true),null);
+ assert.equal(await api(info,true,false,false,true,true),null);
+ failed.add(result.key);assert.equal(await api(info,true,false,false,false,true),null);
+ assert(host.includes("scale_vaapi=format=nv12"));
+ assert(host.includes('args.push("-c:v","h264_vaapi"'));
+ assert(player.includes("localInfoStats"));
+ assert(library.includes("Available versions ("));
+ assert(library.includes("openLocalMediaInfo(copy)"));
+ assert(tiles.includes('mediaAction("file-info",shown)'));
+ console.log("PASS local hardware plan and source wiring");
+})().catch(error=>{console.error(error);process.exitCode=1;});

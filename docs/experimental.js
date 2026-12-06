@@ -246,6 +246,11 @@
     if(media.has(tile.id)&&tile.id==="dkNavLibrary"){const displayed=media.get(tile.id).selection;action("Open displayed title",()=>openMedia(displayed));}else if(media.has(tile.id)&&tile.id==="showPlayer"){action("Stop playback",()=>void mediaAction("stop-player",media.get(tile.id).selection).then(()=>refreshOne(tile,true)));}else if(media.has(tile.id)&&!["libraryLiveTV","libraryRadio"].includes(tile.id))action("Open displayed title",()=>launchTile(tile.id,true));
     if(!layout.locked&&!tile.locked){const r=current().get(tile.id);if(r)resizeMenu(menu,{width:r.w,height:r.h,maxWidth:groupLimit(groupFor(tile.id)),maxHeight:12,apply:(w,h)=>resizeTile(tile,w,h),close:closeMenu});action("Move tile",()=>{setEditing(true);nodes.get(tile.id)?.focus();});}
     const shown=displayedSelection(tile.id);
+    if(shown?.local){
+     action(shown.local.kind==="tv"?"View Episode Details":"View Movie Details",()=>void mediaAction("details",shown));
+     action("Media Information",()=>void mediaAction("file-info",shown));
+     if(shown.local.nativePath)action("Show in Folder",()=>void mediaAction("folder",shown));
+    }
     const favLabel=favoriteLabel(shown,tile.id,window.DKCollections);if(favLabel)action(favLabel,()=>toggleTileFavorite(shown,tile.id,window.DKCollections));
     if(tile.id==="resume"&&shown?.local){
      for(const [command,label] of [["remove","Remove from Continue Watching"],["watched","Mark as watched"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));

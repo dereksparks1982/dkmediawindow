@@ -2355,7 +2355,7 @@
     item.codecAttempted = false;
     item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;item.externalStyledFile=null;item.teletextLiveReader=false;item.teletextBrowse=false;
     item.sourceVideoExpected=false;item.sourceAudioExpected=false;item.audioWatch=null;item.nativeSubtitleTracks=[];item.sourceAudioResolved=false;item.codecAudioIndex=0;item.codecVideoIndex=0;item.audioAdvanceMs=codecPlayback&&!item.file?.dvdToken?Math.max(0,-audioDelayFor(item)):0;
-    item.localStallRecovery=false;item.localStallPending=false;item.localStallEvents=[];item.localStallTimer=0;
+    item.localSoftwareOnly=false;item.localHardwareRetry=false;item.localStallRecovery=false;item.localStallPending=false;item.localStallEvents=[];item.localStallTimer=0;
     item.networkStarting=false;item.networkRetries=0;item.networkResume=0;item.networkLastPosition=0;item.networkKnownDuration=0;item.networkError="";item.networkSoftwareOnly=false;resetStreamClock(item.kind==="network"?item:null);
     item.nativeAlternateAttempted = false;
     item.codecActive = false;
@@ -6676,6 +6676,14 @@
     }
     if(item.deinterlacePending&&!codecPlayback?.isActive(item))return;
     if(codecPlayback?.isActive(item)){
+      if(!item.file?.dvdToken&&!item.localHardwareRetry&&item.kind==="file"&&item.requestedFormat==="auto"&&!dvdSubOn(item)&&!item.activeSmoothing&&(!item.activeRestoration||item.activeRestoration==="off")&&playbackSettings.hardware!==false){
+        item.localHardwareRetry=true;const epoch=item.playbackEpoch,at=playbackSeconds();
+        void codecPlayback.streamStatus(item).then(report=>{
+          if(current()!==item||item.playbackEpoch!==epoch||state.stopped)return;
+          if(report&&(String(report.hardware).startsWith("vaapi")||report.hardware==="failed"||report.encoder==="h264_vaapi")){item.localSoftwareOnly=true;status("Hardware decoder failed; retrying compatible software playback.");return codecPlayback.start(item,at,Boolean(item.autoplayRequested),item.nativeOutputFormat||"auto",item.codecAudioIndex||0).then(ok=>{if(!ok&&current()===item)status("Included decoder output could not be played.");});}
+          return codecPlayback.retryAlternate(item).then(ok=>{if(!ok&&current()===item)status("Included decoder output could not be played.");});
+        });return;
+      }
       if(dvdSubOn(item)){
         const at=playbackSeconds();
         item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;
@@ -9413,7 +9421,9 @@
     ["Peak sampled throughput",v=>v.peakBps===null?"Not reported":(v.peakBps/1e6).toFixed(2)+" Mbps"],
     ["Adaptive quality changes",v=>v.adaptiveSwitches===null?"Not reported":String(v.adaptiveSwitches)],
     ["Dropped network datagrams",v=>v.datagramDrops===null?"Not reported":String(v.datagramDrops)],
-    ["Stream decoder mode",v=>v.decoderHardware||"Not reported"],
+    ["Decoder mode",v=>v.decoderHardware||"Not reported"],
+    ["Video output encoder",v=>v.decoderEncoder||"Not reported"],
+    ["Video stream copy",v=>v.decoderVideoCopied===null?"Not reported":v.decoderVideoCopied?"Yes (no video re-encoding)":"No"],
     ["Stream decoder speed",v=>v.decoderSpeed===null?"Not reported":v.decoderSpeed.toFixed(2)+"×"]
   ];
   const mediaStatsCells=[];
@@ -9425,7 +9435,7 @@
       mediaStatsDetails.append(dt,dd);mediaStatsCells.push(dd);
     }
   }
-  let mediaStatsTimer=null,statsRequestPending=false,lastInfoStreamStats=0;
+  let mediaStatsTimer=null,statsRequestPending=false,lastInfoStreamStats=0,localInfoStats=null,localInfoItem=null,localInfoSource="";
   const stopMediaStats=()=>{
     if(mediaStatsTimer!==null){clearInterval(mediaStatsTimer);mediaStatsTimer=null;}playbackStats?.suspend();
   };
@@ -9433,10 +9443,13 @@
     if(infoPanel.hidden||!current()){stopMediaStats();return;}
     if(!playbackStats)return;
     const item=current();
+    const source=media.getAttribute("src")||"";
+    if(localInfoItem!==item||localInfoSource!==source){localInfoItem=item;localInfoSource=source;localInfoStats=null;lastInfoStreamStats=0;}
     const stats=playbackStats.sample(media,item,{
       stopped:state.stopped,
-      streamStats:isStream(item)?streamStats:null
+      streamStats:isStream(item)?streamStats:localInfoStats?{decoder:localInfoStats}:null
     });
+    if(!isStream(item)&&codecPlayback?.isActive(item)&&!statsRequestPending&&Date.now()-lastInfoStreamStats>=2000){statsRequestPending=true;lastInfoStreamStats=Date.now();void codecPlayback.streamStatus(item).then(report=>{if(current()===item&&media.getAttribute("src")===source)localInfoStats=report;}).finally(()=>statsRequestPending=false);}
     for(let i=0;i<mediaStatsCells.length;i++)
       mediaStatsCells[i].textContent=mediaStatsEntries[i][1](stats);
     // The stream overlay has an independent opt-in visibility setting.

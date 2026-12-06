@@ -1793,7 +1793,22 @@ function mediaDetailActions(dialog,row){
  play.disabled=!!(row.missing||row.unavailable);actions.append(play);
   if(row.kind==="movie")actions.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer(previewTitle(row))));
  const copies=versionsFor(row);let chosenVersion=row;
- if(copies.length>1){const label=create("label","dk-version-picker","Available versions"),select=create("select","select");select.setAttribute("aria-label","Choose playback version");for(const [i,copy] of copies.entries()){const q=evidenceFor(copy).quality,res=estimatedResolution(copy),o=create("option",null,[i===0?"Default":"Version "+(i+1),res?res+"p"+(q?"":" (estimated)"):"Resolution unknown",q?.videoBitrate?(q.videoBitrate/1000000).toFixed(2)+" Mbps":"",editionName(window.DKCollections?.edition(copy))||"",copy.filename].filter(Boolean).join(" · "));o.value=copy.id;select.append(o);}select.value=row.id;select.onchange=()=>{chosenVersion=copies.find(r=>r.id===select.value)||row;};label.append(select);actions.append(label);const playVersion=create("button","btn primary","Play selected version");playVersion.type="button";playVersion.onclick=()=>{dialog.close();void openVideo(chosenVersion);};actions.append(playVersion);}
+ if(copies.length>1){
+  const panel=create("details","dk-version-picker"),summary=create("summary",null,"Available versions ("+copies.length+")");panel.append(summary);
+  const selected=create("p","helper");panel.append(selected);
+  const update=()=>{selected.textContent="Selected: "+(chosenVersion.filename||chosenVersion.title);playVersion.disabled=!!(chosenVersion.missing||chosenVersion.unavailable);};
+  const playVersion=create("button","btn primary","Play selected version");playVersion.type="button";playVersion.onclick=()=>{dialog.close();void openVideo(chosenVersion);};
+  const defaultId=window.DKCollections?.choosePreferredVersion(copies)?.[0]?.id||copies[0]?.id;
+  for(const [index,copy] of copies.entries()){
+   const card=create("div","dk-version-card"),label=create("label","dk-version-choice"),radio=document.createElement("input");radio.type="radio";radio.name="movie-version-"+row.id;radio.checked=copy.id===chosenVersion.id;radio.disabled=!!(copy.missing||copy.unavailable);
+   radio.onchange=()=>{chosenVersion=copy;update();};label.append(radio,create("strong",null,(copy.id===defaultId?"Default · ":"")+"Version "+(index+1)));
+   const filename=create("p","dk-version-filename",copy.filename||copy.title);
+   const details=create("p","helper",movieVersionFacts(copy,false));const buttons=create("div","dk-media-detail-actions");
+   const info=cinemaButton("Media Information","Media Information",()=>void openLocalMediaInfo(copy));const playCopy=cinemaButton("Play this version","Play this version",()=>{dialog.close();void openVideo(copy);});playCopy.disabled=radio.disabled;
+   buttons.append(info,playCopy);card.append(label,filename,details,buttons);panel.append(card);
+  }
+  update();panel.append(playVersion);actions.append(panel);
+ }
  if(nativeBridge?.queueLibraryItem){const queue=cinemaButton("Add to Queue","Добавить в очередь",async()=>{
    queue.disabled=true;try{const result=await nativeBridge.queueLibraryItem(row.id);if(!dialog.open)return;if(!["added","already"].includes(result?.state))throw Error("Queue unavailable");message.textContent=result.state==="already"?say("Already in queue.","Уже в очереди."):say("Added to queue.","Добавлено в очередь.");}
    catch(_){if(dialog.open)message.textContent=say("Could not add to queue.","Не удалось добавить в очередь.");}finally{queue.disabled=!!(row.missing||row.unavailable);}
@@ -1901,10 +1916,10 @@ function displayMovieDetails(row){
   }
 }
 let fileInfoRevision=0;
-function showFileFields(row,info=null,loading=false){
-  const list=$("movieFileFields"),section=$("movieFileSection");
+function showFileFields(row,info=null,loading=false,targets=null){
+  const list=targets?.list||$("movieFileFields"),section=targets?.section||$("movieFileSection");
   section.hidden=!nativeBridge; if(section.hidden)return;
-  $("movieFileHeading").textContent=say("File Information","Сведения о файле");
+  (targets?.heading||$("movieFileHeading")).textContent=say("File Information","Сведения о файле");
   list.replaceChildren();
   const add=(label,value)=>{if(value!==null&&value!==undefined&&value!=="")list.append(create("dt",null,label),create("dd",null,String(value)));};
   const filename=info?.filename||row.filename||"";
@@ -1926,6 +1941,9 @@ function showFileFields(row,info=null,loading=false){
   const language=x=>{const value=String(x||"und").toLowerCase();try{return new Intl.DisplayNames([lang()],{type:"language"}).of(value);}catch(_){return value==="und"?say("Unspecified","Не указан"):value;}};
   if(video){
     add(say("Video codec","Видеокодек"),codec(video.codec_name));
+    add("Codec profile",video.profile);add("Pixel format",video.pix_fmt);
+    const depth=Number(video.bits_per_raw_sample)||Number(String(video.pix_fmt||"").match(/p(9|10|12|14|16)(?:le|be)$/)?.[1])||(/^p010/.test(video.pix_fmt||"")?10:0);if(depth)add("Bit depth",depth+" bit");
+    const bitrate=Number(video.bit_rate||video.tags?.BPS||video.tags?.["BPS-eng"]);if(bitrate>0)add("Video bitrate",(bitrate/1e6).toFixed(2)+" Mbps");
     if(video.width&&video.height)add(say("Resolution","Разрешение"),video.width+" × "+video.height);
     const rate=String(video.avg_frame_rate||video.r_frame_rate||"").split("/").map(Number);
     const fps=rate.length===2&&rate[1]?rate[0]/rate[1]:rate[0];
@@ -1936,7 +1954,17 @@ function showFileFields(row,info=null,loading=false){
     add(say("Audio channels","Аудиоканалы"),audio.map(x=>x.channels?String(x.channels):"").filter(Boolean).join(", "));
   }
   if(info?.probeStatus==="ok")add(say("Embedded subtitles","Встроенные субтитры"),subs.length?subs.map(x=>language(x.tags?.language)+" ("+codec(x.codec_name)+")").join(", "):say("None","Нет"));
-  $("movieFileStatus").textContent=loading?say("Reading local file…","Чтение локального файла…"):info?.probeStatus==="ok"?"":say("Stream details unavailable; format and file size are based on the catalogue or file extension.","Сведения о потоках недоступны; формат и размер указаны по каталогу или расширению файла.");
+  (targets?.status||$("movieFileStatus")).textContent=loading?say("Reading local file…","Чтение локального файла…"):info?.probeStatus==="ok"?"":say("Stream details unavailable; format and file size are based on the catalogue or file extension.","Сведения о потоках недоступны; формат и размер указаны по каталогу или расширению файла.");
+}
+async function openLocalMediaInfo(row){
+ if(!row?.id)return;
+ const dlg=create("dialog","dk-library-filter-dialog dk-local-media-info"),heading=create("h2",null,"File Information"),section=create("section"),list=create("dl","dk-media-details"),note=create("p","helper");
+ const latest=await store.item(row.id)||row;const targets={list,section,heading,status:note};
+ const close=cinemaButton("Close","Close",()=>dlg.close());
+ const folder=cinemaButton("Show in Folder","Show in Folder",async()=>{try{await nativeBridge.showInFolder(latest.id,latest.nativePath);}catch(_){note.textContent="Could not locate this file.";}});folder.disabled=!nativeBridge?.showInFolder||!latest.nativePath;
+ section.append(list,note);dlg.append(heading,create("p","dk-version-filename",latest.filename||latest.title),section,folder,close);document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal();
+ showFileFields(latest,null,!!nativeBridge?.fileInfo,targets);
+ if(nativeBridge?.fileInfo&&latest.nativePath)try{const info=await nativeBridge.fileInfo(latest.id,latest.nativePath);if(dlg.open)showFileFields(latest,info,false,targets);}catch(_){if(dlg.open)showFileFields(latest,null,false,targets);}
 }
 async function showMovieDetails(row=contextRow,series=contextSeries){
   hideContextMenu();
@@ -2005,6 +2033,9 @@ async function removeContinueWatching(){const row=contextRow;hideContextMenu();r
 async function metroMediaAction(command,selection){
  if(command==="stop-player")return await nativeBridge?.metroStopPlaying?.()===true;
  const row=selection?.local&&catalogueItem(selection.local.id);if(!row)return false;
+ if(command==="details"){await showMovieDetails(row,false);return true;}
+ if(command==="file-info"){await openLocalMediaInfo(row);return true;}
+ if(command==="folder"){try{await nativeBridge.showInFolder(row.id,row.nativePath);return true;}catch(_){status("Could not locate this file.",null,true);return false;}}
  if(command==="remove")return hideContinueRow(row);
  if(command==="watched"||command==="restart"){
    const ok=await markHistory([row],command==="watched");if(!ok)return false;
@@ -2319,9 +2350,9 @@ function scheduleHistoryRefresh(id=null,ids=null,force=false){
 }
 const editionNames={director:["Director's cut","Режиссёрская версия"],extended:["Extended edition","Расширенная версия"],theatrical:["Theatrical cut","Прокатная версия"],unrated:["Unrated cut","Версия без рейтинга"],special:["Special edition","Специальная версия"],standard:["Standard edition","Обычная версия"],uncut:["Uncut","Uncut"],final:["Final cut","Final cut"],alternate:["Alternate cut","Alternate cut"],restored:["Restored / remastered","Restored / remastered"],colour:["Colourised","Colourised"],blackwhite:["Black and white","Black and white"],imax:["IMAX","IMAX"],"3d":["3D","3D"],fanedit:["Fan edit","Fan edit"],collector:["Collector’s edition","Collector’s edition"]};
 function editionName(value){return editionNames[value]?say(...editionNames[value]):"";}
-function movieVersionFacts(row){
+function movieVersionFacts(row,includeFilename=true){
  const q=evidenceFor(row).quality,res=estimatedResolution(row),size=Number(row.size)||0,seconds=Number(q?.duration)||0;
- return [res?res+"p"+(q?"":" (estimated)"):"Resolution unknown",q?.width&&q?.height?q.width+" × "+q.height:"",seconds?Math.floor(seconds/3600)+":"+String(Math.floor(seconds/60)%60).padStart(2,"0")+":"+String(Math.floor(seconds)%60).padStart(2,"0"):"Duration unknown",q?.videoBitrate?(q.videoBitrate/1e6).toFixed(2)+" Mbps":"",q?.audioTracks?q.audioTracks+" audio track(s)":"",q?.subtitleTracks?q.subtitleTracks+" subtitle track(s)":"",size?(size/1073741824).toFixed(2)+" GB":"",""+(row.filename||row.title||"")].filter(Boolean).join(" · ");
+ return [res?res+"p"+(q?"":" (estimated)"):"Resolution unknown",q?.width&&q?.height?q.width+" × "+q.height:"",seconds?Math.floor(seconds/3600)+":"+String(Math.floor(seconds/60)%60).padStart(2,"0")+":"+String(Math.floor(seconds)%60).padStart(2,"0"):"Duration unknown",q?.videoBitrate?(q.videoBitrate/1e6).toFixed(2)+" Mbps":"",q?.audioTracks?q.audioTracks+" audio track(s)":"",q?.subtitleTracks?q.subtitleTracks+" subtitle track(s)":"",size?(size/1073741824).toFixed(2)+" GB":"",includeFilename?(row.filename||row.title||""):""].filter(Boolean).join(" · ");
 }
 function openMovieVersions(row){
  const api=window.DKCollections,dlg=create("dialog","dk-library-filter-dialog"),list=create("div","dk-library-history-list"),msg=create("p","helper"),summary=create("p","helper"),actions=create("div","dk-media-detail-actions");let closed=false;
@@ -2338,7 +2369,8 @@ function openMovieVersions(row){
    const prefer=cinemaButton(copy.id===preferred?"Preferred copy":"Make preferred","Make preferred",()=>{if(!api.setPreferredVersion(row,copy.id,copies)){msg.textContent="Could not save preferred copy.";return;}msg.textContent="Preferred copy saved.";invalidateCatalogue();void render();renderVersions();});
    prefer.disabled=copy.id===preferred||!!(copy.missing||copy.unavailable);
    const play=cinemaButton("Play this version","Play this version",()=>{dlg.close();void openVideo(copy);});play.disabled=!!(copy.missing||copy.unavailable);
-   tools.append(select,save,prefer,play);box.append(info,tools);list.append(box);
+   const details=cinemaButton("Media Information","Media Information",()=>void openLocalMediaInfo(copy));
+   info.classList.add("dk-version-filename");tools.append(select,save,prefer,play,details);box.append(info,tools);list.append(box);
   }
  };
  actions.append(cinemaButton("Use automatic quality selection","Use automatic quality selection",()=>{if(!api.setPreferredVersion(row,"",copies)){msg.textContent="Could not reset preferred copy.";return;}msg.textContent="Automatic selection restored.";invalidateCatalogue();void render();renderVersions();}),cinemaButton("Close","Close",()=>dlg.close()));
