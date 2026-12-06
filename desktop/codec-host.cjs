@@ -1184,12 +1184,18 @@ async function nativeQueueControl(event,id,action,value){
  if(action==="stop"){closeNativeQueue();return null;}
  if(action==="pause")await queueRPC(s,["cycle","pause"]);
  else if(action==="next"||action==="previous")await queueRPC(s,[action==="next"?"playlist-next":"playlist-prev","weak"]);
+ else if(action==="select"&&Number.isInteger(value)&&value>=0&&value<s.size)await queueRPC(s,["set_property","playlist-pos",value]);
+ else if(action==="repeat"&&["off","track","queue"].includes(value)){
+  await queueRPC(s,["set_property","loop-file",value==="track"?"inf":"no"]);
+  await queueRPC(s,["set_property","loop-playlist",value==="queue"?"inf":"no"]);
+  s.repeat=value;
+ }
  else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
  else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
  else if(action!=="status")throw Error("Invalid native queue control");
  const [index,position,duration,paused,volume]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume"].map(k=>queueGet(s,k).catch(()=>null)));
  if(nativeQueue!==s)return null;
- return {index,position,duration,paused,volume,count:s.size};
+ return {index,position,duration,paused,volume,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){

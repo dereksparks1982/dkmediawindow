@@ -1,3 +1,7 @@
+## 1.307.0: Native audio queue controls
+
+- Direct track selection and repeat-one/repeat-queue modes; serialize native queue commands so periodic status polls do not discard user transport commands. Existing ordinary playback unchanged. No new third-party code or runtime dependencies. Installed verification pending.
+
 ## 1.151.0: Programme information and on demand
 
 - Separate synopsis and technical information, local live-to-on-demand switching including Pause, guide On demand button, translucent sliders, single-pass radio audio, canonical movie metadata retry with verified Minecraft IMDb identity, Player tile hover refinements. Native playback and metadata verification pending.

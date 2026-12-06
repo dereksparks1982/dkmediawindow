@@ -1,3 +1,7 @@
+# DK Media Window 1.307.0 — Native audio queue controls
+
+- Direct track selection and repeat-one/repeat-queue modes; serialize native queue commands so periodic status polls do not discard user transport commands. Existing ordinary playback unchanged. No new third-party code or runtime dependencies. Installed verification pending.
+
 # DK Media Window 1.244.0 — Reference radio mini bar and bare favourites
 
 Owner-approved radio mini bar reference: neutral #212121 rounded single row, small radio glyph and station text left, independent equal-track centre for Back/Play-Pause/Next, bare favourite and Full Player/Stop text actions right. Radio pause/resume controls the existing Player without opening it; Stop stays separate. Global glyph-only favourite styling across Player, queue, library, radio, TV guide, sidebar and Home tiles, with saved colour and keyboard focus indication preserved. No other Home layout changes. Source checks passed; actual installed visual comparison and playback testing pending.

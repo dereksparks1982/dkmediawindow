@@ -6117,38 +6117,51 @@
     const dialog=document.createElement("dialog"),heading=document.createElement("h2"),message=document.createElement("p"),buttons=document.createElement("div");
     heading.textContent="Native gapless music queue";message.setAttribute("role","status");buttons.className="inline-buttons";
     const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.onclick=fn;return b;};
-    let epoch=0,id=null,rows=[],busy=false,polling=false,starting=false,timer=null;
+    let epoch=0,id=null,rows=[],busy=false,polling=false,starting=false,timer=null,commandTail=Promise.resolve(),queued=0;
     const elapsed=document.createElement("span"),seek=document.createElement("input"),vol=document.createElement("input");
     seek.type="range";seek.min="0";seek.max="1";seek.step=".1";seek.setAttribute("aria-label","Track position");
     vol.type="range";vol.min="0";vol.max="100";vol.value="70";vol.setAttribute("aria-label","Native queue volume");
     const seekLabel=document.createElement("label"),volLabel=document.createElement("label");seekLabel.append("Position ",seek,elapsed);volLabel.append("Volume ",vol);
+    const track=document.createElement("select"),repeat=document.createElement("select"),trackLabel=document.createElement("label"),repeatLabel=document.createElement("label");
+    track.setAttribute("aria-label","Queue track");repeat.setAttribute("aria-label","Repeat mode");
+    for(const [value,label] of [["off","Off"],["track","Repeat track"],["queue","Repeat queue"]]){const option=document.createElement("option");option.value=value;option.textContent=label;repeat.append(option);}
+    trackLabel.append("Track ",track);repeatLabel.append("Repeat ",repeat);
     const paint=r=>{
       if(!r)return;
       const i=r.index;
       message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
       pause.textContent=r.paused===true?"Play":"Pause";
+      if(Number.isInteger(i)&&i>=0&&i<rows.length&&document.activeElement!==track)track.value=String(i);
+      if(["off","track","queue"].includes(r.repeat)&&document.activeElement!==repeat)repeat.value=r.repeat;
       if(Number.isFinite(r.duration)&&r.duration>0&&Number.isFinite(r.position)){
         seek.max=String(r.duration);if(document.activeElement!==seek)seek.value=String(Math.max(0,Math.min(r.duration,r.position)));
         elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";
       }
       if(Number.isFinite(r.volume)&&document.activeElement!==vol)vol.value=String(r.volume);
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol])b.disabled=!id||starting;};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat])b.disabled=!id||starting;};
     const end=()=>{
-      epoch++;id=null;starting=false;busy=false;polling=false;clearInterval(timer);timer=null;controls();
+      epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
     };
     stopNativeQueue=()=>{if(id||starting){end();if(dialog.open)dialog.close();}};
-    const request=async(action,value=null)=>{
-      if(!id||busy)return;
-      const token=id,rev=epoch;busy=true;
-      try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-      catch(e){if(rev===epoch){end();message.textContent=e.message||"Native queue ended.";}}
-      finally{if(rev===epoch)busy=false;}
+    const request=(action,value=null)=>{
+      if(!id||(action==="status"&&(busy||queued)))return Promise.resolve();
+      const token=id,rev=epoch;
+      queued++;
+      const run=async()=>{
+        if(rev!==epoch||id!==token)return;
+        busy=true;
+        try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
+        catch(e){if(rev===epoch){end();message.textContent=e.message||"Native queue ended.";}}
+        finally{if(rev===epoch){busy=false;queued--;}}
+      };
+      commandTail=commandTail.then(run,run);return commandTail;
     };
     const pause=button("Pause",()=>void request("pause")),previous=button("Previous",()=>void request("previous")),next=button("Next",()=>void request("next")),close=button("Close / Stop",()=>{end();dialog.close();});
     seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
-    buttons.append(previous,pause,next,close);dialog.append(heading,message,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
+    track.onchange=()=>void request("select",Number(track.value));repeat.onchange=()=>void request("repeat",repeat.value);
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
     dialog.addEventListener("close",()=>{if(id||starting)end();});
     dialog.addEventListener("cancel",()=>end());
     window.addEventListener("pagehide",()=>{if(id||starting)end();});
@@ -6159,7 +6172,8 @@
         status("Native gapless playback requires 2–64 local audio-only queue items.");return;
       }
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
+      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});repeat.value="off";
+      const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value));
         if(rev!==epoch){return;}

@@ -29,3 +29,8 @@ Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (
 ### VLC-C03 native queue implementation (1.302.0)
 
 Add an explicit local audio-only queue mode in Player playback settings. One private upstream mpv process owns the queue and audio output with gapless-audio=yes, inherited validated file descriptors and narrowly scoped native IPC. In-window controls include pause, previous/next, seek, position and volume. Stop on close, player replacement or normal playback; existing default playback remains unchanged. Limit 2–64 finite local audio-only tracks; no video, radio, effects, history, shuffle or physical-output continuity claim. Runtime validation and full Player transport integration remain pending.
+
+
+### VLC-C03 queue transport extension (1.307.0)
+
+Add validated direct track selection and track/queue repeat commands through the existing native audio IPC; serialize renderer requests and skip redundant polls while commands are queued. No new upstream dependency. Physical-output continuity, encoded gapless fixtures and full Player integration remain open.
