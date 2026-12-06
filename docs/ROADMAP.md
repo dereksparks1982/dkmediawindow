@@ -2302,3 +2302,8 @@ Extend no-countdown continuous audio sequencing to additional legacy and native-
 ### 1.281.0 · VLC moving DVD menu progression
 
 Add an explicit Play moving menu command to the existing authored DVD navigator. Automatically advance successive bounded audiovisual excerpts after playback completes, stop on native still/title/end, cancellation, errors, source changes or explicit navigation, and limit each run to 120 requests. Preserve native button commands, finite still scheduling and existing original Player. This is sequential preview progression, not seamless continuous MPEG program-stream playback or synchronized subpicture compositing. JavaScript syntax and isolated eligibility checks passed; hardware acceptance deferred.
+
+
+### 1.282.0 · VLC moving Blu-ray HDMV menu progression
+
+Add an explicit moving-menu playback command using successive native HDMV excerpts, limited to reported visible menus with an active playlist and at most 120 requests per run. Stop on authored stills, disappearance of the menu, source changes, cancellation, playback errors or user navigation. Preserve the existing native controls, playlist handoff and timed holds. This remains bounded preview progression, not seamless Blu-ray transport or synchronized graphics, and does not execute BD-J. JavaScript syntax and isolated eligibility checks passed; installed acceptance deferred.
