@@ -45,3 +45,10 @@ VLC 3.0.21 source inventory is now pinned by upstream blob in [VLC_MODULE_BASELI
 ## Native gapless implementation reference (1.296.0)
 
 Use mpv v0.40.0's upstream `--gapless-audio=yes` device-retention mechanism; see [options](https://github.com/mpv-player/mpv/blob/v0.40.0/DOCS/man/options.rst) (blob b82c76d44a8dc4a0c12789d4a0d347dff081459c), [PCM output documentation](https://github.com/mpv-player/mpv/blob/v0.40.0/DOCS/man/ao.rst) (blob 7eb7c97d6b729beb3dde6237ad3405b0e4e42fdc), and [native audio implementation](https://github.com/mpv-player/mpv/blob/v0.40.0/player/audio.c) (blob ec0f5abce4f6c8511f13bbf5ce49afcf009dda98). The upstream device buffering mechanism can still underrun on slow file transitions. The new fixture invokes the actual engine rather than reproducing the implementation in JavaScript. No upstream source copied or new binary linked in this commit.
+
+See [shared engine and legacy integration programme](../studio/README.md).
+
+
+### 1.300.0 · Studio foundation, legacy recovery, collection navigation and fast-start cache
+
+Rename Windows Video Editing tile to Studio. Add local image compressor workspace candidate, recover Nougat Studio and DK Media Plus sources at recorded commits, pin 16 upstream projects, add explicit source acquisition, Theia package composition and OpenUSD scene round-trip fixture. Document shared programmable CGI/mocap/game-engine architecture, hardware, startup performance milestones, and legacy migration. Movie details offer current collection, All Collections and Library routes. Share in-flight startup tile cache reads and retry after mount initialization. No third-party runtime compiled or packaged; installed verification and full startup benchmarks pending.

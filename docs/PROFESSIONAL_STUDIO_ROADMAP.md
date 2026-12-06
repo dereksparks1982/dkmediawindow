@@ -99,3 +99,10 @@ Hardware acceptance requires actual connected-device evidence; SDK and firmware 
 ## Full in-house feature film production
 
 Develop screenplay, storyboards, previz, shot planning, scheduling, capture, dailies, editing, motion capture, rigging, simulation, CGI, virtual production, compositing, grading, dialogue/Foley, score, mix, mastering, QC, accessibility, localization, deliverables and archive in one project. Benchmark grounded 2007 Transformers-style effects, creator workflows, ASSIMILATE live production and professional capture without copying proprietary assets. Maintain ordinary playback, universal codec compatibility and VLC completion as independent regression gates. See the [VLC completion register](VLC_COMPLETION_REGISTER.md).
+
+See [shared engine and legacy integration programme](../studio/README.md).
+
+
+### 1.300.0 · Studio foundation, legacy recovery, collection navigation and fast-start cache
+
+Rename Windows Video Editing tile to Studio. Add local image compressor workspace candidate, recover Nougat Studio and DK Media Plus sources at recorded commits, pin 16 upstream projects, add explicit source acquisition, Theia package composition and OpenUSD scene round-trip fixture. Document shared programmable CGI/mocap/game-engine architecture, hardware, startup performance milestones, and legacy migration. Movie details offer current collection, All Collections and Library routes. Share in-flight startup tile cache reads and retry after mount initialization. No third-party runtime compiled or packaged; installed verification and full startup benchmarks pending.

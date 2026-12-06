@@ -63,3 +63,6 @@ World TV optionally retrieves IPTV-ORG public playlists (https://github.com/iptv
 ## DVR engines
 
 The P2P engine and localhost stream server under `desktop/dvr/` are ported from DK Softworks' original [DK Media Plus](https://github.com/dereksparks1982/dkmediaplus) source at `6b99ca5244cbbc5d24a104e033b9106e649782be`. The optional helper links to libtorrent-rasterbar, whose separate license terms and library dependencies apply. The updater downloads a checksum-verified official yt-dlp standalone executable when available; yt-dlp and its bundled dependencies retain their upstream licenses. No libtorrent binary is stored in the Git tree.
+
+## Studio source recovery and upstream candidates
+See studio/README.md and studio/upstream-lock.json. Original DK project source snapshots retain their source attribution and existing terms. Upstream source pins are not distributed binaries; preserve each upstream license and notices during integration. The original Nougat README refers to a LICENSE absent from the inspected tree; review before redistribution. No proprietary Pixar technology included.

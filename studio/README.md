@@ -1,0 +1,17 @@
+# DK Studio / DK Engine
+One shared production foundation for filmmaking and future games. No paid editions, subscriptions, injected advertising, account requirement for local tools, or deliberately withdrawing existing local features to charge for them again. Preserve project ownership, offline access, export and backwards compatibility; users own their creative output. Product commitments, not guarantees about future corporate ownership.
+## Acquisition
+Run explicitly: python3 studio/fetch_upstream.py /absolute/separate/source-cache OpenUSD OpenSubdiv Theia. Fetch entire pinned trees without installing. Resolve dependencies jointly. Pins are candidates, not an ABI-compatible lock. Use upstream USD build_usd.py with imaging, Python and tools; run fixtures/usd_scene.py with installed runtime. Theia composition is unbuilt; resolve Node dependencies, isolate its loopback backend, preserve workspace trust, never execute untrusted project code automatically. OpenUSD/OpenSubdiv inspected pins use Tomorrow Open Source Technology License 1.0; Theia example declares EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0. Preserve notices. Presto and RenderMan are not open-source imports.
+## Roadmap
+1. Complete VLC parity and universal formats independently.
+2. Fast Start: cached faces after mount validation, shared reads, presized thumbnails, visible artwork priority, deferred radio/TV/metadata/scans; measure cold/warm first tile and all visible tiles, RAM on low-spec Ubuntu.
+3. OpenUSD/OpenSubdiv, Hydra/Storm, asset resolver, C++/Python bindings, layered scenes, geometry, cameras, animation, materials.
+4. Theia IDE, C/C++, Python, C#, Lua, JS, GLSL/HLSL/OSL/SPIR-V; LSP/DAP, debugging, profiling, compiling, tasks, plugins, visual scripting, live scene preview.
+5. Materials, volumes, colour, HDR, timelines, renderers and physics; body/face/hand capture, retargeting, procedural animation, IK/FK, crowds, hair/cloth/fluids and grounded Transformers (2007) quality target.
+6. Shared production IDs across script, scene, cast, shot, asset, sound and edit; recover Nougat source and DK Media Plus tools. Professional hardware and historical formats remain cumulative targets.
+7. Full Cakewalk/SONAR-class DAW: see CAKEWALK_PARITY.md.
+8. Future game engine: shared scene/assets/physics/audio/scripting plus ECS, input, navigation, AI, world streaming, gameplay, editor, build/export, SDK, profiling. Evaluate Godot reuse, not claim Unity/Rockstar parity. Separate offline render and realtime budgets.
+## Legacy recovery
+Nougat Studio 1ecd2ce7adcb85c61b4909c113d5596c0118e24c: screenplay, characters/reaction bible/voice, aerial simulation, splitter/assembler. Missing approved home screenshot asset and LICENSE referenced by README; preserve attribution and review before distribution. Adapt markup, capture lifecycle, storage and shared project IDs before privileged integration.
+DK Media Plus 6b99ca5244cbbc5d24a104e033b9106e649782be: studio-extra, studio-games, image compressor and cache. Audit drone, telemetry, camera, controller, conversion and diagnostics; do not copy global hooks or remote cache wholesale. P2P/tuner already ported. Tree listing truncated, further targeted audit needed.
+Status: source pins, acquisition script, IDE composition and USD fixture only; no third-party build or package validation. Track acquired, compiled, linked, packaged, tested and production validated separately.

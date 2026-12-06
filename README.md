@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.299.0  
+**Current version:** 1.300.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -475,3 +475,10 @@ Windows and sidebar Radio live tiles open the Radio Guide at the selected statio
 ### 1.299.0 · External drive visibility and Discover artwork fallback
 
 Check the deepest live mount for native catalogue rows, including legacy rows without volume identity, remembered mount boundaries and recorded filesystem device numbers. Keep disconnected media out of the visible catalogue, history shelves, Discover, tiles and viewer publication without deleting stored records. Reconnect at the original path restores matching records; changed device identity may need incremental reconciliation. My TV catalogue and file verification caches include mount topology. Discover decodes cached backdrops, falls back to cached posters, requests alternate provider artwork and backs off failed requests for two minutes; late requests cannot overwrite a different title. Source changes only; installed acceptance remains pending.
+
+[DK Studio / shared engine integration programme](studio/README.md) · [Pinned upstream sources](studio/upstream-lock.json)
+
+
+### 1.300.0 · Studio foundation, legacy recovery, collection navigation and fast-start cache
+
+Rename Windows Video Editing tile to Studio. Add local image compressor workspace candidate, recover Nougat Studio and DK Media Plus sources at recorded commits, pin 16 upstream projects, add explicit source acquisition, Theia package composition and OpenUSD scene round-trip fixture. Document shared programmable CGI/mocap/game-engine architecture, hardware, startup performance milestones, and legacy migration. Movie details offer current collection, All Collections and Library routes. Share in-flight startup tile cache reads and retry after mount initialization. No third-party runtime compiled or packaged; installed verification and full startup benchmarks pending.

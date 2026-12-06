@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-06",
+  "projects": [
+    {
+      "name": "OpenUSD",
+      "repo": "PixarAnimationStudios/OpenUSD",
+      "commit": "96c1989167d2aaab5bd34627f32a321a6b79866b",
+      "role": "scene graph, Hydra/Storm",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenSubdiv",
+      "repo": "PixarAnimationStudios/OpenSubdiv",
+      "commit": "1d90921ea32b9dcae31d30b907cbacefc0c616bf",
+      "role": "geometry",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Theia",
+      "repo": "eclipse-theia/theia",
+      "commit": "b08c0aa7cb5929d764d990860789e15da23d07e6",
+      "role": "IDE",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Monaco",
+      "repo": "microsoft/monaco-editor",
+      "commit": "a310cd1f26fa78568172faa19d252c0c11b90256",
+      "role": "editor",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "MaterialX",
+      "repo": "AcademySoftwareFoundation/MaterialX",
+      "commit": "670d0928feb760bdc7c52f86690aa0837afe35cd",
+      "role": "materials",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenVDB",
+      "repo": "AcademySoftwareFoundation/openvdb",
+      "commit": "ecae2bda85744412b0cd47e1b8e1e4e76beb7b88",
+      "role": "volumes",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenColorIO",
+      "repo": "AcademySoftwareFoundation/OpenColorIO",
+      "commit": "10a43ec1df03d072ca9a9e2fb3f26e454b0900d8",
+      "role": "colour",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenEXR",
+      "repo": "AcademySoftwareFoundation/openexr",
+      "commit": "486e238dd28ba6fed22528005b05f9f15bef0cc0",
+      "role": "HDR",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OSL",
+      "repo": "AcademySoftwareFoundation/OpenShadingLanguage",
+      "commit": "ec28b3ad1c73ffb1b4006edb6c5d039744e12baa",
+      "role": "shaders",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenImageIO",
+      "repo": "AcademySoftwareFoundation/OpenImageIO",
+      "commit": "3b65ccf4fcc1290e0c7d4088a1999491f2408fa5",
+      "role": "images",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "OpenTimelineIO",
+      "repo": "AcademySoftwareFoundation/OpenTimelineIO",
+      "commit": "802d79bf2d924c846d37e131fca35e8b2d0b270e",
+      "role": "timeline",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Alembic",
+      "repo": "alembic/alembic",
+      "commit": "6f59e4d0c9012c67e242da510b31d96504db8e01",
+      "role": "animation",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Jolt",
+      "repo": "jrouwe/JoltPhysics",
+      "commit": "cf16769bb0ede9c45d57d06068ff0689e9702f5c",
+      "role": "physics",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Godot",
+      "repo": "godotengine/godot",
+      "commit": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "role": "game runtime",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "Cycles",
+      "repo": "blender/cycles",
+      "commit": "6ea3d9bcd81a24e880f3b0cb71863cc8077c3288",
+      "role": "path tracing",
+      "status": "pinned_not_built"
+    },
+    {
+      "name": "LLVM",
+      "repo": "llvm/llvm-project",
+      "commit": "6532c21545b74e8dbc62183785d397da73e2442e",
+      "role": "compiler",
+      "status": "pinned_not_built"
+    }
+  ]
+}
