@@ -6104,7 +6104,7 @@
     updateTime();
     if(returnGuide){void (async()=>{try{if(radioToken&&await liveControlBridge?.showTunedGuide?.(radioToken,true))return;await liveControlBridge?.showLibrary?.("radio");}catch(_){status("Could not return to the Radio Guide.");}})();}
   };
-  window.DKFlushProfilePlayback=async()=>{const item=current();if(item&&!state.stopped)stopCurrent();await Promise.all(state.queue.map(row=>row.historyWrites||Promise.resolve()));if(codecPlayback)await codecPlayback.stop();return true;};
+  window.DKFlushProfilePlayback=async()=>{stopNativeQueue();const item=current();if(item&&!state.stopped)stopCurrent();await Promise.all(state.queue.map(row=>row.historyWrites||Promise.resolve()));if(codecPlayback)await codecPlayback.stop();return true;};
   byId("stop").addEventListener("click",()=>stopCurrent(true));
 
   // Explicit native audio session, separate from ordinary video/TV playback.
