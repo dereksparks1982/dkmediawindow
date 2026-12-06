@@ -39,3 +39,8 @@ Add validated direct track selection and track/queue repeat commands through the
 ### VLC-C04 transport recovery (1.308.0)
 
 Invalidate active magazine/page associations on transport errors and explicit discontinuities, validate adaptation fields before reading payloads, and abandon incomplete PES data at a new boundary. Retain cached pages and resume on valid headers. Add regression fixtures for recovery, duplicate and missing packets. No new imported code; enhancements and installed broadcast verification remain open.
+
+
+### VLC-C04 graphical sizing (1.309.0)
+
+Original implementation based on [ETSI EN 300 706 V1.2.1](https://www.etsi.org/deliver/etsi_en/300700_300799/300706/01.02.01_60/en_300706v010201p.pdf), table 26 and annex C.3. Support horizontal and combined enlargement, lower-row suppression with retained background, safe boundary reduction and held-mosaic size transitions. No new code import. X/26 overlays, broader character sets and installed broadcast evidence remain open.

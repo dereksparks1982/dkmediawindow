@@ -8055,12 +8055,13 @@
   function teletextGraphicCells(codes,glyphs){
     const rows=[];
     for(let y=0;y<25;y++){
-      let foreground=7,background=0,graphics=false,separated=false,conceal=false,flash=false,hold=false,held=0,height=1;
+      let foreground=7,background=0,graphics=false,separated=false,conceal=false,flash=false,hold=false,held=0,heldSeparated=false,height=1,width=1;
+      const setSize=(w,h)=>{if(w!==width||h!==height){held=0;heldSeparated=false;}width=w;height=h;};
       const row=[];
       for(let x=0;x<40;x++){
         const c=Number.isInteger(codes?.[y]?.[x])&&codes[y][x]>=0&&codes[y][x]<=127?codes[y][x]:32;
         if(c===9)flash=false;
-        if(c===12)height=1;
+        if(c===12)setSize(1,1);
         if(c===24)conceal=true;
         if(c===25)separated=false;
         if(c===26)separated=true;
@@ -8069,36 +8070,56 @@
         if(c===30)hold=true;
         const mosaic=graphics&&(c>=32&&c<=63||c>=96&&c<=127);
         const bits=mosaic?((c&31)|((c&64)>>>1)):c<32&&graphics&&hold?held:null;
-        row.push({foreground,background,separated,conceal,flash,height,bits,text:bits===null&&c>=32?(c===127?"■":typeof glyphs?.[c]==="string"&&glyphs[c].length===1?glyphs[c]:String.fromCharCode(c)):" "});
-        if(mosaic)held=bits;
-        if(c<=7){foreground=c;graphics=false;conceal=false;held=0;}
-        else if(c>=16&&c<=23){foreground=c-16;graphics=true;conceal=false;}
+        row.push({foreground,background,separated:c<32&&graphics&&hold?heldSeparated:separated,conceal,flash,height,width,bits,text:bits===null&&c>=32?(c===127?"■":typeof glyphs?.[c]==="string"&&glyphs[c].length===1?glyphs[c]:String.fromCharCode(c)):" "});
+        if(mosaic){held=bits;heldSeparated=separated;}
+        if(c<=7){foreground=c;if(graphics){held=0;heldSeparated=false;}graphics=false;conceal=false;}
+        else if(c>=16&&c<=23){foreground=c-16;if(!graphics){held=0;heldSeparated=false;}graphics=true;conceal=false;}
         else if(c===8)flash=true;
-        else if(c===13)height=2;
+        else if(c===13)setSize(1,2);
+        else if(c===14)setSize(2,1);
+        else if(c===15)setSize(2,2);
         else if(c===31)hold=false;
       }
       rows.push(row);
     }
     return rows;
   }
+  // Size layout follows ETSI EN 300 706, table 26 and annex C.3.
+  // Parse covered-cell attributes too; X/26 overlays are not implemented.
+  function teletextGraphicLayout(cells){
+    const out=[];
+    for(let y=0;y<25;y++){
+      const row=cells[y],top=[];let lower=false;
+      for(let x=0;x<40;){
+        const c=row[x],width=c.width===2&&x<39?2:1,height=c.height===2&&y>0&&y<23?2:1;
+        const item={...c,x,y,width,height};
+        top.push(item);if(height===2)lower=true;
+        x+=width;
+      }
+      out.push(...top);
+      if(lower){
+        for(const c of top)if(c.height===1)out.push({...c,y:y+1,text:" ",bits:null,flash:false,conceal:false});
+        y++;
+      }
+    }
+    return out;
+  }
   function paintTeletextCanvas(canvas,codes,reveal,blink,glyphs){
     const ctx=canvas.getContext("2d");if(!ctx)return;
-    const cells=teletextGraphicCells(codes,glyphs),w=12,h=20,lower=new Set();
-    for(let y=0;y<25;y++)for(let x=0;x<40;x++){
-      const index=y*40+x;if(lower.has(index))continue;
-      const c=cells[y][x],height=c.height===2&&y<24?2:1;
-      if(height===2)lower.add(index+40);
-      ctx.fillStyle=ttPalette[c.background];ctx.fillRect(x*w,y*h,w,h*height);
+    const cells=teletextGraphicLayout(teletextGraphicCells(codes,glyphs)),w=12,h=20;
+    for(const c of cells){
+      const {x,y,width,height}=c;
+      ctx.fillStyle=ttPalette[c.background];ctx.fillRect(x*w,y*h,w*width,h*height);
       if((c.conceal&&!reveal)||(c.flash&&!blink))continue;
       ctx.fillStyle=ttPalette[c.foreground];
       if(c.bits!==null){
-        const unitH=h*height/3;
+        const unitH=h*height/3,unitW=w*width/2;
         for(let bit=0;bit<6;bit++)if(c.bits&(1<<bit)){
           const gap=c.separated?1:0;
-          ctx.fillRect(x*w+(bit%2)*w/2+gap,y*h+Math.floor(bit/2)*unitH+gap,w/2-gap*2,Math.ceil(unitH)-gap*2);
+          ctx.fillRect(x*w+(bit%2)*unitW+gap,y*h+Math.floor(bit/2)*unitH+gap,unitW-gap*2,Math.ceil(unitH)-gap*2);
         }
       }else{
-        ctx.save();ctx.translate(x*w,y*h);ctx.scale(1,height);ctx.font="bold 17px monospace";ctx.textBaseline="top";ctx.fillText(c.text,0,1,w);ctx.restore();
+        ctx.save();ctx.translate(x*w,y*h);ctx.scale(width,height);ctx.font="bold 17px monospace";ctx.textBaseline="top";ctx.fillText(c.text,0,1,w);ctx.restore();
       }
     }
   }
