@@ -208,3 +208,8 @@ Local playback performance: remove the network-only VA-API restriction for regul
 Native system LibVLC optical title and chapter descriptions now load on demand with real authored names, durations and chapter start offsets. Copy a bounded first 64 records per list and release the original native allocation using its full count; retain numeric navigation for unlisted entries. Clear stale chapter descriptions when titles change. Native media counters now expose input/demux bytes, corruption/discontinuities, decoded video/audio, displayed/lost pictures and played/lost audio buffers, with unavailable counters labelled and native bitrate converted to Mbps. The query is manual, not part of the 350 ms status loop. Existing X11-only optical route and software fallback remain unchanged; installed DVD/Blu-ray tests and full BD-J behavior remain open. No new dependency.
 
 235/496 assessed (155 partial, 27 research, 53 platform-specific); 261 unassessed; 0 verified. Existing partial assessments strengthened; no new module classification or verification claimed.
+
+
+### VLC-C01/C02 native optical video tracks (1.336.0)
+
+Native system LibVLC optical playback now exposes video-track enumeration, current track readback and validated switching between available video streams in the existing collapsed Picture controls. Revalidate the requested nonnegative track ID in the worker; disabling video is intentionally excluded to preserve authored menu visibility. Unsupported changes are nonfatal. This is alternate video stream selection, not DVD/Blu-ray angle selection. No new dependencies. Source fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.

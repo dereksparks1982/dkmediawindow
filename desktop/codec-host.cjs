@@ -860,7 +860,7 @@ async function continuousDiscStart(event,id,rect){
    if(!result||typeof result.state!=="string"||typeof result.seekable!=="boolean"||!["time","duration","volume","title","chapter"].every(k=>Number.isFinite(result[k])))throw Error("Invalid optical state");
    if(!["titleCount","chapterCount"].every(k=>Number.isInteger(result[k])&&result[k]>=0&&result[k]<=10000))throw Error("Invalid optical navigation counts");
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
-   if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
+   if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!validTracks(result.videoTracks)||result.videoTracks.some(row=>row.id<0)||!Number.isInteger(result.videoTrack)||result.videoTrack< -1||result.videoTrack>2147483647||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
    if(!Array.isArray(result.audioDevices)||result.audioDevices.length>32||!result.audioDevices.every(row=>row&&opticalDeviceId(row.id)&&typeof row.label==="string"&&row.label.length<=240)||new Set(result.audioDevices.map(row=>row.id)).size!==result.audioDevices.length||![result.audioDevice,result.audioDeviceRequested].every(id=>id===null||opticalDeviceId(id)))throw Error("Invalid optical audio devices");
    if(!Array.isArray(result.equalizerPresets)||result.equalizerPresets.length>64||!result.equalizerPresets.every(row=>row&&Number.isInteger(row.id)&&row.id>=0&&row.id<64&&typeof row.label==="string"&&row.label.length<=200)||new Set(result.equalizerPresets.map(row=>row.id)).size!==result.equalizerPresets.length||!(result.equalizerSelected===-2||result.equalizerSelected===-1||Number.isInteger(result.equalizerSelected)&&result.equalizerSelected>=0&&result.equalizerSelected<64))throw Error("Invalid optical equalizer state");
    if(!Array.isArray(result.equalizerFrequencies)||result.equalizerFrequencies.length>32||!result.equalizerFrequencies.every(v=>Number.isFinite(v)&&v>0&&v<=100000)||!opticalEqualizerValue(result.equalizerValues,true)||result.equalizerValues.bands.length!==result.equalizerFrequencies.length)throw Error("Invalid optical equalizer bands");
@@ -921,6 +921,7 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="audio-device"&&opticalDeviceId(value))return discRPC(s,{action,value});
  if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
  if(["audio-delay","subtitle-delay"].includes(action)&&Number.isInteger(value)&&Math.abs(value)<=60000)return discRPC(s,{action,value});
+ if(action==="video-track"&&Number.isInteger(value)&&value>=0&&value<=2147483647)return discRPC(s,{action,value});
  if(["audio-track","subtitle-track"].includes(action)&&Number.isInteger(value)&&value>=-1&&value<=2147483647||action==="mute"&&typeof value==="boolean")return discRPC(s,{action,value});
  throw Error("Invalid optical control");
 }

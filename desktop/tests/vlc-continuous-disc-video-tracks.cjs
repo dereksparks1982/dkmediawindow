@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),worker=read("docs/continuous-disc-vlc.py"),player=read("docs/player.js");
+for(const src of [host,worker,player])assert(src.includes('"video-track"'));
+assert(host.includes("validTracks(result.videoTracks)"));
+assert(host.includes('action==="video-track"&&Number.isInteger(value)&&value>=0'));
+assert(worker.includes("player.video_get_track_description()"));
+assert(worker.includes("player.video_set_track(value) != 0"));
+assert(worker.includes('value < 0 or not any(row["id"] == value for row in available)'));
+assert(player.includes("paintTracks(discVideo,result.videoTracks,result.videoTrack)"));
+assert(player.includes('discPicture.append(discVideoLabel)'));
+console.log("Native optical video track source wiring OK");

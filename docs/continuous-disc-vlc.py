@@ -396,6 +396,14 @@ def main():
                     setter = player.audio_set_track if audio else player.video_set_spu
                     if setter(value) != 0:
                         raise RuntimeError("Disc rejected the track change")
+                elif action == "video-track":
+                    value = cmd.get("value")
+                    available = track_options(player.video_get_track_description())
+                    # Do not offer video disable in the authored menu surface.
+                    if type(value) is not int or value < 0 or not any(row["id"] == value for row in available):
+                        raise RuntimeError("Requested disc video track is unavailable")
+                    if player.video_set_track(value) != 0:
+                        raise RuntimeError("Disc rejected the video track change")
                 elif action == "equalizer-presets":
                     eq_presets = disc_equalizer_presets(vlc)
                     if eq_selected == -1:
@@ -494,6 +502,8 @@ def main():
                              "titleCount": max(0, min(10000, player.get_title_count())),
                              "chapterCount": max(0, min(10000, player.get_chapter_count())),
                              "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
+                             "videoTrack": player.video_get_track(),
+                             "videoTracks": [row for row in track_options(player.video_get_track_description()) if row["id"] >= 0],
                              "audioChannel": disc_audio_channel(player),
                              "audioDevices": devices, "audioDevice": current_device,
                              "audioDeviceRequested": device_requested,

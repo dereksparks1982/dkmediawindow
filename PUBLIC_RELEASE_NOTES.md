@@ -1,3 +1,7 @@
+## 1.336.0: Native optical video track selection
+
+Native system LibVLC optical playback now exposes video-track enumeration, current track readback and validated switching between available video streams in the existing collapsed Picture controls. Revalidate the requested nonnegative track ID in the worker; disabling video is intentionally excluded to preserve authored menu visibility. Unsupported changes are nonfatal. This is alternate video stream selection, not DVD/Blu-ray angle selection. No new dependencies. Source fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
 ## 1.335.0: Native optical descriptions and statistics
 
 The existing system LibVLC optical engine now exposes authored title and chapter names, duration and chapter start timestamps, with bounded on-demand enumeration and explicit native allocation release. Numeric navigation remains available, and stale chapter lists clear on title changes. Native on-demand playback statistics include decoded and displayed/lost pictures, audio-buffer counts, input/demux bytes, corruption, discontinuities and bitrate. No new dependency or paid licensing. X11-only optical runtime and installed acceptance remain open; test fixture added but not executed. VLC assessment coverage unchanged: 235/496 assessed, 261 remaining, 0 verified.
