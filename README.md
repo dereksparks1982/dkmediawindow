@@ -12,6 +12,10 @@ DK Media Window is a free, offline-first desktop media player, personal cinema l
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
 
+## Universal format commitment
+
+Every known and subsequently discovered media format is a permanent research and implementation target, including formats requiring original decoder and encoder development. See the [format registry](docs/UNIVERSAL_FORMAT_REGISTRY.json), [engineering intake](docs/UNIVERSAL_FORMAT_INTAKE.md) and [universal format roadmap](docs/UNIVERSAL_FORMAT_ROADMAP.md). The registry tracks goals rather than claiming every format is currently playable.
+
 ## Features
 
 ### Media Player

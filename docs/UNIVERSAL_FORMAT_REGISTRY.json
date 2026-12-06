@@ -1,0 +1,3839 @@
+{
+  "schema_version": 1,
+  "policy": "All known and subsequently discovered media formats, codec variants, profiles and recording structures are permanent engineering targets. Unknown is not unsupported forever. No format is excluded because of age, manufacturer, popularity, proprietary status, or lack of an existing decoder. Standard integrated installation is the target.",
+  "status_values": [
+    "unassessed",
+    "research",
+    "scaffolded",
+    "implemented",
+    "verified"
+  ],
+  "rules": [
+    "A family record is not a claim that all variants work.",
+    "Split families into individual variants as evidence becomes available; keep stable identifiers.",
+    "Do not delete unresolved targets; add evidence, status and remaining blockers.",
+    "Independent decoder/encoder development is a first-class work item.",
+    "Decode, encode, demux, mux, metadata and actual packaged playback are separate evidence.",
+    "Automatically enumerate every identifier exposed by native codec inventories; this is an additive discovery feed, not a limit on the registry."
+  ],
+  "categories": [
+    {
+      "id": "camera_raw",
+      "description": "Camera RAW, digital still and early electronic camera formats"
+    },
+    {
+      "id": "camera_recording",
+      "description": "Digital camcorders, field recorders and vendor recording structures"
+    },
+    {
+      "id": "video_codec",
+      "description": "Video compression and image sequences"
+    },
+    {
+      "id": "legacy_game",
+      "description": "Historical computer, game, interactive and animation media"
+    },
+    {
+      "id": "audio_codec",
+      "description": "Audio compression, music and specialist audio"
+    },
+    {
+      "id": "container",
+      "description": "File, disc, packet, broadcast and network formats"
+    },
+    {
+      "id": "scientific_medical",
+      "description": "Scientific, industrial, medical and archival moving media"
+    },
+    {
+      "id": "surveillance",
+      "description": "Surveillance, body cameras and dash cameras"
+    },
+    {
+      "id": "subtitles",
+      "description": "Subtitle, caption, timed text and metadata formats"
+    }
+  ],
+  "targets": [
+    {
+      "id": "camera_raw-001",
+      "category": "camera_raw",
+      "name": "Canon CRW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-002",
+      "category": "camera_raw",
+      "name": "Canon CR2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-003",
+      "category": "camera_raw",
+      "name": "Canon CR3",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-004",
+      "category": "camera_raw",
+      "name": "Canon CRM / Cinema RAW Light",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-005",
+      "category": "camera_raw",
+      "name": "Nikon NEF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-006",
+      "category": "camera_raw",
+      "name": "Nikon NRW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-007",
+      "category": "camera_raw",
+      "name": "Nikon N-RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-008",
+      "category": "camera_raw",
+      "name": "Sony ARW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-009",
+      "category": "camera_raw",
+      "name": "Sony SRF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-010",
+      "category": "camera_raw",
+      "name": "Sony SR2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-011",
+      "category": "camera_raw",
+      "name": "Sony X-OCN",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-012",
+      "category": "camera_raw",
+      "name": "Sony RAW MXF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-013",
+      "category": "camera_raw",
+      "name": "Fujifilm RAF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-014",
+      "category": "camera_raw",
+      "name": "Panasonic RW2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-015",
+      "category": "camera_raw",
+      "name": "Panasonic RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-016",
+      "category": "camera_raw",
+      "name": "Olympus ORF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-017",
+      "category": "camera_raw",
+      "name": "Olympus ORI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-018",
+      "category": "camera_raw",
+      "name": "OM System ORF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-019",
+      "category": "camera_raw",
+      "name": "Pentax PEF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-020",
+      "category": "camera_raw",
+      "name": "Samsung SRW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-021",
+      "category": "camera_raw",
+      "name": "Sigma X3F",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-022",
+      "category": "camera_raw",
+      "name": "Sigma X3I",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-023",
+      "category": "camera_raw",
+      "name": "Kodak DCR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-024",
+      "category": "camera_raw",
+      "name": "Kodak KDC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-025",
+      "category": "camera_raw",
+      "name": "Kodak DCS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-026",
+      "category": "camera_raw",
+      "name": "Kodak K25",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-027",
+      "category": "camera_raw",
+      "name": "Kodak early Photo CD / PCD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-028",
+      "category": "camera_raw",
+      "name": "Minolta MRW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-029",
+      "category": "camera_raw",
+      "name": "Epson ERF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-030",
+      "category": "camera_raw",
+      "name": "Casio BAY",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-031",
+      "category": "camera_raw",
+      "name": "Casio RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-032",
+      "category": "camera_raw",
+      "name": "Ricoh RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-033",
+      "category": "camera_raw",
+      "name": "Hasselblad 3FR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-034",
+      "category": "camera_raw",
+      "name": "Hasselblad FFF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-035",
+      "category": "camera_raw",
+      "name": "Phase One IIQ",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-036",
+      "category": "camera_raw",
+      "name": "Leaf MOS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-037",
+      "category": "camera_raw",
+      "name": "Mamiya MEF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-038",
+      "category": "camera_raw",
+      "name": "Leica RWL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-039",
+      "category": "camera_raw",
+      "name": "Leica DNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-040",
+      "category": "camera_raw",
+      "name": "Sinar STI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-041",
+      "category": "camera_raw",
+      "name": "Sinar CS1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-042",
+      "category": "camera_raw",
+      "name": "Adobe DNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-043",
+      "category": "camera_raw",
+      "name": "CinemaDNG compressed and uncompressed",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-044",
+      "category": "camera_raw",
+      "name": "GoPro GPR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-045",
+      "category": "camera_raw",
+      "name": "Apple ProRAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-046",
+      "category": "camera_raw",
+      "name": "Blackmagic BRAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-047",
+      "category": "camera_raw",
+      "name": "Blackmagic CinemaDNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-048",
+      "category": "camera_raw",
+      "name": "ARRIRAW ARI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-049",
+      "category": "camera_raw",
+      "name": "ARRIRAW MXF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-050",
+      "category": "camera_raw",
+      "name": "ARRI HDE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-051",
+      "category": "camera_raw",
+      "name": "REDCODE R3D all generations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-052",
+      "category": "camera_raw",
+      "name": "Kinefinity KineRAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-053",
+      "category": "camera_raw",
+      "name": "DJI CinemaDNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-054",
+      "category": "camera_raw",
+      "name": "DJI ProRes RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-055",
+      "category": "camera_raw",
+      "name": "Apple ProRes RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-056",
+      "category": "camera_raw",
+      "name": "Z CAM ZRAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-057",
+      "category": "camera_raw",
+      "name": "Canon RMF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-058",
+      "category": "camera_raw",
+      "name": "Phantom CINE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-059",
+      "category": "camera_raw",
+      "name": "Magic Lantern MLV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-060",
+      "category": "camera_raw",
+      "name": "Magic Lantern RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-061",
+      "category": "camera_raw",
+      "name": "Aaton Penelope Delta RAW",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-062",
+      "category": "camera_raw",
+      "name": "Ikegami / Toshiba early digital still camera recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-063",
+      "category": "camera_raw",
+      "name": "Sony Mavica digital disk formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-064",
+      "category": "camera_raw",
+      "name": "Early electronic still-video floppy recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_raw-065",
+      "category": "camera_raw",
+      "name": "Early Kodak DCS camera generations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-001",
+      "category": "camera_recording",
+      "name": "DV / MiniDV / Digital8",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-002",
+      "category": "camera_recording",
+      "name": "DVCAM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-003",
+      "category": "camera_recording",
+      "name": "DVCPRO",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-004",
+      "category": "camera_recording",
+      "name": "DVCPRO50",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-005",
+      "category": "camera_recording",
+      "name": "DVCPRO HD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-006",
+      "category": "camera_recording",
+      "name": "HDV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-007",
+      "category": "camera_recording",
+      "name": "AVCHD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-008",
+      "category": "camera_recording",
+      "name": "AVCHD Progressive",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-009",
+      "category": "camera_recording",
+      "name": "XAVC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-010",
+      "category": "camera_recording",
+      "name": "XAVC S",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-011",
+      "category": "camera_recording",
+      "name": "XAVC HS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-012",
+      "category": "camera_recording",
+      "name": "XDCAM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-013",
+      "category": "camera_recording",
+      "name": "XDCAM EX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-014",
+      "category": "camera_recording",
+      "name": "XDCAM HD422",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-015",
+      "category": "camera_recording",
+      "name": "Panasonic P2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-016",
+      "category": "camera_recording",
+      "name": "AVC-Intra",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-017",
+      "category": "camera_recording",
+      "name": "AVC-LongG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-018",
+      "category": "camera_recording",
+      "name": "Canon XF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-019",
+      "category": "camera_recording",
+      "name": "Canon XF-AVC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-020",
+      "category": "camera_recording",
+      "name": "JVC TOD and MOD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-021",
+      "category": "camera_recording",
+      "name": "JVC GY recording structures",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-022",
+      "category": "camera_recording",
+      "name": "Sony MTS / M2TS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-023",
+      "category": "camera_recording",
+      "name": "HDCAM SR file transfers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-024",
+      "category": "camera_recording",
+      "name": "Digital Betacam file transfers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-025",
+      "category": "camera_recording",
+      "name": "D-1 / D-2 / D-3 / D-5 digitized streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-026",
+      "category": "camera_recording",
+      "name": "Digital S / D-9",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-027",
+      "category": "camera_recording",
+      "name": "D-VHS transport recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-028",
+      "category": "camera_recording",
+      "name": "Flash-memory camcorder proprietary wrappers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-029",
+      "category": "camera_recording",
+      "name": "Multi-card spanned clips",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-030",
+      "category": "camera_recording",
+      "name": "Multi-camera and stereoscopic recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "camera_recording-031",
+      "category": "camera_recording",
+      "name": "Camera sidecar metadata and synchronized audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-001",
+      "category": "video_codec",
+      "name": "H.120",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-002",
+      "category": "video_codec",
+      "name": "H.261",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-003",
+      "category": "video_codec",
+      "name": "H.262 / MPEG-2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-004",
+      "category": "video_codec",
+      "name": "H.263 variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-005",
+      "category": "video_codec",
+      "name": "H.264 / AVC profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-006",
+      "category": "video_codec",
+      "name": "H.265 / HEVC profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-007",
+      "category": "video_codec",
+      "name": "H.266 / VVC profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-008",
+      "category": "video_codec",
+      "name": "H.267 / future ITU video standards",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-009",
+      "category": "video_codec",
+      "name": "MPEG-1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-010",
+      "category": "video_codec",
+      "name": "MPEG-4 Part 2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-011",
+      "category": "video_codec",
+      "name": "MPEG-4 Studio profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-012",
+      "category": "video_codec",
+      "name": "MPEG-4 SStP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-013",
+      "category": "video_codec",
+      "name": "AV1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-014",
+      "category": "video_codec",
+      "name": "AV2 / emerging AOM video standards",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-015",
+      "category": "video_codec",
+      "name": "VP3 through VP9",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-016",
+      "category": "video_codec",
+      "name": "AVS1 / CAVS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-017",
+      "category": "video_codec",
+      "name": "AVS2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-018",
+      "category": "video_codec",
+      "name": "AVS3",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-019",
+      "category": "video_codec",
+      "name": "EVC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-020",
+      "category": "video_codec",
+      "name": "LCEVC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-021",
+      "category": "video_codec",
+      "name": "VC-1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-022",
+      "category": "video_codec",
+      "name": "VC-2 / Dirac",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-023",
+      "category": "video_codec",
+      "name": "VC-3 / DNxHD and DNxHR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-024",
+      "category": "video_codec",
+      "name": "VC-5 / CineForm",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-025",
+      "category": "video_codec",
+      "name": "VC-6",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-026",
+      "category": "video_codec",
+      "name": "JPEG XS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-027",
+      "category": "video_codec",
+      "name": "JPEG 2000 and HTJ2K",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-028",
+      "category": "video_codec",
+      "name": "JPEG XL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-029",
+      "category": "video_codec",
+      "name": "JPEG XT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-030",
+      "category": "video_codec",
+      "name": "JPEG XR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-031",
+      "category": "video_codec",
+      "name": "JPEG / Motion JPEG variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-032",
+      "category": "video_codec",
+      "name": "HEIF / HEIC image sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-033",
+      "category": "video_codec",
+      "name": "AVIF image sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-034",
+      "category": "video_codec",
+      "name": "WebP animated",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-035",
+      "category": "video_codec",
+      "name": "GIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-036",
+      "category": "video_codec",
+      "name": "APNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-037",
+      "category": "video_codec",
+      "name": "FLIC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-038",
+      "category": "video_codec",
+      "name": "DPX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-039",
+      "category": "video_codec",
+      "name": "OpenEXR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-040",
+      "category": "video_codec",
+      "name": "TIFF / BigTIFF sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-041",
+      "category": "video_codec",
+      "name": "TGA sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-042",
+      "category": "video_codec",
+      "name": "BMP sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-043",
+      "category": "video_codec",
+      "name": "PNG sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-044",
+      "category": "video_codec",
+      "name": "SGI image sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-045",
+      "category": "video_codec",
+      "name": "Netpbm sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-046",
+      "category": "video_codec",
+      "name": "Raw Bayer / RGB / YUV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-047",
+      "category": "video_codec",
+      "name": "Uncompressed packed and planar video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-048",
+      "category": "video_codec",
+      "name": "FFV1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-049",
+      "category": "video_codec",
+      "name": "HuffYUV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-050",
+      "category": "video_codec",
+      "name": "Lagarith",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-051",
+      "category": "video_codec",
+      "name": "MagicYUV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-052",
+      "category": "video_codec",
+      "name": "Ut Video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-053",
+      "category": "video_codec",
+      "name": "Hap",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-054",
+      "category": "video_codec",
+      "name": "NotchLC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-055",
+      "category": "video_codec",
+      "name": "ProRes all profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-056",
+      "category": "video_codec",
+      "name": "QuickTime Animation",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-057",
+      "category": "video_codec",
+      "name": "Cinepak",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-058",
+      "category": "video_codec",
+      "name": "Indeo all generations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-059",
+      "category": "video_codec",
+      "name": "Sorenson Video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-060",
+      "category": "video_codec",
+      "name": "RealVideo all generations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-061",
+      "category": "video_codec",
+      "name": "Windows Media Video all generations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-062",
+      "category": "video_codec",
+      "name": "DivX / Xvid",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-063",
+      "category": "video_codec",
+      "name": "On2 TrueMotion",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-064",
+      "category": "video_codec",
+      "name": "Apple Intermediate Codec",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-065",
+      "category": "video_codec",
+      "name": "Canopus HQ / HQX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-066",
+      "category": "video_codec",
+      "name": "Screen capture and remote desktop codecs",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-067",
+      "category": "video_codec",
+      "name": "MPEG volumetric and point-cloud codecs",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-068",
+      "category": "video_codec",
+      "name": "Depth and multiview video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-069",
+      "category": "video_codec",
+      "name": "Light-field video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "video_codec-070",
+      "category": "video_codec",
+      "name": "360-degree and stereoscopic video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-001",
+      "category": "legacy_game",
+      "name": "Amiga IFF ANIM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-002",
+      "category": "legacy_game",
+      "name": "Amiga CDXL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-003",
+      "category": "legacy_game",
+      "name": "Atari film and animation formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-004",
+      "category": "legacy_game",
+      "name": "Commodore multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-005",
+      "category": "legacy_game",
+      "name": "Acorn / RISC OS multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-006",
+      "category": "legacy_game",
+      "name": "Apple QuickTime classic atom and resource-fork media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-007",
+      "category": "legacy_game",
+      "name": "QuickTime VR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-008",
+      "category": "legacy_game",
+      "name": "Macromedia Director / Shockwave media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-009",
+      "category": "legacy_game",
+      "name": "Flash SWF media streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-010",
+      "category": "legacy_game",
+      "name": "Microsoft Video for Windows",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-011",
+      "category": "legacy_game",
+      "name": "Microsoft ActiveMovie",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-012",
+      "category": "legacy_game",
+      "name": "Microsoft NetShow",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-013",
+      "category": "legacy_game",
+      "name": "RealMedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-014",
+      "category": "legacy_game",
+      "name": "Autodesk Animator FLI/FLC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-015",
+      "category": "legacy_game",
+      "name": "Smacker",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-016",
+      "category": "legacy_game",
+      "name": "Bink 1",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-017",
+      "category": "legacy_game",
+      "name": "Bink 2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-018",
+      "category": "legacy_game",
+      "name": "RAD Game Tools audio/video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-019",
+      "category": "legacy_game",
+      "name": "Interplay MVE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-020",
+      "category": "legacy_game",
+      "name": "Westwood VQA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-021",
+      "category": "legacy_game",
+      "name": "Sierra VMD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-022",
+      "category": "legacy_game",
+      "name": "PlayStation STR",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-023",
+      "category": "legacy_game",
+      "name": "PlayStation 2 PSS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-024",
+      "category": "legacy_game",
+      "name": "Nintendo THP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-025",
+      "category": "legacy_game",
+      "name": "Nintendo MTH",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-026",
+      "category": "legacy_game",
+      "name": "Sega FILM CPK",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-027",
+      "category": "legacy_game",
+      "name": "Xbox XMV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-028",
+      "category": "legacy_game",
+      "name": "id RoQ",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-029",
+      "category": "legacy_game",
+      "name": "EA multimedia families",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-030",
+      "category": "legacy_game",
+      "name": "LucasArts SAN / SMUSH",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-031",
+      "category": "legacy_game",
+      "name": "Nintendo DS and handheld video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-032",
+      "category": "legacy_game",
+      "name": "Arcade machine video and audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-033",
+      "category": "legacy_game",
+      "name": "Laserdisc digital capture and metadata",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-034",
+      "category": "legacy_game",
+      "name": "CD+G",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-035",
+      "category": "legacy_game",
+      "name": "CD-i digital video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-036",
+      "category": "legacy_game",
+      "name": "Video CD / SVCD / XVCD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "legacy_game-037",
+      "category": "legacy_game",
+      "name": "Game-engine proprietary cutscene containers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-001",
+      "category": "audio_codec",
+      "name": "PCM integer and floating point all widths and byte orders",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-002",
+      "category": "audio_codec",
+      "name": "DSD / DST",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-003",
+      "category": "audio_codec",
+      "name": "SACD audio streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-004",
+      "category": "audio_codec",
+      "name": "DVD-Audio MLP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-005",
+      "category": "audio_codec",
+      "name": "Dolby Digital AC-3",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-006",
+      "category": "audio_codec",
+      "name": "Dolby Digital Plus E-AC-3",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-007",
+      "category": "audio_codec",
+      "name": "Dolby TrueHD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-008",
+      "category": "audio_codec",
+      "name": "Dolby AC-4",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-009",
+      "category": "audio_codec",
+      "name": "Dolby Atmos metadata and compatible rendering",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-010",
+      "category": "audio_codec",
+      "name": "DTS / DTS-HD / DTS:X",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-011",
+      "category": "audio_codec",
+      "name": "MPEG-H 3D Audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-012",
+      "category": "audio_codec",
+      "name": "MPEG-4 AAC all profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-013",
+      "category": "audio_codec",
+      "name": "USAC / xHE-AAC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-014",
+      "category": "audio_codec",
+      "name": "MPEG Layer I / II / III",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-015",
+      "category": "audio_codec",
+      "name": "MP3Pro",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-016",
+      "category": "audio_codec",
+      "name": "MPEG Surround",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-017",
+      "category": "audio_codec",
+      "name": "Opus",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-018",
+      "category": "audio_codec",
+      "name": "Vorbis",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-019",
+      "category": "audio_codec",
+      "name": "FLAC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-020",
+      "category": "audio_codec",
+      "name": "ALAC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-021",
+      "category": "audio_codec",
+      "name": "Monkey's Audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-022",
+      "category": "audio_codec",
+      "name": "WavPack",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-023",
+      "category": "audio_codec",
+      "name": "True Audio TTA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-024",
+      "category": "audio_codec",
+      "name": "TAK",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-025",
+      "category": "audio_codec",
+      "name": "Shorten",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-026",
+      "category": "audio_codec",
+      "name": "OptimFROG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-027",
+      "category": "audio_codec",
+      "name": "Musepack",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-028",
+      "category": "audio_codec",
+      "name": "ATRAC1 / ATRAC3 / ATRAC3plus / ATRAC9",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-029",
+      "category": "audio_codec",
+      "name": "WMA all profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-030",
+      "category": "audio_codec",
+      "name": "RealAudio all profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-031",
+      "category": "audio_codec",
+      "name": "QDesign Music",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-032",
+      "category": "audio_codec",
+      "name": "MACE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-033",
+      "category": "audio_codec",
+      "name": "ADPCM all families",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-034",
+      "category": "audio_codec",
+      "name": "G.711 / G.722 / G.726 / G.729",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-035",
+      "category": "audio_codec",
+      "name": "AMR-NB / AMR-WB / AMR-WB+",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-036",
+      "category": "audio_codec",
+      "name": "EVS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-037",
+      "category": "audio_codec",
+      "name": "Speex",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-038",
+      "category": "audio_codec",
+      "name": "SILK",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-039",
+      "category": "audio_codec",
+      "name": "CELT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-040",
+      "category": "audio_codec",
+      "name": "iLBC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-041",
+      "category": "audio_codec",
+      "name": "GSM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-042",
+      "category": "audio_codec",
+      "name": "Nellymoser",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-043",
+      "category": "audio_codec",
+      "name": "Sipro",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-044",
+      "category": "audio_codec",
+      "name": "TwinVQ",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-045",
+      "category": "audio_codec",
+      "name": "VQF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-046",
+      "category": "audio_codec",
+      "name": "Bink audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-047",
+      "category": "audio_codec",
+      "name": "CRI ADX / HCA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-048",
+      "category": "audio_codec",
+      "name": "Nintendo DSP / BRSTM / BCSTM / BFSTM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-049",
+      "category": "audio_codec",
+      "name": "PlayStation VAG / XA / AT3",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-050",
+      "category": "audio_codec",
+      "name": "Xbox XMA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-051",
+      "category": "audio_codec",
+      "name": "Wwise WEM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-052",
+      "category": "audio_codec",
+      "name": "FMOD FSB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-053",
+      "category": "audio_codec",
+      "name": "Tracker MOD / XM / S3M / IT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-054",
+      "category": "audio_codec",
+      "name": "MED / OctaMED",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-055",
+      "category": "audio_codec",
+      "name": "MIDI / SMF / RMID",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-056",
+      "category": "audio_codec",
+      "name": "Chiptune SID / NSF / SPC / VGM / GBS / HES",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-057",
+      "category": "audio_codec",
+      "name": "Game console sound formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-058",
+      "category": "audio_codec",
+      "name": "PDM and specialist measurement audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "audio_codec-059",
+      "category": "audio_codec",
+      "name": "Ambisonics and object audio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-001",
+      "category": "container",
+      "name": "ISO BMFF / MP4 / MOV / 3GP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-002",
+      "category": "container",
+      "name": "Matroska / WebM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-003",
+      "category": "container",
+      "name": "AVI / OpenDML",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-004",
+      "category": "container",
+      "name": "ASF / WMV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-005",
+      "category": "container",
+      "name": "MPEG PS / TS / M2TS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-006",
+      "category": "container",
+      "name": "MXF OP1a / OP-Atom / other operational patterns",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-007",
+      "category": "container",
+      "name": "GXF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-008",
+      "category": "container",
+      "name": "LXF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-009",
+      "category": "container",
+      "name": "Ogg / OGM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-010",
+      "category": "container",
+      "name": "FLV / F4V",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-011",
+      "category": "container",
+      "name": "NUT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-012",
+      "category": "container",
+      "name": "RealMedia / RMVB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-013",
+      "category": "container",
+      "name": "QuickTime reference movies",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-014",
+      "category": "container",
+      "name": "WAV / RF64 / BW64 / W64",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-015",
+      "category": "container",
+      "name": "AIFF / AIFC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-016",
+      "category": "container",
+      "name": "CAF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-017",
+      "category": "container",
+      "name": "AU / SND",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-018",
+      "category": "container",
+      "name": "DSF / DFF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-019",
+      "category": "container",
+      "name": "Raw elementary streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-020",
+      "category": "container",
+      "name": "DVD-Video / DVD-Audio / ISO / VIDEO_TS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-021",
+      "category": "container",
+      "name": "Blu-ray / UHD Blu-ray / BDMV / BD-J",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-022",
+      "category": "container",
+      "name": "HD DVD / EVO",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-023",
+      "category": "container",
+      "name": "Audio CD / Enhanced CD / CD-TEXT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-024",
+      "category": "container",
+      "name": "VCD / SVCD / CD-i",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-025",
+      "category": "container",
+      "name": "Cue / BIN / IMG / NRG / MDF / MDS / CCD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-026",
+      "category": "container",
+      "name": "HLS / LL-HLS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-027",
+      "category": "container",
+      "name": "DASH",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-028",
+      "category": "container",
+      "name": "Smooth Streaming",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-029",
+      "category": "container",
+      "name": "RTSP / RTP / RTCP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-030",
+      "category": "container",
+      "name": "RTMP / RTMPS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-031",
+      "category": "container",
+      "name": "SRT / RIST",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-032",
+      "category": "container",
+      "name": "MMS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-033",
+      "category": "container",
+      "name": "UDP multicast",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-034",
+      "category": "container",
+      "name": "HTTP / HTTPS media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-035",
+      "category": "container",
+      "name": "WebRTC / WHIP / WHEP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-036",
+      "category": "container",
+      "name": "DVB / ATSC / ISDB / DTMB broadcast recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-037",
+      "category": "container",
+      "name": "DAB / DAB+ / DRM radio",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-038",
+      "category": "container",
+      "name": "T-DMB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-039",
+      "category": "container",
+      "name": "MPEG transport private streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-040",
+      "category": "container",
+      "name": "Encrypted media / authorized key-based playback",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "container-041",
+      "category": "container",
+      "name": "Damaged and partially recovered media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-001",
+      "category": "scientific_medical",
+      "name": "DICOM cine and ultrasound",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-002",
+      "category": "scientific_medical",
+      "name": "DICOM multi-frame JPEG/JPEG-LS/JPEG 2000",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-003",
+      "category": "scientific_medical",
+      "name": "FITS multi-frame",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-004",
+      "category": "scientific_medical",
+      "name": "SER astronomical video",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-005",
+      "category": "scientific_medical",
+      "name": "SPE scientific camera files",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-006",
+      "category": "scientific_medical",
+      "name": "HDF5 / NeXus image sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-007",
+      "category": "scientific_medical",
+      "name": "OME-TIFF / OME-Zarr",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-008",
+      "category": "scientific_medical",
+      "name": "Zeiss CZI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-009",
+      "category": "scientific_medical",
+      "name": "Nikon ND2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-010",
+      "category": "scientific_medical",
+      "name": "Olympus OIB / OIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-011",
+      "category": "scientific_medical",
+      "name": "Leica LIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-012",
+      "category": "scientific_medical",
+      "name": "Andor SIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-013",
+      "category": "scientific_medical",
+      "name": "Hamamatsu DCIMG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-014",
+      "category": "scientific_medical",
+      "name": "Photoron MRAW / CIH",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-015",
+      "category": "scientific_medical",
+      "name": "Vision Research CINE RAW variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-016",
+      "category": "scientific_medical",
+      "name": "IDT high-speed camera formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-017",
+      "category": "scientific_medical",
+      "name": "Industrial machine-vision raw sequences",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-018",
+      "category": "scientific_medical",
+      "name": "Thermal radiometric recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-019",
+      "category": "scientific_medical",
+      "name": "FLIR sequence formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-020",
+      "category": "scientific_medical",
+      "name": "Infrared and hyperspectral moving media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-021",
+      "category": "scientific_medical",
+      "name": "Microscope time series",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-022",
+      "category": "scientific_medical",
+      "name": "Radar and sonar recorded imagery",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-023",
+      "category": "scientific_medical",
+      "name": "Seismic time-series media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-024",
+      "category": "scientific_medical",
+      "name": "Interlaced instrument capture",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-025",
+      "category": "scientific_medical",
+      "name": "Archival digital tape data",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "scientific_medical-026",
+      "category": "scientific_medical",
+      "name": "Digitized analog capture formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-001",
+      "category": "surveillance",
+      "name": "Dahua DAV / DHAV",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-002",
+      "category": "surveillance",
+      "name": "Hikvision proprietary streams",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-003",
+      "category": "surveillance",
+      "name": "Mobotix MXG / MxPEG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-004",
+      "category": "surveillance",
+      "name": "Axis camera recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-005",
+      "category": "surveillance",
+      "name": "Bosch proprietary recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-006",
+      "category": "surveillance",
+      "name": "Pelco recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-007",
+      "category": "surveillance",
+      "name": "Samsung / Hanwha recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-008",
+      "category": "surveillance",
+      "name": "Avigilon recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-009",
+      "category": "surveillance",
+      "name": "Milestone export formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-010",
+      "category": "surveillance",
+      "name": "Genetec export formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-011",
+      "category": "surveillance",
+      "name": "GeoVision recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-012",
+      "category": "surveillance",
+      "name": "Proprietary DVR and NVR exports",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-013",
+      "category": "surveillance",
+      "name": "Police body-camera recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-014",
+      "category": "surveillance",
+      "name": "Dashcam multi-channel recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "surveillance-015",
+      "category": "surveillance",
+      "name": "Timestamp, GPS and sensor sidecar tracks",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-001",
+      "category": "subtitles",
+      "name": "SRT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-002",
+      "category": "subtitles",
+      "name": "ASS / SSA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-003",
+      "category": "subtitles",
+      "name": "WebVTT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-004",
+      "category": "subtitles",
+      "name": "TTML / DFXP / IMSC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-005",
+      "category": "subtitles",
+      "name": "SAMI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-006",
+      "category": "subtitles",
+      "name": "MicroDVD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-007",
+      "category": "subtitles",
+      "name": "SubViewer",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-008",
+      "category": "subtitles",
+      "name": "MPL2",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-009",
+      "category": "subtitles",
+      "name": "JACOsub",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-010",
+      "category": "subtitles",
+      "name": "AQTitle",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-011",
+      "category": "subtitles",
+      "name": "PJS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-012",
+      "category": "subtitles",
+      "name": "RealText",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-013",
+      "category": "subtitles",
+      "name": "VPlayer",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-014",
+      "category": "subtitles",
+      "name": "MPSub",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-015",
+      "category": "subtitles",
+      "name": "EBU STL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-016",
+      "category": "subtitles",
+      "name": "EBU-TT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-017",
+      "category": "subtitles",
+      "name": "SCC / CEA-608",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-018",
+      "category": "subtitles",
+      "name": "CEA-708",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-019",
+      "category": "subtitles",
+      "name": "DVB subtitles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-020",
+      "category": "subtitles",
+      "name": "DVB teletext all levels",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-021",
+      "category": "subtitles",
+      "name": "DVD VobSub",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-022",
+      "category": "subtitles",
+      "name": "Blu-ray PGS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-023",
+      "category": "subtitles",
+      "name": "XSUB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-024",
+      "category": "subtitles",
+      "name": "Closed-caption ancillary data",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-025",
+      "category": "subtitles",
+      "name": "ARIB captions",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-026",
+      "category": "subtitles",
+      "name": "SMPTE timed text",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-027",
+      "category": "subtitles",
+      "name": "QuickTime text / tx3g",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-028",
+      "category": "subtitles",
+      "name": "Karaoke and lyric timing",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-029",
+      "category": "subtitles",
+      "name": "LRC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-030",
+      "category": "subtitles",
+      "name": "SMPTE timecode and ancillary tracks",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-031",
+      "category": "subtitles",
+      "name": "Chapter and playlist formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-032",
+      "category": "subtitles",
+      "name": "M3U / M3U8 / PLS / XSPF / ASX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-033",
+      "category": "subtitles",
+      "name": "CUE sheet",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "subtitles-034",
+      "category": "subtitles",
+      "name": "EDL / OTIO / FCPXML interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    }
+  ]
+}

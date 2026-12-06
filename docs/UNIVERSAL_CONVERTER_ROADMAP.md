@@ -71,3 +71,7 @@ Independent FFmpeg 7.1.5 media tests encoded a 5.1 + mono MOV input into ProRes 
 ## Acceptance per format
 
 Track the container, codec and profiles separately: extension recognition, demux, decode, encode, mux, round-trip conversion, audio, subtitles, colour, timing, seek, and installed GUI acceptance. Include real authorized archival samples and synthetic fixtures. Do not represent a decoder-only format as a conversion target until a working encoder exists. Investigate original compatible implementations and SDKs where needed; research does not itself establish redistribution permission. Preserve original files and never silently substitute a different codec.
+
+## Permanent universal format registry
+
+The [universal format registry](UNIVERSAL_FORMAT_REGISTRY.json) and [engineering intake](UNIVERSAL_FORMAT_INTAKE.md) are the canonical additive scaffolding for all format and codec research, including independent decoder development for formats with no available implementation. Every discovered variant remains a target. Runtime inventory audits retain missing historical identifiers; inventory and recognition are not proof of playback.

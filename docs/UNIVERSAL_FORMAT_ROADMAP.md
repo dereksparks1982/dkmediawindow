@@ -101,3 +101,7 @@ Run `python3 maintenance/tests/smoke_mxf.py --ffmpeg /path/to/bundled/ffmpeg --f
 - [RED R3D SDK license](https://www.reddigitalcinema.com/legal/red-r3d-sdk-license-agreement)
 
 Some formats require additional proprietary technology or permission to redistribute. Keep these as explicit unresolved items, never as falsely supported formats.
+
+## Permanent universal format registry
+
+The [universal format registry](UNIVERSAL_FORMAT_REGISTRY.json) and [engineering intake](UNIVERSAL_FORMAT_INTAKE.md) are the canonical additive scaffolding for all format and codec research, including independent decoder development for formats with no available implementation. Every discovered variant remains a target. Runtime inventory audits retain missing historical identifiers; inventory and recognition are not proof of playback.

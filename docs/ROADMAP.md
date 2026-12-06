@@ -2334,3 +2334,7 @@ Add an opt-in live DVB broadcast page browser alongside the existing selected-pa
 ### 1.288.0 · VLC native continuous audio preflight
 
 Extend continuous audio preflight to native-decoded audio sources and next tracks, including legacy formats that cannot warm a browser decoder. Use the native source duration and position to start a bounded, deduplicated probe up to 35 seconds before the end; share the same promise with compatible direct warmup. Permit native-to-direct warm handoff when the existing track-selection and output-effect restrictions allow it. Retain no-countdown fallback, user seek/pause/output restrictions and original decoder path; no new decoder or dependency. Native-to-native remains probe-warmed sequential playback, not sample-accurate gapless output. Fixtures updated but not executed per owner direction.
+
+## Permanent universal format registry
+
+The [universal format registry](UNIVERSAL_FORMAT_REGISTRY.json) and [engineering intake](UNIVERSAL_FORMAT_INTAKE.md) are the canonical additive scaffolding for all format and codec research, including independent decoder development for formats with no available implementation. Every discovered variant remains a target. Runtime inventory audits retain missing historical identifiers; inventory and recognition are not proof of playback.
