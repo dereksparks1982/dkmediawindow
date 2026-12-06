@@ -17,16 +17,25 @@
   "access_output_http": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/broadcast-network.cjs"
+      "desktop/tests/broadcast-network.cjs",
+      "desktop/tests/vlc-srt-output.cjs"
     ],
-    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
+  },
+  "access_output_srt": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-srt-output.cjs"
+    ],
+    "notes": "Native FFmpeg SRT caller output with MPEG-TS, unicast IPv4 and fixed latency. No encryption, listener/rendezvous sender modes or receiver acceptance verified."
   },
   "access_output_udp": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/broadcast-network.cjs"
+      "desktop/tests/broadcast-network.cjs",
+      "desktop/tests/vlc-srt-output.cjs"
     ],
-    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
   "access_realrtsp": {
     "status": "partial",
@@ -38,9 +47,10 @@
   "access_srt": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-srt-output.cjs"
     ],
-    "notes": "networkFeatures probes SRT availability in both FFmpeg and FFprobe; actual SRT receiver and complete access behavior unverified."
+    "notes": "networkFeatures probes SRT availability in both FFmpeg and FFprobe; actual SRT receiver and complete access behavior unverified. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
   "adaptive": {
     "status": "partial",
@@ -979,6 +989,20 @@
     ],
     "notes": "Existing broadcast playlist advancement and schedule logic; VLC stream output cycle semantics unverified."
   },
+  "stream_out_es": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing runBroadcast maps selected audio and video stream identifiers separately before muxing. Independent per-elementary-stream destinations and VLC ES module equivalence not implemented."
+  },
+  "stream_out_gather": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing continuousPlaylist route normalizes multiple source files into a single long-lived destination muxer. Full VLC gather stream-chain semantics and timestamp continuity unverified."
+  },
   "stream_out_record": {
     "status": "partial",
     "evidence": [
@@ -989,16 +1013,18 @@
   "stream_out_rtp": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/broadcast-network.cjs"
+      "desktop/tests/broadcast-network.cjs",
+      "desktop/tests/vlc-srt-output.cjs"
     ],
-    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open."
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
   "stream_out_standard": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-srt-output.cjs"
     ],
-    "notes": "Existing broadcastDestination and runBroadcast output routes; complete VLC standard stream output configuration not established."
+    "notes": "Existing broadcastDestination and runBroadcast output routes; complete VLC standard stream output configuration not established. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
   "stream_out_stats": {
     "status": "partial",

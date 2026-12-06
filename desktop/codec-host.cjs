@@ -2226,7 +2226,7 @@ function reserveBroadcast(destination,except=null){
 function newBroadcast(destination,extra={}){return {destination,phase:"starting",seconds:0,duration:null,speed:null,error:null,child:null,...extra};}
 function broadcastDestination(options){
  const protocol=options?.protocol,host=String(options?.host||"").trim(),port=Number(options?.port);
- if(!["udp","rtp","http","rtsp"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
+ if(!["udp","rtp","http","rtsp","srt"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
  if(protocol==="http"){
   const interfaces=Object.values(os.networkInterfaces()).flat().filter(x=>x&&(x.family==="IPv4"||x.family===4)&&!x.internal);
   const bind=host&&host!=="auto"?host:interfaces.find(x=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||interfaces[0]?.address;
@@ -2235,6 +2235,11 @@ function broadcastDestination(options){
   return {protocol,host:bind,port,route,url:"pipe:1",receiver:"http://"+bind+":"+port+route,muxer:"mpegts"};
  }
  if(require("node:net").isIP(host)!==4)throw Error("Enter a valid IPv4 destination and port");
+ if(protocol==="srt"){
+  const first=Number(host.split(".")[0]);if(first===0||first>=224)throw Error("Choose a unicast SRT receiver");
+  const url="srt://"+host+":"+port+"?mode=caller&transtype=live&latency=200000&connect_timeout=3000&timeout=10000000";
+  return {protocol,host,port,url,receiver:"srt://0.0.0.0:"+port+"?mode=listener&transtype=live&latency=200000",muxer:"mpegts"};
+ }
  if(protocol==="rtsp"){
   const route=String(options?.route||"/kinehall").trim();
   if(!/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(route)||route.length>128)throw Error("Invalid RTSP publishing path");
@@ -2246,6 +2251,26 @@ function broadcastDestination(options){
  if(protocol==="rtp"&&port%2)throw Error("RTP requires an even port");
  return {protocol,host,port,url:protocol+"://"+host+":"+port+(protocol==="udp"?"?pkt_size=1316":""),
   receiver:protocol+"://@"+(first>=224?host:"")+":"+port,muxer:protocol==="udp"?"mpegts":"rtp_mpegts"};
+}
+function broadcastOutputAvailable(destination,muxers,protocols){
+ const names=new Set();
+ for(const line of String(muxers).split(/\r?\n/)){
+  const match=/^\s*E\s+([a-z0-9_,]+)\s/i.exec(line);
+  if(match)for(const name of match[1].split(","))names.add(name);
+ }
+ if(!names.has(destination.muxer))return false;
+ if(destination.protocol==="http")return true;
+ // FFmpeg has separate Input and Output inventories. Never accept an
+ // input-only protocol as evidence that the sender is available.
+ const output=String(protocols).split(/\r?\n/);
+ const start=output.findIndex(line=>line.trim()==="Output:");
+ if(start<0)return false;
+ const required=destination.protocol==="rtsp"?"tcp":destination.protocol;
+ return output.slice(start+1).some(line=>line.trim()===required);
+}
+async function broadcastOutputPreflight(destination){
+ const [muxers,protocols]=await Promise.all(["-muxers","-protocols"].map(option=>processOutput(binary("ffmpeg"),["-hide_banner",option],8000)));
+ if(!broadcastOutputAvailable(destination,muxers,protocols))throw Error("Bundled stream output is unavailable");
 }
 function broadcastSnapshot(job=broadcast){
  if(!job)return {phase:"idle"};
@@ -2547,7 +2572,7 @@ function continuousPlaylist(job,options,caps,onData,onItem,onDone){
 }
 async function startContinuousBroadcast(job,options){
  try{
-  const caps=await status();
+  const [caps]=await Promise.all([status(),broadcastOutputPreflight(job.destination)]);
   if(!ownsBroadcast(job)||job.phase!=="starting")return;
   if(!caps.h264Encoder||!caps.audioMp4)throw Error("Bundled playlist encoders unavailable");
   if(job.destination.protocol==="http"){
@@ -2670,10 +2695,9 @@ async function runBroadcast(job,source,options,identity){
  try{
   const before=fs.statSync(source);if(!before.isFile()||before.dev!==identity.dev||before.ino!==identity.ino||before.size!==identity.size||before.mtimeMs!==identity.mtimeMs)throw Error("Selected media changed");
   const info=await probe(source);
-  const [caps,muxers,protocols]=await Promise.all([status(),processOutput(binary("ffmpeg"),["-hide_banner","-muxers"],8000),processOutput(binary("ffmpeg"),["-hide_banner","-protocols"],8000)]);
+  const [caps]=await Promise.all([status(),broadcastOutputPreflight(destination)]);
   if(!ownsBroadcast(job)||job.phase!=="starting")return broadcastSnapshot(job);
   if(!info.hasVideo&&!info.hasAudio)throw Error("No playable media");
-  if(!new RegExp("^\\s*E\\s+"+destination.muxer+"\\s","m").test(muxers)||(destination.protocol!=="http"&&!protocols.split(/\r?\n/).some(line=>line.trim()===(destination.protocol==="rtsp"?"tcp":destination.protocol))))throw Error("Bundled stream output is unavailable");
   const at=Number.isFinite(options?.offset)?Math.max(0,Math.min(options.offset,info.duration?Math.max(0,info.duration-.5):0)):0;
   const index=Number.isInteger(options?.audioIndex)&&options.audioIndex>=0&&options.audioIndex<info.audioTracks.length?options.audioIndex:Math.max(0,info.audioTracks.findIndex(track=>track.default));
   const track=info.audioTracks[index];

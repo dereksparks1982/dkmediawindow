@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js");
+new vm.Script(host);new vm.Script(player);
+const a=host.indexOf("function broadcastDestination("),b=host.indexOf("async function broadcastOutputPreflight(",a);
+const api=new Function("require","os","crypto",host.slice(a,b)+"return {broadcastDestination,broadcastOutputAvailable}")(require,require("node:os"),require("node:crypto"));
+const d=api.broadcastDestination({protocol:"srt",host:"127.0.0.1",port:9000});
+assert.equal(d.muxer,"mpegts");assert(d.url.includes("mode=caller"));assert(d.receiver.includes("mode=listener"));
+assert.throws(()=>api.broadcastDestination({protocol:"srt",host:"239.1.2.3",port:9000}));
+assert.throws(()=>api.broadcastDestination({protocol:"srt",host:"127.0.0.1",port:65536}));
+assert(api.broadcastOutputAvailable(d," E  mpegts MPEG-TS","Input:\n  srt\nOutput:\n  srt"));
+assert(!api.broadcastOutputAvailable(d," E  mpegts MPEG-TS","Input:\n  srt\nOutput:\n  udp"));
+assert(!api.broadcastOutputAvailable(d," E  mp4 MP4","Output:\n  srt"));
+assert(player.includes('["srt","SRT (MPEG-TS)"]'));
+assert(host.includes("broadcastOutputPreflight(job.destination)"));
+console.log("PASS SRT output destination and sender inventory fixture");
