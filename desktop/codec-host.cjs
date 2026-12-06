@@ -1357,10 +1357,39 @@ async function nativeQueueControl(event,id,action,value){
  const s=nativeQueue;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
  s.last=Date.now();
+ // Each original entry has a unique inherited descriptor, even duplicate songs.
+ // Map only our exact fd paths; do not expose paths or trust arbitrary playlist data.
+ const readOrder=async()=>{
+  const playlist=await queueGet(s,"playlist").catch(()=>null);
+  if(!Array.isArray(playlist)||playlist.length!==s.size)return null;
+  const order=playlist.map(row=>{
+   const name=row?.filename,prefix="/proc/self/fd/";
+   if(typeof name!=="string"||!name.startsWith(prefix))return -1;
+   const fd=Number(name.slice(prefix.length));
+   return Number.isSafeInteger(fd)&&name===prefix+fd?fd-4:-1;
+  });
+  return order.every(i=>Number.isInteger(i)&&i>=0&&i<s.size)&&new Set(order).size===s.size?order:null;
+ };
  if(action==="stop"){closeNativeQueue();return null;}
  if(action==="pause")await queueRPC(s,["cycle","pause"]);
  else if(action==="next"||action==="previous")await queueRPC(s,[action==="next"?"playlist-next":"playlist-prev","weak"]);
- else if(action==="select"&&Number.isInteger(value)&&value>=0&&value<s.size)await queueRPC(s,["set_property","playlist-pos",value]);
+ else if(action==="select"&&Number.isInteger(value)&&value>=0&&value<s.size){
+  const order=await readOrder();
+  if(!order&&(s.shuffle||s.orderUncertain))throw Error("Native shuffled queue order is unavailable");
+  const position=order?order.indexOf(value):value;
+  if(position<0)throw Error("Native queue entry unavailable");
+  await queueRPC(s,["set_property","playlist-pos",position]);
+ }
+ else if(action==="shuffle"&&typeof value==="boolean"){
+  if(value!==!!s.shuffle){
+   if(value&&!(await readOrder()))throw Error("Native queue identities are unavailable");
+   await queueRPC(s,[value?"playlist-shuffle":"playlist-unshuffle"]);
+   s.shuffle=value;
+   if(!(await readOrder())){s.orderUncertain=true;throw Error("Native queue order could not be read");}
+   s.orderUncertain=false;
+  }
+ }
+ else if(action==="jump"&&[-60,-10,10,60].includes(value))await queueRPC(s,["seek",value,"relative+exact"]);
  else if(action==="repeat"&&["off","track","queue"].includes(value)){
   await queueRPC(s,["set_property","loop-file",value==="track"?"inf":"no"]);
   await queueRPC(s,["set_property","loop-playlist",value==="queue"?"inf":"no"]);
@@ -1379,9 +1408,12 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
  else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
  else if(action!=="status")throw Error("Invalid native queue control");
- const [index,position,duration,paused,volume,muted,speed,device,replaygain,pitchCorrection]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume","mute","speed","audio-device","replaygain","audio-pitch-correction"].map(k=>queueGet(s,k).catch(()=>null)));
+ const [playlistPosition,position,duration,paused,volume,muted,speed,device,replaygain,pitchCorrection]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume","mute","speed","audio-device","replaygain","audio-pitch-correction"].map(k=>queueGet(s,k).catch(()=>null)));
+ const order=await readOrder();
  if(nativeQueue!==s)return null;
- return {index,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ if(order)s.orderUncertain=false;
+ const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){

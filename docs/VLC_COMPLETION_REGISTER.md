@@ -218,3 +218,10 @@ Native system LibVLC optical playback now exposes video-track enumeration, curre
 ### VLC-C01/C02 native optical transport and repeat (1.337.0)
 
 Continuous system LibVLC DVD/Blu-ray playback now supports native-clock ±10 and ±60 second seek jumps and A–B repeat through a collapsed transport panel. Markers are scoped to the current seekable title; B must be at least one second after A and before the title end. Explicit navigation and seeking clear markers; polling also clears repeat on title changes, unavailable seeking or a failed return. Repeat uses the existing 350 ms status loop and is approximate, not frame-accurate or sample-accurate. No new dependencies. Source regression fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+
+### VLC-C03 native queue shuffle and seek jumps (1.338.0)
+
+Native gapless local audio queue adds mpv playlist shuffle/unshuffle and exact relative ±10/60-second seek requests using the existing private v0.41.0 runtime. The host maps the native playlist to original queue identities by the unique inherited file descriptor paths, validates a complete permutation, and converts direct track selection back to native playlist positions. The displayed queue follows native order; no path is returned to the renderer. Duplicate songs retain distinct identities. Unshuffle attempts to restore the prior order; unavailable identity data disables shuffle or shuffled selection rather than silently selecting a wrong track. No new dependency. Existing engine audio clock remains in use; shuffled boundary continuity, runtime command behavior and installed acceptance remain unverified. Source mock fixture added but not executed. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+Upstream command reference: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/input.rst

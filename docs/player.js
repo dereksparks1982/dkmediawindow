@@ -6328,6 +6328,9 @@
     track.setAttribute("aria-label","Queue track");repeat.setAttribute("aria-label","Repeat mode");
     for(const [value,label] of [["off","Off"],["track","Repeat track"],["queue","Repeat queue"]]){const option=document.createElement("option");option.value=value;option.textContent=label;repeat.append(option);}
     trackLabel.append("Track ",track);repeatLabel.append("Repeat ",repeat);
+    const shuffle=document.createElement("input"),shuffleLabel=document.createElement("label"),jumpRow=document.createElement("div");shuffle.type="checkbox";shuffle.setAttribute("aria-label","Shuffle native audio queue");shuffleLabel.append(shuffle," Shuffle");jumpRow.className="inline-buttons";
+    const jumpButtons=[-60,-10,10,60].map(n=>button((n>0?"+":"")+n+" s",()=>void request("jump",n)));jumpRow.append(...jumpButtons);
+    const paintOrder=order=>{if(!Array.isArray(order)||order.length!==rows.length||new Set(order).size!==rows.length||!order.every(i=>Number.isInteger(i)&&i>=0&&i<rows.length))return;const signature=order.join(",");if(track.dataset.order===signature)return;track.dataset.order=signature;track.replaceChildren();order.forEach((i,n)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(n+1)+". "+rows[i].name;track.append(option);});};
     const device=document.createElement("select"),speed=document.createElement("select"),mute=document.createElement("input"),deviceLabel=document.createElement("label"),speedLabel=document.createElement("label"),muteLabel=document.createElement("label");
     device.setAttribute("aria-label","Audio output device");speed.setAttribute("aria-label","Playback speed");mute.type="checkbox";mute.setAttribute("aria-label","Mute native audio");
     const defaultDevice=document.createElement("option");defaultDevice.value="auto";defaultDevice.textContent="System default";device.append(defaultDevice);
@@ -6339,7 +6342,8 @@
     const paint=r=>{
       if(!r)return;
       const i=r.index;
-      message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
+      paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=(r.shuffle===true||r.orderUncertain===true)&&!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
+      message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(Number.isInteger(r.playlistPosition)?r.playlistPosition+1:i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
       pause.textContent=r.paused===true?"Play":"Pause";
       if(Number.isInteger(i)&&i>=0&&i<rows.length&&document.activeElement!==track)track.value=String(i);
       if(["off","track","queue"].includes(r.repeat)&&document.activeElement!==repeat)repeat.value=r.repeat;
@@ -6358,7 +6362,7 @@
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices])b.disabled=!id||starting;if(!id||starting)nativeGain.disabled=nativePitch.disabled=true;};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting)nativeGain.disabled=nativePitch.disabled=true;};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
@@ -6372,17 +6376,17 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","volume","repeat","select","replaygain","pitch-correction"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
+        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","jump","shuffle","volume","repeat","select","replaygain","pitch-correction"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
     };
     const pause=button("Pause",()=>void request("pause")),previous=button("Previous",()=>void request("previous")),next=button("Next",()=>void request("next")),close=button("Close / Stop",()=>{end();dialog.close();});
     seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
-    track.onchange=()=>void request("select",Number(track.value));repeat.onchange=()=>void request("repeat",repeat.value);
+    track.onchange=()=>{if(track.value!=="")void request("select",Number(track.value));};repeat.onchange=()=>void request("repeat",repeat.value);shuffle.onchange=()=>void request("shuffle",shuffle.checked);
     device.onchange=()=>void request("device",device.value);speed.onchange=()=>void request("speed",Number(speed.value));mute.onchange=()=>void request("mute",mute.checked);
     nativeGain.onchange=()=>void request("replaygain",nativeGain.value);nativePitch.onchange=()=>void request("pitch-correction",nativePitch.checked);
-    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,nativeGainLabel,nativePitchLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,shuffleLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,nativeGainLabel,nativePitchLabel,seekLabel,jumpRow,volLabel,buttons);document.body.append(dialog);controls();
     dialog.addEventListener("close",()=>{if(id||starting)end();});
     dialog.addEventListener("cancel",()=>end());
     window.addEventListener("pagehide",()=>{if(id||starting)end();});
@@ -6394,7 +6398,7 @@
       }
       const startIndex=Number.isInteger(state.current)&&state.current>=0&&state.current<items.length?state.current:0;
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
+      rows=items;shuffle.checked=false;delete track.dataset.order;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value),startIndex);
