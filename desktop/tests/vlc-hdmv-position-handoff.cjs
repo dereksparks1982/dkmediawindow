@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"../..",p),"utf8");
+const host=read("desktop/codec-host.cjs"),src=read("docs/player.js");
+const valid=new Function(host.slice(host.indexOf("function validBDPreview("),host.indexOf("let dvdVM=null;"))+"return validBDPreview")();
+const can=new Function("return "+src.match(/const canBDResume=(.*?);\n/)[1])();
+const row={kind:"bd-preview",playlist:0,chapter:2,angle:1,still:false,releasable:false,stillRemainingMs:null,pointer:false,menuVisible:false,partial:false,image:"",overlay:"",position:123.5};
+assert(valid(row));assert(can(row));assert(!valid({...row,position:-1}));assert(!valid({...row,playlist:null}));assert(!valid({...row,position:86401}));assert(!can({...row,position:null}));assert(valid({...row,position:undefined}));
+assert(src.includes('bdChapter.value="1";bdAngle.value=String(r.angle??1)'));
+assert(src.includes('item.discResumeOnce=Math.min(86400,artData.discResumeOnce)'));
+assert(src.includes('result.clip&&(!automatic||vmMotionChain)'));
+assert(src.includes('r.clip&&(!automatic||bdMotionChain)'));
+console.log("PASS native Blu-ray position handoff and cancellation guards");

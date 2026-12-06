@@ -2811,6 +2811,7 @@
         size: file.size, mime: file.type || "",
         key: file.dvdToken||("file:" + file.name + ":" + file.size + ":" + file.lastModified),
         embeddedSubtitles: [], embeddedAudio: [], embeddedVideo: [], mkvInspection: "not-mkv"};
+      if(file.bluray&&file.dvdChapter===1&&Number.isFinite(artData?.discResumeOnce)&&artData.discResumeOnce>=0)item.discResumeOnce=Math.min(86400,artData.discResumeOnce);
       newItems.push(item);
       if(window.DKLibraryBridge?.internalPages&&item.libraryId&&artData?.libraryId){
         item.libraryResumeOverride=Math.max(0,Number(artData.libraryPosition)||0);
@@ -4424,14 +4425,14 @@
 
     const buttons=[];let choosing=false;
     const sayCDTrack=n=>window.DKLocale?.get()==="ru"?"Дорожка "+n:"Track "+n;
-    const openDiscResult=result=>{
+    const openDiscResult=(result,resumeAt=null)=>{
       const entries=Array.isArray(result?.items)?result.items:[result];
       if(!entries.length||entries.some(entry=>!entry?.id||typeof entry.name!=="string"))return false;
       if(!entries.some(entry=>entry.dvdMenu===true)){returnDiscItem=null;returnDiscPosition=0;}
       const files=entries.map(entry=>Object.freeze({nativeVirtual:true,dvdToken:entry.id,dvdTitle:entry.title,
         dvdChapter:entry.chapter,dvdAngle:entry.angle,dvdMenuCoordinates:entry.dvdMenu===true&&entry.menuCoordinates?Object.freeze({...entry.menuCoordinates}):null,bluray:entry.bluray===true,blurayIso:entry.blurayIso===true,blurayDrive:entry.blurayDrive===true,blurayPlaylist:entry.playlist,blurayPlaylists:Array.isArray(entry.playlists)?entry.playlists:[],audioCD:entry.audioCD===true,cdMetadata:entry.discMetadata||null,cdTracks:Array.isArray(entry.cdTracks)?entry.cdTracks:[],legacyVideoCD:entry.legacyVideoCD||null,dvdMenu:entry.dvdMenu===true,dvdTitles:Array.isArray(entry.titles)?entry.titles:[],name:entry.name,
         size:0,lastModified:0,type:entry.audioCD?"audio/wav":"video/mpeg",webkitRelativePath:""}));
-      addFiles(files,[],"open",{nativeSrc:"about:blank",cueChapters:result.audioCD?(result.chapters||[]).map((chapter,index)=>({...chapter,text:result.cdTracks?.[index]?.title||sayCDTrack(result.cdTracks?.[index]?.number||index+1)})):result.bluray?(result.chapters||[]):[]});
+      addFiles(files,[],"open",{nativeSrc:"about:blank",discResumeOnce:result.bluray&&result.chapter===1&&Number.isFinite(resumeAt)&&resumeAt>=0?Math.min(86400,resumeAt):null,cueChapters:result.audioCD?(result.chapters||[]).map((chapter,index)=>({...chapter,text:result.cdTracks?.[index]?.title||sayCDTrack(result.cdTracks?.[index]?.number||index+1)})):result.bluray?(result.chapters||[]):[]});
       const index=state.queue.findIndex(item=>item.key===entries[0].id);
       if(index>=0&&index!==state.current)load(index,true);
       settingsDetails.open=false;if(dvdDialog.open)dvdDialog.close();
@@ -4548,7 +4549,7 @@
       }else if(result?.kind==="title")vmStatus.textContent="DVD selected title "+result.title+", chapter "+result.chapter+(result.angle?", angle "+result.angle:"")+".";
       else vmStatus.textContent="DVD navigation ended.";
       for(const b of vmButtons)b.disabled=vmBusy||vmActionDisabled(b.dataset.action,result);
-      vmMotionToggle.disabled=!vmMotionChain&&!canVMMotion(result,0);
+      vmMotionToggle.disabled=!vmMotionChain&&(vmBusy||!canVMMotion(result,0));
     };
     const runVM=async(action,x=null,y=null,automatic=false)=>{
       const item=current(),token=item?.file?.dvdToken;
@@ -4558,7 +4559,7 @@
       if(!vmHoverBusy)vmStatus.textContent="Reading authored DVD menu…";
       try{
         const result=await window.DKCodecBridge.dvdVM(token,action,x,y);
-        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);if(action==="motion"&&result?.kind==="menu"){if(result.clip)showVMClip(result);else{stopVMMotion();vmStatus.textContent="No decodable menu excerpt; interactive navigation remains available.";}}}
+        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);if(action==="motion"&&result?.kind==="menu"){if(result.clip&&(!automatic||vmMotionChain))showVMClip(result);else{stopVMMotion();vmStatus.textContent="No decodable menu excerpt; interactive navigation remains available.";}}}
       }catch(error){if(epoch===vmEpoch&&dvdDialog.open&&current()===vmItem){if(action!=="mouse-select"){stopVMMotion();vmStatus.textContent=String(error?.message||error);vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;}}}
       finally{if(epoch===vmEpoch){vmBusy=false;vmHoverBusy=false;for(const b of vmButtons)b.disabled=vmActionDisabled(b.dataset.action,vmResult);const click=vmQueuedClick;vmQueuedClick=null;if(click&&dvdDialog.open&&current()===item&&vmResult?.kind==="menu")void runVM("mouse",click.x,click.y);else{if(!vmClipURL&&vmMotionChain)stopVMMotion();scheduleVMStill();}}}
     };
@@ -4810,7 +4811,7 @@
     bdPlaylist.addEventListener("input",()=>{paintBDPlaylists();bdChapter.value="1";bdAngle.value="1";showBDInfo();});
     bdChapter.addEventListener("change",showBDInfo);bdAngle.addEventListener("change",showBDInfo);
     section.append(bdLabel,bdPlaylist,bdSearch,bdOrder,bdCount,bdKnown,bdMainFeature,bdChapterLabel,bdChapter,bdChapterList,bdAngleLabel,bdAngle,bdSummary,bdOpen,bdIso,bdDrive,bdChange);
-    const openBluray=async(kind)=>{
+    const openBluray=async(kind,resumeAt=null)=>{
       if(choosing)return;
       const value=bdPlaylist.value.trim(),playlist=value===""?-1:Number(value);
       const chapter=Number(bdChapter.value),angle=Number(bdAngle.value);
@@ -4826,7 +4827,7 @@
         if(kind==="change"&&current()!==item)return;
         if(!result){status("");return;}
         if(result.unavailable){status("Blu-ray playback backend is unavailable in this installation.");return;}if(result.noDrive){status("No optical drive found.");return;}
-        openDiscResult(result);
+        openDiscResult(result,resumeAt);
       }catch(_){status(window.DKLocale?.pair("Cannot open this Blu-ray playlist, chapter or angle.","Не удалось открыть список, главу или ракурс Блю-рей.")||"Blu-ray selection unavailable.");}
       finally{choosing=false;buttons.forEach(b=>b.disabled=false);}
     };
@@ -4891,6 +4892,7 @@
     const updateBDVM=()=>{
       for(const b of bdVMButtons)b.disabled=!bdVMAllowed(b.dataset.action,bdVMStarted,bdVMResult,bdVMBusy);
       bdVMPlay.disabled=bdVMBusy||!Number.isInteger(bdVMResult?.playlist);
+      bdVMResume.disabled=bdVMBusy||!canBDResume(bdVMResult);
       bdMotionToggle.disabled=!bdMotionChain&&(bdVMBusy||!canBDMotion(bdVMResult,0));
     };
     const clearBDVM=()=>{
@@ -4911,8 +4913,8 @@
         if(r.image)bdVMImage.src="data:image/jpeg;base64,"+r.image;else bdVMImage.removeAttribute("src");
         if(r.overlay)bdVMOverlay.src="data:image/png;base64,"+r.overlay;else bdVMOverlay.removeAttribute("src");
         bdVMFrame.hidden=!r.image&&!r.overlay;bdVMFrame.style.cursor=r.pointer?"pointer":"default";
-        bdVMStatus.textContent=(r.menuVisible?"Authored menu reported":"No menu reported")+(r.playlist===null?"":" · Playlist "+String(r.playlist).padStart(5,"0"))+(r.still?(r.stillRemainingMs!==null?" · Timed still "+Math.ceil(r.stillRemainingMs/1000)+"s":" · Still frame"):"")+(r.partial?" · Some graphics unsupported":"")+". Preview only; use Refresh, Play excerpt or a navigation key.";
-        if(action==="bd-motion"){if(r.clip)showBDClip(r);else{stopBDMotion();bdVMStatus.textContent="No decodable excerpt; interactive frame remains available.";}}
+        bdVMStatus.textContent=(r.menuVisible?"Authored menu reported":"No menu reported")+(r.playlist===null?"":" · Playlist "+String(r.playlist).padStart(5,"0"))+(r.still?(r.stillRemainingMs!==null?" · Timed still "+Math.ceil(r.stillRemainingMs/1000)+"s":" · Still frame"):"")+(r.partial?" · Some graphics unsupported":"")+(canBDResume(r)?" · Native read position "+bdClock(r.position):"")+". Preview only; use Refresh, Play excerpt or a navigation key.";
+        if(action==="bd-motion"){if(r.clip&&(!automatic||bdMotionChain))showBDClip(r);else{stopBDMotion();bdVMStatus.textContent="No decodable excerpt; interactive frame remains available.";}}
       }catch(error){
         if(epoch===bdVMEpoch&&dvdDialog.open&&current()===item){
           if(action==="bd-hover")return;
@@ -4940,6 +4942,15 @@
       if(bdHoverBusy){bdQueuedClick=p;return;}
       if(!bdVMBusy)void runBDVM("bd-click",p.x,p.y);
     });
+    const canBDResume=r=>r?.kind==="bd-preview"&&Number.isInteger(r.playlist)&&r.playlist>=0&&r.playlist<=99999&&Number.isFinite(r.position)&&r.position>=0&&r.position<=86400;
+    const bdVMResume=document.createElement("button");bdVMResume.type="button";bdVMResume.className="btn small";bdVMResume.textContent="Play from native read position";bdVMResume.disabled=true;
+    bdVMResume.onclick=()=>{
+      const r=bdVMResult;
+      if(bdVMBusy||choosing||current()!==bdVMItem||!canBDResume(r))return;
+      stopBDMotion();stopBDClip();
+      bdPlaylist.value=String(r.playlist);paintBDPlaylists();bdChapter.value="1";bdAngle.value=String(r.angle??1);showBDInfo();
+      void openBluray("change",r.position);
+    };
     const bdVMPlay=document.createElement("button");bdVMPlay.type="button";bdVMPlay.className="btn small";bdVMPlay.textContent="Play current playlist / chapter / angle";bdVMPlay.disabled=true;
     bdVMPlay.onclick=()=>{
       if(bdVMBusy||choosing||current()!==bdVMItem||!Number.isInteger(bdVMResult?.playlist))return;
@@ -4950,7 +4961,7 @@
       const action={ArrowUp:"bd-up",ArrowDown:"bd-down",ArrowLeft:"bd-left",ArrowRight:"bd-right",Enter:"bd-enter"}[event.key]||(/^[0-9]$/.test(event.key)?"bd-digit-"+event.key:null);
       if(action){event.preventDefault();event.stopPropagation();void runBDVM(action);}
     });
-    const bdKeyHint=document.createElement("p");bdKeyHint.className="helper";bdKeyHint.textContent="Focus this panel to use arrow keys, Enter and authored numeric keys 0–9.";bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdMotionToggle,bdVMControls,bdVMPlay,bdVMStatus,bdKeyHint);section.append(bdVMPanel);
+    const bdKeyHint=document.createElement("p");bdKeyHint.className="helper";bdKeyHint.textContent="Focus this panel to use arrow keys, Enter and authored numeric keys 0–9.";bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdMotionToggle,bdVMControls,bdVMPlay,bdVMResume,bdVMStatus,bdKeyHint);section.append(bdVMPanel);
     const translateBD=()=>{
       const say=(en,ru)=>window.DKLocale?.pair(en,ru)||(window.DKLocale?.get()==="ru"?ru:en);
       bdLabel.textContent=say("Blu-ray playlist (blank = automatic)","Список Блю-рей (пусто = автоматически)");

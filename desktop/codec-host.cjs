@@ -705,6 +705,7 @@ function validBDPreview(r){
  const optional=(n,max,min=0)=>n===null||Number.isInteger(n)&&n>=min&&n<=max;
  const encoded=(s,max,prefix)=>typeof s==="string"&&s.length<=max&&(s===""||s.length%4===0&&s.startsWith(prefix)&&/^[A-Za-z0-9+/]+={0,2}$/.test(s));
  return r.kind==="bd-preview"&&optional(r.playlist,99999)&&optional(r.chapter,999,1)&&optional(r.angle,9,1)&&
+ (r.position===undefined||r.position===null||r.playlist!==null&&Number.isFinite(r.position)&&r.position>=0&&r.position<=86400)&&
  ["still","releasable","pointer","menuVisible","partial"].every(k=>typeof r[k]==="boolean")&&(!r.releasable||r.still)&&(r.stillRemainingMs===null||r.releasable&&Number.isInteger(r.stillRemainingMs)&&r.stillRemainingMs>=0&&r.stillRemainingMs<=300000)&&encoded(r.image,533336,"/9j/")&&encoded(r.overlay,1200000,"iVBORw0KGgo")&&(r.clip===undefined||encoded(r.clip,1200000,"GkXfo"));
 }
 let dvdVM=null;

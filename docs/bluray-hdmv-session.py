@@ -169,6 +169,7 @@ class Navigator:
         self.play = self.bind("bd_play",I,P)
         self.menu = self.bind("bd_menu_call",I,P,C.c_int64)
         self.read = self.bind("bd_read_ext",I,P,P,I,C.POINTER(Event))
+        self.tell_time = self.bind("bd_tell_time",C.c_uint64,P)
         self.input = self.bind("bd_user_input",I,P,C.c_int64,U)
         self.mouse = self.bind("bd_mouse_select",I,P,C.c_int64,W,W)
         self.get_event = self.bind("bd_get_event",I,P,C.POINTER(Event))
@@ -290,7 +291,10 @@ class Navigator:
             remaining = max(0,min(300000,math.ceil((self.deadline-time.monotonic())*1000)))
         overlay = self.graphics.png()
         pointer = bool(overlay) and 0<self.graphics.width<=1920 and 0<self.graphics.height<=1080
-        return {"kind":"bd-preview","playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
+        # Native read-head position, not the timestamp of the displayed JPEG.
+        ticks = self.tell_time(self.handle) if self.playlist is not None else None
+        position = ticks / 90000 if ticks is not None and 0 <= ticks <= 86400*90000 else None
+        return {"kind":"bd-preview","position":position,"playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
                 "still":self.still,"releasable":self.releasable,"stillRemainingMs":remaining,
                 "menuVisible":self.menu_visible or self.graphics.visible is not None,
                 "pointer":pointer,"image":self.picture,"overlay":overlay,"partial":self.graphics.partial}
