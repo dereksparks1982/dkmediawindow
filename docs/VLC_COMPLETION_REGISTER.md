@@ -15,3 +15,7 @@ Do not mark the above complete merely because a source route or preview exists. 
 ## Pinned initial module inventory (1.295.0)
 
 See [VLC module identifiers](VLC_MODULE_BASELINE.json) for the 496 parsed unique module IDs from VLC 3.0.21. This is one stable reference baseline, not a claim that 3.0.21 is the latest release or that module count equals user-facing feature count. All entries begin unassessed; use `python3 maintenance/audit_vlc_modules.py --assessment assessment.json` to generate a gap report. Add later source versions cumulatively and assess platform-specific, obsolete and alternate implementations instead of silently removing them. No dependency has been linked by this inventory import.
+
+### VLC-C03 implementation evidence candidate (1.296.0)
+
+Run `python3 maintenance/check_mpv_gapless.py --mpv /path/to/digital-audio/bin/mpv --libdir /path/to/digital-audio/lib`. This invokes upstream mpv gapless playback through its actual PCM output and compares known lossless samples across three files. It is an offline engine experiment, not proof of real-time hardware continuity or Player integration. Next: integrate one authorized native queue with Player state, pause/seek, track selection, device selection, volume, effects and recovery, then test encoded delay/padding, mixed rates and physical output. Do not mark C03 closed based on this fixture alone.

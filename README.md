@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.295.0  
+**Current version:** 1.296.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -455,3 +455,8 @@ Add previous/next received page and subpage controls to the existing live telete
 ### 1.295.0 · VLC source inventory and historical audio routing
 
 Import an additive, identifier-only VLC 3.0.21 module baseline (496 unique IDs parsed from VideoLAN modules/MODULES_LIST; upstream blob 994dd37b46330cf99c59d2d4717e87ebfa9f4a57). Add a maintainer report comparing assessed IDs against the baseline, preserving unknown targets and requiring evidence for verified status. Consolidate historical audio file classification across folder ingest and continuous playback, including AMR-WB, QCP, SMAF, ATRAC, speech and DSD suffixes; extend external audio picker hints. Native probe video classification takes precedence. Existing decoder routes, UI and output modes are retained. This is source routing and an upstream audit baseline, not an imported libVLC binary or verified new codec playback. Continuous optical navigation, BD-J, sample-accurate gapless audio and full teletext remain open; installed tests deferred.
+
+
+### 1.296.0 · Native mpv gapless audio candidate and PCM boundary evidence
+
+Add a maintainer-only executable harness that uses the existing private mpv runtime's upstream gapless-audio implementation with a single audio output and a fixed lossless PCM format. Generate distinct deterministic adjacent WAV fixtures, render through mpv's PCM output, and compare every output byte to the expected concatenation, reporting sample counts and the first differing sample. Exercise both gapless and disabled modes separately. No external audio devices, source files, user configuration or network are needed. Pin upstream mpv v0.40.0 documentation/code references. This harness is not wired to the ordinary Player queue; the private mpv payload is unavailable in the authoring environment and execution/installed acceptance remain outstanding. VLC continuous optical navigation, BD-J, full teletext and normal-player sample-accurate gapless playback remain open.

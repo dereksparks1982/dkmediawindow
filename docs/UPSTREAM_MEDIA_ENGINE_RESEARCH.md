@@ -41,3 +41,7 @@ FFmpeg 8.0 generation includes native ProRes RAW, APV and RealVideo 6 decoders: 
 These are research candidates, not new linked or distributed dependencies. Pin versions, validate platform support and test real devices before marking any implementation complete.
 
 VLC 3.0.21 source inventory is now pinned by upstream blob in [VLC_MODULE_BASELINE.json](VLC_MODULE_BASELINE.json). Use its module IDs for coverage accounting. Direct source reuse must include the applicable notices and corresponding-source obligations; prefer native library integration when it can keep the existing DK interface and actual playback state synchronized.
+
+## Native gapless implementation reference (1.296.0)
+
+Use mpv v0.40.0's upstream `--gapless-audio=yes` device-retention mechanism; see [options](https://github.com/mpv-player/mpv/blob/v0.40.0/DOCS/man/options.rst) (blob b82c76d44a8dc4a0c12789d4a0d347dff081459c), [PCM output documentation](https://github.com/mpv-player/mpv/blob/v0.40.0/DOCS/man/ao.rst) (blob 7eb7c97d6b729beb3dde6237ad3405b0e4e42fdc), and [native audio implementation](https://github.com/mpv-player/mpv/blob/v0.40.0/player/audio.c) (blob ec0f5abce4f6c8511f13bbf5ce49afcf009dda98). The upstream device buffering mechanism can still underrun on slow file transitions. The new fixture invokes the actual engine rather than reproducing the implementation in JavaScript. No upstream source copied or new binary linked in this commit.
