@@ -858,6 +858,8 @@ async function continuousDiscStart(event,id,rect){
    if(msg.ok!==true)throw Error(String(msg.error||"LibVLC optical runtime unavailable").slice(0,240));
    const result=msg.result;
    if(!result||typeof result.state!=="string"||typeof result.seekable!=="boolean"||!["time","duration","volume","title","chapter"].every(k=>Number.isFinite(result[k])))throw Error("Invalid optical state");
+   const repeat=result.repeatRange;
+   if(!repeat||![repeat.a,repeat.b].every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=86400)||repeat.b!==null&&(repeat.a===null||repeat.b-repeat.a<0.999)||typeof repeat.note!=="string"||repeat.note.length>120)throw Error("Invalid optical repeat range");
    if(!["titleCount","chapterCount"].every(k=>Number.isInteger(result[k])&&result[k]>=0&&result[k]<=10000))throw Error("Invalid optical navigation counts");
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!validTracks(result.videoTracks)||result.videoTracks.some(row=>row.id<0)||!Number.isInteger(result.videoTrack)||result.videoTrack< -1||result.videoTrack>2147483647||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
@@ -909,7 +911,8 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="close"){closeContinuousDisc();return null;}
  verifyDVD(s.source);
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
- if(["pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
+ if(action==="jump"&&[-60,-10,10,60].includes(value))return discRPC(s,{action,value});
+ if(["loop-a","loop-b","loop-clear","pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
  if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});

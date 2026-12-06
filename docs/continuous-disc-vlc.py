@@ -303,6 +303,9 @@ def main():
         player.video_set_mouse_input(True)
         player.video_set_key_input(True)
         started = False
+        loop_a = loop_b = loop_title = None
+        loop_pending = None
+        loop_note = ""
         devices = []
         current_device = None
         device_requested = None
@@ -340,6 +343,48 @@ def main():
                     raise RuntimeError("Start optical playback first")
                 elif action == "status":
                     surface.place(cmd.get("rect"))
+                    if loop_a is not None and (player.get_title() != loop_title or (player.get_state() in (vlc.State.Playing, vlc.State.Paused) and not player.is_seekable())):
+                        loop_a = loop_b = loop_title = loop_pending = None
+                        loop_note = "Repeat cleared after disc navigation"
+                    if loop_b is not None and player.get_state() == vlc.State.Playing:
+                        now = player.get_time()
+                        if loop_pending is not None:
+                            if loop_a - 1000 <= now < loop_b:
+                                loop_pending = None
+                            elif time.monotonic() - loop_pending >= 2:
+                                loop_a = loop_b = loop_title = loop_pending = None
+                                loop_note = "Disc did not return to the repeat range"
+                        elif now >= loop_b:
+                            player.set_time(loop_a)
+                            loop_pending = time.monotonic()
+                elif action in ("loop-a", "loop-b", "loop-clear"):
+                    if action == "loop-clear":
+                        loop_a = loop_b = loop_title = loop_pending = None
+                        loop_note = ""
+                    else:
+                        now, length, title = player.get_time(), player.get_length(), player.get_title()
+                        if player.get_state() not in (vlc.State.Playing, vlc.State.Paused) or not player.is_seekable() or title < 0 or not 0 <= now < min(length, 86400000):
+                            raise RuntimeError("Repeat markers require a seekable disc title")
+                        if action == "loop-a":
+                            loop_a, loop_title = now, title
+                            loop_b = loop_pending = None
+                            loop_note = ""
+                        else:
+                            if loop_a is None or title != loop_title or now - loop_a < 1000 or now > length - 500:
+                                raise RuntimeError("Mark B at least one second after A, before the title ends")
+                            loop_b = now
+                            player.set_time(loop_a)
+                            loop_pending = time.monotonic()
+                            loop_note = ""
+                elif action == "jump":
+                    value = cmd.get("value")
+                    now, length = player.get_time(), player.get_length()
+                    if type(value) is not int or value not in (-60, -10, 10, 60) or not player.is_seekable() or not 0 <= now < length:
+                        raise RuntimeError("Disc seek jump is unavailable")
+                    target = max(0, min(length - 1, now + value * 1000))
+                    loop_a = loop_b = loop_title = loop_pending = None
+                    loop_note = ""
+                    player.set_time(target)
                 elif action == "disc-descriptions":
                     title = player.get_title()
                     extra["discDescriptions"] = {"title": title,
@@ -362,16 +407,25 @@ def main():
                     if player.set_rate(value) != 0:
                         raise RuntimeError("Disc rejected the playback rate")
                 elif action in nav:
+                    if action in ("activate", "popup"):
+                        loop_a = loop_b = loop_title = loop_pending = None
+                        loop_note = ""
                     player.navigate(nav[action])
                 elif action == "previous":
+                    loop_a = loop_b = loop_title = loop_pending = None
+                    loop_note = ""
                     player.previous_chapter()
                 elif action == "next":
+                    loop_a = loop_b = loop_title = loop_pending = None
+                    loop_note = ""
                     player.next_chapter()
                 elif action in ("title", "chapter"):
                     value = cmd.get("value")
                     count = player.get_title_count() if action == "title" else player.get_chapter_count()
                     if type(value) is not int or not 0 <= value < min(count, 10000):
                         raise RuntimeError("Requested disc title or chapter is unavailable")
+                    loop_a = loop_b = loop_title = loop_pending = None
+                    loop_note = ""
                     if action == "title":
                         player.set_title(value)
                     else:
@@ -380,6 +434,8 @@ def main():
                     value = cmd.get("value")
                     if type(value) not in (int,float) or not math.isfinite(value) or not player.is_seekable() or not 0 <= value <= 86400 or value*1000 >= player.get_length():
                         raise RuntimeError("Seek is unavailable")
+                    loop_a = loop_b = loop_title = loop_pending = None
+                    loop_note = ""
                     player.set_time(round(value*1000))
                 elif action == "volume":
                     value = cmd.get("value")
@@ -494,6 +550,9 @@ def main():
                 reply(True, {"state": state, "time": max(0,player.get_time())/1000,
                              "duration": max(0,player.get_length())/1000,
                              "seekable": bool(player.is_seekable()),
+                             "repeatRange": {"a": None if loop_a is None else loop_a/1000,
+                                             "b": None if loop_b is None else loop_b/1000,
+                                             "note": loop_note},
                              "pausable": bool(player.can_pause()),
                              "rate": player.get_rate(),
                              "pictureRequested": picture,

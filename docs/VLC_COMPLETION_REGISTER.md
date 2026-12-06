@@ -213,3 +213,8 @@ Native system LibVLC optical title and chapter descriptions now load on demand w
 ### VLC-C01/C02 native optical video tracks (1.336.0)
 
 Native system LibVLC optical playback now exposes video-track enumeration, current track readback and validated switching between available video streams in the existing collapsed Picture controls. Revalidate the requested nonnegative track ID in the worker; disabling video is intentionally excluded to preserve authored menu visibility. Unsupported changes are nonfatal. This is alternate video stream selection, not DVD/Blu-ray angle selection. No new dependencies. Source fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+
+### VLC-C01/C02 native optical transport and repeat (1.337.0)
+
+Continuous system LibVLC DVD/Blu-ray playback now supports native-clock ±10 and ±60 second seek jumps and A–B repeat through a collapsed transport panel. Markers are scoped to the current seekable title; B must be at least one second after A and before the title end. Explicit navigation and seeking clear markers; polling also clears repeat on title changes, unavailable seeking or a failed return. Repeat uses the existing 350 ms status loop and is approximate, not frame-accurate or sample-accurate. No new dependencies. Source regression fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.

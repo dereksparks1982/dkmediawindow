@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),worker=read("docs/continuous-disc-vlc.py"),player=read("docs/player.js");
+for(const action of ["jump","loop-a","loop-b","loop-clear"])for(const src of [host,worker,player])assert(src.includes('"'+action+'"'));
+assert(host.includes("Invalid optical repeat range"));
+assert(worker.includes("now - loop_a < 1000"));
+assert(worker.includes("player.get_title() != loop_title"));
+assert(worker.includes("time.monotonic() - loop_pending >= 2"));
+assert(worker.includes("player.set_time(loop_a)"));
+assert(worker.includes("value not in (-60, -10, 10, 60)"));
+assert(player.includes("paintDiscRepeat(result)"));
+assert(player.includes("discRepeat,volumeLabel"));
+console.log("Optical repeat and seek source wiring OK");

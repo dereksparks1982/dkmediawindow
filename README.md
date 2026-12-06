@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.336.0  
+**Current version:** 1.337.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -534,3 +534,8 @@ The existing system LibVLC optical engine now exposes authored title and chapter
 ### Native optical video track selection (1.336.0)
 
 Native system LibVLC optical playback now exposes video-track enumeration, current track readback and validated switching between available video streams in the existing collapsed Picture controls. Revalidate the requested nonnegative track ID in the worker; disabling video is intentionally excluded to preserve authored menu visibility. Unsupported changes are nonfatal. This is alternate video stream selection, not DVD/Blu-ray angle selection. No new dependencies. Source fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+
+### Native optical seek jumps and A–B repeat (1.337.0)
+
+Continuous system LibVLC DVD/Blu-ray playback now supports native-clock ±10 and ±60 second seek jumps and A–B repeat through a collapsed transport panel. Markers are scoped to the current seekable title; B must be at least one second after A and before the title end. Explicit navigation and seeking clear markers; polling also clears repeat on title changes, unavailable seeking or a failed return. Repeat uses the existing 350 ms status loop and is approximate, not frame-accurate or sample-accurate. No new dependencies. Source regression fixture added but not executed; installed optical verification remains open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
