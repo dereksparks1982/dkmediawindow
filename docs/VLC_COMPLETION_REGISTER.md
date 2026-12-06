@@ -64,3 +64,12 @@ Optional automatic handoff from authored DVD VM title results after explicit act
 ### VLC-C01/C02 optical handoff and cancellation (1.313.0)
 
 Add session-local, default-off HDMV automatic playlist handoff after a menu-visible to menu-closed transition and a permitted authored action. Start at the selected chapter and angle, not an assumed exact preview timestamp. Preserve manual playlist and native-position playback. Prevent native session creation after a close invalidates a pending source resolution, and guard stale asynchronous disc selection. No new imported code. Continuous DVD/HDMV navigation and BD-J remain open; no parity certification.
+
+
+### VLC-C01/C02 continuous optical engine restored (1.314.0)
+
+Owner approved compliant upstream reuse, including LGPL. Restore complete unmodified python-vlc 3.0.21203 and system LibVLC 3.x X11 drawable route. Existing independent preview and title routes remain. Native controls serialize user actions; close the helper on leaving Player or teardown. Requires installed LibVLC and suitable optical plugins. BD-J depends on runtime support, Java and actual disc; do not mark verified. Wayland, real disc fixtures, full transport integration and commercial compliance review remain open. Do not redistribute GPL plugins as if covered by LibVLC's LGPL license.
+
+### Commercial distribution policy
+
+Prefer public-domain and permissive libraries; allow LGPL components when obligations are recorded and met. Use GPL components only after reviewing the particular integration and corresponding-source duties. Keep proprietary DK code separate where legally appropriate; separate processes are not a blanket exemption. Paid licences remain last resort. Preserve all notices, exact source versions and source availability, library replacement/relinking rights and required reverse-engineering permissions; audit actual distributed binaries, transitive dependencies and patent obligations before sale. Format compatibility goals are unchanged.

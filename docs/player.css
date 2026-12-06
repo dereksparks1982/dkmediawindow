@@ -2404,3 +2404,10 @@ html.dk-standalone .screen.dk-radio-playing:not(.stopped)>.dk-live-player-tools:
 /* Replay actions are menu-only. Keep existing radio buffer status text. */
 html.dk-standalone .dk-app-menu-group[hidden]{display:none!important}
 html.dk-guide-mini-player .player-context-menu{max-height:calc(100% - 16px);max-width:calc(100% - 16px);overflow:auto;}
+
+/* Native libVLC X11 child occupies only this dedicated disc video rectangle. */
+.dk-continuous-disc{width:min(900px,94vw);max-width:94vw;max-height:96vh;box-sizing:border-box;overflow:auto;padding:12px;}
+.dk-native-disc-surface{width:100%;height:min(52vh,480px);min-height:100px;background:#000;}
+.dk-continuous-disc .inline-buttons{display:flex;flex-wrap:wrap;gap:4px;}
+.dk-continuous-disc label{display:flex;gap:8px;align-items:center;}
+.dk-continuous-disc input[type="range"]{flex:1;}

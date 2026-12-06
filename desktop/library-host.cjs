@@ -6197,6 +6197,7 @@ function showPage(page,remember=true){
   if(page==="player"&&!installedWindow())return false;
   activePage=page;guidePlayerBounds=null;setGuidePlayerCompact(false);
   if(page!=="player"){
+   require("./codec-host.cjs").closeContinuousDisc?.();
    // Stream-only grants have no background playback/retention mode.
    for(const [token,entry] of networkGrants)
     if(entry.torrentJobId)dropTVGrant(token);
