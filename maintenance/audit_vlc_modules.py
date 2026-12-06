@@ -14,6 +14,9 @@ def audit(baseline, assessments):
         raise ValueError("duplicate baseline module")
     if not isinstance(assessments, dict):
         raise ValueError("assessment must be an object keyed by module ID")
+    unknown = sorted(set(assessments) - set(names))
+    if unknown:
+        raise ValueError("assessment IDs absent from baseline: " + ", ".join(unknown))
     counts = Counter()
     rows = []
     for name in sorted(set(names) | set(assessments)):
@@ -23,8 +26,10 @@ def audit(baseline, assessments):
         status = entry.get("status", "unassessed")
         if status not in STATUSES:
             raise ValueError("invalid status: " + name)
-        if status in {"verified", "platform-specific"} and not (isinstance(entry.get("evidence"), list) and any(isinstance(x, str) and x.strip() for x in entry["evidence"])):
+        if status != "unassessed" and not (isinstance(entry.get("evidence"), list) and entry["evidence"] and all(isinstance(x, str) and x.strip() for x in entry["evidence"])):
             raise ValueError("evidence required: " + name)
+        if status != "unassessed" and not (isinstance(entry.get("notes"), str) and entry["notes"].strip()):
+            raise ValueError("scope and limitations required: " + name)
         counts[status] += 1
         rows.append({"id": name, "status": status, "baseline": name in names,
                      "evidence": entry.get("evidence", []), "notes": entry.get("notes", "")})
@@ -33,11 +38,18 @@ def audit(baseline, assessments):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--assessment", type=Path)
+    parser.add_argument("--assessment", type=Path, default=ROOT / "docs/VLC_MODULE_ASSESSMENT.json")
+    parser.add_argument("--summary", action="store_true", help="Print counts and outstanding IDs only")
     args = parser.parse_args()
     baseline = json.loads((ROOT / "docs/VLC_MODULE_BASELINE.json").read_text(encoding="utf-8"))
-    assessments = json.loads(args.assessment.read_text(encoding="utf-8")) if args.assessment else {}
-    print(json.dumps(audit(baseline, assessments), indent=2))
+    assessments = json.loads(args.assessment.read_text(encoding="utf-8"))
+    report = audit(baseline, assessments)
+    if args.summary:
+        rows = report.pop("modules")
+        report["baseline_total"] = len(rows)
+        report["unassessed_ids"] = [row["id"] for row in rows if row["status"] == "unassessed"]
+        report["open_review_ids"] = [row["id"] for row in rows if row["status"] not in {"unassessed", "verified", "platform-specific"}]
+    print(json.dumps(report, indent=2))
 
 if __name__ == "__main__":
     main()

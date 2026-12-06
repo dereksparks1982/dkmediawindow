@@ -1,0 +1,268 @@
+{
+  "access_realrtsp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "adaptive": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "alsa": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-digital-receiver.cjs"
+    ],
+    "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
+  },
+  "cc": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "cdda": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-audio-cd-navigation.cjs"
+    ],
+    "notes": "CD identity, track navigation and nine rip output choices; physical discs and complete CD access behavior not verified."
+  },
+  "demux_stl": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "dvdnav": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-dvd-first-play.cjs"
+    ],
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open."
+  },
+  "dvdread": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-dvd-first-play.cjs"
+    ],
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open."
+  },
+  "edgedetection": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-picture-gradient.cjs"
+    ],
+    "notes": "Display-only edge/gradient effect; VLC pixel-level equivalence and transcode route not verified."
+  },
+  "fps": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-frame-rate-targets.cjs"
+    ],
+    "notes": "Native cadence and interpolation options; output timing not verified."
+  },
+  "gradient": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-picture-gradient.cjs"
+    ],
+    "notes": "Display-only edge/gradient effect; VLC pixel-level equivalence and transcode route not verified."
+  },
+  "grain": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-picture-grain.cjs"
+    ],
+    "notes": "Display film grain effect; not a claim of native or export parity."
+  },
+  "http": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "https": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "libbluray": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-hdmv-position-handoff.cjs"
+    ],
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open."
+  },
+  "logo": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-video-logo-overlay.cjs"
+    ],
+    "notes": "Static display overlay with nine placements; animation and stream/export coverage not established."
+  },
+  "lua": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-lua-package.cjs"
+    ],
+    "notes": "Restricted Lua package integration; full VLC extension API not established."
+  },
+  "marq": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-video-marquee.cjs"
+    ],
+    "notes": "Static text display overlay; full marquee parameters and export coverage unverified."
+  },
+  "mono": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-stereo-mode.cjs"
+    ],
+    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+  },
+  "playlist": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-local-playlist-export.cjs"
+    ],
+    "notes": "M3U8, PLS, XSPF, WPL and ASX export routes; full playlist parser and service parity not verified."
+  },
+  "posterize": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-picture-posterize.cjs"
+    ],
+    "notes": "Display color quantization; native/export equivalence unverified."
+  },
+  "remap": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-stereo-mode.cjs"
+    ],
+    "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established."
+  },
+  "rtp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "sap": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-sdp-import.cjs"
+    ],
+    "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "sdp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-sdp-import.cjs"
+    ],
+    "notes": "Bounded SDP import reusing SAP/RTP route; only supported multicast MPEG-TS sessions."
+  },
+  "spatializer": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-room-spatializer.cjs"
+    ],
+    "notes": "Optional Web Audio room effect; native output and acoustic comparison unverified."
+  },
+  "spdif": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-digital-receiver.cjs"
+    ],
+    "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
+  },
+  "stereo_widen": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-stereo-widener.cjs"
+    ],
+    "notes": "Optional bounded stereo widening; hardware and exact algorithm equivalence unverified."
+  },
+  "stl": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "subsdec": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "subtitle": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "telx": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-broadcast-teletext.cjs"
+    ],
+    "notes": "Base-level broadcast page cache; enhanced packets, full national sets and installed runtime verification remain open."
+  },
+  "tospdif": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-digital-receiver.cjs"
+    ],
+    "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
+  },
+  "ttml": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "udp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-network-media-bundle.cjs"
+    ],
+    "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "wave": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-video-wave-effect.cjs"
+    ],
+    "notes": "Optional display distortion; exact effect and export coverage unverified."
+  },
+  "webvtt": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-caption-compatibility.cjs"
+    ],
+    "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "zvbi": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-broadcast-teletext.cjs"
+    ],
+    "notes": "Base-level broadcast page cache; enhanced packets, full national sets and installed runtime verification remain open."
+  }
+}

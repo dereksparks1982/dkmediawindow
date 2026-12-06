@@ -1,3 +1,7 @@
+## 1.310.0: Persistent VLC module assessment
+
+- Map 38 of 496 pinned VLC module identifiers to existing DK implementation evidence and specific remaining limitations. Retain 458 unassessed identifiers, add a default assessment and concise gap report, and reject unknown IDs or unsupported assessment claims. No playback or dependency changes; installed parity not certified.
+
 ## 1.309.0: Enhanced graphical teletext sizing
 
 - Implement double-width and double-size spacing controls, covered-cell placement, lower-row background preservation, edge fallback and held-mosaic size/reset handling. Based on ETSI EN 300 706 table 26 and annex C.3; original implementation, no new dependency. X/26 overlays and installed broadcast verification remain pending.

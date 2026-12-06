@@ -44,3 +44,8 @@ Invalidate active magazine/page associations on transport errors and explicit di
 ### VLC-C04 graphical sizing (1.309.0)
 
 Original implementation based on [ETSI EN 300 706 V1.2.1](https://www.etsi.org/deliver/etsi_en/300700_300799/300706/01.02.01_60/en_300706v010201p.pdf), table 26 and annex C.3. Support horizontal and combined enlargement, lower-row suppression with retained background, safe boundary reduction and held-mosaic size transitions. No new code import. X/26 overlays, broader character sets and installed broadcast evidence remain open.
+
+
+### VLC-C05 first persistent assessment (1.310.0)
+
+See [VLC_MODULE_ASSESSMENT.json](VLC_MODULE_ASSESSMENT.json). 38 of 496 modules have source-level partial assessments with existing regression references and explicit limits; 458 remain unassessed. No module is marked verified. Run `python3 maintenance/audit_vlc_modules.py --summary` for the outstanding IDs, or omit the switch for individual evidence. This is an audit milestone, not closure or a percentage of user-facing parity. Prefer public-domain, MIT/BSD/ISC/Apache and similar permissive code; do not introduce new GPL/LGPL or paid dependencies without owner approval. Keep proprietary format compatibility on the roadmap regardless of source implementation choice.
