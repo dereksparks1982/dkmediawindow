@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.297.0  
+**Current version:** 1.298.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -465,3 +465,8 @@ Add a maintainer-only executable harness that uses the existing private mpv runt
 ### 1.297.0 · Completed playback history and watched corners
 
 Allow up to one second of clock rounding (at most one percent for short clips) only on confirmed source EOF, not ordinary progress or seeks. Preserve incomplete/early decoder ends and prevent late progress from restoring the local resume clock after completion. Clear completed resume/sequence-selection state, refresh watched library cards and live-tile pools on catalog changes, invalidate completed Continue Watching and Up Next faces and rotation history, and paint separate top-right yellow watched folds on Windows tiles, sidebar faces and queue cards. Series overview indicators require all catalogued episodes complete; individual episode indicators use the exact episode. Retain favourite stars and existing layout. Source changes only; installed playback and visual acceptance pending. No complete VLC parity claim; VLC register remains open.
+
+
+### 1.298.0 · Radio live tile guide destination and station highlighting
+
+Windows and sidebar Radio live tiles open the Radio Guide at the selected station ID, rather than a full Player or station page. Keep the guide destination through delayed catalogue loading and pagination refreshes, center the exact row or poster, show selection separately from confirmed Now Playing/Tuned state, and keep audio in the existing mini-player with Home autoplay preference respected. Manual search, filter, page changes and scrolling release the automatic location. Reopening Radio locates the currently tuned station when available. Source implementation only; installed runtime acceptance remains pending.

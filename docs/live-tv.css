@@ -361,3 +361,10 @@ html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#a855f
 #liveTvPanel .dk-page-label:disabled{cursor:default}
 .dk-radio-extra-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0}.dk-radio-extra-filters:empty{display:none}
 .dk-page-jump{width:min(360px,90vw)}.dk-page-jump-form{display:grid;gap:10px}
+
+/* Radio Guide: distinguish selected tile destination from confirmed playback. */
+html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-selected{outline:3px solid var(--dk-accent,#a855f7)!important;outline-offset:-3px;background:#38264b!important;}
+html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-tuned{outline:3px solid #c084fc!important;outline-offset:-3px;background:#402952!important;box-shadow:inset 6px 0 #a855f7!important;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-playing .dk-live-watch{background:#6b21a8!important;color:#fff!important;font-weight:800;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-onair{display:inline-block;margin-inline-start:.6em;color:#e9d5ff!important;font-weight:800;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-radio-poster-state{font-weight:800;color:#fff;background:#6b21a8;}
