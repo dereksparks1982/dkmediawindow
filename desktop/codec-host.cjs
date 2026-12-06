@@ -858,6 +858,7 @@ async function continuousDiscStart(event,id,rect){
    if(msg.ok!==true)throw Error(String(msg.error||"LibVLC optical runtime unavailable").slice(0,240));
    const result=msg.result;
    if(!result||typeof result.state!=="string"||typeof result.seekable!=="boolean"||!["time","duration","volume","title","chapter"].every(k=>Number.isFinite(result[k])))throw Error("Invalid optical state");
+   if(!["titleCount","chapterCount"].every(k=>Number.isInteger(result[k])&&result[k]>=0&&result[k]<=10000))throw Error("Invalid optical navigation counts");
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
    p.resolve(result);
@@ -875,6 +876,7 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
  if(["pause","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
  if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
+ if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
  if(["audio-track","subtitle-track"].includes(action)&&Number.isInteger(value)&&value>=-1&&value<=2147483647||action==="mute"&&typeof value==="boolean")return discRPC(s,{action,value});
  throw Error("Invalid optical control");
 }

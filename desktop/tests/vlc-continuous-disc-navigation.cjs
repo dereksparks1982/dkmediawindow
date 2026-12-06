@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+assert(host.includes('["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000'));
+assert(host.includes('["titleCount","chapterCount"].every'));
+assert(worker.includes('0 <= value < min(count, 10000)'));
+assert(worker.includes('player.set_title(value)'));
+assert(worker.includes('player.set_chapter(value)'));
+assert(player.includes('paintNav(discTitle,result.titleCount,result.title)'));
+assert(player.includes('paintNav(discChapter,result.chapterCount,result.chapter)'));
+assert(player.includes('input.value!==""&&input.validity.valid'));
+console.log("PASS direct optical navigation source wiring");

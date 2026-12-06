@@ -1,3 +1,7 @@
+# DK Media Window 1.319.0 — Direct optical title and chapter selection
+
+- Add direct title and chapter selection to the continuous system LibVLC optical route. Use engine-reported zero-based indexes and current counts, validate commands at both IPC and native worker boundaries, refresh controls after navigation, report rejected volume changes and retain previous playback routes. No new dependencies; actual disc and BD-J verification pending.
+
 # DK Media Window 1.318.0 — System BD-J diagnostics
 
 - Distinguish system libbluray capabilities from the private preview engine, report HDMV and BD-J counts and JVM/JAR detection for the selected disc. Keep existing playback paths available, guard stale responses and provide Ubuntu package guidance when Java support is unavailable. No new dependency or bundled Java runtime; actual BD-J playback remains unverified.

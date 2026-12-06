@@ -5048,6 +5048,9 @@
     const volume=document.createElement("input");volume.type="range";volume.min="0";volume.max="100";volume.value="70";volume.setAttribute("aria-label","Disc audio volume");
     const discAudio=document.createElement("select"),discSubtitle=document.createElement("select"),discMute=document.createElement("input");
     discAudio.setAttribute("aria-label","Disc audio track");discSubtitle.setAttribute("aria-label","Disc subtitle track");discMute.type="checkbox";
+    const navInput=label=>{const el=document.createElement("input");el.type="number";el.min="0";el.step="1";el.disabled=true;el.setAttribute("aria-label",label);return el;};
+    const discTitle=navInput("Disc title index"),discChapter=navInput("Disc chapter index");
+    const paintNav=(input,count,current)=>{input.disabled=count<=0;input.max=String(Math.max(0,count-1));if(document.activeElement!==input)input.value=current>=0&&current<count?String(current):"";};
     const paintTracks=(select,rows,current)=>{
       const signature=JSON.stringify(rows);
       if(select.dataset.signature!==signature){
@@ -5057,7 +5060,7 @@
       select.disabled=!rows.length;
       if(document.activeElement!==select)select.value=String(current);
     };
-    const paintDisc=result=>{if(!result)return;paintTracks(discAudio,result.audioTracks,result.audioTrack);paintTracks(discSubtitle,result.subtitleTracks,result.subtitleTrack);discMute.checked=result.muted;discMute.disabled=false;discStatus.textContent=result.state+" · "+time(result.time)+(result.duration>0?" / "+time(result.duration):"")+(result.chapter>=0?" · Chapter "+(result.chapter+1):"");pauseDisc.textContent=result.state==="Paused"?"Play":"Pause";range.disabled=!result.seekable||result.duration<=0;range.max=String(Math.max(1,result.duration));if(document.activeElement!==range)range.value=String(result.time);if(document.activeElement!==volume&&result.volume>=0)volume.value=String(result.volume);if(result.state==="Error"){stopDisc();discStatus.textContent="LibVLC could not play this disc. Existing disc playback remains available."; }};
+    const paintDisc=result=>{if(!result)return;paintNav(discTitle,result.titleCount,result.title);paintNav(discChapter,result.chapterCount,result.chapter);paintTracks(discAudio,result.audioTracks,result.audioTrack);paintTracks(discSubtitle,result.subtitleTracks,result.subtitleTrack);discMute.checked=result.muted;discMute.disabled=false;discStatus.textContent=result.state+" · "+time(result.time)+(result.duration>0?" / "+time(result.duration):"")+(result.chapter>=0?" · Chapter "+(result.chapter+1):"");pauseDisc.textContent=result.state==="Paused"?"Play":"Pause";range.disabled=!result.seekable||result.duration<=0;range.max=String(Math.max(1,result.duration));if(document.activeElement!==range)range.value=String(result.time);if(document.activeElement!==volume&&result.volume>=0)volume.value=String(result.volume);if(result.state==="Error"){stopDisc();discStatus.textContent="LibVLC could not play this disc. Existing disc playback remains available."; }};
     const discRequest=(action,value=null)=>{
       if(!discId||action==="status"&&(discBusy||discQueued))return Promise.resolve();
       const epoch=discEpoch,token=discId;discQueued++;
@@ -5065,7 +5068,7 @@
         if(epoch!==discEpoch||token!==discId)return;
         discBusy=true;
         try{const result=await window.DKCodecBridge.continuousDiscControl(token,action,value);if(epoch!==discEpoch)return;if(!result){stopDisc();discStatus.textContent="Optical session closed.";}else paintDisc(result);}
-        catch(error){if(epoch===discEpoch){if(["seek","volume","audio-track","subtitle-track","mute"].includes(action)){discStatus.textContent=String(error?.message||error);}else{stopDisc();discStatus.textContent=String(error?.message||error);}}}
+        catch(error){if(epoch===discEpoch){if(["seek","volume","audio-track","subtitle-track","mute","title","chapter"].includes(action)){discStatus.textContent=String(error?.message||error);}else{stopDisc();discStatus.textContent=String(error?.message||error);}}}
         finally{if(epoch===discEpoch){discBusy=false;discQueued--;}}
       };
       discTail=discTail.then(run,run);return discTail;
@@ -5077,13 +5080,15 @@
     const positionLabel=document.createElement("label"),volumeLabel=document.createElement("label");positionLabel.append("Position ",range);volumeLabel.append("Volume ",volume);
     const audioLabel=document.createElement("label"),subtitleLabel=document.createElement("label"),muteLabel=document.createElement("label");audioLabel.append("Audio track ",discAudio);subtitleLabel.append("Subtitle track ",discSubtitle);muteLabel.append(discMute," Mute");
     discAudio.onchange=()=>void discRequest("audio-track",Number(discAudio.value));discSubtitle.onchange=()=>void discRequest("subtitle-track",Number(discSubtitle.value));discMute.onchange=()=>void discRequest("mute",discMute.checked);
-    continuousDialog.append(continuousHeading,surface,discStatus,discControls,positionLabel,volumeLabel,audioLabel,subtitleLabel,muteLabel);document.body.append(continuousDialog);
+    const titleLabel=document.createElement("label"),chapterLabel=document.createElement("label");titleLabel.append("Title index (0-based) ",discTitle);chapterLabel.append("Chapter index (0-based) ",discChapter);
+    for(const [input,action] of [[discTitle,"title"],[discChapter,"chapter"]])input.onchange=()=>{if(input.value!==""&&input.validity.valid)void discRequest(action,Number(input.value));};
+    continuousDialog.append(continuousHeading,surface,discStatus,discControls,positionLabel,volumeLabel,audioLabel,subtitleLabel,muteLabel,titleLabel,chapterLabel);document.body.append(continuousDialog);
     continuousDialog.addEventListener("close",()=>{if(discId||discStarting)stopDisc();});
     continuousDialog.addEventListener("cancel",()=>{if(discId||discStarting)stopDisc();});
     window.addEventListener("pagehide",()=>{if(discId||discStarting)stopDisc();});
     continuousButton.onclick=async()=>{
       const item=current(),token=item?.file?.dvdToken;if(!token||discStarting||discId||!opticalReady)return;
-      stopCurrent();dvdDialog.close();discItem=item;discStarting=true;const epoch=++discEpoch;discStatus.textContent="Starting system LibVLC…";for(const select of [discAudio,discSubtitle]){select.replaceChildren();delete select.dataset.signature;select.disabled=true;}discMute.checked=false;discMute.disabled=true;continuousDialog.showModal();
+      stopCurrent();dvdDialog.close();discItem=item;discStarting=true;const epoch=++discEpoch;discStatus.textContent="Starting system LibVLC…";for(const select of [discAudio,discSubtitle]){select.replaceChildren();delete select.dataset.signature;select.disabled=true;}discMute.checked=false;discMute.disabled=true;for(const input of [discTitle,discChapter]){input.value="";input.disabled=true;}continuousDialog.showModal();
       try{
         const area=rect();if(!area)throw Error("Native video area does not fit this window");
         const result=await window.DKCodecBridge.continuousDiscStart(token,area);

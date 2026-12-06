@@ -91,3 +91,8 @@ The existing disc dialogue now checks Linux X11 session eligibility and initiali
 ### VLC-C02 system BD-J diagnostics (1.318.0)
 
 Reuse the existing bounded libbluray disc-info probe against the system library only, with the continuous LibVLC worker environment. Distinguish this report from the private preview library's capabilities. Expose HDMV/BD-J counts and detected JVM/JAR status; retain the continuous route and playlist fallback even when capability information is unavailable. The libbluray API defines `bdj_handled` as detection of a usable JVM and libbluray.jar (https://videolan.videolan.me/libbluray/structBLURAY__DISC__INFO.html). Ubuntu supplies libbluray-bdj separately (https://packages.ubuntu.com/noble/libbluray-bdj). The probe does not establish the exact library linked by every installed VLC plugin, successful Java execution or authored menu playback. No Java packages installed or bundled. Java/runtime compatibility, actual BD-J menus and installed acceptance remain open.
+
+
+### VLC-C01/C02 direct title and chapter selection (1.319.0)
+
+Add direct title and chapter selection to the continuous system LibVLC optical route. Use engine-reported zero-based indexes and current counts, validate commands at both IPC and native worker boundaries, refresh controls after navigation, report rejected volume changes and retain previous playback routes. No new dependencies; actual disc and BD-J verification pending. Counts are bounded to 10,000; selection uses raw engine indices rather than assuming disc-authored title numbering. No angle, exact subpicture synchronization or authored disc acceptance claim.

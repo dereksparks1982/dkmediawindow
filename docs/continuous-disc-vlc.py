@@ -194,6 +194,15 @@ def main():
                     player.previous_chapter()
                 elif action == "next":
                     player.next_chapter()
+                elif action in ("title", "chapter"):
+                    value = cmd.get("value")
+                    count = player.get_title_count() if action == "title" else player.get_chapter_count()
+                    if type(value) is not int or not 0 <= value < min(count, 10000):
+                        raise RuntimeError("Requested disc title or chapter is unavailable")
+                    if action == "title":
+                        player.set_title(value)
+                    else:
+                        player.set_chapter(value)
                 elif action == "seek":
                     value = cmd.get("value")
                     if type(value) not in (int,float) or not math.isfinite(value) or not player.is_seekable() or not 0 <= value <= 86400 or value*1000 >= player.get_length():
@@ -203,7 +212,8 @@ def main():
                     value = cmd.get("value")
                     if type(value) is not int or not 0 <= value <= 100:
                         raise RuntimeError("Invalid audio volume")
-                    player.audio_set_volume(value)
+                    if player.audio_set_volume(value) != 0:
+                        raise RuntimeError("Disc audio output rejected the volume change")
                 elif action in ("audio-track", "subtitle-track"):
                     value = cmd.get("value")
                     audio = action == "audio-track"
@@ -226,6 +236,8 @@ def main():
                              "seekable": bool(player.is_seekable()),
                              "volume": player.audio_get_volume(),
                              "title": player.get_title(), "chapter": player.get_chapter(),
+                             "titleCount": max(0, min(10000, player.get_title_count())),
+                             "chapterCount": max(0, min(10000, player.get_chapter_count())),
                              "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
                              "muted": player.audio_get_mute() == 1,
                              "audioTracks": track_options(player.audio_get_track_description()),
