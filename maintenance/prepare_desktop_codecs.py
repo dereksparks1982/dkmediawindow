@@ -132,6 +132,25 @@ def verify_digital_runtime(source, execute=False):
         return version.splitlines()[0]
     return None
 
+MODERN_VIDEO_DECODERS={
+    "AVS2": ("avs2","libdavs2"),
+    "AVS3": ("avs3","libuavs3d"),
+    "EVC": ("evc","libxevd"),
+}
+
+def verify_modern_video(source):
+    """Candidate inventory, not proof of actual playback."""
+    decoders=codec_lines(read(source/"CODECS_INCLUDED.txt"))
+    config=read(source/"FFMPEG_CONFIGURATION.txt")
+    missing=[family for family,names in MODERN_VIDEO_DECODERS.items()
+             if not set(names).intersection(decoders)]
+    if not re.search(r"(?<!\S)--enable-liblcevc-dec(?!\S)",config):
+        missing.append("LCEVC enhancement")
+    if missing:
+        raise RuntimeError("Universal video candidate missing: "+", ".join(missing))
+    return {family: next(name for name in names if name in decoders)
+            for family,names in MODERN_VIDEO_DECODERS.items()}
+
 def verify(source, require_digital=False):
     for name in ("ffmpeg","ffprobe"):
         path=source/"bin"/name
@@ -156,10 +175,15 @@ def verify(source, require_digital=False):
     if missed:
         raise RuntimeError("Codec build lacks required demuxers: "+", ".join(missed))
     config=read(source/"FFMPEG_CONFIGURATION.txt")
-    # Nonfree/GPL builds may not be redistributed under the expected
-    # LGPL-only portable codec terms. Audit licensing separately if needed.
-    if re.search(r"(?<!\S)--enable-(?:gpl|nonfree)(?!\S)",config):
-        raise RuntimeError("Codec build enables GPL/nonfree components; LGPL bundle rejected")
+    if re.search(r"(?<!\S)--enable-nonfree(?!\S)",config):
+        raise RuntimeError("Nonfree FFmpeg configuration is not a redistributable candidate")
+    if re.search(r"(?<!\S)--enable-gpl(?!\S)",config):
+        # GPL-enabled FFmpeg uses the same native engine. Do not mislabel it.
+        for name in ("FFMPEG_LICENSE.txt","FFMPEG_SOURCE.txt"):
+            if not read(source/name).strip():
+                raise RuntimeError("GPL-enabled decoder requires "+name)
+    if (source/"UNIVERSAL_VIDEO_CANDIDATE.txt").is_file():
+        verify_modern_video(source)
     if require_digital or (source/"digital-audio").exists():
         verify_digital_runtime(source)
 
@@ -181,6 +205,9 @@ def stage(root,source):
             "ENCODERS_INCLUDED.txt","FFMPEG_CONFIGURATION.txt",
         ):
             shutil.copy2(source/filename,temp/filename)
+        for filename in ("FFMPEG_LICENSE.txt","FFMPEG_SOURCE.txt","UNIVERSAL_VIDEO_CANDIDATE.txt"):
+            if (source/filename).is_file():
+                shutil.copy2(source/filename,temp/filename)
         if (root/"THIRD_PARTY_NOTICES.md").is_file():
             shutil.copy2(root/"THIRD_PARTY_NOTICES.md",temp/"THIRD_PARTY_NOTICES.md")
         verify(temp, require_digital=True)

@@ -105,3 +105,7 @@ Some formats require additional proprietary technology or permission to redistri
 ## Permanent universal format registry
 
 The [universal format registry](UNIVERSAL_FORMAT_REGISTRY.json) and [engineering intake](UNIVERSAL_FORMAT_INTAKE.md) are the canonical additive scaffolding for all format and codec research, including independent decoder development for formats with no available implementation. Every discovered variant remains a target. Runtime inventory audits retain missing historical identifiers; inventory and recognition are not proof of playback.
+
+### 1.289.0 · Universal modern video routing and studio roadmap
+
+Inventory-driven AVS2/AVS3/EVC decoder selection in the existing native FFmpeg process, explicit source stream routing and missing-decoder diagnostics. Expanded candidate inventory validation for modern codecs and LCEVC configuration; accept accurately documented GPL-enabled candidates in the same integrated engine, retain distribution/release gate. Correct renamed repository codec archive URL acceptance. Add dual identity and unified studio roadmap, production workflow benchmarks and upstream research. No libraries compiled or installed; real-media and LCEVC enhancement unverified. Tests not executed.

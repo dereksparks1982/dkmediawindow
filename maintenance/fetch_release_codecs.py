@@ -37,7 +37,7 @@ def verify_release_gate(path):
     if url.scheme!="https" or url.hostname!="github.com" or \
        url.username or url.password or url.port or \
        url.query or url.fragment or \
-       not url.path.startswith("/dereksparks1982/dkkinehall/releases/download/") or \
+       not url.path.startswith(("/dereksparks1982/dkmediawindow/releases/download/","/dereksparks1982/dkkinehall/releases/download/")) or \
        not url.path.endswith(".tar.gz"):
         raise RuntimeError("Codec archive must be a DK Kinehall GitHub release asset")
     return asset,digest

@@ -1134,6 +1134,22 @@ async function digitalAudioDiagnostics(){
   spdifMuxer:/^\s*E\s+spdif\s/m.test(muxers),alsaOutput:/^\s*alsa\s/m.test(drivers)||/^\s*(?:DE|E)\s+alsa\s/m.test(outputs)||/^\s*D?\s+E\s+alsa\s/m.test(outputs),
   decoders:decoded,backend:digitalSession?.format?"native-digital":"decoded-pcm",passthroughActive:!!digitalSession?.format,nativeRuntime:!!digitalMpv()};
 }
+// Explicit software decoder selection from the actual private inventory.
+const modernVideoDecoders=Object.freeze({avs2:["avs2","libdavs2"],avs3:["avs3","libuavs3d"],evc:["evc","libxevd"]});
+function modernDecoder(codec,inventory){
+ const choices=Object.hasOwn(modernVideoDecoders,codec)?modernVideoDecoders[codec]:null;
+ if(!choices)return null;
+ const names=new Set(String(inventory).split("\n").flatMap(line=>{const m=/^\s*V[A-Z.]{5}\s+([\w-]+)\s/.exec(line);return m?[m[1]]:[];}));
+ return choices.find(name=>names.has(name))||null;
+}
+let modernDecoderInventory=null;
+async function selectModernDecoder(codec){
+ if(!Object.hasOwn(modernVideoDecoders,codec))return null;
+ if(!modernDecoderInventory)modernDecoderInventory=processOutput(binary("ffmpeg"),["-hide_banner","-decoders"],8000).catch(error=>{modernDecoderInventory=null;throw error;});
+ const selected=modernDecoder(codec,await modernDecoderInventory);
+ if(!selected)throw Error("Included video decoder unavailable for "+codec.toUpperCase()+"; a compatible native decoder bundle is required.");
+ return selected;
+}
 async function status() {
   if(availability)return availability;
   const ffmpeg=binary("ffmpeg"),ffprobe=binary("ffprobe");
@@ -1518,6 +1534,7 @@ function serve(req,res) {
   const args=["-hide_banner","-loglevel","error","-nostdin",
     "-progress","pipe:2","-nostats",
     ...(hardware?["-hwaccel","vaapi","-hwaccel_device",hardware.device,"-hwaccel_output_format","vaapi"]:[]),
+    ...(active.modernDecoder?["-c:"+active.videoStreamIndex,active.modernDecoder]:[]),
     ...(active.liveTeletext?["-c:s:"+active.liveTeletext.ordinal,"libzvbi_teletextdec","-txt_format",active.liveTeletext.text?"text":"bitmap","-txt_page",active.liveTeletext.page]:[]),
     ...(active.network?[...(active.transport==="rtsp"?rtspInputArgs(active.rtspOptions):active.transport==="rtmp"?rtmpInputArgs:active.transport==="rtmps"?rtmpsInputArgs:active.transport==="dash"?dashInputArgs:active.transport==="mms"?mmsInputArgs:["ftp","sftp","smb"].includes(active.transport)?transferInputArgs(active.transport):[...networkInputArgs,...(["udp","rtp","srt","rist","virtual"].includes(active.transport)?["-f","mpegts"]:[])]),...(active.position>0?["-ss",String(active.position)]:[]),"-i",active.path]:active.dvd?.audioCD?[...dvdArgs(active.dvd),...(active.position>0?["-ss",String(active.position)]:[]),"-i",active.path]:active.dvd?[...dvdArgs({...active.dvd,drive:true}),"-i",active.path,"-ss",String(active.position)]:active.sequence?["-protocol_whitelist","file,pipe",...sequenceInput(active.sequence,active.position).args,"-t",String(sequenceInput(active.sequence,active.position).remaining)]:["-ss",String(active.position),"-i",active.path]),
     ...(active.audioAdvance?["-ss",String(active.position+active.audioAdvance),"-i",active.path]:[]),
@@ -1851,7 +1868,8 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
   const spatialUnavailable=!!spatialRequested&&!spatial;
   const copyVideo=!dvd&&bitmapSubtitle===null&&!styledSubtitle&&!filterMode&&!smoothFps&&!cadenceFps&&!hdrPlan&&!colourPlan&&!restoration&&!spatial&&info.videoCodec==="h264"&&/^(yuv420p|yuvj420p)$/.test(info.videoPixelFormat)&&position===0;
   const selectedFormat=chooseOutput(available,format,copyVideo,!info.hasVideo);
-  const hardware=await hardwarePlan(info,hardwareEnabled&&bitmapSubtitle===null&&!styledSubtitle&&!hdrPlan&&!colourPlan&&!restoration&&!spatial,selectedFormat==="mp4"&&copyVideo,network,frameStep);
+  const selectedModern=info.hasVideo?await selectModernDecoder(info.videoCodec):null;
+  const hardware=await hardwarePlan(info,!selectedModern&&hardwareEnabled&&bitmapSubtitle===null&&!styledSubtitle&&!hdrPlan&&!colourPlan&&!restoration&&!spatial,selectedFormat==="mp4"&&copyVideo,network,frameStep);
   const audioTrack=info.audioTracks[audioOrdinal];
   const audioOutput=audioOutputPlan(audioTrack,selectedFormat,network,Boolean(dvd));
   const copyAudio=network&&selectedFormat==="mp4"&&audioTrack?.codec==="aac"&&audioTrack.profile==="LC"&&audioTrack.channels===2&&[44100,48000].includes(audioTrack.sampleRate);
@@ -1859,7 +1877,7 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
   cancelStream();
   const token=crypto.randomBytes(24).toString("hex");
   session={token,path:target,sequence,dvd,network,transport,rtspOptions:transport==="rtsp"?require("./library-host.cjs").rtspOptions(localPath.token):null,networkToken:network?localPath.token:null,position,duration:info.duration,format:selectedFormat,hardware,hardwareMode:hardware?"vaapi-pending":selectedFormat==="mp4"&&copyVideo?"copy":"software",hardwareFallback:false,decoderStalled:false,decodeSpeed:null,
-    encoder:available.h264Encoder,audioOrdinal,audioAdvance,hasVideo:info.hasVideo,hasAudio:info.hasAudio,videoStreamIndex:info.videoStreamIndex,videoOrdinal:ordinal,
+    encoder:available.h264Encoder,modernDecoder:selectedModern,audioOrdinal,audioAdvance,hasVideo:info.hasVideo,hasAudio:info.hasAudio,videoStreamIndex:info.videoStreamIndex,videoOrdinal:ordinal,
     copyVideo:selectedFormat==="mp4"&&copyVideo,copyAudio,audioOutput,deinterlace:filterMode,deinterlaceFilter:fieldPlan?.expression||null,smoothing:smoothFps,smoothingFilterRate:smoothFps?targetFilterRate:null,cadenceFps,cadenceFilterRate:cadenceFps?targetFilterRate:null,bitmapSubtitle,styledSubtitle,liveTeletext,teletextCache:liveTeletext?.text?{pending:"",rows:[],sequence:0,ended:false}:null,broadcastTeletext:liveTeletext?.text&&styledOptions?.teletextBrowse===true?ttBroadcastCache():null,hdrPlan,colourPlan,restoration,spatial,
     process:null,response:null};
   return {...info,position,format:selectedFormat,deinterlace:filterMode||"off",smoothing:smoothFps||cadenceFps,frameRateProcessing:smoothFps?"interpolation":cadenceFps?"cadence":"off",hdrToneMapping:hdrPlan?.curve||"off",hdrUnavailable,colourMode:colourPlan?.mode||"off",colourUnavailable,restorationMode:restoration?.mode||"off",restorationUnavailable,spatialMode:spatial?.mode||"off",spatialUnavailable,

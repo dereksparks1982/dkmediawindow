@@ -828,3 +828,7 @@ Add an opt-in live DVB broadcast page browser alongside the existing selected-pa
 ### 1.288.0 · VLC native continuous audio preflight
 
 Extend continuous audio preflight to native-decoded audio sources and next tracks, including legacy formats that cannot warm a browser decoder. Use the native source duration and position to start a bounded, deduplicated probe up to 35 seconds before the end; share the same promise with compatible direct warmup. Permit native-to-direct warm handoff when the existing track-selection and output-effect restrictions allow it. Retain no-countdown fallback, user seek/pause/output restrictions and original decoder path; no new decoder or dependency. Native-to-native remains probe-warmed sequential playback, not sample-accurate gapless output. Fixtures updated but not executed per owner direction.
+
+### 1.289.0 · Universal modern video routing and studio roadmap
+
+Inventory-driven AVS2/AVS3/EVC decoder selection in the existing native FFmpeg process, explicit source stream routing and missing-decoder diagnostics. Expanded candidate inventory validation for modern codecs and LCEVC configuration; accept accurately documented GPL-enabled candidates in the same integrated engine, retain distribution/release gate. Correct renamed repository codec archive URL acceptance. Add dual identity and unified studio roadmap, production workflow benchmarks and upstream research. No libraries compiled or installed; real-media and LCEVC enhancement unverified. Tests not executed.
