@@ -861,6 +861,7 @@ async function continuousDiscStart(event,id,rect){
    if(!["titleCount","chapterCount"].every(k=>Number.isInteger(result[k])&&result[k]>=0&&result[k]<=10000))throw Error("Invalid optical navigation counts");
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
+   if(!Array.isArray(result.audioDevices)||result.audioDevices.length>32||!result.audioDevices.every(row=>row&&opticalDeviceId(row.id)&&typeof row.label==="string"&&row.label.length<=240)||new Set(result.audioDevices.map(row=>row.id)).size!==result.audioDevices.length||![result.audioDevice,result.audioDeviceRequested].every(id=>id===null||opticalDeviceId(id)))throw Error("Invalid optical audio devices");
    if(result.audioChannel!==null&&![1,2,3,4,5].includes(result.audioChannel))throw Error("Invalid optical audio channel state");
    if(typeof result.pausable!=="boolean"||!Number.isFinite(result.rate)||Math.abs(result.rate)>100)throw Error("Invalid optical transport state");
    if(!result.pictureRequested||!Object.keys(opticalPicturePresets).every(k=>opticalPictureValue(k,result.pictureRequested[k])))throw Error("Invalid optical picture state");
@@ -881,6 +882,9 @@ const opticalPicturePresets=Object.freeze({
 function opticalPictureValue(action,value){
  return Object.hasOwn(opticalPicturePresets,action)&&opticalPicturePresets[action].includes(value);
 }
+function opticalDeviceId(value){
+ return typeof value==="string"&&value.length>0&&Buffer.byteLength(value,"utf8")<=256&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
+}
 async function continuousDiscControl(event,id,action,value){
  const s=continuousDisc;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id)return null;
@@ -892,6 +896,8 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});
  if(action==="audio-channel"&&[1,2,3,4,5].includes(value))return discRPC(s,{action,value});
+ if(action==="audio-devices")return discRPC(s,{action});
+ if(action==="audio-device"&&opticalDeviceId(value))return discRPC(s,{action,value});
  if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
  if(["audio-delay","subtitle-delay"].includes(action)&&Number.isInteger(value)&&Math.abs(value)<=60000)return discRPC(s,{action,value});
  if(["audio-track","subtitle-track"].includes(action)&&Number.isInteger(value)&&value>=-1&&value<=2147483647||action==="mute"&&typeof value==="boolean")return discRPC(s,{action,value});

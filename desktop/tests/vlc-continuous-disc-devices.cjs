@@ -1,0 +1,20 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+new vm.Script(host);new vm.Script(player);
+const a=host.indexOf("function opticalDeviceId("),b=host.indexOf("function frameRate(",a);
+assert(a>=0&&b>a);
+const sender={},session={owner:sender,id:"disc",source:"test"};
+const api=new Function("continuousDisc","onlyWindow","verifyDVD","discRPC","opticalPictureValue",host.slice(a,b)+"return {continuousDiscControl,opticalDeviceId}")(session,()=>true,()=>{},async(_s,cmd)=>cmd,()=>false);
+(async()=>{
+ assert.deepEqual(await api.continuousDiscControl({sender},"disc","audio-devices",null),{action:"audio-devices"});
+ assert.deepEqual(await api.continuousDiscControl({sender},"disc","audio-device","alsa:default"),{action:"audio-device",value:"alsa:default"});
+ for(const value of ["","a\x00b","a\nb","x".repeat(257),null,1])await assert.rejects(api.continuousDiscControl({sender},"disc","audio-device",value));
+ assert.equal(await api.continuousDiscControl({sender:{}},"disc","audio-device","default"),null);
+ assert(worker.includes("vlc.libvlc_audio_output_device_list_release(head)"));
+ assert(worker.includes('player.audio_output_device_set(None, value.encode("utf-8"))'));
+ assert(worker.includes("Audio device is no longer available"));
+ assert(player.includes("output change not confirmed"));
+ console.log("PASS optical audio device source and host validation");
+})().catch(error=>{console.error(error);process.exitCode=1;});

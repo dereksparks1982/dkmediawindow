@@ -99,9 +99,12 @@
   "alsa": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-digital-receiver.cjs"
+      "desktop/tests/vlc-digital-receiver.cjs",
+      "desktop/tests/vlc-continuous-disc-devices.cjs",
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-native-queue-devices.cjs"
     ],
-    "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
+    "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified. Optical native output device selection and existing mpv queue device enumeration now documented; ALSA routing depends on installed output plugin and hardware."
   },
   "anaglyph": {
     "status": "partial",
@@ -1088,6 +1091,24 @@
       "desktop/library-host.cjs"
     ],
     "notes": "Existing MPEG program stream conversion profiles; full VLC PS demux and seek behavior unverified."
+  },
+  "pulse": {
+    "status": "partial",
+    "evidence": [
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-continuous-disc-devices.cjs",
+      "desktop/tests/vlc-native-queue-devices.cjs"
+    ],
+    "notes": "Native player output device selection delegates to installed LibVLC output plugin; existing mpv queue device fixture includes a PulseAudio identifier. Actual PulseAudio playback and device switches are unverified."
+  },
+  "pulselist": {
+    "status": "partial",
+    "evidence": [
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-continuous-disc-devices.cjs",
+      "desktop/tests/vlc-native-queue-devices.cjs"
+    ],
+    "notes": "Existing mpv audio device list normalization and new LibVLC output device enumeration offer an alternative listing route. Full PulseAudio enumeration and hotplug behavior remain unverified."
   },
   "pva": {
     "status": "research",

@@ -173,3 +173,10 @@ Add unencrypted unicast IPv4 RIST MPEG-TS broadcast output through the existing 
 Continuous system LibVLC optical playback adds audio channel mode selection (stereo, reverse stereo, left, right and Dolby Surround mode) through the pinned Python binding, with native readback, bounded IPC values, unavailable-state handling and nonfatal errors. Existing disc routes remain. Dolby mode selection does not establish matrix surround decoding or multichannel output. No new dependency. Regression fixture added, not executed; installed disc audio acceptance remains open.
 
 232/496 assessed (152 partial, 27 research, 53 platform-specific); 264 unassessed; 0 verified. Twenty additional non-Linux platform classifications, one existing X11 route assessment and one Dolby decoding research assessment; no platform implementations claimed.
+
+
+### VLC-C01/C02 optical audio output devices (1.331.0)
+
+Continuous system LibVLC optical playback adds native audio output device enumeration, explicit refresh, selection restricted to a fresh enumerated device list, and reported-versus-requested device status. The upstream list is released after enumeration; the current device getter uses the pinned binding's free-on-return wrapper and is throttled to two seconds after enumeration. Collapsed controls avoid clutter. No new dependencies. Device switching is a request, not proof of output; hardware support and installed disc acceptance remain open. Regression fixture added, not executed.
+
+234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Two partial assessments for PulseAudio routing/listing; no native module equivalence or verification claimed.

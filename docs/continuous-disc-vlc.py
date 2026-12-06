@@ -8,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import time
 from urllib.parse import quote
 
 OUT = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
@@ -103,6 +104,39 @@ def track_options(rows):
             break
     return result
 
+def device_id(value):
+    if isinstance(value, bytes):
+        try:
+            value = value.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+    if not isinstance(value, str) or not value or len(value.encode("utf-8")) > 256:
+        return None
+    if any(ord(ch) < 32 or 127 <= ord(ch) <= 159 for ch in value):
+        return None
+    return value
+
+def disc_audio_devices(vlc, player):
+    head = player.audio_output_device_enum()
+    rows, seen = [], set()
+    try:
+        node = head
+        for _ in range(128):
+            if not node or len(rows) >= 32:
+                break
+            item = node.contents
+            ident = device_id(item.device)
+            if ident is not None and ident not in seen:
+                label = (item.description or b"").decode("utf-8", errors="replace")
+                label = " ".join(label.split())[:120] or ident[:120]
+                rows.append({"id": ident, "label": label})
+                seen.add(ident)
+            node = item.next
+    finally:
+        if head:
+            vlc.libvlc_audio_output_device_list_release(head)
+    return rows
+
 def disc_audio_channel(player):
     # libVLC 3 reports -1 when unavailable; do not guess a default.
     value = player.audio_get_channel()
@@ -169,6 +203,10 @@ def main():
         player.video_set_mouse_input(True)
         player.video_set_key_input(True)
         started = False
+        devices = []
+        current_device = None
+        device_requested = None
+        device_checked_at = 0.0
         picture = {"aspect": "default", "crop": "default", "scale": "fit", "deinterlace": "off"}
         ratios = ("default", "4:3", "16:9", "16:10", "1:1", "2.21:1", "2.35:1")
         # Use integer ratio strings accepted by VLC's aspect/crop parsers.
@@ -246,6 +284,22 @@ def main():
                     setter = player.audio_set_track if audio else player.video_set_spu
                     if setter(value) != 0:
                         raise RuntimeError("Disc rejected the track change")
+                elif action == "audio-devices":
+                    devices = disc_audio_devices(vlc, player)
+                    current_device = device_id(player.audio_output_device_get())
+                    device_checked_at = time.monotonic()
+                elif action == "audio-device":
+                    value = device_id(cmd.get("value"))
+                    if value is None:
+                        raise RuntimeError("Invalid audio device identifier")
+                    devices = disc_audio_devices(vlc, player)
+                    if not any(row["id"] == value for row in devices):
+                        raise RuntimeError("Audio device is no longer available")
+                    # Upstream setter is void; a request is not confirmation.
+                    player.audio_output_device_set(None, value.encode("utf-8"))
+                    device_requested = value
+                    current_device = device_id(player.audio_output_device_get())
+                    device_checked_at = time.monotonic()
                 elif action == "audio-channel":
                     value = cmd.get("value")
                     if type(value) is not int or value not in (1, 2, 3, 4, 5):
@@ -286,6 +340,9 @@ def main():
                 else:
                     raise RuntimeError("Unsupported optical command")
                 state = str(player.get_state()).split(".")[-1]
+                if devices and time.monotonic() - device_checked_at >= 2:
+                    current_device = device_id(player.audio_output_device_get())
+                    device_checked_at = time.monotonic()
                 reply(True, {"state": state, "time": max(0,player.get_time())/1000,
                              "duration": max(0,player.get_length())/1000,
                              "seekable": bool(player.is_seekable()),
@@ -298,6 +355,8 @@ def main():
                              "chapterCount": max(0, min(10000, player.get_chapter_count())),
                              "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
                              "audioChannel": disc_audio_channel(player),
+                             "audioDevices": devices, "audioDevice": current_device,
+                             "audioDeviceRequested": device_requested,
                              "muted": player.audio_get_mute() == 1,
                              "audioDelay": player.audio_get_delay()/1000,
                              "subtitleDelay": player.video_get_spu_delay()/1000,
