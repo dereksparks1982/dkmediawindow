@@ -2297,3 +2297,8 @@ Add previous/next page, page 100 and automatic subtitle shortcuts in the origina
 ### 1.280.0 · VLC continuous audio preflight and clock handoff
 
 Extend no-countdown continuous audio sequencing to additional legacy and native-decoded audio formats. For compatible direct playback, begin next-track preflight up to 35 seconds early, populate the bounded native probe cache, and only warm the direct decoder when its audio stream matches the existing selection and requires no native conversion. Preserve audible auxiliary position in the player clock during the transition; tighten handoff tolerance to 25 ms, preserve the audible position on compatible timeout/fallback/pause, and prevent stale warmed sources or changed playback modes from being used. The existing primary media, queue, effects, resume and native decoder paths remain intact. Source syntax and isolated policy checks passed; installed acceptance deferred by owner. This reduces transition delays but is not sample-accurate gapless playback across independently clocked media elements.
+
+
+### 1.281.0 · VLC moving DVD menu progression
+
+Add an explicit Play moving menu command to the existing authored DVD navigator. Automatically advance successive bounded audiovisual excerpts after playback completes, stop on native still/title/end, cancellation, errors, source changes or explicit navigation, and limit each run to 120 requests. Preserve native button commands, finite still scheduling and existing original Player. This is sequential preview progression, not seamless continuous MPEG program-stream playback or synchronized subpicture compositing. JavaScript syntax and isolated eligibility checks passed; hardware acceptance deferred.
