@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),player=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+for(const action of ["audio-track","subtitle-track","mute"])for(const src of [host,player,worker])assert(src.includes('"'+action+'"'));
+assert(host.includes("validTracks(result.audioTracks)"));
+assert(worker.includes('any(row["id"] == value for row in available)'));
+assert(worker.includes('player.video_set_spu'));
+assert(player.includes('paintTracks(discSubtitle,result.subtitleTracks,result.subtitleTrack)'));
+console.log("PASS native optical track source wiring");

@@ -1,3 +1,7 @@
+## 1.316.0: Native optical audio and subtitle controls
+
+- Add LibVLC audio track selection, subtitle track selection including disabled when offered by the engine, and mute. Track options are engine-enumerated and validated. Update the current handoff to retain the owner-approved upstream-first and LGPL policy. No new dependencies; installed optical verification pending.
+
 ## 1.315.0: Permanent owner-approved engine reuse policy
 
 - Record the commercial licensing decision, LGPL approval, upstream-first engineering approach and VLC continuation priority in one authoritative document. Link from README, current handoff, Studio and VLC research/roadmaps. Preserve prior features and licensing obligations.

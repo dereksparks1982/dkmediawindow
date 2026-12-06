@@ -76,3 +76,8 @@ Owner approved compliant upstream reuse, including LGPL. Restore complete unmodi
 ### Commercial distribution policy
 
 Prefer public-domain and permissive libraries; allow LGPL components when obligations are recorded and met. Use GPL components only after reviewing the particular integration and corresponding-source duties. Keep proprietary DK code separate where legally appropriate; separate processes are not a blanket exemption. Paid licences remain last resort. Preserve all notices, exact source versions and source availability, library replacement/relinking rights and required reverse-engineering permissions; audit actual distributed binaries, transitive dependencies and patent obligations before sale. Format compatibility goals are unchanged.
+
+
+### VLC-C01/C02 optical audio and subtitle tracks (1.316.0)
+
+Use the existing LibVLC runtime to enumerate and select audio/subpicture tracks and mute. Bound and validate track data; reject stale IDs against the current engine's available tracks. Keep controls synchronized with disc title changes and preserve manual fallback paths. JavaScript syntax and source-wiring checks passed; actual LibVLC playback, Python runtime execution and authored disc acceptance are pending. No new dependency.

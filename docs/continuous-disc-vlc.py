@@ -88,6 +88,21 @@ class Surface:
             self.close_display(self.display)
             self.display = None
 
+def track_options(rows):
+    result = []
+    seen = set()
+    for ident, label in (rows or []):
+        if type(ident) is not int or not -1 <= ident <= 2147483647 or ident in seen:
+            continue
+        if isinstance(label, bytes):
+            label = label.decode("utf-8", errors="replace")
+        label = " ".join(str(label or "").split())[:100]
+        result.append({"id": ident, "label": label or ("Disabled" if ident == -1 else "Track " + str(ident))})
+        seen.add(ident)
+        if len(result) >= 48:
+            break
+    return result
+
 def reply(ok, result=None, error=None):
     OUT.write(json.dumps({"ok": ok, "result": result, "error": error},
                          separators=(",", ":"))+"\n")
@@ -162,6 +177,20 @@ def main():
                     if type(value) is not int or not 0 <= value <= 100:
                         raise RuntimeError("Invalid audio volume")
                     player.audio_set_volume(value)
+                elif action in ("audio-track", "subtitle-track"):
+                    value = cmd.get("value")
+                    audio = action == "audio-track"
+                    available = track_options(player.audio_get_track_description() if audio else player.video_get_spu_description())
+                    if type(value) is not int or not any(row["id"] == value for row in available):
+                        raise RuntimeError("Requested disc track is unavailable")
+                    setter = player.audio_set_track if audio else player.video_set_spu
+                    if setter(value) != 0:
+                        raise RuntimeError("Disc rejected the track change")
+                elif action == "mute":
+                    value = cmd.get("value")
+                    if type(value) is not bool:
+                        raise RuntimeError("Invalid mute state")
+                    player.audio_set_mute(value)
                 else:
                     raise RuntimeError("Unsupported optical command")
                 state = str(player.get_state()).split(".")[-1]
@@ -169,7 +198,11 @@ def main():
                              "duration": max(0,player.get_length())/1000,
                              "seekable": bool(player.is_seekable()),
                              "volume": player.audio_get_volume(),
-                             "title": player.get_title(), "chapter": player.get_chapter()})
+                             "title": player.get_title(), "chapter": player.get_chapter(),
+                             "audioTrack": player.audio_get_track(), "subtitleTrack": player.video_get_spu(),
+                             "muted": player.audio_get_mute() == 1,
+                             "audioTracks": track_options(player.audio_get_track_description()),
+                             "subtitleTracks": track_options(player.video_get_spu_description())})
             except Exception as error:
                 reply(False, error=str(error)[:240])
     except Exception as error:

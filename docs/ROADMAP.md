@@ -1,3 +1,7 @@
+# DK Media Window 1.316.0 — Native optical track controls
+
+- Add LibVLC audio track selection, subtitle track selection including disabled when offered by the engine, and mute. Track options are engine-enumerated and validated. Update the current handoff to retain the owner-approved upstream-first and LGPL policy. No new dependencies; installed optical verification pending.
+
 # DK Media Window 1.315.0 — Owner-approved upstream reuse policy
 
 See [permanent policy](ENGINE_REUSE_POLICY.md) and [current handoff](CURRENT_HANDOFF.md).
