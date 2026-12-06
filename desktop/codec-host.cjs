@@ -862,7 +862,8 @@ async function continuousDiscStart(event,id,rect){
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
    if(!Array.isArray(result.audioDevices)||result.audioDevices.length>32||!result.audioDevices.every(row=>row&&opticalDeviceId(row.id)&&typeof row.label==="string"&&row.label.length<=240)||new Set(result.audioDevices.map(row=>row.id)).size!==result.audioDevices.length||![result.audioDevice,result.audioDeviceRequested].every(id=>id===null||opticalDeviceId(id)))throw Error("Invalid optical audio devices");
-   if(!Array.isArray(result.equalizerPresets)||result.equalizerPresets.length>64||!result.equalizerPresets.every(row=>row&&Number.isInteger(row.id)&&row.id>=0&&row.id<64&&typeof row.label==="string"&&row.label.length<=200)||new Set(result.equalizerPresets.map(row=>row.id)).size!==result.equalizerPresets.length||!(result.equalizerSelected===-1||Number.isInteger(result.equalizerSelected)&&result.equalizerSelected>=0&&result.equalizerSelected<64))throw Error("Invalid optical equalizer state");
+   if(!Array.isArray(result.equalizerPresets)||result.equalizerPresets.length>64||!result.equalizerPresets.every(row=>row&&Number.isInteger(row.id)&&row.id>=0&&row.id<64&&typeof row.label==="string"&&row.label.length<=200)||new Set(result.equalizerPresets.map(row=>row.id)).size!==result.equalizerPresets.length||!(result.equalizerSelected===-2||result.equalizerSelected===-1||Number.isInteger(result.equalizerSelected)&&result.equalizerSelected>=0&&result.equalizerSelected<64))throw Error("Invalid optical equalizer state");
+   if(!Array.isArray(result.equalizerFrequencies)||result.equalizerFrequencies.length>32||!result.equalizerFrequencies.every(v=>Number.isFinite(v)&&v>0&&v<=100000)||!opticalEqualizerValue(result.equalizerValues,true)||result.equalizerValues.bands.length!==result.equalizerFrequencies.length)throw Error("Invalid optical equalizer bands");
    if(result.audioChannel!==null&&![1,2,3,4,5].includes(result.audioChannel))throw Error("Invalid optical audio channel state");
    if(typeof result.pausable!=="boolean"||!Number.isFinite(result.rate)||Math.abs(result.rate)>100)throw Error("Invalid optical transport state");
    if(!result.pictureRequested||!Object.keys(opticalPicturePresets).every(k=>opticalPictureValue(k,result.pictureRequested[k])))throw Error("Invalid optical picture state");
@@ -886,6 +887,10 @@ function opticalPictureValue(action,value){
 function opticalDeviceId(value){
  return typeof value==="string"&&value.length>0&&Buffer.byteLength(value,"utf8")<=256&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
 }
+function opticalEqualizerValue(value,allowEmpty=false){
+ const gain=v=>typeof v==="number"&&Number.isFinite(v)&&v>=-20&&v<=20;
+ return !!value&&typeof value==="object"&&gain(value.preamp)&&Array.isArray(value.bands)&&value.bands.length<33&&(allowEmpty||value.bands.length>0)&&Array.from(value.bands).every(gain);
+}
 async function continuousDiscControl(event,id,action,value){
  const s=continuousDisc;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id)return null;
@@ -898,6 +903,7 @@ async function continuousDiscControl(event,id,action,value){
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});
  if(action==="audio-channel"&&[1,2,3,4,5].includes(value))return discRPC(s,{action,value});
  if(action==="equalizer-presets")return discRPC(s,{action});
+ if(action==="equalizer-custom"&&opticalEqualizerValue(value))return discRPC(s,{action,value:{preamp:value.preamp,bands:[...value.bands]}});
  if(action==="equalizer"&&Number.isInteger(value)&&value>=-1&&value<64)return discRPC(s,{action,value});
  if(action==="audio-devices")return discRPC(s,{action});
  if(action==="audio-device"&&opticalDeviceId(value))return discRPC(s,{action,value});

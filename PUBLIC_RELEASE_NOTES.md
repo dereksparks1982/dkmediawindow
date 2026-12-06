@@ -1,3 +1,8 @@
+## 1.333.0: Native optical custom graphic equalizer
+
+- Continuous optical playback extends the native LibVLC equalizer with actual runtime frequency bands, editable preamp and per-band gain (-20 to +20 dB), explicit Apply, preset gain readback, Custom indication and Off. Validate bounded gains and actual band count in the worker, release each native handle after use, avoid replacing an unsaved edit on routine identical status replies. No new dependency; fixed-frequency graphic equalization, not arbitrary parametric EQ. Source regression fixture added, not executed; audible effect and installed acceptance remain open.
+- 234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Existing equalizer evidence expanded.
+
 ## 1.332.0: Independent movie Fix Match and optical equalizer
 
 - Movie Fix Match now searches Cinemeta directly by title/year or IMDb ID, even before Jellyfin indexes the file. Explicit Search Jellyfin remains available. The chosen match is saved in the local catalog with IMDb identity, available details and poster, preserving existing manually selected artwork and field locks. Automatic metadata refresh cannot overwrite a direct match; provider busy, unavailable and empty results are distinguished. No full rescan required. Automatic writeback to Jellyfin is not implemented; source fixture added, installed acceptance pending.

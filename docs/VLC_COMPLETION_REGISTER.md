@@ -187,3 +187,10 @@ Continuous system LibVLC optical playback adds native audio output device enumer
 Continuous optical playback adds native LibVLC equalizer preset enumeration, selection and Off, through the existing binding. Preset enumeration is on demand, handles are freed after applying, selection is validated at the native worker and IPC, and controls are collapsed. No new dependency. Audible effect and installed hardware acceptance remain open; source fixture added, not executed.
 
 234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Existing equalizer evidence updated; no new module assessment claimed.
+
+
+### VLC-C01/C02 native optical custom graphic equalizer (1.333.0)
+
+Continuous optical playback extends the native LibVLC equalizer with actual runtime frequency bands, editable preamp and per-band gain (-20 to +20 dB), explicit Apply, preset gain readback, Custom indication and Off. Validate bounded gains and actual band count in the worker, release each native handle after use, avoid replacing an unsaved edit on routine identical status replies. No new dependency; fixed-frequency graphic equalization, not arbitrary parametric EQ. Source regression fixture added, not executed; audible effect and installed acceptance remain open.
+
+234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Existing equalizer evidence expanded.

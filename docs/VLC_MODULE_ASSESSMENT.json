@@ -512,9 +512,10 @@
     "evidence": [
       "docs/player.js",
       "desktop/tests/vlc-continuous-disc-equalizer.cjs",
-      "docs/continuous-disc-vlc.py"
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-continuous-disc-custom-eq.cjs"
     ],
-    "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established. Continuous optical playback now exposes upstream LibVLC equalizer presets; actual filter output and arbitrary parametric equalization are not verified."
+    "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established. Continuous optical playback now exposes upstream LibVLC equalizer presets; actual filter output and arbitrary parametric equalization are not verified. Native optical custom graphic equalizer adds actual runtime frequencies, preamp and band gains, preset readback and handle cleanup; audible effect and full export equivalence remain unverified."
   },
   "export": {
     "status": "partial",

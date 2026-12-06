@@ -147,6 +147,45 @@ def disc_equalizer_presets(vlc):
                 rows.append({"id": index, "label": label})
     return rows
 
+def disc_equalizer_frequencies(vlc):
+    count = vlc.libvlc_audio_equalizer_get_band_count()
+    if not 1 <= count <= 32:
+        return []
+    values = [vlc.libvlc_audio_equalizer_get_band_frequency(i) for i in range(count)]
+    return values if all(math.isfinite(v) and 0 < v <= 100000 for v in values) else []
+
+def equalizer_gain(value):
+    return type(value) in (int, float) and math.isfinite(value) and -20 <= value <= 20
+
+def equalizer_values(vlc, eq, count):
+    preamp = vlc.libvlc_audio_equalizer_get_preamp(eq)
+    bands = [vlc.libvlc_audio_equalizer_get_amp_at_index(eq, i) for i in range(count)]
+    if not equalizer_gain(preamp) or not all(equalizer_gain(v) for v in bands):
+        raise RuntimeError("Invalid native equalizer values")
+    return {"preamp": preamp, "bands": bands}
+
+def apply_custom_equalizer(vlc, player, value, frequencies):
+    if not isinstance(value, dict) or not frequencies or not equalizer_gain(value.get("preamp")):
+        raise RuntimeError("Invalid custom equalizer")
+    bands = value.get("bands")
+    if not isinstance(bands, list) or len(bands) != len(frequencies) or not all(equalizer_gain(v) for v in bands):
+        raise RuntimeError("Invalid custom equalizer bands")
+    eq = vlc.libvlc_audio_equalizer_new()
+    if not eq:
+        raise RuntimeError("Cannot create custom equalizer")
+    try:
+        if vlc.libvlc_audio_equalizer_set_preamp(eq, value["preamp"]) != 0:
+            raise RuntimeError("Equalizer preamp rejected")
+        for index, gain in enumerate(bands):
+            if vlc.libvlc_audio_equalizer_set_amp_at_index(eq, gain, index) != 0:
+                raise RuntimeError("Equalizer band rejected")
+        applied = equalizer_values(vlc, eq, len(frequencies))
+        if player.set_equalizer(eq) != 0:
+            raise RuntimeError("Disc output rejected custom equalizer")
+        return applied
+    finally:
+        vlc.libvlc_audio_equalizer_release(eq)
+
 def disc_audio_channel(player):
     # libVLC 3 reports -1 when unavailable; do not guess a default.
     value = player.audio_get_channel()
@@ -219,6 +258,8 @@ def main():
         device_checked_at = 0.0
         eq_presets = []
         eq_selected = -1
+        eq_frequencies = []
+        eq_values = {"preamp": 0, "bands": []}
         picture = {"aspect": "default", "crop": "default", "scale": "fit", "deinterlace": "off"}
         ratios = ("default", "4:3", "16:9", "16:10", "1:1", "2.21:1", "2.35:1")
         # Use integer ratio strings accepted by VLC's aspect/crop parsers.
@@ -298,6 +339,12 @@ def main():
                         raise RuntimeError("Disc rejected the track change")
                 elif action == "equalizer-presets":
                     eq_presets = disc_equalizer_presets(vlc)
+                    if eq_selected == -1:
+                        eq_frequencies = disc_equalizer_frequencies(vlc)
+                        eq_values = {"preamp": 0, "bands": [0] * len(eq_frequencies)}
+                elif action == "equalizer-custom":
+                    eq_values = apply_custom_equalizer(vlc, player, cmd.get("value"), eq_frequencies)
+                    eq_selected = -2
                 elif action == "equalizer":
                     value = cmd.get("value")
                     if type(value) is not int or (value != -1 and not any(row["id"] == value for row in eq_presets)):
@@ -305,13 +352,16 @@ def main():
                     if value == -1:
                         if player.set_equalizer(None) != 0:
                             raise RuntimeError("Disc equalizer could not be disabled")
+                        eq_values = {"preamp": 0, "bands": [0] * len(eq_frequencies)}
                     else:
                         eq = vlc.libvlc_audio_equalizer_new_from_preset(value)
                         if not eq:
                             raise RuntimeError("Cannot create equalizer preset")
                         try:
+                            applied = equalizer_values(vlc, eq, len(eq_frequencies))
                             if player.set_equalizer(eq) != 0:
                                 raise RuntimeError("Disc output rejected equalizer")
+                            eq_values = applied
                         finally:
                             vlc.libvlc_audio_equalizer_release(eq)
                     eq_selected = value
@@ -389,6 +439,7 @@ def main():
                              "audioDevices": devices, "audioDevice": current_device,
                              "audioDeviceRequested": device_requested,
                              "equalizerPresets": eq_presets, "equalizerSelected": eq_selected,
+                             "equalizerFrequencies": eq_frequencies, "equalizerValues": eq_values,
                              "muted": player.audio_get_mute() == 1,
                              "audioDelay": player.audio_get_delay()/1000,
                              "subtitleDelay": player.video_get_spu_delay()/1000,
