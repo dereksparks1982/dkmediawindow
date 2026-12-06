@@ -2248,6 +2248,73 @@ async function runBroadcast(job,source,options,identity){
   return broadcastSnapshot(job);
  }finally{if(handle)await handle.close().catch(()=>{});}
 }
+// Independent, bounded external soundtrack adapter. Never replaces the
+// primary decoder session or persists a selected source path.
+const EXTERNAL_AUDIO_LIMIT=512*1024*1024,EXTERNAL_AUDIO_SECONDS=21600;
+let externalAudioJob=null;
+function externalAudioRange(header,size){
+ if(!Number.isSafeInteger(size)||size<=0)return null;
+ if(header===undefined)return {start:0,end:size-1,partial:false};
+ const m=typeof header==="string"&&/^bytes=(\d*)-(\d*)$/.exec(header);
+ if(!m||!m[1]&&!m[2])return null;
+ let start,end;
+ if(!m[1]){const suffix=Number(m[2]);if(!Number.isSafeInteger(suffix)||suffix<=0)return null;start=Math.max(0,size-suffix);end=size-1;}
+ else{start=Number(m[1]);end=m[2]?Number(m[2]):size-1;if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=size||end<start)return null;end=Math.min(end,size-1);}
+ return {start,end,partial:true};
+}
+function closeExternalAudio(job=externalAudioJob){
+ if(!job)return;
+ if(externalAudioJob===job)externalAudioJob=null;
+ job.cancelled=true;
+ try{job.child?.kill("SIGKILL");}catch(_){}
+ try{job.server?.closeAllConnections?.();job.server?.close();}catch(_){}
+ try{fs.rmSync(job.dir,{recursive:true,force:true});}catch(_){}
+}
+function serveExternalAudio(job,req,res){
+ if(externalAudioJob!==job||job.cancelled||!job.ready||!["GET","HEAD"].includes(req.method)||req.url!=="/audio/"+job.token){res.writeHead(404);res.end();return;}
+ const headers={"Content-Type":"audio/ogg","Accept-Ranges":"bytes","Cache-Control":"no-store","Access-Control-Allow-Origin":"null","X-Content-Type-Options":"nosniff"};
+ const range=externalAudioRange(req.headers.range,job.size);
+ if(!range){res.writeHead(416,{...headers,"Content-Range":"bytes */"+job.size});res.end();return;}
+ headers["Content-Length"]=range.end-range.start+1;
+ if(range.partial)headers["Content-Range"]="bytes "+range.start+"-"+range.end+"/"+job.size;
+ res.writeHead(range.partial?206:200,headers);
+ if(req.method==="HEAD"){res.end();return;}
+ const input=fs.createReadStream(job.output,{start:range.start,end:range.end});
+ input.once("error",()=>res.destroy());res.once("close",()=>input.destroy());input.pipe(res);
+}
+async function prepareExternalAudio(event,filename,request){
+ if(!onlyWindow(event)||typeof filename!=="string"||!Number.isSafeInteger(request)||request<1)throw Error("Select a local external audio file");
+ const source=selectedFile(filename);
+ if(!/\.(?:mp3|mp2|m4a|aac|ac3|eac3|dts|dtshd|thd|truehd|mka|mkv|wav|wave|flac|ogg|oga|opus|wma|aif|aiff|ape|wv|tta|tak|alac|au|caf|amr|m4b)$/i.test(source))throw Error("Unsupported external audio file type");
+ closeExternalAudio();
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dk-external-audio-"));
+ const job={owner:event.sender,request,dir,output:path.join(dir,"audio.ogg"),token:crypto.randomBytes(24).toString("hex"),cancelled:false,ready:false};
+ externalAudioJob=job;
+ const alive=()=>externalAudioJob===job&&!job.cancelled&&onlyWindow(event);
+ try{
+  await new Promise((resolve,reject)=>{
+   const args=["-hide_banner","-loglevel","error","-nostdin","-xerror","-protocol_whitelist","file,pipe","-format_whitelist","mp3,aac,ac3,eac3,dts,dtshd,truehd,mlp,matroska,webm,wav,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2,asf,aiff,ape,wv,tta,tak,au,caf,amr","-i",source,"-map","0:a:0","-vn","-sn","-dn","-t",String(EXTERNAL_AUDIO_SECONDS+1),"-c:a","libopus","-b:a","128k","-ac","2","-ar","48000","-fs",String(EXTERNAL_AUDIO_LIMIT),"-f","ogg","-n",job.output];
+   const child=spawn(binary("ffmpeg"),args,{stdio:["ignore","ignore","ignore"],windowsHide:true,env:codecEnvironment()});job.child=child;
+   const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch(_){}},600000);
+   child.once("error",()=>{clearTimeout(timer);reject(Error("External audio decoder unavailable"));});
+   child.once("close",code=>{clearTimeout(timer);job.child=null;code===0&&alive()?resolve():reject(Error("External audio conversion cancelled or failed"));});
+  });
+  if(!alive())throw Error("External audio selection cancelled");
+  const stat=fs.statSync(job.output);
+  if(!stat.isFile()||stat.size<=0||stat.size>=EXTERNAL_AUDIO_LIMIT)throw Error("External audio exceeds conversion limit");
+  const seconds=Number((await processOutput(binary("ffprobe"),["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",job.output],15000,4096)).trim());
+  if(!alive()||!Number.isFinite(seconds)||seconds<=0||seconds>EXTERNAL_AUDIO_SECONDS)throw Error("External audio is unavailable or exceeds six hours");
+  job.size=stat.size;
+  job.server=http.createServer((req,res)=>serveExternalAudio(job,req,res));
+  await new Promise((resolve,reject)=>{
+   job.server.once("error",reject);job.server.listen(0,BIND_ADDRESS,resolve);
+  });
+  if(!alive())throw Error("External audio selection cancelled");
+  job.ready=true;
+  return {url:"http://"+BIND_ADDRESS+":"+job.server.address().port+"/audio/"+job.token};
+ }catch(error){closeExternalAudio(job);throw error;}
+}
+
 function onlyWindow(event) {
   return windowRef && !windowRef.isDestroyed() &&
     event.sender===playerContents &&
@@ -2590,9 +2657,9 @@ function runBroadcastWorker(){
 }
 function install(win,contents=win?.webContents) {
   if(!contents)throw new Error("A DK Kinehall player view is required");
-  if(playerContents!==contents)closeDVDVM();
+  if(playerContents!==contents){closeDVDVM();closeExternalAudio();}
   playerContents=contents;
-  contents.once("destroyed",()=>{if(dvdVM?.owner===contents)closeDVDVM();});
+  contents.once("destroyed",()=>{if(dvdVM?.owner===contents)closeDVDVM();if(externalAudioJob?.owner===contents)closeExternalAudio();});
   attachExport(win,contents);
   // Re-opened Player windows must reconnect to the same IPC service.
   if(installed){
@@ -2600,7 +2667,7 @@ function install(win,contents=win?.webContents) {
       throw new Error("A native decoder is already attached to another player");
     windowRef=win;
     try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
-    win.once("closed",()=>{closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+    win.once("closed",()=>{closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
     return;
   }
   installed=true;windowRef=win;
@@ -2702,6 +2769,10 @@ function install(win,contents=win?.webContents) {
     const resolved=selectedFile(await resolveSource(localPath,checkVideo));
     return readAdjacentSubtitle(resolved);
   });
+  ipcMain.handle("dk-codec:external-audio-prepare",prepareExternalAudio);
+  ipcMain.handle("dk-codec:external-audio-release",(event,request)=>{
+    if(onlyWindow(event)&&externalAudioJob?.owner===event.sender&&externalAudioJob.request===request)closeExternalAudio();
+  });
   ipcMain.handle("dk-codec:subtitle-vtt",async(event,localPath,index,page="subtitle")=>{
     if(!onlyWindow(event))throw new Error("Rejected subtitle request");
     return subtitleVtt(await resolveSource(localPath,checkVideo),index,page);
@@ -2721,8 +2792,8 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))return;
     cancelStream();return true;
   });
-  win.once("closed",()=>{closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
-  app.once("before-quit",()=>{closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
+  win.once("closed",()=>{closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+  app.once("before-quit",()=>{closeExternalAudio();closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
   // Scheduled broadcasting is optional; do not let startup failure prevent codec IPC registration.
   try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
 }

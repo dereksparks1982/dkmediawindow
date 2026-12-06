@@ -80,6 +80,12 @@ contextBridge.exposeInMainWorld("DKCodecBridge",{
     if(!name)return Promise.reject(new Error("A local file must be selected"));
     return ipcRenderer.invoke("dk-library:asr-generate",name,String(language),Number(audioIndex),Number(ticket));
   },
+  externalAudioPrepare:(file,request)=>{
+    let filename="";try{filename=webUtils.getPathForFile(file)||"";}catch(_){}
+    if(!filename)return Promise.reject(Error("Select an actual local audio file"));
+    return ipcRenderer.invoke("dk-codec:external-audio-prepare",filename,request);
+  },
+  externalAudioRelease:request=>ipcRenderer.invoke("dk-codec:external-audio-release",request),
   subtitleVtt:(file,index,page="subtitle")=>{
     const name=localPath(file);
     if(!name)return Promise.reject(new Error("A local file must be selected"));

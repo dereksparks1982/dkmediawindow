@@ -6901,21 +6901,24 @@
       const externalLabel=document.createElement("p");externalLabel.className="helper";
       externalLabel.setAttribute("role","status");
       const fileInput=document.createElement("input");
-      fileInput.type="file";fileInput.accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.ac3,.dts,.mka";
+      fileInput.type="file";fileInput.accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mka,.wma,.aiff,.ape,.wv,.tta,.tak,.alac,.au,.caf,.amr,.m4b";
       fileInput.hidden=true;fileInput.setAttribute("aria-label","Choose external audio track");
       const updateExternal=()=>{
         const selected=Boolean(externalAudioControl?.active());
-        externalRemove.disabled=!selected;
+        externalRemove.disabled=!selected&&!externalAudioControl?.pending();
         externalChoose.disabled=!current()||current()?.kind!=="file"||!current()?.file||
           !!current()?.file?.dvdToken||state.stopped;
-        externalLabel.textContent=selected?"External audio: "+externalAudioControl.name():
-          "Use a local audio file synchronised to this video. Audio delay controls above adjust its timing.";
+        externalLabel.textContent=selected?"External audio: "+externalAudioControl.name()+(externalAudioControl.native()?" (included decoder, stereo)":""):
+          externalAudioControl?.pending()?"Preparing external audio: "+externalAudioControl.name():"Use a local audio file synchronised to this video. Audio delay controls above adjust its timing. Unsupported browser formats use the included decoder.";
       };
       externalAudioControl=window.DKExternalAudio.create({
         media,
         getDelayMs:()=>audioDelayFor(current()),
+        getTime:()=>playbackSeconds(),
+        prepareNative:window.DKCodecBridge?.externalAudioPrepare?(file,id)=>window.DKCodecBridge.externalAudioPrepare(file,id):undefined,
+        releaseNative:id=>{void window.DKCodecBridge?.externalAudioRelease?.(id).catch(()=>{});},
         onState:active=>{if(active&&digitalLink)void digitalEnd();applyVolume();updateExternal();},
-        onLoading:name=>{externalLabel.textContent="Loading external audio: "+name;},
+        onLoading:(name,native)=>{externalRemove.disabled=false;externalLabel.textContent=(native?"Preparing with included decoder: ":"Loading external audio: ")+name;},
         onError:message=>{status(message);updateExternal();},
         onContext:context=>{
           audioContexts.add(context);
@@ -6930,7 +6933,7 @@
         if(!file||externalChoose.disabled)return;
         externalAudioControl.attach(file);
       });
-      externalRemove.addEventListener("click",()=>externalAudioControl.detach());
+      externalRemove.addEventListener("click",()=>{externalAudioControl.detach();updateExternal();});
       byId("stop").addEventListener("click",()=>externalAudioControl.detach());
       window.addEventListener("pagehide",()=>externalAudioControl.detach());
       for(const event of ["loadedmetadata","emptied","ended","playing"])

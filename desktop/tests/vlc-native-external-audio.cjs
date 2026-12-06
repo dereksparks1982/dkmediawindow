@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const host=fs.readFileSync(path.join(__dirname,"../codec-host.cjs"),"utf8"),player=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const range=new Function(host.slice(host.indexOf("function externalAudioRange("),host.indexOf("function closeExternalAudio("))+"return externalAudioRange")();
+for(const [header,size,want] of [[undefined,100,{start:0,end:99,partial:false}],["bytes=0-9",100,{start:0,end:9,partial:true}],["bytes=90-",100,{start:90,end:99,partial:true}],["bytes=-10",100,{start:90,end:99,partial:true}],["bytes=90-999",100,{start:90,end:99,partial:true}],["bytes=100-",100,null],["bytes=9-1",100,null],["bytes=0-1,2-3",100,null],["bytes=-0",100,null],["bytes=-999",100,{start:0,end:99,partial:true}]])assert.deepEqual(range(header,size),want);
+assert(player.includes("getTime:()=>playbackSeconds()"));
+assert(player.includes("externalAudioPrepare(file,id)"));
+const api=require("../../docs/external-audio.js");
+const handlers={};const media={paused:false,seeking:false,ended:false,currentTime:5,playbackRate:1,addEventListener:(e,f)=>handlers[e]=f};
+let audio,clock=120;
+const controller=api.create({media,getTime:()=>clock,createAudio:()=>audio={readyState:1,paused:true,currentTime:0,duration:200,playbackRate:1,events:{},addEventListener(e,f){this.events[e]=f;},load(){},play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){}},createURL:()=>"blob:test",revokeURL:()=>{},createContext:()=>null});
+controller.attach({name:"test.wav"});audio.events.loadedmetadata();assert.equal(audio.currentTime,120);
+handlers.waiting();assert.equal(audio.paused,true);clock=130;handlers.playing();assert.equal(audio.currentTime,130);assert.equal(audio.paused,false);controller.detach();
+console.log("PASS native external audio range and source-clock policy");

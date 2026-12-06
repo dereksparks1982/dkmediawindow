@@ -27,7 +27,7 @@
    const AudioContext=root?.AudioContext||root?.webkitAudioContext;
    return AudioContext?new AudioContext():null;
   });
-  let audio=null,url="",name="",active=false,timer=null,graph=null,token=0,level=1;
+  let audio=null,url="",name="",active=false,timer=null,graph=null,token=0,level=1,request=null,native=false,waiting=false;
   const callback=(event,...args)=>{try{options[event]?.(...args);}catch(_){/* UI never blocks playback */}};
   function setLevel(value){
    const n=Number(value);
@@ -40,11 +40,11 @@
    const selected=audio;
    if(!active||!selected||selected.readyState<1)return;
    const delay=clampDelay(options.getDelayMs?.()||0);
-   const timeline=Number(media.currentTime)||0;
+   const timeline=Number(options.getTime?.()??media.currentTime)||0;
    const target=targetTime(timeline,delay);
    const max=Number(selected.duration);
    const outOfRange=Number.isFinite(max)&&max>0&&target>=max;
-   const shouldPlay=!media.paused&&!media.seeking&&!media.ended&&!outOfRange&&timeline>=Math.max(0,delay/1000);
+   const shouldPlay=!waiting&&!media.paused&&!media.seeking&&!media.ended&&!outOfRange&&timeline>=Math.max(0,delay/1000);
    if(outOfRange||!shouldPlay){selected.pause();if(timeline<delay/1000){try{selected.currentTime=0;}catch(_){}}return;}
    const rate=Number(media.playbackRate);
    if(Number.isFinite(rate)&&rate>0&&rate<=4&&Math.abs(selected.playbackRate-rate)>.001)
@@ -59,6 +59,8 @@
   }
   function detach(){
    ++token;
+   if(request!==null){const id=request;request=null;callback("releaseNative",id);}
+   native=false;waiting=false;
    const wasActive=active;
    active=false;
    if(timer!==null){clearInterval(timer);timer=null;}
@@ -67,44 +69,78 @@
    if(old){
     try{old.pause();old.removeAttribute("src");old.load();}catch(_){}
    }
-   if(source)try{revokeURL(source);}catch(_){}
+   if(source&&source.startsWith("blob:"))try{revokeURL(source);}catch(_){}
    if(oldGraph){callback("onCloseContext",oldGraph.context);void oldGraph.context.close().catch(()=>{});}
    if(wasActive)callback("onState",false,"");
   }
-  function attach(file){
+  function attach(file,forceNative=false){
    detach();
    if(!file||typeof file.name!=="string"||!file.name.trim())return false;
-   const stamp=token,external=createAudio();
-   if(!external||typeof external.addEventListener!=="function")return false;
-   let source;
-   try{source=createURL(file);}catch(_){callback("onError","Cannot open external audio file.");return false;}
-   audio=external;url=source;name=file.name.slice(0,220);
-   external.preload="auto";external.src=source;
-   external.addEventListener("loadedmetadata",()=>{
-    if(stamp!==token||audio!==external)return;
+   const stamp=token,label=file.name.slice(0,220);
+   name=label;
+   let attemptedNative=false;
+   const current=()=>stamp===token;
+   function clearDecoder(){
+    const old=audio,source=url,oldGraph=graph;
+    audio=null;url="";graph=null;
+    if(timer!==null){clearInterval(timer);timer=null;}
+    if(old)try{old.pause();old.removeAttribute("src");old.load();}catch(_){}
+    if(source&&source.startsWith("blob:"))try{revokeURL(source);}catch(_){}
+    if(oldGraph){callback("onCloseContext",oldGraph.context);void oldGraph.context.close().catch(()=>{});}
+    if(active){active=false;callback("onState",false,"");}
+   }
+   function fail(message){if(!current())return;detach();callback("onError",message);}
+   function startDecoder(source,isNative){
+    if(!current())return false;
+    const external=createAudio();
+    if(!external||typeof external.addEventListener!=="function"){fail("External audio decoder unavailable.");return false;}
+    audio=external;url=source;native=isNative;
+    external.preload="auto";
+    if(isNative)external.crossOrigin="anonymous";
+    external.addEventListener("loadedmetadata",()=>{
+     if(!current()||audio!==external)return;
+     let context=null;
+     try{
+      context=createContext();
+      if(context){
+       const input=context.createMediaElementSource(external),gain=context.createGain();
+       input.connect(gain);gain.connect(context.destination);
+       graph={context,input,gain};callback("onContext",context);
+      }
+     }catch(_){if(context)void context.close().catch(()=>{});graph=null;}
+     active=true;setLevel(level);callback("onState",true,name);
+     timer=setInterval(()=>sync(),250);sync(true);
+    },{once:true});
+    external.addEventListener("error",()=>{
+     if(!current()||audio!==external)return;
+     if(!isNative&&!attemptedNative&&typeof options.prepareNative==="function"){clearDecoder();void prepare();}
+     else fail("External audio could not be decoded. Original soundtrack restored.");
+    });
+    try{external.src=source;external.load();}catch(_){if(!isNative&&!attemptedNative&&typeof options.prepareNative==="function"){clearDecoder();void prepare();}else fail("Cannot load external audio.");return false;}
+    return true;
+   }
+   async function prepare(){
+    if(!current())return;
+    attemptedNative=true;request=stamp;callback("onLoading",label,true);
     try{
-     const context=createContext();
-     if(context){
-      const input=context.createMediaElementSource(external),gain=context.createGain();
-      input.connect(gain);gain.connect(context.destination);
-      graph={context,input,gain};
-      callback("onContext",context);
-     }
-    }catch(_){graph=null;}
-    active=true;setLevel(level);callback("onState",true,name);
-    timer=setInterval(()=>sync(),250);sync(true);
-   },{once:true});
-   external.addEventListener("error",()=>{
-    if(stamp!==token||audio!==external)return;
-    detach();callback("onError","External audio could not be decoded. Original soundtrack restored.");
-   });
-   try{external.load();}catch(_){detach();callback("onError","Cannot load external audio.");return false;}
-   callback("onLoading",name);
-   return true;
+     const result=await options.prepareNative(file,stamp);
+     if(!current()){callback("releaseNative",stamp);return;}
+     if(typeof result?.url!=="string"||!/^http:\/\/127\.0\.0\.1:\d+\/audio\/[a-f0-9]{48}$/.test(result.url))throw Error("Invalid external audio grant");
+     startDecoder(result.url,true);
+    }catch(_){fail("Included decoder could not prepare this soundtrack. Original audio retained.");}
+   }
+   callback("onLoading",label,false);
+   if(forceNative&&typeof options.prepareNative==="function"){void prepare();return true;}
+   let source;try{source=createURL(file);}catch(_){fail("Cannot open external audio file.");return false;}
+   return startDecoder(source,false);
   }
-  const listeners=["playing","pause","seeking","seeked","ratechange","loadedmetadata","timeupdate","waiting","ended"];
-  for(const event of listeners)media.addEventListener(event,()=>sync(event==="seeked"||event==="loadedmetadata"));
-  return Object.freeze({attach,detach,sync,setLevel,active:()=>active,name:()=>name});
+  const listeners=["playing","pause","seeking","seeked","ratechange","loadedmetadata","timeupdate","waiting","stalled","canplay","emptied","ended"];
+  for(const event of listeners)media.addEventListener(event,()=>{
+   if(["waiting","stalled","emptied","seeking"].includes(event))waiting=true;
+   if(["playing","canplay","seeked"].includes(event))waiting=false;
+   sync(event==="seeked"||event==="loadedmetadata"||event==="playing");
+  });
+  return Object.freeze({attach,detach,sync,setLevel,active:()=>active,pending:()=>!!name&&!active,name:()=>name,native:()=>native});
  }
  return Object.freeze({create,clampDelay,targetTime});
 });
