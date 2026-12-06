@@ -29,8 +29,3 @@ Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (
 ### VLC-C03 native queue implementation (1.302.0)
 
 Add an explicit local audio-only queue mode in Player playback settings. One private upstream mpv process owns the queue and audio output with gapless-audio=yes, inherited validated file descriptors and narrowly scoped native IPC. In-window controls include pause, previous/next, seek, position and volume. Stop on close, player replacement or normal playback; existing default playback remains unchanged. Limit 2–64 finite local audio-only tracks; no video, radio, effects, history, shuffle or physical-output continuity claim. Runtime validation and full Player transport integration remain pending.
-
-
-### VLC-C01/C02 continuous LibVLC route (1.306.0)
-
-Import the complete unmodified python-vlc 3.0.21203 generated binding and LGPL-2.1 license text from oaubert/python-vlc (upstream blob 4a088abc8aee581c7950ccb0e310813e876d5246). Add an explicit continuous DVD/Blu-ray navigation route using system libVLC 3.x with an embedded X11 child video drawable, authored input navigation, pause, chapter, seek, volume and session lifecycle control. Existing FFmpeg title routes and bounded menu previews remain available. Requires a separately installed compatible system LibVLC and X11 session; Wayland, standard Player transport/history integration, real DVD/HDMV/BD-J and packaging validation remain open. BD-J depends on native runtime/Java/disc capabilities and is not certified. No binary bundled, no system packages installed.

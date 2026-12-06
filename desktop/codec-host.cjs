@@ -774,81 +774,6 @@ async function dvdVMCommand(event,id,command){
  });
 }
 
-
-/* Continuous optical playback delegates authored navigation, A/V clock,
- * overlays and rendering to the complete system LibVLC 3 runtime.
- * X11 child drawable only; never launch an external VLC application.
- */
-let continuousDisc=null,continuousDiscGeneration=0;
-function closeContinuousDisc(){
- continuousDiscGeneration++;
- const s=continuousDisc;continuousDisc=null;if(!s)return;
- clearTimeout(s.timer);clearTimeout(s.watchdog);
- if(s.pending){s.pending.reject(Error("Continuous disc session closed"));s.pending=null;}
- try{s.child.stdin.end(JSON.stringify({action:"close"})+"\n");}catch(_){}
- const kill=setTimeout(()=>{if(s.child.exitCode===null&&s.child.signalCode===null)s.child.kill("SIGKILL");},1000);kill.unref?.();
-}
-function discRect(rect){
- return Array.isArray(rect)&&rect.length===4&&rect.every(Number.isFinite)&&rect[0]>=0&&rect[1]>=0&&rect[2]>0&&rect[3]>0&&rect[0]+rect[2]<=1.00001&&rect[1]+rect[3]<=1.00001;
-}
-function discRPC(s,cmd){
- if(continuousDisc!==s||s.pending)return Promise.reject(Error("Continuous disc session busy or closed"));
- clearTimeout(s.watchdog);
- return new Promise((resolve,reject)=>{
-  s.pending={resolve,reject};
-  s.timer=setTimeout(()=>{if(continuousDisc===s)closeContinuousDisc();},15000);
-  s.child.stdin.write(JSON.stringify(cmd)+"\n",error=>{if(error&&continuousDisc===s)closeContinuousDisc();});
- });
-}
-async function continuousDiscStart(event,id,rect){
- if(!onlyWindow(event)||!discRect(rect)||continuousDisc)throw Error("Invalid continuous disc request");
- if(process.platform!=="linux"||!process.env.DISPLAY||process.env.WAYLAND_DISPLAY||process.env.XDG_SESSION_TYPE&&process.env.XDG_SESSION_TYPE!=="x11")throw Error("Continuous native disc playback currently requires an X11 desktop session.");
- const generation=++continuousDiscGeneration;
- const source=await resolvePlaybackSource({kind:"dvd",id});
- if(generation!==continuousDiscGeneration||!onlyWindow(event))throw Error("Continuous disc request cancelled");
- if(source.audioCD||source.legacyVideoCD||continuousDisc)throw Error("Select a DVD or Blu-ray video disc");
- const xid=windowRef.getNativeWindowHandle().readUInt32LE(0);
- if(!xid)throw Error("Native application drawable unavailable");
- closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
- // System libVLC and its system plugins must not resolve against unrelated
- // private FFmpeg libraries or inherited plugin/library overrides.
- const env={...process.env,LC_ALL:"C"};
- for(const key of ["LD_PRELOAD","LD_AUDIT","LD_LIBRARY_PATH","VLC_PLUGIN_PATH","PYTHON_VLC_LIB_PATH","PYTHON_VLC_MODULE_PATH","PYTHONPATH","PYTHONHOME"])delete env[key];
- const child=spawn("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.bluray?"bluray":"dvdnav",source.path,String(xid)],{stdio:["pipe","pipe","pipe"],env,shell:false});
- const s={child,source,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
- continuousDisc=s;
- const fail=()=>{if(continuousDisc===s)closeContinuousDisc();};
- child.once("error",fail);child.once("exit",fail);child.stdin.on("error",fail);child.stderr.resume();
- child.stdout.setEncoding("utf8");child.stdout.on("data",chunk=>{
-  if(continuousDisc!==s)return;
-  s.buffer+=chunk;if(s.buffer.length>8192){fail();return;}
-  const end=s.buffer.indexOf("\n");if(end<0)return;
-  const line=s.buffer.slice(0,end);s.buffer=s.buffer.slice(end+1);
-  const p=s.pending;if(!p||s.buffer.length){fail();return;}
-  s.pending=null;clearTimeout(s.timer);
-  try{
-   const msg=JSON.parse(line);
-   if(msg.ok!==true)throw Error(String(msg.error||"LibVLC optical runtime unavailable").slice(0,240));
-   const result=msg.result;
-   if(!result||typeof result.state!=="string"||typeof result.seekable!=="boolean"||!["time","duration","volume","title","chapter"].every(k=>Number.isFinite(result[k])))throw Error("Invalid optical state");
-   p.resolve(result);
-  }catch(error){p.reject(error);}
-  s.watchdog=setTimeout(fail,6000);
- });
- try{return {id:s.id,state:await discRPC(s,{action:"start",rect})};}
- catch(error){if(continuousDisc===s)closeContinuousDisc();throw error;}
-}
-async function continuousDiscControl(event,id,action,value){
- const s=continuousDisc;
- if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id)return null;
- if(action==="close"){closeContinuousDisc();return null;}
- verifyDVD(s.source);
- if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
- if(["pause","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
- if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
- throw Error("Invalid optical control");
-}
-
 function frameRate(value){
   const [n,d=1]=String(value||"").split("/").map(Number);
   const fps=n/d;return Number.isFinite(fps)&&fps>0?fps:null;
@@ -2986,9 +2911,9 @@ function runBroadcastWorker(){
 }
 function install(win,contents=win?.webContents) {
   if(!contents)throw new Error("A DK Kinehall player view is required");
-  if(playerContents!==contents){closeContinuousDisc();closeNativeQueue();closeDVDVM();closeExternalAudio();}
+  if(playerContents!==contents){closeNativeQueue();closeDVDVM();closeExternalAudio();}
   playerContents=contents;
-  contents.once("destroyed",()=>{if(continuousDisc?.owner===contents)closeContinuousDisc();if(nativeQueue?.owner===contents)closeNativeQueue();if(dvdVM?.owner===contents)closeDVDVM();if(externalAudioJob?.owner===contents)closeExternalAudio();});
+  contents.once("destroyed",()=>{if(nativeQueue?.owner===contents)closeNativeQueue();if(dvdVM?.owner===contents)closeDVDVM();if(externalAudioJob?.owner===contents)closeExternalAudio();});
   attachExport(win,contents);
   // Re-opened Player windows must reconnect to the same IPC service.
   if(installed){
@@ -2996,7 +2921,7 @@ function install(win,contents=win?.webContents) {
       throw new Error("A native decoder is already attached to another player");
     windowRef=win;
     try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
-    win.once("closed",()=>{closeContinuousDisc();closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+    win.once("closed",()=>{closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
     return;
   }
   installed=true;windowRef=win;
@@ -3065,9 +2990,6 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))throw Error("Rejected CD request");
     return ripAudioCD(windowRef,String(id),language==="ru"?"ru":"en");
   });
-  ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
-  ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
-  ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});
   ipcMain.handle("dk-codec:dvd-vm",dvdVMCommand);
   ipcMain.handle("dk-codec:dvd-menu-list",async(event,id)=>{if(!onlyWindow(event))throw Error("Rejected DVD request");return dvdMenuList(String(id));});
   ipcMain.handle("dk-codec:dvd-menu-preview",async(event,id,menu,language)=>{
@@ -3132,10 +3054,10 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))return;
     cancelStream();return true;
   });
-  win.once("closed",()=>{closeContinuousDisc();closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
-  app.once("before-quit",()=>{closeContinuousDisc();closeNativeQueue();closeExternalAudio();closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
+  win.once("closed",()=>{closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+  app.once("before-quit",()=>{closeNativeQueue();closeExternalAudio();closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
   // Scheduled broadcasting is optional; do not let startup failure prevent codec IPC registration.
   try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
 }
-module.exports={install,startScheduledBroadcastWorker,closeContinuousDisc};
+module.exports={install,startScheduledBroadcastWorker};
 if(workerMode)runBroadcastWorker();
