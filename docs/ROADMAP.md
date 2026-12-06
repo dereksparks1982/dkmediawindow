@@ -1,3 +1,7 @@
+# DK Media Window 1.313.0 — Optical menu handoff and session cancellation
+
+- Add optional HDMV playlist playback when an authored menu closes after a supported activation or progression action; preserve chapter and angle, retain manual playback and native-position choices, and do not trigger on hover or cancelled motion. Cancel stale disc session opens after navigation/close, tighten DVD title validation and guard asynchronous Blu-ray selection. No new dependencies. Continuous VM playback, mixed/BD-J discs and installed verification remain outstanding.
+
 # DK Media Window 1.312.0 — Authored DVD title handoff
 
 - Optional automatic title playback after authored first-play, activation, pointer selection, resume or still/motion progression. Preserve the selected title, chapter and angle; reject invalid selections and cancelled automatic motion. Manual title selection remains available, with retry on failed handoff. Option defaults off each disc dialog session. No new dependencies; installed DVD verification pending.

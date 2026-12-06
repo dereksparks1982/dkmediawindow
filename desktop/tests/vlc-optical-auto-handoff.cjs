@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"../..",p),"utf8");
+const src=read("docs/player.js"),host=read("desktop/codec-host.cjs");
+const allowed=new Function("return "+src.match(/const canBDAutoPlay=(.*?);\n/)[1])();
+const prev={menuVisible:true},r={kind:"bd-preview",menuVisible:false,still:false,playlist:7,chapter:2,angle:1};
+for(const a of ["bd-enter","bd-click","bd-continue","bd-still-tick","bd-motion"])assert(allowed(prev,r,a,true,false));
+for(const a of ["bd-hover","bd-refresh","bd-top","bd-start","bd-up"])assert(!allowed(prev,r,a,true,false));
+for(const invalid of [{...r,menuVisible:true},{...r,still:true},{...r,playlist:-1},{...r,chapter:0},{...r,angle:10}])assert(!allowed(prev,invalid,"bd-enter",true,false));
+assert(!allowed(null,r,"bd-enter",true,false));assert(!allowed(prev,r,"bd-motion",true,true));assert(!allowed(prev,r,"bd-enter",false,false));
+assert(host.includes("generation!==dvdVMGeneration||!onlyWindow(event)"));
+assert(host.includes("dvdVMGeneration++"));
+assert(src.includes("bdAutoPlay.checked=false"));
+console.log("PASS optical automatic handoff and cancellation policy");

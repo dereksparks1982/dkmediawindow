@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.312.0  
+**Current version:** 1.313.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -34,7 +34,7 @@ Every known and subsequently discovered media format is a permanent research and
 - Playback queues, resume positions, chapter navigation, frame stepping, playback speed, A–B repeat, zoom, fullscreen and picture-in-picture.
 - Embedded and external subtitles, audio track selection, picture adjustments, equalizer and volume up to 200%. External plain-text import includes PJS, AQTitle, MPSub, VPlayer, basic RealText and basic JACOSub, PowerDivX PSB, DKS and SubViewer 1 scripts, plus UTF/WebVTT aliases. Explicit sidecar extensions are discovered automatically; ambiguous TXT/SUB variants are manual imports. Frame-based subtitles use the selected source FPS. Expanded manual subtitle encodings include UTF-16, UTF-32, Central European, Greek, Turkish, Hebrew, Baltic, Vietnamese, Thai, KOI8, Big5, EUC-JP and DOS Cyrillic.
 - Network playback and playlist imports for supported streams.
-- Optional automatic title handoff from authored DVD menu selections, with manual title playback retained; continuous optical navigation remains incomplete.
+- Optional automatic title/playlist handoff from authored DVD and HDMV Blu-ray menu selections, with manual playback retained; continuous optical navigation remains incomplete.
 - Optional native local gapless audio queue with track selection, track/queue repeat, audio output selection, speed, mute, seek and volume; uses the existing private audio runtime. Installed playback verification pending.
 - Purple playback timeline and handle with a charcoal remaining track; chapter ticks and existing seek controls are retained.
 

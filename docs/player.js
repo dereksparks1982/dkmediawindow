@@ -4581,7 +4581,7 @@
     };
     const vmAutoPlay=document.createElement("input");vmAutoPlay.type="checkbox";
     const vmAutoLabel=document.createElement("label");vmAutoLabel.append(vmAutoPlay," Automatically play titles selected by the disc menu");
-    const canVMAutoPlay=(r,action,enabled,cancelled)=>enabled===true&&!cancelled&&r?.kind==="title"&&Number.isInteger(r.title)&&r.title>=1&&r.title<=999&&Number.isInteger(r.chapter)&&r.chapter>=1&&r.chapter<=999&&(r.angle==null||Number.isInteger(r.angle)&&r.angle>=1&&r.angle<=9)&&["first-play","activate","mouse","resume-menu","still-tick","skip-still","motion"].includes(action);
+    const canVMAutoPlay=(r,action,enabled,cancelled)=>enabled===true&&!cancelled&&r?.kind==="title"&&Number.isInteger(r.title)&&r.title>=1&&r.title<=99&&Number.isInteger(r.chapter)&&r.chapter>=1&&r.chapter<=999&&(r.angle==null||Number.isInteger(r.angle)&&r.angle>=1&&r.angle<=9)&&["first-play","activate","mouse","resume-menu","still-tick","skip-still","motion"].includes(action);
     const runVM=async(action,x=null,y=null,automatic=false)=>{
       const item=current(),token=item?.file?.dvdToken;
       if(vmBusy||choosing||!token||item!==vmItem||!window.DKCodecBridge.dvdVM||vmActionDisabled(action,vmResult))return;
@@ -4846,7 +4846,7 @@
     bdChapter.addEventListener("change",showBDInfo);bdAngle.addEventListener("change",showBDInfo);
     section.append(bdLabel,bdPlaylist,bdSearch,bdOrder,bdCount,bdKnown,bdMainFeature,bdChapterLabel,bdChapter,bdChapterList,bdAngleLabel,bdAngle,bdSummary,bdOpen,bdIso,bdDrive,bdChange);
     const openBluray=async(kind,resumeAt=null)=>{
-      if(choosing)return;
+      if(choosing||!dvdDialog.open)return;
       const value=bdPlaylist.value.trim(),playlist=value===""?-1:Number(value);
       const chapter=Number(bdChapter.value),angle=Number(bdAngle.value);
       if(!Number.isInteger(playlist)||playlist< -1||playlist>99999||!bdPlaylist.checkValidity()||
@@ -4858,7 +4858,7 @@
         status(window.DKLocale?.pair("Checking Blu-ray playlist, chapter and angle…","Проверка списка воспроизведения, главы и ракурса Блю-рей…")||"Checking Blu-ray playback…");
         const item=current();
         const result=kind==="change"?await window.DKCodecBridge.changeBluray(item?.file?.dvdToken,playlist,chapter,angle):await window.DKCodecBridge.selectDVD(kind,playlist,chapter,angle,window.DKLocale?.get()==="ru"?"ru":"en");
-        if(kind==="change"&&current()!==item)return;
+        if(!dvdDialog.open||kind==="change"&&current()!==item)return;
         if(!result){status("");return;}
         if(result.unavailable){status("Blu-ray playback backend is unavailable in this installation.");return;}if(result.noDrive){status("No optical drive found.");return;}
         openDiscResult(result,resumeAt);
@@ -4934,9 +4934,13 @@
       bdVMImage.removeAttribute("src");bdVMOverlay.removeAttribute("src");bdVMFrame.hidden=true;
       bdVMStatus.textContent="Start the HDMV-only preview. BD-J and mixed discs use playlist playback instead.";updateBDVM();
     };
+    const bdAutoPlay=document.createElement("input");bdAutoPlay.type="checkbox";
+    const bdAutoLabel=document.createElement("label");bdAutoLabel.append(bdAutoPlay," Automatically play selected Blu-ray playlist when the menu closes");
+    const canBDAutoPlay=(previous,r,action,enabled,cancelled)=>enabled===true&&!cancelled&&previous?.menuVisible===true&&r?.kind==="bd-preview"&&r.menuVisible===false&&!r.still&&Number.isInteger(r.playlist)&&r.playlist>=0&&r.playlist<=99999&&(r.chapter==null||Number.isInteger(r.chapter)&&r.chapter>=1&&r.chapter<=999)&&(r.angle==null||Number.isInteger(r.angle)&&r.angle>=1&&r.angle<=9)&&["bd-enter","bd-click","bd-continue","bd-still-tick","bd-motion"].includes(action);
     const runBDVM=async (action,x=null,y=null,automatic=false)=>{
       const item=current(),token=item?.file?.dvdToken;
       if(!item?.file?.bluray||!token||item!==bdVMItem||choosing||!bdVMAllowed(action,bdVMStarted,bdVMResult,bdVMBusy))return;
+      const previous=bdVMResult;
       if(!automatic)stopBDMotion();
       stopBDClip();clearBDStill();bdVMBusy=true;bdHoverBusy=action==="bd-hover";const epoch=++bdVMEpoch;updateBDVM();media.pause();
       if(!bdHoverBusy)bdVMStatus.textContent="Reading authored Blu-ray navigation…";
@@ -4948,7 +4952,11 @@
         if(r.overlay)bdVMOverlay.src="data:image/png;base64,"+r.overlay;else bdVMOverlay.removeAttribute("src");
         bdVMFrame.hidden=!r.image&&!r.overlay;bdVMFrame.style.cursor=r.pointer?"pointer":"default";
         bdVMStatus.textContent=(r.menuVisible?"Authored menu reported":"No menu reported")+(r.playlist===null?"":" · Playlist "+String(r.playlist).padStart(5,"0"))+(r.still?(r.stillRemainingMs!==null?" · Timed still "+Math.ceil(r.stillRemainingMs/1000)+"s":" · Still frame"):"")+(r.partial?" · Some graphics unsupported":"")+(canBDResume(r)?" · Native read position "+bdClock(r.position):"")+". Preview only; use Refresh, Play excerpt or a navigation key.";
-        if(action==="bd-motion"){
+        if(canBDAutoPlay(previous,r,action,bdAutoPlay.checked,automatic&&!bdMotionChain)){
+          stopBDMotion();stopBDClip();bdVMBusy=false;
+          bdPlaylist.value=String(r.playlist);paintBDPlaylists();bdChapter.value=String(r.chapter??1);bdAngle.value=String(r.angle??1);showBDInfo();
+          await openBluray("change");
+        }else if(action==="bd-motion"){
           if(automatic&&!bdMotionChain){/* Cancelled request: keep the new native frame. */}
           else if(automatic&&r.playlist!==bdMotionPlaylist){stopBDMotion();bdVMStatus.textContent="Authored playlist changed; choose Play selected playlist or start another preview.";}
           else if(r.clip)showBDClip(r);
@@ -5000,7 +5008,7 @@
       const action={ArrowUp:"bd-up",ArrowDown:"bd-down",ArrowLeft:"bd-left",ArrowRight:"bd-right",Enter:"bd-enter"}[event.key]||(/^[0-9]$/.test(event.key)?"bd-digit-"+event.key:null);
       if(action){event.preventDefault();event.stopPropagation();void runBDVM(action);}
     });
-    const bdKeyHint=document.createElement("p");bdKeyHint.className="helper";bdKeyHint.textContent="Focus this panel to use arrow keys, Enter and authored numeric keys 0–9.";bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdMotionToggle,bdVMControls,bdVMPlay,bdVMResume,bdVMStatus,bdKeyHint);section.append(bdVMPanel);
+    const bdKeyHint=document.createElement("p");bdKeyHint.className="helper";bdKeyHint.textContent="Focus this panel to use arrow keys, Enter and authored numeric keys 0–9.";bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdMotionToggle,bdVMControls,bdAutoLabel,bdVMPlay,bdVMResume,bdVMStatus,bdKeyHint);section.append(bdVMPanel);
     const translateBD=()=>{
       const say=(en,ru)=>window.DKLocale?.pair(en,ru)||(window.DKLocale?.get()==="ru"?ru:en);
       bdLabel.textContent=say("Blu-ray playlist (blank = automatic)","Список Блю-рей (пусто = автоматически)");
@@ -5087,7 +5095,7 @@
       bdAngle.value=file?.bluray?String(file.dvdAngle||1):"1";
       bdAvailable=file?.bluray&&Array.isArray(file.blurayPlaylists)?file.blurayPlaylists:[];bdDirectoryRows=[];bdSearch.value="";bdOrder.value="number";paintBDPlaylists();showBDInfo();
       const directoryRevision=++bdDirectoryRevision;
-      clearBDVM();bdVMItem=current();bdVMPanel.hidden=!file?.bluray||!window.DKCodecBridge.dvdVM;
+      clearBDVM();bdAutoPlay.checked=false;bdVMItem=current();bdVMPanel.hidden=!file?.bluray||!window.DKCodecBridge.dvdVM;
       bdCapabilities.hidden=!file?.bluray;bdCapabilities.textContent="Checking native Blu-ray menu capabilities…";
       if(file?.bluray){const token=file.dvdToken;const currentCheck=()=>directoryRevision===bdDirectoryRevision&&dvdDialog.open&&current()?.file?.dvdToken===token;const unavailable=()=>{if(currentCheck())bdCapabilities.textContent="Native menu capability information unavailable.";};
         if(window.DKCodecBridge.blurayCapabilities)void window.DKCodecBridge.blurayCapabilities(token).then(r=>{if(!currentCheck())return;if(!r){unavailable();return;}bdCapabilities.textContent="libbluray "+r.version+" · HDMV titles: "+r.hdmv+" · BD-J titles: "+r.bdj+" · First play: "+(r.firstPlay?"available":"not reported")+" · Top menu: "+(r.topMenu?"available":"not reported")+(r.bdj?" · Java: "+(r.javaHandled?"runtime detected and usable":"runtime unavailable or unsupported"):"")+(r.noMenu?" · Disc menu support unavailable":"")+". HDMV preview is restricted to supported HDMV-only discs.";}).catch(unavailable);else queueMicrotask(unavailable);

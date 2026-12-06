@@ -711,7 +711,9 @@ function validBDPreview(r){
  ["still","releasable","pointer","menuVisible","partial"].every(k=>typeof r[k]==="boolean")&&(!r.releasable||r.still)&&(r.stillRemainingMs===null||r.releasable&&Number.isInteger(r.stillRemainingMs)&&r.stillRemainingMs>=0&&r.stillRemainingMs<=300000)&&encoded(r.image,533336,"/9j/")&&encoded(r.overlay,1200000,"iVBORw0KGgo")&&(r.clip===undefined||encoded(r.clip,1200000,"GkXfo"));
 }
 let dvdVM=null;
+let dvdVMGeneration=0;
 function closeDVDVM(){
+ dvdVMGeneration++;
  const s=dvdVM;dvdVM=null;if(!s)return;
  clearTimeout(s.idle);clearTimeout(s.timer);
  s.pending?.reject(Error("DVD menu session closed"));s.pending=null;
@@ -753,9 +755,11 @@ const dvdVMMenuActions=new Set(["first-play","root","title-menu","subtitle-menu"
 async function dvdVMCommand(event,id,command){
  if(!onlyWindow(event))throw Error("Rejected DVD menu request");
  const action=command?.action;
- if(action==="close"){if(dvdVM?.owner===event.sender)closeDVDVM();return null;}
+ if(action==="close"){if(!dvdVM||dvdVM.owner===event.sender)closeDVDVM();return null;}
  if(!bdVMCommands.has(action)&&!dvdVMMenuActions.has(action)&&!["up","down","left","right","activate","mouse","mouse-select","resume-menu","go-up","refresh","skip-still","still-tick","motion"].includes(action))throw Error("Invalid DVD menu command");
+ const generation=dvdVMGeneration;
  const source=await resolvePlaybackSource({kind:"dvd",id});
+ if(generation!==dvdVMGeneration||!onlyWindow(event))throw Error("Disc navigation request cancelled");
  if(Boolean(source.bluray)!==bdVMCommands.has(action)||source.audioCD||source.legacyVideoCD||process.platform!=="linux")throw Error("Select the matching Linux optical disc source");
  if(dvdVM?.pending)throw Error("DVD menu is busy");
  if(!dvdVM||dvdVM.source!==source||dvdVM.owner!==event.sender){

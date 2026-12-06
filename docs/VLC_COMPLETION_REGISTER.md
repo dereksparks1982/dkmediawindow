@@ -59,3 +59,8 @@ Select enumerated output devices through the existing private runtime, refresh d
 ### VLC-C01 authored title handoff (1.312.0)
 
 Optional automatic handoff from authored DVD VM title results after explicit activation or automatic progression, with title/chapter/angle validation, cancelled-motion guard, session-local default off, and retained manual retry. Existing snapshot engine and decoder reused. Continuous DVD playback across VM domains and exact synchronized subpictures remain outstanding; no new imported code.
+
+
+### VLC-C01/C02 optical handoff and cancellation (1.313.0)
+
+Add session-local, default-off HDMV automatic playlist handoff after a menu-visible to menu-closed transition and a permitted authored action. Start at the selected chapter and angle, not an assumed exact preview timestamp. Preserve manual playlist and native-position playback. Prevent native session creation after a close invalidates a pending source resolution, and guard stale asynchronous disc selection. No new imported code. Continuous DVD/HDMV navigation and BD-J remain open; no parity certification.
