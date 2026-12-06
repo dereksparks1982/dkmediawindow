@@ -66,3 +66,8 @@ The P2P engine and localhost stream server under `desktop/dvr/` are ported from 
 
 ## Studio source recovery and upstream candidates
 See studio/README.md and studio/upstream-lock.json. Original DK project source snapshots retain their source attribution and existing terms. Upstream source pins are not distributed binaries; preserve each upstream license and notices during integration. The original Nougat README refers to a LICENSE absent from the inspected tree; review before redistribution. No proprietary Pixar technology included.
+
+
+## VLC teletext national character tables
+
+Adapted eight base-level national subsets from VideoLAN VLC 3.0.21 [`modules/codec/telx.c`](https://github.com/videolan/vlc/blob/3.0.21/modules/codec/telx.c), blob `ffbaae513268c2d11e836c5437eff10c5ece04d4`. Copyright (C) 2007 Vincent Penne; some original code converted from ProjectX (c) 2001–2005 dvb.matt. Licensed under LGPL-2.1-or-later; [license text](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html). Source adaptation in `desktop/codec-host.cjs`. Preserve these notices and the applicable license text on distribution.

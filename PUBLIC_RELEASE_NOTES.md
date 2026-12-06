@@ -886,3 +886,8 @@ See [shared engine and legacy integration programme](studio/README.md).
 ### 1.300.0 · Studio foundation, legacy recovery, collection navigation and fast-start cache
 
 Rename Windows Video Editing tile to Studio. Add local image compressor workspace candidate, recover Nougat Studio and DK Media Plus sources at recorded commits, pin 16 upstream projects, add explicit source acquisition, Theia package composition and OpenUSD scene round-trip fixture. Document shared programmable CGI/mocap/game-engine architecture, hardware, startup performance milestones, and legacy migration. Movie details offer current collection, All Collections and Library routes. Share in-flight startup tile cache reads and retry after mount initialization. No third-party runtime compiled or packaged; installed verification and full startup benchmarks pending.
+
+
+## 1.301.0: VLC teletext national characters
+
+Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (LGPL-2.1-or-later). Read header selection per page/subpage, map text and canvas glyphs without changing mosaic or control codes, and regenerate cached text from raw cells. Extended X/26, X/28 and M/29 enhancements and installed broadcast validation remain open. No DVD, Blu-ray or gapless closure claimed.

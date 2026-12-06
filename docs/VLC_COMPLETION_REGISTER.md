@@ -19,3 +19,8 @@ See [VLC module identifiers](VLC_MODULE_BASELINE.json) for the 496 parsed unique
 ### VLC-C03 implementation evidence candidate (1.296.0)
 
 Run `python3 maintenance/check_mpv_gapless.py --mpv /path/to/digital-audio/bin/mpv --libdir /path/to/digital-audio/lib`. This invokes upstream mpv gapless playback through its actual PCM output and compares known lossless samples across three files. It is an offline engine experiment, not proof of real-time hardware continuity or Player integration. Next: integrate one authorized native queue with Player state, pause/seek, track selection, device selection, volume, effects and recovery, then test encoded delay/padding, mixed rates and physical output. Do not mark C03 closed based on this fixture alone.
+
+
+### VLC-C04 national character implementation (1.301.0)
+
+Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (LGPL-2.1-or-later). Read header selection per page/subpage, map text and canvas glyphs without changing mosaic or control codes, and regenerate cached text from raw cells. Extended X/26, X/28 and M/29 enhancements and installed broadcast validation remain open. No DVD, Blu-ray or gapless closure claimed.

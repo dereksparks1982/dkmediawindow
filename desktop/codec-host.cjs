@@ -1457,12 +1457,16 @@ function ttDisplayRow(bytes,prefix=0){
  for(const raw of bytes){const b=ttReverse(raw);cells.push(ttBits(b)%2===1?b&127:32);}
  return cells.slice(0,40);
 }
-function ttText(bytes){
+// National G0 subsets adapted from VLC 3.0.21 modules/codec/telx.c
+// Copyright (C) 2007 Vincent Penne; ProjectX decoder (c) 2001-2005 dvb.matt.
+// LGPL-2.1-or-later; see THIRD_PARTY_NOTICES.md.
+const TT_NATIONAL=[{"35":"£","36":"$","64":"@","91":"«","92":"½","93":"»","94":"^","95":"#","96":"-","123":"¼","124":"¦","125":"¾","126":"÷"},{"35":"é","36":"ï","64":"à","91":"ë","92":"ê","93":"ù","94":"î","95":"#","96":"è","123":"â","124":"ô","125":"û","126":"ç"},{"35":"#","36":"¤","64":"É","91":"Ä","92":"Ö","93":"Å","94":"Ü","95":"_","96":"é","123":"ä","124":"ö","125":"å","126":"ü"},{"35":"#","36":"ů","64":"č","91":"ť","92":"ž","93":"ý","94":"í","95":"ř","96":"é","123":"á","124":"ě","125":"ú","126":"š"},{"35":"#","36":"$","64":"§","91":"Ä","92":"Ö","93":"Ü","94":"^","95":"_","96":"°","123":"ä","124":"ö","125":"ü","126":"ß"},{"35":"ç","36":"$","64":"¡","91":"á","92":"é","93":"í","94":"ó","95":"ú","96":"¿","123":"ü","124":"ñ","125":"è","126":"à"},{"35":"£","36":"$","64":"é","91":"°","92":"ç","93":"»","94":"^","95":"#","96":"ù","123":"à","124":"ò","125":"è","126":"ì"},{"35":"#","36":"¤","64":"Ţ","91":"Â","92":"Ş","93":"Ă","94":"Î","95":"ı","96":"ţ","123":"â","124":"ş","125":"ă","126":"î"}];
+function ttText(cells,subset){
  let text="",graphics=false,conceal=false;
- for(const raw of bytes){const b=ttReverse(raw),c=b&127;
-  if(ttBits(b)%2!==1){text+=" ";continue;}
+ const glyphs=TT_NATIONAL[subset]||TT_NATIONAL[0];
+ for(const c of cells){
   if(c<32){if(c<=7){graphics=false;conceal=false;}else if(c>=16&&c<=23){graphics=true;conceal=false;}else if(c===24)conceal=true;text+=" ";continue;}
-  text+=conceal||graphics?" ":c===127?"■":String.fromCharCode(c);
+  text+=conceal||graphics&&(c>=32&&c<=63||c>=96&&c<=127)?" ":c===127?"■":glyphs[c]||String.fromCharCode(c);
  }
  return text.trimEnd();
 }
@@ -1481,13 +1485,13 @@ function ttLine(cache,unit){
   let entry=cache.pages.get(key);
   if(!entry)entry={page,sub,rows:Array(25).fill(""),display:Array.from({length:25},()=>Array(40).fill(32)),revision:0};
   if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));}
-  entry.rows[0]="        "+ttText(unit.subarray(12));entry.display[0]=ttDisplayRow(unit.subarray(12),8);entry.revision=++cache.revision;
+  entry.subset=(n[7]>>>1)&7;entry.display[0]=ttDisplayRow(unit.subarray(12),8);entry.rows[0]=ttText(entry.display[0],entry.subset);entry.revision=++cache.revision;
   cache.pages.delete(key);cache.pages.set(key,entry);
   while(cache.pages.size>256){const oldest=cache.pages.keys().next().value;cache.pages.delete(oldest);for(let i=0;i<8;i++)if(cache.mag[i]===oldest)cache.mag[i]=null;}
   cache.mag[mag]=key;
  }else if(row>=1&&row<=24){
   const key=cache.mag[mag],entry=cache.pages.get(key);if(!entry)return;
-  const body=ttText(unit.subarray(4)),display=ttDisplayRow(unit.subarray(4));if(entry.rows[row]!==body||display.some((v,i)=>v!==entry.display[row][i])){entry.rows[row]=body;entry.display[row]=display;entry.revision=++cache.revision;}
+  const display=ttDisplayRow(unit.subarray(4)),body=ttText(display,entry.subset);if(entry.rows[row]!==body||display.some((v,i)=>v!==entry.display[row][i])){entry.rows[row]=body;entry.display[row]=display;entry.revision=++cache.revision;}
  }
 }
 function ttPES(cache,pes){
@@ -1522,7 +1526,7 @@ function broadcastTeletextSnapshot(cache,page,sub){
  if(!cache)return null;
  const list=Array.from(cache.pages.values(),e=>({page:e.page,sub:e.sub})).sort((a,b)=>a.page.localeCompare(b.page)||a.sub.localeCompare(b.sub));
  const entry=cache.pages.get(page+"."+sub)||(sub?null:Array.from(cache.pages.values()).reverse().find(e=>e.page===page));
- return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.rows.join("\n"),display:entry.display.map(row=>row.slice(0,40))}:null};
+ return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map(row=>ttText(row,entry.subset)).join("\n"),glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
 }
 
 function serve(req,res) {
