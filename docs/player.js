@@ -4486,7 +4486,7 @@
     const vmMotionToggle=document.createElement("button");vmMotionToggle.type="button";vmMotionToggle.className="btn small";vmMotionToggle.textContent="Play moving menu";
     vmMotionToggle.setAttribute("aria-pressed","false");
     const stopVMMotion=()=>{clearTimeout(vmMotionTimer);vmMotionTimer=null;vmMotionChain=false;vmMotionCount=0;vmMotionToggle.setAttribute("aria-pressed","false");vmMotionToggle.textContent="Play moving menu";};
-    const canVMMotion=(result,count)=>result?.kind==="menu"&&!!result.highlight&&!result.still&&count<120;
+    const canVMMotion=(result,count)=>result?.kind==="menu"&&(!!result.highlight||result.moving===true)&&!result.still&&count<120;
     const queueVMMotion=()=>{
       clearTimeout(vmMotionTimer);vmMotionTimer=null;
       if(!vmMotionChain||!dvdDialog.open||current()!==vmItem||!canVMMotion(vmResult,vmMotionCount)){stopVMMotion();return;}
@@ -4539,7 +4539,7 @@
       vmResult=result;vmFrame.hidden=result?.kind!=="menu"||!result.image;vmHighlight.hidden=true;
       vmPlay.hidden=result?.kind!=="title";
       if(result?.kind==="menu"){
-        vmStatus.textContent=(result.highlight?"DVD button "+result.highlight.button+" selected. ":"DVD still without interactive buttons. ")+(result.still?(result.stillRemainingMs===null?(result.highlight?"Still frame: use arrows, Activate or Continue still.":"Still frame: Continue still to proceed."):"Timed still: "+Math.ceil(result.stillRemainingMs/1000)+" seconds remaining."):"Use arrows, Activate or Refresh frame.");
+        vmStatus.textContent=(result.highlight?"DVD button "+result.highlight.button+" selected. ":result.still?"DVD still without interactive buttons. ":"Moving DVD sequence without interactive buttons. ")+(result.still?(result.stillRemainingMs===null?(result.highlight?"Still frame: use arrows, Activate or Continue still.":"Still frame: Continue still to proceed."):"Timed still: "+Math.ceil(result.stillRemainingMs/1000)+" seconds remaining."):result.highlight?"Use arrows, Activate or Refresh frame.":"Use Refresh frame or Play moving menu to continue.");
         if(result.image){
           vmImage.src="data:image/jpeg;base64,"+result.image;
           vmFrame.style.aspectRatio=result.displayAspect==="16:9"?"16 / 9":result.displayAspect==="4:3"?"4 / 3":"5 / 4";vmImage.style.height="100%";vmImage.style.objectFit="fill";
@@ -4559,7 +4559,7 @@
       if(!vmHoverBusy)vmStatus.textContent="Reading authored DVD menu…";
       try{
         const result=await window.DKCodecBridge.dvdVM(token,action,x,y);
-        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);if(action==="motion"&&result?.kind==="menu"){if(result.clip&&(!automatic||vmMotionChain))showVMClip(result);else{stopVMMotion();vmStatus.textContent="No decodable menu excerpt; interactive navigation remains available.";}}}
+        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);if(action==="motion"&&result?.kind==="menu"){if(result.clip&&(!automatic||vmMotionChain))showVMClip(result);else if(!automatic||vmMotionChain){stopVMMotion();vmStatus.textContent="No decodable menu excerpt; native frame remains available.";}}}
       }catch(error){if(epoch===vmEpoch&&dvdDialog.open&&current()===vmItem){if(action!=="mouse-select"){stopVMMotion();vmStatus.textContent=String(error?.message||error);vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;}}}
       finally{if(epoch===vmEpoch){vmBusy=false;vmHoverBusy=false;for(const b of vmButtons)b.disabled=vmActionDisabled(b.dataset.action,vmResult);const click=vmQueuedClick;vmQueuedClick=null;if(click&&dvdDialog.open&&current()===item&&vmResult?.kind==="menu")void runVM("mouse",click.x,click.y);else{if(!vmClipURL&&vmMotionChain)stopVMMotion();scheduleVMStill();}}}
     };
@@ -4596,7 +4596,7 @@
       const action={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",Enter:"activate"}[event.key];
       if(action){event.preventDefault();event.stopPropagation();void runVM(action);}
     });
-    const vmNote=document.createElement("p");vmNote.className="helper";vmNote.textContent="Uses original DVD button commands. Use Refresh frame to advance a moving menu snapshot, or Continue still to explicitly release a DVD still frame. Finite authored stills advance automatically; indefinite stills remain held. Play menu excerpt decodes up to four seconds of moving-menu video and available audio. Play moving menu advances successive bounded excerpts automatically; controls interrupt it. Seamless continuous playback and exact subpicture highlights remain incomplete. Use the authored preview below if unavailable.";
+    const vmNote=document.createElement("p");vmNote.className="helper";vmNote.textContent="Uses original DVD button commands. Use Refresh frame to advance a moving menu snapshot, including authored sequences without selectable buttons, or Continue still to explicitly release a DVD still frame. Finite authored stills advance automatically; indefinite stills remain held. Play menu excerpt decodes up to four seconds of moving-menu video and available audio. Play moving menu advances successive bounded excerpts automatically; controls interrupt it. Seamless continuous playback and exact subpicture highlights remain incomplete. Use the authored preview below if unavailable.";
     vmPanel.append(vmHeading,vmFrame,vmClip,vmClipStop,vmMotionToggle,vmControls,vmPlay,vmStatus,vmNote);section.append(vmPanel);
 
     const menuPanel=document.createElement("div");menuPanel.className="player-settings-section";menuPanel.hidden=true;

@@ -40,6 +40,25 @@ class Optical(unittest.TestCase):
         n.still_skip=lambda _: dvd.OK
         n.advance=lambda: {"kind":"end"}
         self.assertEqual(n.command({"action":"skip-still"}),{"kind":"end"})
+    def test_buttonless_motion(self):
+        n=dvd.Navigator.__new__(dvd.Navigator)
+        n.pci=None
+        n.picture="frame"
+        n.still=False
+        n.still_deadline=None
+        n.highlight_area=lambda: None
+        n.menu_domain=lambda: True
+        n.display_aspect=lambda: "4:3"
+        r=n.state()
+        self.assertTrue(r["moving"])
+        self.assertIsNone(r["highlight"])
+        n.advance=lambda motion=False: {"kind":"menu","motion":motion}
+        self.assertTrue(n.command({"action":"motion"})["motion"])
+        n.menu_domain=lambda: False
+        with self.assertRaises(RuntimeError):
+            n.state()
+        with self.assertRaises(RuntimeError):
+            n.command({"action":"motion"})
     def test_bd_end_clears_overlay(self):
         n=bd.Navigator.__new__(bd.Navigator)
         n.graphics=bd.Graphics()

@@ -5,5 +5,7 @@ const allowed=new Function("return "+src.match(/const canVMMotion=(.*?);\n/)[1])
 assert(allowed({kind:"menu",highlight:{button:1},still:false},0));
 assert(!allowed({kind:"menu",highlight:{button:1},still:true},0));
 assert(!allowed({kind:"menu",highlight:null,still:false},0));
+assert(allowed({kind:"menu",highlight:null,moving:true,still:false},0));
+assert(!allowed({kind:"menu",highlight:null,moving:true,still:true},0));
 assert(!allowed({kind:"title"},0));assert(!allowed({kind:"menu",highlight:{},still:false},120));
 console.log("PASS DVD moving-menu progression policy");

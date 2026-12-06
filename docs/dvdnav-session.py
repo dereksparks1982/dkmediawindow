@@ -54,6 +54,7 @@ class Navigator:
         self.title_play = self.bind("dvdnav_title_play", I, P, I)
         self.title_info = self.bind("dvdnav_current_title_info", I, P, C.POINTER(I), C.POINTER(I))
         self.in_title = self.bind("dvdnav_is_domain_vts", C.c_int8, P)
+        self.menu_domains = [self.bind("dvdnav_is_domain_"+name, C.c_int8, P) for name in ("fp", "vmgm", "vtsm")]
         self.nav = self.bind("dvdnav_get_current_nav_pci", P, P)
         self.highlight = self.bind("dvdnav_get_current_highlight", I, P, C.POINTER(I))
         self.area = self.bind("dvdnav_get_highlight_area", I, P, I, I, C.POINTER(Area))
@@ -85,6 +86,12 @@ class Navigator:
                     result["angle"] = angle.value
                 return result
         return None
+
+    def menu_domain(self):
+        return any(fn(self.handle) > 0 for fn in self.menu_domains)
+
+    def can_move(self):
+        return bool((self.pci and self.highlight_area()) or (self.picture and self.menu_domain()))
 
     def highlight_area(self):
         pci = self.nav(self.handle)
@@ -172,19 +179,25 @@ class Navigator:
                 continue
             if code == NAV:
                 # New VOBU: clear obsolete picture data. Keep its exact native PCI.
-                video.clear()
-                next_snapshot = 256 * 1024
-                self.picture = ""
-                self.pci = self.nav(self.handle) if self.highlight_area() else None
+                selected = self.highlight_area()
+                # Buttonless motion may need several short VOBUs to decode.
+                # Do not carry a selected button's snapshot into that path.
+                if selected or self.pci or not self.menu_domain():
+                    video.clear()
+                    next_snapshot = 256 * 1024
+                    self.picture = ""
+                self.pci = self.nav(self.handle) if selected else None
             elif code == BLOCK and 0 < length.value <= 2048:
                 if len(video) + length.value <= MAX_VIDEO:
                     video.extend(buf.raw[:length.value])
                 if motion and len(motion_data) + length.value <= MAX_MOTION_INPUT:
                     motion_data.extend(buf.raw[:length.value])
-                if self.pci and motion and len(motion_data) >= MAX_MOTION_INPUT - 2048:
+                previewable = bool(self.pci) or self.menu_domain()
+                if previewable and motion and len(motion_data) >= MAX_MOTION_INPUT - 2048:
                     self.picture = self.snapshot(video) or self.picture
-                    return finish()
-                if self.pci and not motion and len(video) >= next_snapshot and snapshot_attempts < 3:
+                    if self.can_move():
+                        return finish()
+                if previewable and not motion and len(video) >= next_snapshot and snapshot_attempts < 3:
                     next_snapshot = len(video) + 256 * 1024
                     snapshot_attempts += 1
                     picture = self.snapshot(video)
@@ -200,30 +213,31 @@ class Navigator:
                 seconds = I.from_buffer_copy(buf.raw[:C.sizeof(I)]).value if length.value >= C.sizeof(I) else -1
                 self.still_deadline = time.monotonic() + seconds if 0 <= seconds < 255 else None
                 return finish()
-        if motion and self.pci and self.highlight_area():
+        if motion and self.can_move():
             self.picture = self.snapshot(video) or self.picture
             return finish()
         raise RuntimeError("No interactive menu found within the bounded DVD read")
 
     def state(self):
         area = self.highlight_area()
-        if not self.still and (not area or not self.pci):
-            raise RuntimeError("DVD has no currently highlighted interactive button")
         if not self.pci:
             area = None
+        moving = not self.still and area is None and bool(self.picture) and self.menu_domain()
+        if not self.still and not area and not moving:
+            raise RuntimeError("DVD has no decodable authored menu frame")
         remaining = None
         if self.still and self.still_deadline is not None:
             remaining = max(0, min(254000, math.ceil((self.still_deadline - time.monotonic()) * 1000)))
-        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still, "stillRemainingMs": remaining, "displayAspect": self.display_aspect()}
+        return {"kind": "menu", "highlight": area, "moving": moving, "image": self.picture, "still": self.still, "stillRemainingMs": remaining, "displayAspect": self.display_aspect()}
 
     def command(self, cmd):
         action = cmd.get("action")
         if action == "motion":
-            if not self.pci or not self.highlight_area() or self.still:
+            if self.still or not self.can_move():
                 raise RuntimeError("Select a moving DVD menu first")
             return self.advance(motion=True)
         if action in ("refresh", "skip-still", "still-tick"):
-            if not self.still and (not self.pci or not self.highlight_area()):
+            if not self.still and not self.can_move():
                 raise RuntimeError("Select an interactive DVD menu first")
             if action == "refresh" and self.still:
                 return self.state()

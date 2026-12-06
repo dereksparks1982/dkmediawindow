@@ -697,6 +697,8 @@ async function previewDVDMenu(win,id,menu,language){
 function validDVDStill(r){return typeof r.still==="boolean"&&(r.stillRemainingMs===null||(r.still&&Number.isInteger(r.stillRemainingMs)&&r.stillRemainingMs>=0&&r.stillRemainingMs<=254000));}
 function validDVDHighlight(r){
  const h=r.highlight;
+ if(r.moving!==undefined&&typeof r.moving!=="boolean")return false;
+ if(r.moving===true)return h===null&&r.still===false&&typeof r.image==="string"&&r.image.length>4&&r.image.startsWith("/9j/");
  if(h===null)return r.still===true;
  return !!h&&Number.isInteger(h.button)&&h.button>=1&&h.button<=36&&[h.x,h.y,h.width,h.height].every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&h.width>0&&h.height>0&&h.x+h.width<=1.00001&&h.y+h.height<=1.00001;
 }
