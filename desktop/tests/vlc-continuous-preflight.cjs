@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const api=new Function(src.slice(src.indexOf("  function continuousAudioPair("),src.indexOf("  // Keep a second local audio decoder"))+"return {continuousAudioPair,seamlessDirectCandidate,seamlessProbeAllowed,seamlessAudibleTime}")();
+const a={kind:"file",audio:true,file:{},name:"a.flac"},b={...a,name:"b.wv"};
+assert(api.continuousAudioPair(a,b,"auto"));
+assert(api.seamlessDirectCandidate(a));assert(!api.seamlessDirectCandidate(b));assert(!api.seamlessDirectCandidate({...a,compatSrc:"blob:converted"}));
+const info={hasAudio:true,hasVideo:false,audioTracks:[{default:false},{default:true}]};
+assert(api.seamlessProbeAllowed(info,1,false));assert(!api.seamlessProbeAllowed(info,0,false));assert(!api.seamlessProbeAllowed(info,1,true));assert(!api.seamlessProbeAllowed({...info,hasVideo:true},1,false));
+const handoff={next:b,audible:true,audio:{currentTime:2,paused:false,ended:false,seeking:false}};
+assert.equal(api.seamlessAudibleTime(handoff,b,0),2);assert.equal(api.seamlessAudibleTime(handoff,a,7),7);assert.equal(api.seamlessAudibleTime({...handoff,audible:false},b,0),0);
+const plan=new Function(src.slice(src.indexOf("  function seamlessClockPlan("),src.indexOf("  const startSeamlessHandoff="))+"return seamlessClockPlan")();
+assert.equal(plan(2,2.02,100,0,[[0,100]]).action,"switch");assert.equal(plan(2,2.04,100,0,[[0,100]]).action,"seek");
+console.log("PASS continuous audio source preflight and audible clock policy");

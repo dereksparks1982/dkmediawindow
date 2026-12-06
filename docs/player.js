@@ -219,7 +219,7 @@
     const overlay=byId("dkNextCountdown");if(overlay)overlay.hidden=true;
   };
   function continuousAudioPair(from,to,format){
-  const localAudio=item=>Boolean(item?.kind==="file"&&item.audio&&item.file&&!item.file.dvdToken&&/\.(mp3|wav|flac|ogg|oga|opus|m4a|aac)$/i.test(item.name||""));
+  const localAudio=item=>Boolean(item?.kind==="file"&&item.audio&&item.file&&!item.file.dvdToken&&/\.(mp3|mp2|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|caf|amr)$/i.test(item.name||""));
   return Boolean(from!==to&&localAudio(from)&&localAudio(to)&&["auto","original"].includes(format));
 }
   // A resumed track or a different effective audio route cannot use the
@@ -227,6 +227,19 @@
   function continuousAudioResume(item,resume){
     const offset=Number.isFinite(item?.libraryResumeOverride)?item.libraryResumeOverride:Number(resume?.[item?.key]||0);
     return Number.isFinite(offset)&&offset>0;
+  }
+  function seamlessDirectCandidate(item){
+    return Boolean(item?.audio&&item.kind==="file"&&item.file&&!item.file.dvdToken&&!item.compatSrc&&!item.fastSrc&&/\.(mp3|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac)$/i.test(item.name||""));
+  }
+  function seamlessProbeAllowed(info,ordinal,nativeRequired){
+    if(!info||info.hasVideo!==false||info.hasAudio!==true||!Array.isArray(info.audioTracks)||!info.audioTracks.length)return false;
+    if(!Number.isInteger(ordinal)||ordinal<0||ordinal>=info.audioTracks.length)return false;
+    const defaultIndex=Math.max(0,info.audioTracks.findIndex(t=>t.default));
+    return ordinal===defaultIndex&&nativeRequired===false;
+  }
+  function seamlessAudibleTime(handoff,item,fallback){
+    const at=Number(handoff?.audio?.currentTime);
+    return handoff?.next===item&&handoff.audible===true&&!handoff.audio.paused&&!handoff.audio.ended&&!handoff.audio.seeking&&Number.isFinite(at)&&at>=0?at:fallback;
   }
   // Keep a second local audio decoder warmed for the next compatible track.
   // The primary media element and its queue, subtitle and video handling stay
@@ -238,37 +251,65 @@
     const audio=entry.audio;
     audio.pause();audio.removeAttribute("src");audio.load();
   };
-  const resetSeamlessAudio=()=>{
+  const resetSeamlessAudio=(preserve=false)=>{
     clearTimeout(seamlessDeadline);seamlessDeadline=null;
     if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}
-    if(seamlessHandoff){disposeSeamlessAudio(seamlessHandoff);seamlessHandoff=null;seamlessRestore();}
+    if(seamlessHandoff){
+      const old=seamlessHandoff;seamlessHandoff=null;
+      // If the primary is already on this source, retain the audible
+      // position before returning its output. Never seek the previous item.
+      if(preserve===true&&old.next===current()&&!state.stopped&&media.currentSrc&&media.currentSrc===old.audio.currentSrc&&media.readyState>=1&&old.audible){
+        const at=Number(old.audio.currentTime),duration=Number(media.duration);
+        if(Number.isFinite(at)&&at>=0&&(!Number.isFinite(duration)||at<duration)&&Math.abs(Number(media.currentTime)-at)>.025){
+          try{media.currentTime=at;}catch(_){}
+        }
+      }
+      disposeSeamlessAudio(old);seamlessRestore();
+    }
   };
   const warmContinuousAudio=()=>{
     const from=current(),next=state.queue[state.current+1]||(playbackOrder.loop==="all"?state.queue[0]:null);
     const eligible=playbackSettings.continuousAudio&&!state.stopped&&!media.paused&&!media.seeking&&
       !activeAB()&&playbackOrder.loop!=="one"&&media.playbackRate===1&&seamlessAllowed()&&
       continuousAudioPair(from,next,playbackSettings.format)&&typeof next.src==="string"&&!!next.src&&!continuousAudioResume(next,state.resume)&&
+      seamlessDirectCandidate(from)&&seamlessDirectCandidate(next)&&
       seamlessAllowed(from,next)&&!codecPlayback?.isActive(from);
     if(!eligible){
       if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}
       return;
     }
     const remaining=Number(media.duration)-Number(media.currentTime);
-    if(!Number.isFinite(remaining)||remaining<0||remaining>20){if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}return;}
-    if(seamlessWarm?.from===from&&seamlessWarm?.next===next&&seamlessWarm.source===next.src){
+    if(!Number.isFinite(remaining)||remaining<0||remaining>35){if(seamlessWarm){disposeSeamlessAudio(seamlessWarm);seamlessWarm=null;}return;}
+    if(seamlessWarm?.from===from&&seamlessWarm?.next===next&&seamlessWarm.source===next.src&&seamlessWarm.format===playbackSettings.format){
       // A failed warm decoder must not be repeatedly reopened on every timeupdate.
       return;
     }
     if(seamlessWarm)disposeSeamlessAudio(seamlessWarm);
     const audio=new Audio();audio.preload="auto";audio.volume=seamlessGain();
-    const entry={from,next,audio,source:next.src};
+    const entry={from,next,audio,source:next.src,format:playbackSettings.format,approved:false};
     seamlessWarm=entry;
     audio.addEventListener("error",()=>{entry.failed=true;},{once:true});
-    try{audio.src=next.src;audio.load();}catch(_){entry.failed=true;}
+    const stillWarm=()=>seamlessWarm===entry&&current()===from&&next.src===entry.source&&!entry.failed;
+    const prepare=()=>{
+      if(!stillWarm())return;
+      entry.approved=true;
+      try{audio.src=entry.source;audio.load();}catch(_){entry.failed=true;}
+    };
+    // Native mode probes the next track early; this also warms the existing
+    // bounded FFprobe cache. Don't play the wrong alternate audio track.
+    if(entry.format==="auto"&&codecPlayback&&localCodecBridge?.probe){
+      void localCodecBridge.probe(next.file).then(info=>{
+        if(!stillWarm())return;
+        const tracks=info.audioTracks||[],preferred=state.audioPreferences[next.key];
+        const ordinal=Math.max(0,audioApi?.sourceIndex(tracks,preferred,next.embeddedAudio)||0);
+        if(seamlessProbeAllowed(info,ordinal,needsNativeAudio(tracks[ordinal])))prepare();
+        else entry.failed=true;
+      }).catch(()=>{entry.failed=true;});
+    }else prepare();
   };
   function seamlessClockPlan(auxiliary,primary,duration,attempts,seekable){
     if(!Number.isFinite(auxiliary)||!Number.isFinite(primary)||auxiliary<0||primary<0)return {action:"wait"};
-    if(Math.abs(auxiliary-primary)<=.08)return {action:"switch"};
+    if(Math.abs(auxiliary-primary)<=.025)return {action:"switch"};
     if(attempts>=3)return {action:"fallback"};
     if(Number.isFinite(duration)&&duration-auxiliary<.05)return {action:"fallback"};
     const position=auxiliary;
@@ -277,15 +318,15 @@
   }
   const startSeamlessHandoff=(from,next)=>{
     const entry=seamlessWarm;
-    if(!entry||entry.from!==from||entry.next!==next||entry.failed||entry.audio.readyState<3||
+    if(!entry||entry.from!==from||entry.next!==next||entry.failed||!entry.approved||entry.format!==playbackSettings.format||entry.audio.readyState<3||
        entry.source!==next.src||entry.audio.ended||entry.audio.seeking||!Number.isFinite(entry.audio.currentTime)||entry.audio.currentTime>.05||continuousAudioResume(next,state.resume)||
-       !seamlessAllowed(from,next)||media.playbackRate!==1||!playbackSettings.continuousAudio)return false;
+       !seamlessAllowed(from,next)||media.playbackRate!==1||!playbackSettings.continuousAudio||activeAB()||playbackOrder.loop==="one")return false;
     seamlessWarm=null;
-    seamlessHandoff={next,audio:entry.audio,source:entry.source,attempts:0,started:false};
-    clearTimeout(seamlessDeadline);seamlessDeadline=setTimeout(()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},8000);
+    seamlessHandoff={next,audio:entry.audio,source:entry.source,attempts:0,started:false,audible:false};
+    clearTimeout(seamlessDeadline);seamlessDeadline=setTimeout(()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio(true);},8000);
     entry.audio.addEventListener("ended",()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},{once:true});
     entry.audio.addEventListener("error",()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},{once:true});
-    entry.audio.addEventListener("playing",()=>{if(seamlessHandoff?.audio===entry.audio)queueMicrotask(finishSeamlessHandoff);},{once:true});
+    entry.audio.addEventListener("playing",()=>{if(seamlessHandoff?.audio===entry.audio){seamlessHandoff.audible=true;queueMicrotask(finishSeamlessHandoff);}});
     entry.audio.volume=seamlessGain();
     try{
       const result=entry.audio.play();
@@ -297,7 +338,7 @@
     const handoff=seamlessHandoff;
     if(!handoff||handoff.next!==current()||state.stopped)return;
     if(!seamlessAllowed(handoff.next,handoff.next)||handoff.next.historyResumeTarget>0||handoff.next.src!==handoff.source){resetSeamlessAudio();return;}
-    if(media.currentSrc!==handoff.audio.currentSrc||!media.currentSrc||media.paused||media.seeking||media.readyState<3||handoff.audio.paused)return;
+    if(media.currentSrc!==handoff.audio.currentSrc||!media.currentSrc||media.paused||media.seeking||media.readyState<3||handoff.audio.paused||!handoff.audible)return;
     handoff.started=true;
     if(Number.isFinite(handoff.audio.duration)&&handoff.audio.duration-handoff.audio.currentTime<.05){resetSeamlessAudio();return;}
     // Verify both clocks after every seek. A requested seek alone is not
@@ -306,7 +347,7 @@
     for(let i=0;i<Math.min(media.seekable.length,64);i++)ranges.push([media.seekable.start(i),media.seekable.end(i)]);
     const plan=seamlessClockPlan(Number(handoff.audio.currentTime),Number(media.currentTime),Number(media.duration),handoff.attempts,ranges);
     if(plan.action==="wait")return;
-    if(plan.action==="fallback"){resetSeamlessAudio();return;}
+    if(plan.action==="fallback"){resetSeamlessAudio(true);return;}
     if(plan.action==="seek"){
       handoff.attempts++;
       try{media.currentTime=plan.position;return;}
@@ -322,7 +363,7 @@
   media.addEventListener("error",()=>{if(seamlessHandoff)resetSeamlessAudio();});
   media.addEventListener("pause",()=>{
     const handoff=seamlessHandoff;
-    if(handoff?.started&&handoff.next===current()&&media.paused&&media.currentSrc===handoff.audio.currentSrc)resetSeamlessAudio();
+    if(handoff?.started&&handoff.next===current()&&media.paused&&media.currentSrc===handoff.audio.currentSrc)resetSeamlessAudio(true);
   });
   const scheduleNextCountdown=(item,completed=null)=>{
     if(!item)return;
@@ -713,8 +754,8 @@
         shiftedWebVtt(native.vtt,at),native.label,native.language,null,true);
     }
   }) || null;
-  const playbackSeconds = () => codecPlayback ?
-    codecPlayback.position(current()) : media.currentTime;
+  const playbackSeconds = () => seamlessAudibleTime(seamlessHandoff,current(),codecPlayback ?
+    codecPlayback.position(current()) : media.currentTime);
   const playbackDuration = () => codecPlayback ?
     codecPlayback.duration(current()) : media.duration;
   const isLiveRadio=item=>item?.radio===true||item?.networkTransport==="virtual"&&item.programme?.kind==="radio";
@@ -3365,7 +3406,7 @@
       if(media.error||media.ended||item.networkRetries>=5||!media.getAttribute("src")){item.networkRetries=0;item.codecAttempted=false;if(item.iptvCompatibleActive){item.iptvLowRetries=0;recoverNetwork(item,false);return;}if(item.requestedFormat!=="original"&&codecPlayback){void startNetworkDecoder(item,item.liveChannel?0:Math.max(0,Number(item.networkLastPosition)||0)).then(ok=>{if(!ok&&current()===item&&!state.stopped&&!recoverNetwork(item,true))status(networkErrorText(item),false,true);});}else recoverNetwork(item,false);return;}
     }
     if (media.paused || media.ended) playCurrent();
-    else {resetSeamlessAudio();media.pause();}
+    else {resetSeamlessAudio(true);media.pause();}
   };
   // On-picture controls are visible while paused, when focused, or while the
   // user interacts; they fade during uninterrupted playback.
@@ -6758,7 +6799,7 @@
     return routeAudioDelay(volumeAudioGraph,0,flush);
   };
   const applyVolume = () => {
-    if(seamlessHandoff&&!seamlessAllowed(seamlessHandoff.next,seamlessHandoff.next)){resetSeamlessAudio();return;}
+    if(seamlessHandoff&&!seamlessAllowed(seamlessHandoff.next,seamlessHandoff.next)){resetSeamlessAudio(true);return;}
     const externalSelected=Boolean(externalAudioControl?.active());
     const separateAudio=Boolean(mkvAudio?.active());
     if(!separateAudio&&!externalSelected&&(volumePercent>100||replayGainFactor!==1||
