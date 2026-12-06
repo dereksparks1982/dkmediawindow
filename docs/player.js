@@ -2325,7 +2325,7 @@
     void refreshReplayGain(item);
     item.compatAttempted = false;
     item.codecAttempted = false;
-    item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;item.externalStyledFile=null;item.teletextLiveReader=false;
+    item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;item.externalStyledFile=null;item.teletextLiveReader=false;item.teletextBrowse=false;
     item.sourceVideoExpected=false;item.sourceAudioExpected=false;item.audioWatch=null;item.nativeSubtitleTracks=[];item.sourceAudioResolved=false;item.codecAudioIndex=0;item.codecVideoIndex=0;item.audioAdvanceMs=codecPlayback&&!item.file?.dvdToken?Math.max(0,-audioDelayFor(item)):0;
     item.localStallRecovery=false;item.localStallPending=false;item.localStallEvents=[];item.localStallTimer=0;
     item.networkStarting=false;item.networkRetries=0;item.networkResume=0;item.networkLastPosition=0;item.networkKnownDuration=0;item.networkError="";item.networkSoftwareOnly=false;resetStreamClock(item.kind==="network"?item:null);
@@ -7781,7 +7781,7 @@
         item.lastSubtitleChoice=index===-2?"styled-external:0":"native:"+index;
       }
       item.dvdSubtitleIndex=index;
-      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isBitmapTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle",teletextText:isLiveTeletext(item,item.nativeSubtitleTracks?.[index])&&item.teletextLiveReader===true}:null;
+      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isBitmapTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle",teletextText:isLiveTeletext(item,item.nativeSubtitleTracks?.[index])&&item.teletextLiveReader===true,teletextBrowse:item.teletextBrowse===true}:null;
       item.codecAttempted=true;
       const ok=await codecPlayback.start(item,at,playing,item.nativeOutputFormat||"auto",item.codecAudioIndex||0);
       if(!ok&&current()===item&&item.playbackEpoch===epoch){
@@ -7938,7 +7938,34 @@
   const ttLiveForward=ttButton("Next update",()=>{const i=ttLiveRows.findIndex(r=>r.id===ttLiveId);if(i>=0&&i+1<ttLiveRows.length){ttLiveId=ttLiveRows[i+1].id;paintTTLive();}});
   const ttLiveLatest=ttButton("Latest update",()=>{ttLiveId=null;paintTTLive();});
   const clearTTLive=()=>{ttLiveEpoch++;ttLiveRows=[];ttLiveId=null;ttLiveToken="";ttLivePanel.hidden=true;ttLiveText.textContent="";};
-  ttLivePanel.append(ttLiveStatus,ttLiveText,ttLiveBack,ttLiveForward,ttLiveLatest);
+  const ttBrowse=ttButton("Enable broadcast page browser",()=>{void toggleTTBrowse();});
+  const ttBrowsePanel=document.createElement("section");ttBrowsePanel.hidden=true;
+  const ttBrowsePage=document.createElement("input");ttBrowsePage.type="text";ttBrowsePage.inputMode="numeric";ttBrowsePage.maxLength=3;ttBrowsePage.value="100";ttBrowsePage.setAttribute("aria-label","Broadcast page number");
+  const ttBrowseList=document.createElement("select");ttBrowseList.setAttribute("aria-label","Received pages and subpages");
+  const ttBrowseStatus=document.createElement("p");ttBrowseStatus.className="helper";ttBrowseStatus.setAttribute("role","status");
+  const ttBrowseBody=document.createElement("pre");ttBrowseBody.tabIndex=0;ttBrowseBody.style.cssText="white-space:pre;overflow:auto;max-height:22rem";
+  let ttBrowseSub="",ttBrowseSignature="",ttBrowseBusy=false;
+  ttBrowsePage.oninput=()=>{ttBrowseSub="";ttBrowseStatus.textContent="Waiting for requested broadcast page…";ttBrowseBody.textContent="";};
+  ttBrowseList.onchange=()=>{const [page,sub]=ttBrowseList.value.split(".");if(/^[1-8][0-9]{2}$/.test(page)){ttBrowsePage.value=page;ttBrowseSub=sub||"";ttBrowseBody.textContent="";}};
+  function paintBroadcastPage(result,page,sub){
+    if(!result||!Array.isArray(result.list))return;
+    const rows=result.list.filter(e=>/^[1-8][0-9]{2}$/.test(e.page)&&/^[0-9a-f]{4}$/.test(e.sub)).slice(0,256);
+    const signature=rows.map(e=>e.page+"."+e.sub).join(",");
+    if(signature!==ttBrowseSignature){ttBrowseSignature=signature;const prompt=document.createElement("option");prompt.value="";prompt.textContent="Received pages ("+rows.length+")";ttBrowseList.replaceChildren(prompt);for(const e of rows){const o=document.createElement("option");o.value=e.page+"."+e.sub;o.textContent=e.page+" / "+e.sub;ttBrowseList.append(o);}}
+    if(page!==ttBrowsePage.value||sub!==ttBrowseSub)return;
+    const row=result.entry;ttBrowseList.value=row?row.page+"."+row.sub:"";
+    ttBrowseBody.textContent=row&&typeof row.body==="string"?row.body:"";
+    ttBrowseStatus.textContent=row?"Page "+row.page+" / "+row.sub+" · "+rows.length+" received subpages":result.ended?"Broadcast packet feed ended.":"Waiting for page "+page+" · "+rows.length+" received subpages";
+  }
+  async function toggleTTBrowse(){
+    const item=current(),index=teletextSelection?.index;
+    if(ttBrowseBusy||ttLiveBusy||teletextModeBusy||item?.dvdSubtitleBusy||item!==teletextSelection?.item||!item?.teletextLiveReader)return;
+    ttBrowseBusy=true;ttBrowse.disabled=true;const previous=item.teletextBrowse===true;item.teletextBrowse=!previous;
+    try{const ok=await changeDVDSubtitle(item,index);if(!ok&&current()===item){item.teletextBrowse=previous;if(!state.stopped)await changeDVDSubtitle(item,index);}}
+    finally{ttBrowseBusy=false;ttBrowse.disabled=false;if(current()===item)refreshSubtitleTrackOptions();}
+  }
+  ttBrowsePanel.append(ttBrowsePage,ttBrowseList,ttBrowseStatus,ttBrowseBody);
+  ttLivePanel.append(ttLiveStatus,ttLiveText,ttLiveBack,ttLiveForward,ttLiveLatest,ttBrowse,ttBrowsePanel);
   teletextControl.append(ttLive,ttLivePanel);
   ttLive.onclick=async()=>{
     const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
@@ -7958,16 +7985,17 @@
     if(ttLivePollBusy||ttLiveBusy||state.stopped||ttLivePanel.hidden||item!==ttLiveItem||!item?.teletextLiveReader)return;
     const token=/\/media\/([a-f0-9]{48})$/.exec(media.currentSrc||"")?.[1];
     if(!token)return;
-    if(token!==ttLiveToken){ttLiveToken=token;ttLiveRows=[];ttLiveId=null;ttLiveEpoch++;ttLiveText.textContent="";ttLiveStatus.textContent="Waiting for live teletext page updates…";}
+    if(token!==ttLiveToken){ttLiveToken=token;ttLiveRows=[];ttLiveId=null;ttLiveEpoch++;ttBrowseBody.textContent="";ttBrowseSignature="";ttBrowseList.replaceChildren();ttBrowseSub="";ttLiveText.textContent="";ttLiveStatus.textContent="Waiting for live teletext page updates…";}
     const epoch=ttLiveEpoch;ttLivePollBusy=true;
     try{
-      const result=await localCodecBridge.teletextCache(token);
+      const page=ttBrowsePage.value,sub=ttBrowseSub;
+      const result=await localCodecBridge.teletextCache(token,page,sub);
       if(epoch!==ttLiveEpoch||current()!==item||ttLivePanel.hidden||!result)return;
       const follow=ttLiveId===null||ttLiveId===ttLiveRows.at(-1)?.id;
       ttLiveRows=(Array.isArray(result.rows)?result.rows:[]).filter(r=>Number.isSafeInteger(r.id)&&typeof r.body==="string"&&typeof r.timing==="string").slice(-64);
       if(follow)ttLiveId=null;
       if(!ttLiveRows.length)ttLiveStatus.textContent=result.ended?"No live page updates received.":"Waiting for live teletext page "+result.page+"…";
-      paintTTLive();
+      paintTTLive();if(item.teletextBrowse)paintBroadcastPage(result.broadcast,page,sub);
     }catch(_){if(epoch===ttLiveEpoch)ttLiveStatus.textContent="Live page cache unavailable.";}
     finally{ttLivePollBusy=false;}
   },1000);
@@ -8083,6 +8111,8 @@
     ttLive.hidden=!liveAvailable;ttLive.textContent=item?.teletextLiveReader?"Use original graphics":"Live text reader";
     if(ttLiveItem!==item||!liveAvailable||!item?.teletextLiveReader||state.stopped){clearTTLive();ttLiveItem=item;}
     ttLivePanel.hidden=!liveAvailable||!item?.teletextLiveReader||state.stopped;
+    ttBrowsePanel.hidden=!item?.teletextBrowse;ttBrowse.textContent=item?.teletextBrowse?"Disable broadcast page browser":"Enable broadcast page browser";
+    if(ttLivePanel.hidden||ttBrowsePanel.hidden){ttBrowseBody.textContent="";ttBrowseStatus.textContent="";ttBrowseSignature="";ttBrowseSub="";ttBrowseList.replaceChildren();}
     if(!ttLivePanel.hidden&&!ttLiveRows.length)ttLiveStatus.textContent="Waiting for live teletext page updates…";
     if(isTeletext){if(teletextSelection?.item!==item||teletextSelection?.index!==selectedIndex){const page=item.teletextPages?.[selectedIndex]||"subtitle";teletextInput.value=page==="subtitle"?"":page;teletextSelection={item,index:selectedIndex};}}else teletextSelection=null;
   };

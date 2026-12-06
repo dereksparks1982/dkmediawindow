@@ -1,0 +1,20 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../codec-host.cjs"),"utf8");
+const {ttReverse,ttHam,TT_HAM,ttBroadcastCache,ttLine,feedBroadcastTeletext,broadcastTeletextSnapshot}=new Function(src.slice(src.indexOf("const TT_HAM="),src.indexOf("function serve(req,res)"))+"return {ttReverse,ttHam,TT_HAM,ttBroadcastCache,ttLine,feedBroadcastTeletext,broadcastTeletextSnapshot}")();
+const ham=n=>ttReverse(TT_HAM[n]);
+for(let n=0;n<16;n++){assert.equal(ttHam(ham(n)),n);assert.equal(ttHam(ham(n)^1),n);}
+const parity=c=>{let b=c.charCodeAt(0);if(b.toString(2).replace(/0/g,"").length%2===0)b|=128;return ttReverse(b);};
+const line=(mag,row,head,text)=>{const b=Buffer.alloc(44,parity(" "));b[1]=0xe4;b[2]=ham(mag|((row&1)<<3));b[3]=ham(row>>1);if(!row)head.forEach((v,i)=>b[4+i]=ham(v));Buffer.from(Array.from(text,parity)).copy(b,row?4:12);return b;};
+const c=ttBroadcastCache();
+ttLine(c,line(1,0,[0,0,1,8,0,0,0,0],"INDEX"));ttLine(c,line(1,1,[],"News"));
+ttLine(c,line(1,0,[0,0,2,8,0,0,0,0],"INDEX"));ttLine(c,line(1,1,[],"Weather"));
+assert(broadcastTeletextSnapshot(c,"100","0001").entry.body.includes("News"));
+assert(broadcastTeletextSnapshot(c,"100","0002").entry.body.includes("Weather"));
+assert.equal(broadcastTeletextSnapshot(c,"100","0003").entry,null);
+const unit=line(2,0,[3,0,0,8,0,0,0,0],"PAGE");
+const pes=Buffer.concat([Buffer.from([0,0,1,0xbd,0,50,0x80,0,0,0x10,2,44]),unit]);
+const ts=Buffer.alloc(188,255);ts.set([0x47,0x41,0,0x10]);pes.copy(ts,4);
+feedBroadcastTeletext(c,ts.subarray(0,59));feedBroadcastTeletext(c,ts.subarray(59));
+assert(broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("PAGE"));
+console.log("PASS broadcast page/subpage cache");

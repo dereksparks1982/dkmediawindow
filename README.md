@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.286.0  
+**Current version:** 1.287.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -404,3 +404,7 @@ The Now Playing star reads and toggles the same individual episode identity as t
 ### 1.286.0 · VLC authored optical navigation progression
 
 Allow explicit bounded HDMV moving-sequence preview even before an interactive graphics plane appears. Bind each automatic progression run to its initial native playlist; stop at a playlist change, still, cancellation, error or existing request limit rather than automatically entering another title. Preserve native snapshot and playlist/position handoffs. Add DVD Go Up using the authored libdvdnav command in an existing authorized session, retaining the current frame on rejected commands. Correct cancellation and still status. No new dependency or unrelated interface change. Regression fixtures updated; source/runtime/hardware verification deferred at owner request. These remain bounded previews, not continuous synchronized VM playback, BD-J or verified full VLC parity. DVD API reference: https://sources.debian.org/src/kodi/2%3A21.2%2Bdfsg-4/libdvdnav-embedded/src/dvdnav/dvdnav.h/ .
+
+### 1.287.0 · VLC live broadcast teletext page browser
+
+Add an opt-in live DVB broadcast page browser alongside the existing selected-page WebVTT reader. The same authorized FFmpeg input copies the selected teletext stream to a dedicated MPEG-TS pipe; a bounded packet/PES cache decodes basic Hamming-coded page and subpage addresses, odd-parity text rows and erase/serial-header controls. Retain up to 256 received page/subpage combinations in session memory, with a received-page selector and direct page number browsing without restarting playback on page changes. Existing graphical and selected-page modes remain available. This is basic plain-text teletext, not a full graphical Level 2.5 renderer, national character mapping, enhancement packets or complete subpage presentation; real broadcaster and packaged muxer compatibility remain unverified. Regression fixtures added but not executed per owner direction. References: ETSI EN 300 472 and EN 300 706; FFmpeg mpegtsenc and libzvbi teletext decoder source.
