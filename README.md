@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.344.0  
+**Current version:** 1.345.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -573,3 +573,7 @@ Seven optional native audio effects in the private mpv queue (chorus, flanger, d
 ### Expanded native formats and effects (1.344.0)
 
 36 new native converter profiles (18 video and 18 audio) and seven picture presets. Video: H.264 High 10, HEVC Main 10, lossless RGB H.264, VP8, VP9 10-bit, Theora/Vorbis, Xvid, MJPEG 4:4:4, three raw planar profiles, PNG and JPEG 2000 MOV, Snow, ASUS Video 1/2 and Microsoft MPEG-4 v2/v3. Audio: G.711 A-law/mu-law, IMA/MS/Yamaha ADPCM and QuickTime IMA, GSM and MS GSM, Speex, Vorbis, Opus, E-AC-3, G.722, CAF float, WAV 24-bit/float, ALAC and Codec2. Runtime demuxer checks and decoder aliases accompany the existing encoder/muxer and full-decode/codec readback gates; RGB H.264 explicitly distinguishes input BGR24 from decoded GBRP. Picture presets: motion difference, edges, negative, pixel blocks, light trails, vibrance and soft focus. System FFmpeg 7.1.5 synthetic encode/probe/decode and filter smoke checks passed; P010 and ADX candidates excluded after failed round trips. No new dependencies. 271/496 modules assessed (191 partial, 27 research, 53 platform-specific), 225 unassessed, 0 verified. Only two previously unassessed modules gained partial evidence; other profiles expand already assessed families. Installed integration, actual media, optical discs, physical gapless and full parity remain unverified.
+
+### Native postprocessing and legacy conversion (1.345.0)
+
+11 native converter profiles (WMV7, Sorenson Video 1, Zlib, lossless JPEG, FFmpeg HuffYUV, TIFF, SGI, Hap, V308, V408 and V410) and 14 optional native picture presets, including three postprocessing modes, lens corrections, histogram equalization, tone/contrast and alignment grid. Existing FFmpeg runtime inventory and full-decode/codec/pixel checks retained. System FFmpeg 7.1.5 synthetic checks passed at 176×144 for the selected video profiles and 160×120 for the filters; installed integration remains unverified. No new dependencies. VLC assessment: 272/496 assessed (192 partial, 27 research, 53 platform-specific), 224 unassessed, 0 verified. Postproc added as partial, not full parity.

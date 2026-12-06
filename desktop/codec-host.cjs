@@ -2180,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2208,7 +2208,21 @@ const restorationFilters={
  "pixel-blocks":[["pixelize","pixelize=w=12:h=12"]],
  "light-trails":[["lagfun","lagfun=decay=0.95"]],
  "vibrance":[["vibrance","vibrance=intensity=0.5"]],
- "soft-focus":[["unsharp","unsharp=5:5:-1:5:5:0"]]
+ "soft-focus":[["unsharp","unsharp=5:5:-1:5:5:0"]],
+ "deblock-native":[["pp","pp=de"]],
+ "auto-postprocess":[["pp","pp=ac"]],
+ "temporal-postprocess":[["pp","pp=tn"]],
+ "scroll-effect":[["scroll","scroll=horizontal=0.015:vertical=0.01"]],
+ "barrel-correction":[["lenscorrection","lenscorrection=k1=-0.22:k2=0.05"]],
+ "pincushion-correction":[["lenscorrection","lenscorrection=k1=0.2:k2=0.02"]],
+ "histogram-equalize":[["histeq","histeq=strength=0.4:intensity=0.2"]],
+ "vignette":[["vignette","vignette=PI/5"]],
+ "strong-contrast":[["curves","curves=preset=strong_contrast"]],
+ "warm-tone":[["colorbalance","colorbalance=rs=.12:bs=-.12"]],
+ "cool-tone":[["colorbalance","colorbalance=rs=-.12:bs=.12"]],
+ "punchy-colour":[["eq","eq=contrast=1.25:brightness=0.03:saturation=1.15"]],
+ "auto-levels":[["normalize","normalize=blackpt=black:whitept=white:smoothing=20"]],
+ "alignment-grid":[["drawgrid","drawgrid=w=iw/8:h=ih/8:t=1:c=white@0.4"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){

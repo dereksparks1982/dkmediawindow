@@ -1338,6 +1338,15 @@
     ],
     "notes": "Display color quantization; native/export equivalence unverified."
   },
+  "postproc": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-postprocessing.cjs"
+    ],
+    "notes": "Native FFmpeg pp deblock, automatic and temporal postprocessing presets through existing video filter pipeline, capability-gated. Synthetic system FFmpeg filter checks passed; packaged playback, manual quality settings and full VLC postproc equivalence not verified."
+  },
   "ps": {
     "status": "partial",
     "evidence": [

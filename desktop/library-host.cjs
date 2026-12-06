@@ -4724,6 +4724,17 @@ const expandedAudioConversionProfiles={
  }
 };
 const historicalConversionProfiles={
+ "wmv1":{"ext":"wmv","muxer":"asf","encoder":"wmv1","codec":"wmv1","pixel":"yuv420p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "svq1":{"ext":"mov","muxer":"mov","encoder":"svq1","codec":"svq1","pixel":"yuv410p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "zlibvideo":{"ext":"avi","muxer":"avi","encoder":"zlib","codec":"zlib","pixel":"bgr24","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "ljpegvideo":{"ext":"avi","muxer":"avi","encoder":"ljpeg","codec":"mjpeg","pixel":"bgr24","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "ffvhuff":{"ext":"avi","muxer":"avi","encoder":"ffvhuff","codec":"ffvhuff","pixel":"yuv422p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "tiffvideo":{"ext":"mov","muxer":"mov","encoder":"tiff","codec":"tiff","pixel":"rgb24","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "sgivideo":{"ext":"mov","muxer":"mov","encoder":"sgi","codec":"sgi","pixel":"rgb24","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true,"expectedPixel":"gbrp"},
+ "hapvideo":{"ext":"mov","muxer":"mov","encoder":"hap","codec":"hap","pixel":"rgba","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true,"expectedPixel":"rgb0"},
+ "rawv308":{"ext":"mov","muxer":"mov","encoder":"v308","codec":"v308","pixel":"yuv444p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawv408":{"ext":"mov","muxer":"mov","encoder":"v408","codec":"v408","pixel":"yuva444p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
+ "rawv410":{"ext":"mov","muxer":"mov","encoder":"v410","codec":"v410","pixel":"yuv444p10le","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
  "h26410":{"ext":"mkv","muxer":"matroska","encoder":"libx264","codec":"h264","pixel":"yuv420p10le","audio":"pcm_s16le","extra":["-preset","ultrafast","-crf","20"],"verifyAll":true,"verifyPixel":true},
  "hevc10":{"ext":"mkv","muxer":"matroska","encoder":"libx265","codec":"hevc","pixel":"yuv420p10le","audio":"pcm_s16le","extra":["-preset","ultrafast","-x265-params","pools=1:frame-threads=1:log-level=error"],"verifyAll":true,"verifyPixel":true},
  "h264rgb":{"ext":"mkv","muxer":"matroska","encoder":"libx264rgb","codec":"h264","pixel":"bgr24","audio":"pcm_s16le","extra":["-preset","ultrafast","-crf","0"],"verifyAll":true,"verifyPixel":true,"expectedPixel":"gbrp"},
