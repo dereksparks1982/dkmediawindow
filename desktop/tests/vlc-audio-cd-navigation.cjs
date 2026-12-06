@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const host=fs.readFileSync(path.join(__dirname,"../codec-host.cjs"),"utf8");
+const identity=new Function(host.slice(host.indexOf("function cdIdentityMatches("),host.indexOf("async function verifyAudioCDIdentity("))+"return cdIdentityMatches")();
+assert(identity(null,undefined));assert(identity("a".repeat(64),"a".repeat(64)));assert(!identity("a".repeat(64),"b".repeat(64)));assert(!identity("a".repeat(64),null));
+const model=new Function(host.slice(host.indexOf("function audioCDRipFormats("),host.indexOf("async function ripAudioCD("))+"return {audioCDRipFormats,cdRipCodecArgs}")();
+assert.equal(model.audioCDRipFormats().length,9);
+assert.deepEqual(model.cdRipCodecArgs("opus"),["-b:a","128k"]);
+assert.deepEqual(model.cdRipCodecArgs("alac.m4a"),[]);
+assert.deepEqual(model.cdRipCodecArgs("wv"),[]);
+const player=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+assert(player.includes("setPlaybackPosition(track.start);updateTime()"));
+assert(player.includes("cdTrackItem!==current()"));
+console.log("PASS Audio CD identity, formats and track navigation policy");

@@ -276,6 +276,7 @@ async function resolvePlaybackSource(value){
   const source=dvdGrants.get(value.id);
   if(!source)throw Error("DVD selection expired");
   verifyDVD(source);
+  if(source.audioCD)await verifyAudioCDIdentity(source);
   return source;
 }
 // VIDEO_TS.IFO VMGI title-search table: sector pointer 0xC4,
@@ -390,6 +391,16 @@ async function readCDText(source){
     const result=JSON.parse(await processOutput("/usr/bin/python3",["-I","-c",cdTextPython,source.path,path.join(app.getAppPath(),"lib")],12000,128*1024));
     return result&&typeof result==="object"&&!Array.isArray(result)?result:{};
   }catch(_){return {};}
+}
+// A selected drive is not a selected disc. Recheck known TOC identities
+// when starting playback, changing position or extracting another track.
+function cdIdentityMatches(expected,actual){
+ return !expected||typeof actual==="string"&&/^[a-f0-9]{64}$/.test(actual)&&expected===actual;
+}
+async function verifyAudioCDIdentity(source){
+ if(!source?.audioCD||!source.cdTocId)return;
+ const raw=await readCDText(source);
+ if(!cdIdentityMatches(source.cdTocId,raw.tocId))throw Error("Audio CD changed or could not be identified. Reopen the disc.");
 }
 function mergeCDText(info,raw){
   const rows=Array.isArray(raw?.tracks)?raw.tracks.filter(t=>t.audio===true):[];
@@ -2436,6 +2447,19 @@ async function exportVideo(win,language="en",discId=null){
   }
 }
 // Ripping uses the already granted physical CD only. No renderer path input.
+function audioCDRipFormats(){
+ return [
+  ["flac","flac","flac"],["wav","pcm_s16le","wav"],["mp3","libmp3lame","mp3"],
+  ["aac","aac","adts"],["m4a","aac","ipod"],["opus","libopus","ogg"],
+  ["ogg","libvorbis","ogg"],["alac.m4a","alac","ipod"],["wv","wavpack","wv"]
+ ];
+}
+function cdRipCodecArgs(ext){
+ if(["mp3","aac","m4a"].includes(ext))return ["-b:a","192k"];
+ if(ext==="opus")return ["-b:a","128k"];
+ if(ext==="ogg")return ["-q:a","5"];
+ return [];
+}
 async function ripAudioCD(win,id,language){
  if(exportBusy||win.isDestroyed())return false;
  exportBusy=true;
@@ -2451,8 +2475,8 @@ async function ripAudioCD(win,id,language){
   const select=await dialog.showMessageBox(win,{type:"question",message:t("Choose tracks to rip","Выберите дорожки для извлечения"),buttons:[t("Entire disc","Весь диск"),...tracks.map(track=>cdTrackStem(track)),t("Cancel","Отмена")],cancelId:tracks.length+1,defaultId:0,noLink:true});
   if(select.response>tracks.length)return false;
   const chosen=select.response===0?tracks:[tracks[select.response-1]];
-  const formats=[["flac","flac","flac"],["wav","pcm_s16le","wav"],["mp3","libmp3lame","mp3"],["aac","aac","adts"]];
-  const f=await dialog.showMessageBox(win,{type:"question",message:t("Choose audio format","Выберите формат звука"),buttons:[...formats.map(v=>v[0].toUpperCase()),t("Cancel","Отмена")],cancelId:formats.length,defaultId:0,noLink:true});
+  const formats=audioCDRipFormats();
+  const f=await dialog.showMessageBox(win,{type:"question",message:t("Choose audio format","Выберите формат звука"),buttons:[...formats.map(v=>v[0]==="alac.m4a"?"ALAC (M4A)":v[0]==="m4a"?"AAC (M4A)":v[0]==="ogg"?"Vorbis (OGG)":v[0]==="wv"?"WavPack":v[0].toUpperCase()),t("Cancel","Отмена")],cancelId:formats.length,defaultId:0,noLink:true});
   if(f.response>=formats.length)return false;
   const [ext,encoder,container]=formats[f.response];
   const dest=await dialog.showOpenDialog(win,{title:t("Choose output folder","Выберите папку назначения"),properties:["openDirectory","createDirectory"]});
@@ -2464,11 +2488,12 @@ async function ripAudioCD(win,id,language){
   await panel.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent('<!doctype html><meta charset=utf-8><style>body{background:#202020;color:white;font:16px sans-serif;padding:20px}progress{width:100%;accent-color:#b62525}</style><div id="label"></div><p><progress id="bar" max="100"></progress></p><button onclick="window.close()">'+t("Cancel","Отмена")+'</button>'));
   for(const track of chosen){
    if(cancelled||win.isDestroyed())break;
-   verifyDVD(source);
+   verifyDVD(source);await verifyAudioCDIdentity(source);
    const duration=track.end-track.start,stem=cdTrackStem(track);
-   const output=path.join(temp,stem+"."+ext),target=path.join(root,stem+"."+ext);
+   const suffix=ext==="alac.m4a"?"m4a":ext;
+   const output=path.join(temp,stem+"."+suffix),target=path.join(root,stem+"."+suffix);
    if(fs.existsSync(target))throw Error("Output already exists");
-   const args=["-hide_banner","-loglevel","error","-nostdin","-n","-progress","pipe:1","-nostats",...dvdArgs(source),"-ss",String(track.start),"-i",source.path,"-t",String(duration),"-map","0:a:0","-vn","-c:a",encoder,...(ext==="mp3"||ext==="aac"?["-b:a","192k"]:[]),"-metadata","track="+track.number,...(track.title?["-metadata","title="+track.title]:[]),...(track.artist?["-metadata","artist="+track.artist]:[]),...(info.discMetadata?.title?["-metadata","album="+info.discMetadata.title]:[]),...(info.discMetadata?.artist?["-metadata","album_artist="+info.discMetadata.artist]:[]),...(track.genre||info.discMetadata?.genre?["-metadata","genre="+(track.genre||info.discMetadata.genre)]:[]),...(track.composer?["-metadata","composer="+track.composer]:[]),"-f",container,output];
+   const args=["-hide_banner","-loglevel","error","-nostdin","-n","-progress","pipe:1","-nostats",...dvdArgs(source),"-ss",String(track.start),"-i",source.path,"-t",String(duration),"-map","0:a:0","-vn","-c:a",encoder,...cdRipCodecArgs(ext),"-metadata","track="+track.number+"/"+tracks.length,...(track.title?["-metadata","title="+track.title]:[]),...(track.artist?["-metadata","artist="+track.artist]:[]),...(info.discMetadata?.title?["-metadata","album="+info.discMetadata.title]:[]),...(info.discMetadata?.artist?["-metadata","album_artist="+info.discMetadata.artist]:[]),...(track.genre||info.discMetadata?.genre?["-metadata","genre="+(track.genre||info.discMetadata.genre)]:[]),...(track.composer||info.discMetadata?.composer?["-metadata","composer="+(track.composer||info.discMetadata.composer)]:[]),...(track.songwriter||info.discMetadata?.songwriter?["-metadata","lyricist="+(track.songwriter||info.discMetadata.songwriter)]:[]),...(track.arranger||info.discMetadata?.arranger?["-metadata","arranger="+(track.arranger||info.discMetadata.arranger)]:[]),...(source.cdOnlineChoice?.date?["-metadata","date="+source.cdOnlineChoice.date]:[]),"-f",container,output];
    await new Promise((resolve,reject)=>{
     child=spawn(binary("ffmpeg"),args,{stdio:["ignore","pipe","pipe"],env:codecEnvironment()});
     let pending="";
@@ -2477,6 +2502,8 @@ async function ripAudioCD(win,id,language){
      for(const line of lines){const match=/^out_time_us=(\d+)$/.exec(line);if(!match||panel.isDestroyed())continue;const percent=Math.min(99,Math.floor(100*(finished+Math.min(1,Number(match[1])/1e6/duration))/chosen.length));panel.webContents.executeJavaScript("document.getElementById('bar').value="+percent+";document.getElementById('label').textContent="+JSON.stringify(t("Extracting track ","Извлечение дорожки ")+track.number+" · "+percent+"%")).catch(()=>{});}
     });child.stderr.resume();child.once("error",reject);child.once("close",code=>{child=null;code===0&&!cancelled?resolve():reject(Error("Audio extraction did not complete"));});
    });
+   if(cancelled)break;
+   await verifyAudioCDIdentity(source);
    if(cancelled)break;
    await fs.promises.link(output,target);finished++;await fs.promises.unlink(output);
   }

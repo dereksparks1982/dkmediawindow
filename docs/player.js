@@ -4680,6 +4680,31 @@
       catch(_){status("Audio CD extraction failed");}finally{choosing=false;buttons.forEach(b=>b.disabled=false);}
     });
     const cdNote=document.createElement("p");cdNote.className="helper";cdNote.textContent="Audio CD tracks use chapter controls. CD-Text album, artist and track names are read directly from the disc when available. Unnamed tracks retain numbered labels.";section.append(cdNote);
+
+    const cdTrackRow=document.createElement("div");cdTrackRow.className="inline-buttons";cdTrackRow.hidden=true;
+    const cdTrackList=document.createElement("select");cdTrackList.setAttribute("aria-label","Audio CD track");
+    const cdTrackPlay=document.createElement("button");cdTrackPlay.type="button";cdTrackPlay.className="btn small";cdTrackPlay.textContent="Go to track";
+    let cdTrackItem=null,cdTrackRows=[];
+    const refreshCDTracks=()=>{
+      cdTrackItem=current();
+      cdTrackRows=(Array.isArray(cdTrackItem?.file?.cdTracks)?cdTrackItem.file.cdTracks:[]).filter(t=>Number.isInteger(t.number)&&t.number>=1&&t.number<=99&&Number.isFinite(t.start)&&Number.isFinite(t.end)&&t.start>=0&&t.end>t.start).slice(0,99);
+      cdTrackRow.hidden=!cdTrackItem?.file?.audioCD||!cdTrackRows.length;
+      cdTrackList.replaceChildren();
+      const at=playbackSeconds();
+      for(const [i,t] of cdTrackRows.entries()){
+        const option=document.createElement("option");option.value=String(i);
+        option.textContent=String(t.number).padStart(2,"0")+" · "+(t.title||"Track "+t.number)+(t.artist?" · "+t.artist:"")+" · "+time(t.end-t.start);
+        if(at>=t.start&&at<t.end)option.selected=true;
+        cdTrackList.append(option);
+      }
+      cdTrackPlay.disabled=state.stopped||cdTrackRow.hidden;
+    };
+    cdTrackPlay.onclick=()=>{
+      const track=cdTrackRows[Number(cdTrackList.value)];
+      if(choosing||state.stopped||!track||cdTrackItem!==current()||!cdTrackItem?.file?.audioCD)return;
+      setPlaybackPosition(track.start);updateTime();if(dvdDialog.open)dvdDialog.close();
+    };
+    cdTrackRow.append(cdTrackList,cdTrackPlay);section.append(cdTrackRow);
     const bdLabel=document.createElement("label");bdLabel.htmlFor="dkBlurayPlaylist";bdLabel.textContent="Blu-ray playlist (blank = automatic)";
     const bdPlaylist=document.createElement("input");bdPlaylist.id="dkBlurayPlaylist";bdPlaylist.type="number";bdPlaylist.min="0";bdPlaylist.max="99999";bdPlaylist.step="1";
     const bdChapterLabel=document.createElement("label");bdChapterLabel.htmlFor="dkBlurayChapter";bdChapterLabel.textContent="Blu-ray start chapter";
@@ -4934,7 +4959,7 @@
           updateMenuBrowser();
         }).catch(()=>{if(menuRevision===menuDirectoryRevision&&dvdDialog.open){menuEntries=[];menuBrowser.hidden=true;}});
       }
-      cdRip.hidden=!file?.audioCD||!window.DKCodecBridge.ripAudioCD;
+      cdRip.hidden=!file?.audioCD||!window.DKCodecBridge.ripAudioCD;refreshCDTracks();
       if(file?.audioCD){const m=file.cdMetadata||{};cdNote.textContent=[m.title,m.artist,m.genre].filter(Boolean).join(" · ")||"No CD-Text album information. Numbered track labels remain available.";}else cdNote.textContent="Audio CD tracks use chapter controls. CD-Text is read directly from the disc when available.";
       discExport.hidden=!file?.dvdToken||file.audioCD||file.dvdMenu||!window.DKCodecBridge.exportDisc;
       bdChange.hidden=!file?.bluray||!window.DKCodecBridge.changeBluray;
