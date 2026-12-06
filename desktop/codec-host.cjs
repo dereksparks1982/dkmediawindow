@@ -779,8 +779,9 @@ async function dvdVMCommand(event,id,command){
  * overlays and rendering to the complete system LibVLC 3 runtime.
  * X11 child drawable only; never launch an external VLC application.
  */
-let continuousDisc=null;
+let continuousDisc=null,continuousDiscGeneration=0;
 function closeContinuousDisc(){
+ continuousDiscGeneration++;
  const s=continuousDisc;continuousDisc=null;if(!s)return;
  clearTimeout(s.timer);clearTimeout(s.watchdog);
  if(s.pending){s.pending.reject(Error("Continuous disc session closed"));s.pending=null;}
@@ -802,8 +803,10 @@ function discRPC(s,cmd){
 async function continuousDiscStart(event,id,rect){
  if(!onlyWindow(event)||!discRect(rect)||continuousDisc)throw Error("Invalid continuous disc request");
  if(process.platform!=="linux"||!process.env.DISPLAY||process.env.WAYLAND_DISPLAY||process.env.XDG_SESSION_TYPE&&process.env.XDG_SESSION_TYPE!=="x11")throw Error("Continuous native disc playback currently requires an X11 desktop session.");
+ const generation=++continuousDiscGeneration;
  const source=await resolvePlaybackSource({kind:"dvd",id});
- if(source.audioCD||source.legacyVideoCD||!onlyWindow(event)||continuousDisc)throw Error("Select a DVD or Blu-ray video disc");
+ if(generation!==continuousDiscGeneration||!onlyWindow(event))throw Error("Continuous disc request cancelled");
+ if(source.audioCD||source.legacyVideoCD||continuousDisc)throw Error("Select a DVD or Blu-ray video disc");
  const xid=windowRef.getNativeWindowHandle().readUInt32LE(0);
  if(!xid)throw Error("Native application drawable unavailable");
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
@@ -3064,7 +3067,7 @@ function install(win,contents=win?.webContents) {
   });
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
-  ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&continuousDisc?.owner===event.sender)closeContinuousDisc();return true;});
+  ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});
   ipcMain.handle("dk-codec:dvd-vm",dvdVMCommand);
   ipcMain.handle("dk-codec:dvd-menu-list",async(event,id)=>{if(!onlyWindow(event))throw Error("Rejected DVD request");return dvdMenuList(String(id));});
   ipcMain.handle("dk-codec:dvd-menu-preview",async(event,id,menu,language)=>{
