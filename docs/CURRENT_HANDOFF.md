@@ -1,4 +1,6 @@
-# Current continuation priority (1.347.0, 2026-12-06)
+# Current continuation priority (1.348.0, 2026-12-06)
+
+Discover and other non-Collections live-tile previews retain Library navigation without collection shortcuts. The Collections tile and full Movie Details retain named collection links and All Collections. No change to playback or trailer actions.
 
 Four native video presets: deterministic block scrambling, animated ripple distortion, and dimension-bounded top-left/top-right logo removal. Existing FFmpeg filter discovery controls availability. Three additional VLC modules receive partial assessments (puzzle, ripple, erase); interactive puzzle controls, arbitrary mask editing, exact VLC equivalence and installed playback remain open.
 

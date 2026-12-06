@@ -4195,7 +4195,7 @@ function appendCollectionNavigation(actions,dialog,row){
  for(const group of matches)actions.append(cinemaButton("Open "+api.displayName(group.name),"Open "+api.displayName(group.name),()=>go("collections",group)));
  actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Library","Library",()=>go("home")));
 }
-function openDiscoverDetails(chosen){
+function openDiscoverDetails(chosen,tileId="discover"){
  if(!chosen||!Array.isArray(chosen.genres)){if(!cinema||homePage!=="home"||discoverMinimized||!discoverSelection)return;chosen=discoverSelection;}
  document.getElementById("dkDiscoverDetailsDialog")?.close();
  document.getElementById("dkDiscoverDetailsDialog")?.remove();
@@ -4213,7 +4213,7 @@ function openDiscoverDetails(chosen){
   actions.append(cinemaButton("▶ Play","▶ Play",()=>{dialog.close();void openVideo(chosen.local);}),
    cinemaButton(detailsLabel,detailsLabel,()=>{dialog.close();contextRow=chosen.local;contextSeries=false;void showMovieDetails();}));
  }
- if(chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
+ if(tileId==="dkNavCollections"&&chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
  else actions.append(cinemaButton("Library","Library",()=>{dialog.close();navigateCinema("home");}));
  info.append(actions);
  info.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer({title:chosen.name,year:chosen.year,kind:chosen.kind,id:previewID(chosen.imdbId)})),
@@ -5072,7 +5072,7 @@ function setupCinema(){
   server.replaceChildren(lamp,label);server.setAttribute("aria-haspopup","dialog");server.setAttribute("aria-label",say("Server Settings","Настройки сервера"));bottom.append(server);
   if(jfLast)paintJellyfinState(jfLast);
  }
- window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):openDiscoverDetails(selection)});
+ window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):openDiscoverDetails(selection,tileId)});
  tabs.hidden=true;
  // No application-wide footer; the workspace uses the full height.
  for(const id of ["addLibraryFolder","scanLibrary","libraryEmptyTrash","libraryRefreshMetadata"])$(id)?.classList.add("dk-management-only");
@@ -5311,7 +5311,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):tileId==="resume"&&selection?.local?void openVideo(catalogueItem(selection.local.id)||selection.local):openDiscoverDetails(selection),mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):tileId==="resume"&&selection?.local?void openVideo(catalogueItem(selection.local.id)||selection.local):openDiscoverDetails(selection,tileId),mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
