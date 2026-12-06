@@ -4432,16 +4432,38 @@
 
     // Separate native VM snapshot controls; keep the authored preview fallback.
     const vmPanel=document.createElement("section");vmPanel.className="dk-dvd-vm";vmPanel.hidden=true;
-    const vmHeading=document.createElement("strong");vmHeading.textContent="Interactive DVD menu (snapshot)";
+    const vmHeading=document.createElement("strong");vmHeading.textContent="Interactive DVD menu";
     const vmStatus=document.createElement("p");vmStatus.className="helper";vmStatus.setAttribute("role","status");
     const vmFrame=document.createElement("div");vmFrame.className="dk-dvd-vm-frame";vmFrame.hidden=true;
     const vmImage=document.createElement("img");vmImage.alt="DVD menu snapshot";vmFrame.append(vmImage);
     const vmHighlight=document.createElement("span");vmHighlight.className="dk-dvd-vm-highlight";vmHighlight.hidden=true;vmFrame.append(vmHighlight);
     const vmControls=document.createElement("div");vmControls.className="dk-disc-menu-actions";
+    const vmClip=document.createElement("video");vmClip.controls=true;vmClip.playsInline=true;vmClip.hidden=true;vmClip.style.cssText="width:min(100%,480px);margin-inline:auto";
+    const vmClipStop=document.createElement("button");vmClipStop.type="button";vmClipStop.className="btn small";vmClipStop.textContent="Return to interactive frame";vmClipStop.hidden=true;
+    let vmClipURL=null;
+    const stopVMClip=()=>{
+      vmClip.pause();vmClip.hidden=true;vmClipStop.hidden=true;
+      vmClip.removeAttribute("src");vmClip.load();
+      if(vmClipURL){URL.revokeObjectURL(vmClipURL);vmClipURL=null;}
+      vmFrame.hidden=vmResult?.kind!=="menu"||!vmResult.image;
+    };
+    vmClipStop.onclick=stopVMClip;vmClip.addEventListener("ended",stopVMClip);
+    vmClip.addEventListener("error",()=>{if(vmClipURL){stopVMClip();vmStatus.textContent="Menu excerpt cannot be played; interactive frame restored.";}});
+    const showVMClip=result=>{
+      if(!result.clip)return;
+      try{
+        const bytes=Uint8Array.from(atob(result.clip),c=>c.charCodeAt(0));
+        vmClipURL=URL.createObjectURL(new Blob([bytes],{type:"video/webm"}));
+        media.pause();vmClip.volume=Math.max(0,Math.min(1,volumePercent/100));vmClip.muted=userMuted;
+        vmFrame.hidden=true;vmClip.hidden=false;vmClipStop.hidden=false;vmClip.src=vmClipURL;
+        vmStatus.textContent="Menu video excerpt; return to the interactive frame to select a button.";
+        void vmClip.play().catch(()=>{});
+      }catch(_){stopVMClip();vmStatus.textContent="Menu excerpt unavailable; interactive frame restored.";}
+    };
     let vmBusy=false,vmEpoch=0,vmResult=null,vmItem=null;
     const vmButtons=[],vmMenuActions=new Set(["first-play","root","title-menu","subtitle-menu","audio-menu","angle-menu","chapter-menu"]);
     let vmHoverAt=0,vmHoverBusy=false,vmQueuedClick=null;
-    const vmActionDisabled=(action,result)=>!vmMenuActions.has(action)&&(result?.kind!=="menu"||(action==="refresh"&&result.still)||(action==="skip-still"&&!result.still));
+    const vmActionDisabled=(action,result)=>!vmMenuActions.has(action)&&(result?.kind!=="menu"||((action==="refresh"||action==="motion")&&result.still)||(action==="skip-still"&&!result.still));
     let vmStillTimer=null;
     const clearVMStill=()=>{clearTimeout(vmStillTimer);vmStillTimer=null;};
     function vmStillDelay(result){
@@ -4451,12 +4473,13 @@
       clearVMStill();
       const delay=vmStillDelay(vmResult),epoch=vmEpoch,item=vmItem;
       if(delay===null||!dvdDialog.open||current()!==item)return;
-      vmStillTimer=setTimeout(()=>{
+      const tick=()=>{
         vmStillTimer=null;
         if(epoch!==vmEpoch||!dvdDialog.open||current()!==item)return;
-        if(vmBusy||choosing){vmStillTimer=setTimeout(scheduleVMStill,250);return;}
+        if(vmBusy||choosing){vmStillTimer=setTimeout(tick,250);return;}
         void runVM("still-tick");
-      },delay);
+      };
+      vmStillTimer=setTimeout(tick,delay);
     };
     const paintVM=result=>{
       vmResult=result;vmFrame.hidden=result?.kind!=="menu"||!result.image;vmHighlight.hidden=true;
@@ -4465,6 +4488,7 @@
         vmStatus.textContent="DVD button "+result.highlight.button+" selected. "+(result.still?(result.stillRemainingMs===null?"Still frame: use arrows, Activate or Continue still.":"Timed still: "+Math.ceil(result.stillRemainingMs/1000)+" seconds remaining."):"Use arrows, Activate or Refresh frame.");
         if(result.image){
           vmImage.src="data:image/jpeg;base64,"+result.image;
+          vmFrame.style.aspectRatio=result.displayAspect==="16:9"?"16 / 9":result.displayAspect==="4:3"?"4 / 3":"5 / 4";vmImage.style.height="100%";vmImage.style.objectFit="fill";
           const h=result.highlight;
           Object.assign(vmHighlight.style,{left:h.x*100+"%",top:h.y*100+"%",width:h.width*100+"%",height:h.height*100+"%"});
           vmHighlight.hidden=false;
@@ -4476,15 +4500,15 @@
     const runVM=async(action,x=null,y=null)=>{
       const item=current(),token=item?.file?.dvdToken;
       if(vmBusy||choosing||!token||item!==vmItem||!window.DKCodecBridge.dvdVM||vmActionDisabled(action,vmResult))return;
-      clearVMStill();vmBusy=true;vmHoverBusy=action==="mouse-select";const epoch=++vmEpoch;for(const b of vmButtons)b.disabled=true;
+      stopVMClip();clearVMStill();vmBusy=true;vmHoverBusy=action==="mouse-select";const epoch=++vmEpoch;for(const b of vmButtons)b.disabled=true;
       if(!vmHoverBusy)vmStatus.textContent="Reading authored DVD menu…";
       try{
         const result=await window.DKCodecBridge.dvdVM(token,action,x,y);
-        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);}
+        if(epoch===vmEpoch&&dvdDialog.open&&current()===item){vmBusy=false;paintVM(result);if(action==="motion"&&result?.kind==="menu"){if(result.clip)showVMClip(result);else vmStatus.textContent="No decodable menu excerpt; interactive navigation remains available.";}}
       }catch(error){if(epoch===vmEpoch&&dvdDialog.open&&current()===vmItem){if(action!=="mouse-select"){vmStatus.textContent=String(error?.message||error);vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;}}}
       finally{if(epoch===vmEpoch){vmBusy=false;vmHoverBusy=false;for(const b of vmButtons)b.disabled=vmActionDisabled(b.dataset.action,vmResult);const click=vmQueuedClick;vmQueuedClick=null;if(click&&dvdDialog.open&&current()===item&&vmResult?.kind==="menu")void runVM("mouse",click.x,click.y);else scheduleVMStill();}}
     };
-    for(const [action,label] of [["first-play","Disc start"],["root","Root menu"],["title-menu","Title menu"],["subtitle-menu","Subtitle menu"],["audio-menu","Audio menu"],["angle-menu","Angle menu"],["chapter-menu","Chapter menu"],["resume-menu","DVD resume"],["refresh","Refresh frame"],["skip-still","Continue still"],["up","↑"],["left","←"],["activate","Activate"],["right","→"],["down","↓"]]){
+    for(const [action,label] of [["first-play","Disc start"],["root","Root menu"],["title-menu","Title menu"],["subtitle-menu","Subtitle menu"],["audio-menu","Audio menu"],["angle-menu","Angle menu"],["chapter-menu","Chapter menu"],["resume-menu","DVD resume"],["refresh","Refresh frame"],["motion","Play menu excerpt"],["skip-still","Continue still"],["up","↑"],["left","←"],["activate","Activate"],["right","→"],["down","↓"]]){
       const b=document.createElement("button");b.type="button";b.className="btn small";b.textContent=label;b.dataset.action=action;b.onclick=()=>void runVM(action);vmButtons.push(b);vmControls.append(b);
     }
     const vmPlay=document.createElement("button");vmPlay.type="button";vmPlay.className="btn small";vmPlay.textContent="Play selected title";vmPlay.hidden=true;
@@ -4496,7 +4520,7 @@
       finally{vmBusy=false;choosing=false;vmPlay.disabled=false;}
     };
     const vmPointer=event=>{
-      if(vmResult?.kind!=="menu"||vmFrame.hidden)return null;
+      if(vmResult?.kind!=="menu"||vmFrame.hidden||vmClipURL)return null;
       const r=vmImage.getBoundingClientRect();if(!r.width||!r.height)return null;
       const x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
       return x>=0&&x<1&&y>=0&&y<1?{x,y}:null;
@@ -4517,8 +4541,8 @@
       const action={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",Enter:"activate"}[event.key];
       if(action){event.preventDefault();event.stopPropagation();void runVM(action);}
     });
-    const vmNote=document.createElement("p");vmNote.className="helper";vmNote.textContent="Uses original DVD button commands. Use Refresh frame to advance a moving menu snapshot, or Continue still to explicitly release a DVD still frame. Finite authored stills advance automatically; indefinite stills remain held. Continuous animated menus, menu audio and exact subpicture highlights are not yet supported. Use the authored preview below if unavailable.";
-    vmPanel.append(vmHeading,vmFrame,vmControls,vmPlay,vmStatus,vmNote);section.append(vmPanel);
+    const vmNote=document.createElement("p");vmNote.className="helper";vmNote.textContent="Uses original DVD button commands. Use Refresh frame to advance a moving menu snapshot, or Continue still to explicitly release a DVD still frame. Finite authored stills advance automatically; indefinite stills remain held. Play menu excerpt decodes up to four seconds of moving-menu video and available audio; return to the frame to interact. Seamless continuous playback and exact subpicture highlights remain incomplete. Use the authored preview below if unavailable.";
+    vmPanel.append(vmHeading,vmFrame,vmClip,vmClipStop,vmControls,vmPlay,vmStatus,vmNote);section.append(vmPanel);
 
     const menuPanel=document.createElement("div");menuPanel.className="player-settings-section";menuPanel.hidden=true;
     const menuHeading=document.createElement("strong");menuHeading.textContent=window.DKLocale?.pair("DVD authored-menu browser","Обзор меню диска DVD")||"DVD authored-menu browser";menuPanel.append(menuHeading);
@@ -4757,13 +4781,13 @@
     dvdDialog.append(closeDVD);document.body.append(dvdDialog);
     byId("openEmpty").after(openDVD);
     window.DKLibraryBridge.onOpenMediaTool?.(kind=>{if(kind==="disc"){deferStartup=false;settingsDetails.open=false;openDVD.click();}});
-    dvdDialog.addEventListener("close",()=>{clearVMStill();vmEpoch++;vmBusy=false;vmHoverBusy=false;vmQueuedClick=null;vmResult=null;vmItem=null;void window.DKCodecBridge.dvdVM?.("", "close").catch(()=>{});});
+    dvdDialog.addEventListener("close",()=>{stopVMClip();clearVMStill();vmEpoch++;vmBusy=false;vmHoverBusy=false;vmQueuedClick=null;vmResult=null;vmItem=null;void window.DKCodecBridge.dvdVM?.("", "close").catch(()=>{});});
     openDVD.addEventListener("click",()=>{
       if(dvdDialog.open)return;
       const file=current()?.file;
       change.hidden=!file?.dvdToken||file.bluray||file.audioCD||!!file.legacyVideoCD||!window.DKCodecBridge.changeDVD;
       menuPanel.hidden=change.hidden||!window.DKCodecBridge.previewDVDMenu;
-      clearVMStill();vmPanel.hidden=change.hidden||!window.DKCodecBridge.dvdVM;vmItem=current();vmBusy=false;vmHoverBusy=false;vmQueuedClick=null;vmHoverAt=0;vmEpoch++;vmStatus.textContent="Choose an authored menu available on this DVD.";vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;for(const b of vmButtons)b.disabled=!vmMenuActions.has(b.dataset.action);
+      stopVMClip();clearVMStill();vmPanel.hidden=change.hidden||!window.DKCodecBridge.dvdVM;vmItem=current();vmBusy=false;vmHoverBusy=false;vmQueuedClick=null;vmHoverAt=0;vmEpoch++;vmStatus.textContent="Choose an authored menu available on this DVD.";vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;for(const b of vmButtons)b.disabled=!vmMenuActions.has(b.dataset.action);
       menuEntries=[];menuKnown.hidden=true;menuKnown.replaceChildren();menuFields.pg.max="255";menuQuick.replaceChildren();menuBrowser.hidden=true;
       returnDisc.textContent=window.DKLocale?.get()==="ru"?"Вернуться к фильму":"Resume disc title"+(returnDiscPosition>0?" · "+time(returnDiscPosition):"");returnDisc.hidden=!file?.dvdMenu||!returnDiscItem||!state.queue.includes(returnDiscItem);
       const menuRevision=++menuDirectoryRevision;

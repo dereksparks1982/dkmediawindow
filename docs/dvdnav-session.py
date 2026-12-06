@@ -18,6 +18,8 @@ BLOCK, STILL, NAV, STOP, WAIT = 0, 2, 7, 8, 13
 OK = 1
 MAX_BLOCKS = 4096
 MAX_VIDEO = 4 * 1024 * 1024
+MAX_MOTION_INPUT = 2 * 1024 * 1024
+MAX_MOTION_OUTPUT = 950000
 # libdvdnav DVDMenuID_t, not guessed title or chapter numbers.
 MENU_IDS = {"root": 3, "title-menu": 2, "subtitle-menu": 4,
             "audio-menu": 5, "angle-menu": 6, "chapter-menu": 7}
@@ -56,6 +58,7 @@ class Navigator:
         self.highlight = self.bind("dvdnav_get_current_highlight", I, P, C.POINTER(I))
         self.area = self.bind("dvdnav_get_highlight_area", I, P, I, I, C.POINTER(Area))
         self.resolution = self.bind("dvdnav_get_video_resolution", I, P, C.POINTER(U), C.POINTER(U))
+        self.aspect = self.bind("dvdnav_get_video_aspect", C.c_uint8, P)
         self.still_skip = self.bind("dvdnav_still_skip", I, P)
         self.wait_skip = self.bind("dvdnav_wait_skip", I, P)
         self.actions = {key: self.bind("dvdnav_"+name, I, P, P) for key, name in
@@ -116,8 +119,40 @@ class Navigator:
             pass
         return ""
 
-    def advance(self):
+    def display_aspect(self):
+        return {0: "4:3", 2: "16:9"}.get(self.aspect(self.handle), None)
+
+    def motion_clip(self, data):
+        if not data:
+            return ""
+        height = {"4:3": 360, "16:9": 270}.get(self.display_aspect(), 384)
+        try:
+            decoded = subprocess.run([self.ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error",
+                "-protocol_whitelist", "pipe", "-fflags", "+genpts", "-f", "mpeg", "-i", "pipe:0",
+                "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-t", "4",
+                "-vf", f"scale=480:{height},setsar=1",
+                "-c:v", "libvpx-vp9", "-deadline", "realtime", "-cpu-used", "7", "-threads", "2",
+                "-b:v", "400k", "-maxrate", "600k", "-bufsize", "600k", "-pix_fmt", "yuv420p",
+                "-c:a", "libopus", "-b:a", "64k", "-ac", "2", "-fs", str(MAX_MOTION_OUTPUT),
+                "-f", "webm", "pipe:1"], input=bytes(data), stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, timeout=8)
+            data = decoded.stdout
+            if decoded.returncode == 0 and 4 < len(data) < MAX_MOTION_OUTPUT and data[:4] == b"\x1a\x45\xdf\xa3":
+                return base64.b64encode(data).decode("ascii")
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return ""
+
+    def advance(self, motion=False):
         video = bytearray()
+        motion_data = bytearray()
+        snapshot_attempts = 0
+        next_snapshot = 256 * 1024
+        def finish():
+            result = self.state()
+            if motion:
+                result["clip"] = self.motion_clip(motion_data)
+            return result
         buf, event, length = C.create_string_buffer(2048), I(), I()
         self.still = False
         self.still_deadline = None
@@ -137,16 +172,24 @@ class Navigator:
             if code == NAV:
                 # New VOBU: clear obsolete picture data. Keep its exact native PCI.
                 video.clear()
+                next_snapshot = 256 * 1024
                 self.picture = ""
                 self.pci = self.nav(self.handle) if self.highlight_area() else None
             elif code == BLOCK and 0 < length.value <= 2048:
                 if len(video) + length.value <= MAX_VIDEO:
                     video.extend(buf.raw[:length.value])
-                if self.pci and len(video) >= 256 * 1024:
+                if motion and len(motion_data) + length.value <= MAX_MOTION_INPUT:
+                    motion_data.extend(buf.raw[:length.value])
+                if self.pci and motion and len(motion_data) >= MAX_MOTION_INPUT - 2048:
+                    self.picture = self.snapshot(video) or self.picture
+                    return finish()
+                if self.pci and not motion and len(video) >= next_snapshot and snapshot_attempts < 3:
+                    next_snapshot = len(video) + 256 * 1024
+                    snapshot_attempts += 1
                     picture = self.snapshot(video)
                     if picture:
                         self.picture = picture
-                        return self.state()
+                        return finish()
             elif code == STILL:
                 self.pci = self.nav(self.handle)
                 if self.highlight_area():
@@ -156,8 +199,11 @@ class Navigator:
                     # 255 is an indefinite hold; invalid events also remain held.
                     seconds = I.from_buffer_copy(buf.raw[:C.sizeof(I)]).value if length.value >= C.sizeof(I) else -1
                     self.still_deadline = time.monotonic() + seconds if 0 <= seconds < 255 else None
-                    return self.state()
+                    return finish()
                 self.still_skip(self.handle)
+        if motion and self.pci and self.highlight_area():
+            self.picture = self.snapshot(video) or self.picture
+            return finish()
         raise RuntimeError("No interactive menu found within the bounded DVD read")
 
     def state(self):
@@ -167,10 +213,14 @@ class Navigator:
         remaining = None
         if self.still and self.still_deadline is not None:
             remaining = max(0, min(254000, math.ceil((self.still_deadline - time.monotonic()) * 1000)))
-        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still, "stillRemainingMs": remaining}
+        return {"kind": "menu", "highlight": area, "image": self.picture, "still": self.still, "stillRemainingMs": remaining, "displayAspect": self.display_aspect()}
 
     def command(self, cmd):
         action = cmd.get("action")
+        if action == "motion":
+            if not self.pci or not self.highlight_area() or self.still:
+                raise RuntimeError("Select a moving DVD menu first")
+            return self.advance(motion=True)
         if action in ("refresh", "skip-still", "still-tick"):
             if not self.pci or not self.highlight_area():
                 raise RuntimeError("Select an interactive DVD menu first")
