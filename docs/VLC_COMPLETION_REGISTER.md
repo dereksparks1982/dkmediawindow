@@ -225,3 +225,10 @@ Continuous system LibVLC DVD/Blu-ray playback now supports native-clock ±10 and
 Native gapless local audio queue adds mpv playlist shuffle/unshuffle and exact relative ±10/60-second seek requests using the existing private v0.41.0 runtime. The host maps the native playlist to original queue identities by the unique inherited file descriptor paths, validates a complete permutation, and converts direct track selection back to native playlist positions. The displayed queue follows native order; no path is returned to the renderer. Duplicate songs retain distinct identities. Unshuffle attempts to restore the prior order; unavailable identity data disables shuffle or shuffled selection rather than silently selecting a wrong track. No new dependency. Existing engine audio clock remains in use; shuffled boundary continuity, runtime command behavior and installed acceptance remain unverified. Source mock fixture added but not executed. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
 
 Upstream command reference: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/input.rst
+
+
+### VLC-C03 native audio output layout and diagnostics (1.339.0)
+
+Native gapless local audio queue now requests safe system-preferred, mono or stereo channel layouts using the pinned mpv audio-channels option, and provides on-demand decoder/audio API output format, sample rate, channel layout/count, selected codec, output driver and packet bitrate diagnostics. Validate layout values at the host; bound and sanitize native properties before returning them to the UI. Clear stale diagnostics on track changes. No new dependency. Requested layout and actual audio API format are distinct, not proof of physical speaker configuration. Runtime layout switching may interrupt output; installed playback and sample continuity remain unverified. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+Upstream: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/options.rst and https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/input.rst

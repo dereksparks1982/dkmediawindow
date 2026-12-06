@@ -1309,7 +1309,7 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
   }
   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
   closeContinuousDisc();closeDVDVM();closeDigital();cancelStream();
-  const args=["--no-config","--load-scripts=no","--ytdl=no","--autoload-files=no","--access-references=no","--no-video","--audio-display=no","--playlist-start="+startIndex,"--replaygain=no","--replaygain-clip=no","--audio-pitch-correction=yes","--pause","--no-terminal","--idle=no","--gapless-audio=yes","--audio-fallback-to-null=no","--volume="+volume,"--input-ipc-client=fd://3","--",...handles.map((_,i)=>"/proc/self/fd/"+(i+4))];
+  const args=["--no-config","--load-scripts=no","--ytdl=no","--autoload-files=no","--access-references=no","--no-video","--audio-display=no","--playlist-start="+startIndex,"--replaygain=no","--replaygain-clip=no","--audio-pitch-correction=yes","--audio-channels=auto-safe","--pause","--no-terminal","--idle=no","--gapless-audio=yes","--audio-fallback-to-null=no","--volume="+volume,"--input-ipc-client=fd://3","--",...handles.map((_,i)=>"/proc/self/fd/"+(i+4))];
   s.child=spawn(mpv,args,{stdio:["ignore","ignore","ignore","pipe",...handles.map(h=>h.fd)],shell:false,env:digitalEnvironment()});
   s.socket=s.child.stdio[3];if(!s.socket)throw Error("Native queue IPC unavailable");
   const fail=()=>{if(nativeQueue===s)closeNativeQueue();};
@@ -1399,6 +1399,10 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="speed"&&[0.5,0.75,1,1.25,1.5,2].includes(value))await queueRPC(s,["set_property","speed",value]);
  else if(action==="replaygain"&&["no","track","album"].includes(value))await queueRPC(s,["set_property","replaygain",value]);
  else if(action==="pitch-correction"&&typeof value==="boolean")await queueRPC(s,["set_property","audio-pitch-correction",value]);
+ else if(action==="audio-layout"&&["auto-safe","mono","stereo"].includes(value)){
+  await queueRPC(s,["set_property","audio-channels",value]);s.audioLayout=value;
+ }
+ else if(action==="audio-info"){ /* Read only, below. */ }
  else if(action==="devices")s.devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));
  else if(action==="device"&&typeof value==="string"){
   const devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));s.devices=devices;
@@ -1410,10 +1414,19 @@ async function nativeQueueControl(event,id,action,value){
  else if(action!=="status")throw Error("Invalid native queue control");
  const [playlistPosition,position,duration,paused,volume,muted,speed,device,replaygain,pitchCorrection]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume","mute","speed","audio-device","replaygain","audio-pitch-correction"].map(k=>queueGet(s,k).catch(()=>null)));
  const order=await readOrder();
+ let audioInfo;
+ if(action==="audio-info"||action==="audio-layout"){
+  const [decoded,output,bitrate,driver,tracks]=await Promise.all(["audio-params","audio-out-params","audio-bitrate","current-ao","track-list"].map(k=>queueGet(s,k).catch(()=>null)));
+  const safeText=v=>typeof v==="string"?v.replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,100):null;
+  const bounded=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi?v:null;
+  const format=v=>v&&typeof v==="object"?{format:safeText(v.format),sampleRate:bounded(v.samplerate,1,1536000),channels:safeText(v.channels),channelCount:bounded(v["channel-count"],1,128)}:null;
+  const selected=Array.isArray(tracks)?tracks.slice(0,128).find(t=>t?.type==="audio"&&t.selected===true):null;
+  audioInfo={decoded:format(decoded),output:format(output),bitrate:bounded(bitrate,0,1000000000),driver:safeText(driver),codec:safeText(selected?.codec)};
+ }
  if(nativeQueue!==s)return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){

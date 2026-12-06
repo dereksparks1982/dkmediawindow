@@ -171,9 +171,11 @@
     "evidence": [
       "desktop/tests/professional-audio.cjs",
       "desktop/tests/vlc-legacy-external-audio.cjs",
-      "desktop/tests/vlc-external-audio-preflight.cjs"
+      "desktop/tests/vlc-external-audio-preflight.cjs",
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-native-queue-audio-info.cjs"
     ],
-    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified."
+    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified. Runtime demuxer inventory and source metadata preflight route added; actual decode remains unverified. Native mpv queue exposes requested mono/stereo/safe layout and on-demand decoder/output format diagnostics; actual installed conversion and hardware layout remain unverified."
   },
   "audiobargraph_a": {
     "status": "partial",
@@ -1285,9 +1287,10 @@
     "evidence": [
       "desktop/codec-host.cjs",
       "desktop/tests/vlc-continuous-disc-channel.cjs",
-      "docs/continuous-disc-vlc.py"
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-native-queue-audio-info.cjs"
     ],
-    "notes": "External soundtrack output requests stereo through FFmpeg; complete channel mixing policy and native VLC filter behavior unverified. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
+    "notes": "External soundtrack output requests stereo through FFmpeg; complete channel mixing policy and native VLC filter behavior unverified. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified. Native mpv queue exposes requested mono/stereo/safe layout and on-demand decoder/output format diagnostics; actual installed conversion and hardware layout remain unverified."
   },
   "smb": {
     "status": "partial",
@@ -1337,9 +1340,11 @@
     "evidence": [
       "desktop/tests/playback-statistics.cjs",
       "docs/continuous-disc-vlc.py",
-      "desktop/tests/vlc-optical-descriptions.cjs"
+      "desktop/tests/vlc-optical-descriptions.cjs",
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-native-queue-audio-info.cjs"
     ],
-    "notes": "Measured playback frame, buffer and bitrate statistics; full stream-output counters and VLC API equivalence unverified. Native LibVLC optical media-statistics counters now have an on-demand source route; runtime behavior unverified."
+    "notes": "Measured playback frame, buffer and bitrate statistics; full stream-output counters and VLC API equivalence unverified. Native LibVLC optical media-statistics counters now have an on-demand source route; runtime behavior unverified. Native mpv queue exposes requested mono/stereo/safe layout and on-demand decoder/output format diagnostics; actual installed conversion and hardware layout remain unverified."
   },
   "stereo_widen": {
     "status": "partial",
@@ -1504,9 +1509,10 @@
     "evidence": [
       "desktop/codec-host.cjs",
       "desktop/tests/vlc-continuous-disc-channel.cjs",
-      "docs/continuous-disc-vlc.py"
+      "docs/continuous-disc-vlc.py",
+      "desktop/tests/vlc-native-queue-audio-info.cjs"
     ],
-    "notes": "Existing stereo conversion request through FFmpeg; exact channel selection and VLC trivial mixer behavior not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
+    "notes": "Existing stereo conversion request through FFmpeg; exact channel selection and VLC trivial mixer behavior not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified. Native mpv queue exposes requested mono/stereo/safe layout and on-demand decoder/output format diagnostics; actual installed conversion and hardware layout remain unverified."
   },
   "ts": {
     "status": "partial",
