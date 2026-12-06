@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.314.0  
+**Current version:** 1.315.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -21,6 +21,8 @@ See the [commercial and creative strategy](docs/COMMERCIAL_AND_CREATIVE_STRATEGY
 The integrated studio programme includes [professional audio, hardware and production compatibility](docs/PROFESSIONAL_STUDIO_ROADMAP.md#advanced-audio-and-music-production-planned) and the [VLC completion register](docs/VLC_COMPLETION_REGISTER.md).
 
 The [VLC module assessment](docs/VLC_MODULE_ASSESSMENT.json) records source evidence and remaining gaps. Run `python3 maintenance/audit_vlc_modules.py --summary` for the current inventory report.
+
+**Permanent development decisions:** [Owner-approved engine reuse and commercial licensing policy](docs/ENGINE_REUSE_POLICY.md). Read this and the [current handoff](docs/CURRENT_HANDOFF.md) when resuming development.
 
 ## Universal format commitment
 

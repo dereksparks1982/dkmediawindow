@@ -1,3 +1,11 @@
+# Current continuation priority (1.315.0, 2026-12-06)
+
+**Read first:** [Owner-approved engine reuse and commercial licensing policy](ENGINE_REUSE_POLICY.md). This supersedes earlier blanket GPL/LGPL rejection. LGPL is approved with compliance; GPL case by case; permissive preferred; paid last resort. Reuse mature upstream engines whole wherever feasible. All formats remain targets. Do not remove restored LibVLC simply for being LGPL.
+
+**Next:** Finish VLC parity on main. 1.314.0 restored system LibVLC 3.x/X11 continuous disc route and unmodified Python binding; installed optical playback, BD-J, Wayland, gapless physical continuity, enhanced teletext, full module audit and actual distribution compliance remain open. Read [VLC completion register](VLC_COMPLETION_REGISTER.md) for the authoritative remaining work. Existing source commits are not local installations or tagged releases. This header supersedes stale version references below; historical UI details remain retained.
+
+---
+
 ## Library top-gap removal + richer Movies/TV list bars (2026-12-01)
 
 - The previously hidden 8px topbar has been removed from the layout rather than leaving an empty grid track. All standalone Library routes use one content grid row; Home, Movies, TV, Live TV, DVR and Studio start at that top edge. DVR/Studio also remove the remaining internal outer insets while preserving the sidebar, OS title bar and fixed application footer.

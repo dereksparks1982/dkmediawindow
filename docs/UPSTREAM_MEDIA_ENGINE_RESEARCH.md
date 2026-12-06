@@ -1,5 +1,8 @@
 # Upstream research — 2026-12-06
 
+**Authoritative owner decision:** [Engine reuse and commercial licensing policy](ENGINE_REUSE_POLICY.md). LGPL is approved with compliance; GPL is case-by-case; no blanket prohibition. This supersedes conflicting historical notes.
+
+
 Candidates, not imported dependencies or completed compatibility.
 
 | Project | Integration objective |

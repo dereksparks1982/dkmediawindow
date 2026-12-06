@@ -1,4 +1,7 @@
 # DK Studio / DK Engine
+
+**Authoritative owner decision:** [Engine reuse and commercial licensing policy](../docs/ENGINE_REUSE_POLICY.md). LGPL is approved with compliance; GPL is case-by-case; no blanket prohibition. This supersedes conflicting historical notes.
+
 One shared production foundation for filmmaking and future games. No paid editions, subscriptions, injected advertising, account requirement for local tools, or deliberately withdrawing existing local features to charge for them again. Preserve project ownership, offline access, export and backwards compatibility; users own their creative output. Product commitments, not guarantees about future corporate ownership.
 ## Acquisition
 Run explicitly: python3 studio/fetch_upstream.py /absolute/separate/source-cache OpenUSD OpenSubdiv Theia. Fetch entire pinned trees without installing. Resolve dependencies jointly. Pins are candidates, not an ABI-compatible lock. Use upstream USD build_usd.py with imaging, Python and tools; run fixtures/usd_scene.py with installed runtime. Theia composition is unbuilt; resolve Node dependencies, isolate its loopback backend, preserve workspace trust, never execute untrusted project code automatically. OpenUSD/OpenSubdiv inspected pins use Tomorrow Open Source Technology License 1.0; Theia example declares EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0. Preserve notices. Presto and RenderMan are not open-source imports.

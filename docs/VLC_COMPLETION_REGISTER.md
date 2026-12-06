@@ -1,5 +1,8 @@
 # VLC completion register
 
+**Authoritative owner decision:** [Engine reuse and commercial licensing policy](ENGINE_REUSE_POLICY.md). LGPL is approved with compliance; GPL is case-by-case; no blanket prohibition. This supersedes conflicting historical notes.
+
+
 This is an engineering closure register, not a declaration of parity. Existing DK Media Window UI and every implemented feature must remain intact. Reuse upstream libraries where practical rather than inventing redundant decoders. User has deferred installed tests for iterative source builds, not changed the meaning of verification.
 
 | ID | Outstanding capability | Current state | Next implementation and closure evidence |

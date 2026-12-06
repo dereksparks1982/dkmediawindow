@@ -1,3 +1,7 @@
+# DK Media Window 1.315.0 — Owner-approved upstream reuse policy
+
+See [permanent policy](ENGINE_REUSE_POLICY.md) and [current handoff](CURRENT_HANDOFF.md).
+
 # DK Media Window 1.314.0 — Restore upstream LibVLC continuous optical engine
 
 - Restore the unmodified LGPL Python LibVLC bindings and original DK native X11 playback adapter. Use the installed system LibVLC 3.x and its optical plugins, not a bundled VLC application. Route continuous DVD/Blu-ray navigation, native menu controls, chapters, seek, pause and volume through the engine; serialize user commands, cancel on navigation or window teardown, and keep previous preview/title playback. No runtime binaries are imported. Installed optical playback, BD-J, Wayland and commercial distribution review remain outstanding.
