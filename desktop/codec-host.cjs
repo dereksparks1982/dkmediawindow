@@ -998,7 +998,7 @@ function digitalRPC(s,command){
 }
 const digitalGet=(s,name)=>digitalRPC(s,["get_property",name]);
 async function digitalStart(source,device,index,position){
- if(digitalSession)throw Error("Digital output already in use");
+ if(digitalSession||nativeQueue)throw Error("Native audio output already in use");
  if(!digitalDevicePattern.test(device)||!Number.isInteger(index)||index<0||index>255||!Number.isFinite(position)||position<0)throw Error("Invalid digital audio request");
  const mpv=digitalMpv();if(!mpv)throw Error("Native digital audio runtime unavailable");
  const file=selectedFile(await resolveSource(source,checkVideo)),identity=fs.statSync(file),info=await probe(file);
@@ -1104,6 +1104,92 @@ async function digitalSync(id,position,paused,forced=false){
   }
   return {format,drift,corrected:plan.seek};
  }catch(e){if(digitalSession===s)closeDigital();throw e;}finally{s.busy=false;}
+}
+
+
+/* Explicit audio-only queue using one upstream mpv process and one AO.
+ * No renderer-supplied mpv commands, external paths or network playlists.
+ */
+let nativeQueue=null;
+function closeNativeQueue(){
+ const s=nativeQueue;nativeQueue=null;if(!s)return;
+ clearTimeout(s.watchdog);s.socket?.destroy();
+ for(const p of s.pending.values()){clearTimeout(p.timer);p.reject(Error("Native queue closed"));}
+ s.pending.clear();
+ if(s.child&&s.child.exitCode===null&&s.child.signalCode===null)s.child.kill("SIGKILL");
+}
+function queueRPC(s,command){
+ if(nativeQueue!==s||!s.socket||s.socket.destroyed)return Promise.reject(Error("Native queue closed"));
+ return new Promise((resolve,reject)=>{
+  const request_id=++s.seq,timer=setTimeout(()=>{s.pending.delete(request_id);reject(Error("Native queue command timed out"));},2500);
+  s.pending.set(request_id,{resolve,reject,timer});
+  s.socket.write(JSON.stringify({command,request_id})+"\n",error=>{if(error){const p=s.pending.get(request_id);if(p){clearTimeout(p.timer);s.pending.delete(request_id);p.reject(error);}}});
+ });
+}
+const queueGet=(s,name)=>queueRPC(s,["get_property",name]);
+async function nativeQueueStart(event,entries,volume){
+ if(nativeQueue||!onlyWindow(event)||!Array.isArray(entries)||entries.length<2||entries.length>64||!Number.isFinite(volume)||volume<0||volume>100)throw Error("Select 2–64 local audio files");
+ const mpv=digitalMpv();if(!mpv)throw Error("Bundled mpv audio runtime unavailable");
+ const s={id:crypto.randomBytes(18).toString("hex"),owner:event.sender,pending:new Map(),seq:0,last:Date.now(),size:entries.length,ready:false};
+ nativeQueue=s;
+ const handles=[];
+ try{
+  for(const entry of entries){
+   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
+   if(typeof entry!=="string"&&entry?.kind!=="native")throw Error("Only local audio is supported");
+   const file=selectedFile(await resolveSource(entry,checkVideo)),expected=fs.statSync(file);
+   const info=await probe(file);
+   if(info.hasVideo!==false||info.hasAudio!==true||!Number.isFinite(info.duration)||info.duration<=0)throw Error("Every queue item must be a finite audio-only file");
+   const fd=await fs.promises.open(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+   handles.push(fd);const actual=await fd.stat();
+   if(!actual.isFile()||actual.dev!==expected.dev||actual.ino!==expected.ino||actual.size!==expected.size||actual.mtimeMs!==expected.mtimeMs)throw Error("Audio source changed during preparation");
+  }
+  if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
+  closeDigital();cancelStream();
+  const args=["--no-config","--load-scripts=no","--ytdl=no","--autoload-files=no","--access-references=no","--no-video","--audio-display=no","--pause","--no-terminal","--idle=no","--gapless-audio=yes","--audio-fallback-to-null=no","--volume="+volume,"--input-ipc-client=fd://3","--",...handles.map((_,i)=>"/proc/self/fd/"+(i+4))];
+  s.child=spawn(mpv,args,{stdio:["ignore","ignore","ignore","pipe",...handles.map(h=>h.fd)],shell:false,env:digitalEnvironment()});
+  s.socket=s.child.stdio[3];if(!s.socket)throw Error("Native queue IPC unavailable");
+  const fail=()=>{if(nativeQueue===s)closeNativeQueue();};
+  s.child.once("error",fail);s.child.once("exit",fail);s.socket.on("error",fail);s.socket.on("close",fail);
+  let incoming="";s.socket.setEncoding("utf8");
+  s.socket.on("data",data=>{
+   incoming+=data;if(incoming.length>262144){fail();return;}
+   let end;while((end=incoming.indexOf("\n"))>=0){
+    const line=incoming.slice(0,end);incoming=incoming.slice(end+1);
+    let msg;try{msg=JSON.parse(line);}catch(_){continue;}
+    if(msg.event==="shutdown"||msg.event==="end-file"&&msg.reason==="error"){fail();return;}
+    const p=s.pending.get(msg.request_id);if(!p)continue;
+    clearTimeout(p.timer);s.pending.delete(msg.request_id);
+    if(msg.error==="success")p.resolve(msg.data);else p.reject(Error("Native queue property unavailable"));
+   }
+  });
+  const deadline=Date.now()+8000;let count=0,tracks=null;
+  while(nativeQueue===s&&Date.now()<deadline){
+   count=await queueGet(s,"playlist-count").catch(()=>0);
+   tracks=await queueGet(s,"track-list").catch(()=>null);
+   if(count===entries.length&&Array.isArray(tracks)&&tracks.some(t=>t.type==="audio"))break;
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  if(nativeQueue!==s||count!==entries.length||!tracks?.some(t=>t.type==="audio"))throw Error("Native queue could not load");
+  await queueRPC(s,["set_property","pause",false]);s.ready=true;s.last=Date.now();
+  const watchdog=()=>{if(nativeQueue!==s)return;if(Date.now()-s.last>10000){closeNativeQueue();return;}s.watchdog=setTimeout(watchdog,1000);};watchdog();
+  return {id:s.id,count:s.size};
+ }catch(error){if(nativeQueue===s)closeNativeQueue();throw error;}
+ finally{await Promise.all(handles.map(h=>h.close().catch(()=>{})));}
+}
+async function nativeQueueControl(event,id,action,value){
+ const s=nativeQueue;
+ if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
+ s.last=Date.now();
+ if(action==="stop"){closeNativeQueue();return null;}
+ if(action==="pause")await queueRPC(s,["cycle","pause"]);
+ else if(action==="next"||action==="previous")await queueRPC(s,[action==="next"?"playlist-next":"playlist-prev","weak"]);
+ else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
+ else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
+ else if(action!=="status")throw Error("Invalid native queue control");
+ const [index,position,duration,paused,volume]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume"].map(k=>queueGet(s,k).catch(()=>null)));
+ if(nativeQueue!==s)return null;
+ return {index,position,duration,paused,volume,count:s.size};
 }
 
 async function digitalAudioDiagnostics(){
@@ -2825,9 +2911,9 @@ function runBroadcastWorker(){
 }
 function install(win,contents=win?.webContents) {
   if(!contents)throw new Error("A DK Kinehall player view is required");
-  if(playerContents!==contents){closeDVDVM();closeExternalAudio();}
+  if(playerContents!==contents){closeNativeQueue();closeDVDVM();closeExternalAudio();}
   playerContents=contents;
-  contents.once("destroyed",()=>{if(dvdVM?.owner===contents)closeDVDVM();if(externalAudioJob?.owner===contents)closeExternalAudio();});
+  contents.once("destroyed",()=>{if(nativeQueue?.owner===contents)closeNativeQueue();if(dvdVM?.owner===contents)closeDVDVM();if(externalAudioJob?.owner===contents)closeExternalAudio();});
   attachExport(win,contents);
   // Re-opened Player windows must reconnect to the same IPC service.
   if(installed){
@@ -2835,7 +2921,7 @@ function install(win,contents=win?.webContents) {
       throw new Error("A native decoder is already attached to another player");
     windowRef=win;
     try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
-    win.once("closed",()=>{closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+    win.once("closed",()=>{closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
     return;
   }
   installed=true;windowRef=win;
@@ -2880,6 +2966,9 @@ function install(win,contents=win?.webContents) {
   ipcMain.handle("dk-codec:broadcast-status",event=>onlyWindow(event)?broadcastCommand("status",{}):{phase:"idle"});
   ipcMain.handle("dk-codec:broadcast-stop",event=>onlyWindow(event)?broadcastCommand("stop",{}):{phase:"idle"});
   ipcMain.handle("dk-codec:display-hdr",async event=>{if(!onlyWindow(event))throw Error("Rejected display diagnostics");return displayHDRDiagnostics();});
+  ipcMain.handle("dk-codec:native-queue-start",nativeQueueStart);
+  ipcMain.handle("dk-codec:native-queue-control",nativeQueueControl);
+  ipcMain.handle("dk-codec:native-queue-cancel",event=>{if(onlyWindow(event)&&nativeQueue?.owner===event.sender)closeNativeQueue();return true;});
   ipcMain.handle("dk-codec:digital-devices",async event=>{if(!onlyWindow(event))throw Error("Rejected digital output request");return digitalDevices();});
   ipcMain.handle("dk-codec:digital-route",async(event,device,codec)=>{if(!onlyWindow(event))throw Error("Rejected digital output request");return digitalReceiverRoute(String(device),String(codec));});
   ipcMain.handle("dk-codec:digital-start",async(event,source,device,index,position)=>{if(!onlyWindow(event))throw Error("Rejected digital output request");return digitalStart(source,device,index,position);});
@@ -2965,8 +3054,8 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))return;
     cancelStream();return true;
   });
-  win.once("closed",()=>{closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
-  app.once("before-quit",()=>{closeExternalAudio();closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
+  win.once("closed",()=>{closeNativeQueue();closeExternalAudio();closeDigital();cancelStream();server?.close();server=null;windowRef=null;});
+  app.once("before-quit",()=>{closeNativeQueue();closeExternalAudio();closeDVDVM();closeDigital();cancelPreview();commercialProcess?.kill("SIGKILL");dvdGrants.clear();cancelStream();server?.close();server=null;});
   // Scheduled broadcasting is optional; do not let startup failure prevent codec IPC registration.
   try{startScheduledBroadcastWorker();}catch(error){console.warn("DK Kinehall broadcast startup:",error.message);}
 }

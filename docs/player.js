@@ -147,6 +147,7 @@
   };
   for (const control of [playbackFormatInput,hardwareInput,rememberInput,removeWatchedInput,continuousAudioInput])
     control.addEventListener("change",updatePlaybackSettings);
+  let stopNativeQueue=()=>{};
   const current = () => state.queue[state.current] || null;
   let saveLocalPlaylist=()=>{};
   let refreshReplayGain=()=>{};
@@ -2142,6 +2143,7 @@
     formatTime: time
   });
   const playCurrent = () => {
+    stopNativeQueue();
     cancelNextCountdown();
     if(seamlessHandoff?.next===current()&&seamlessHandoff.audio.paused){
       const handoff=seamlessHandoff;
@@ -2299,6 +2301,7 @@
     const guide=document.createElement("button");guide.type="button";guide.id="dkPlayerTunedGuide";guide.className="btn small dk-player-tuned-guide";guide.textContent="Guide";guide.hidden=true;guide.title="Open TV Guide at the current channel";guide.addEventListener("click",e=>{e.stopPropagation();void openTunedGuide();});guide.addEventListener("pointerdown",e=>e.stopPropagation());screen.append(guide);
   }
   const load = (index, autoplay = true) => {
+    stopNativeQueue();
     cancelUserSeek();
     if (index < 0 || index >= state.queue.length) return;
     clearWatchCheckin();
@@ -6055,6 +6058,7 @@
     }, 330);
   });
   const stopCurrent = (returnRadioGuide=false) => {
+    stopNativeQueue();
     clearWatchCheckin();episodeFlow?.reset();
     clearAB();
     resetSeamlessAudio();
@@ -6102,6 +6106,65 @@
   };
   window.DKFlushProfilePlayback=async()=>{const item=current();if(item&&!state.stopped)stopCurrent();await Promise.all(state.queue.map(row=>row.historyWrites||Promise.resolve()));if(codecPlayback)await codecPlayback.stop();return true;};
   byId("stop").addEventListener("click",()=>stopCurrent(true));
+
+  // Explicit native audio session, separate from ordinary video/TV playback.
+  if(rawCodecBridge?.nativeQueueStart){
+    const dialog=document.createElement("dialog"),heading=document.createElement("h2"),message=document.createElement("p"),buttons=document.createElement("div");
+    heading.textContent="Native gapless music queue";message.setAttribute("role","status");buttons.className="inline-buttons";
+    const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.onclick=fn;return b;};
+    let epoch=0,id=null,rows=[],busy=false,polling=false,starting=false,timer=null;
+    const elapsed=document.createElement("span"),seek=document.createElement("input"),vol=document.createElement("input");
+    seek.type="range";seek.min="0";seek.max="1";seek.step=".1";seek.setAttribute("aria-label","Track position");
+    vol.type="range";vol.min="0";vol.max="100";vol.value="70";vol.setAttribute("aria-label","Native queue volume");
+    const seekLabel=document.createElement("label"),volLabel=document.createElement("label");seekLabel.append("Position ",seek,elapsed);volLabel.append("Volume ",vol);
+    const paint=r=>{
+      if(!r)return;
+      const i=r.index;
+      message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
+      pause.textContent=r.paused===true?"Play":"Pause";
+      if(Number.isFinite(r.duration)&&r.duration>0&&Number.isFinite(r.position)){
+        seek.max=String(r.duration);if(document.activeElement!==seek)seek.value=String(Math.max(0,Math.min(r.duration,r.position)));
+        elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";
+      }
+      if(Number.isFinite(r.volume)&&document.activeElement!==vol)vol.value=String(r.volume);
+    };
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol])b.disabled=!id||starting;};
+    const end=()=>{
+      epoch++;id=null;starting=false;busy=false;polling=false;clearInterval(timer);timer=null;controls();
+      void rawCodecBridge.nativeQueueCancel().catch(()=>{});
+    };
+    stopNativeQueue=()=>{if(id||starting){end();if(dialog.open)dialog.close();}};
+    const request=async(action,value=null)=>{
+      if(!id||busy)return;
+      const token=id,rev=epoch;busy=true;
+      try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
+      catch(e){if(rev===epoch){end();message.textContent=e.message||"Native queue ended.";}}
+      finally{if(rev===epoch)busy=false;}
+    };
+    const pause=button("Pause",()=>void request("pause")),previous=button("Previous",()=>void request("previous")),next=button("Next",()=>void request("next")),close=button("Close / Stop",()=>{end();dialog.close();});
+    seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
+    dialog.addEventListener("close",()=>{if(id||starting)end();});
+    dialog.addEventListener("cancel",()=>end());
+    window.addEventListener("pagehide",()=>{if(id||starting)end();});
+    const launch=button("Play local queue with native gapless audio",async()=>{
+      if(starting||id)return;
+      const items=state.queue.slice();
+      if(items.length<2||items.length>64||items.some(item=>item.kind!=="file"||!item.audio||!item.file||item.file.dvdToken||item.sourceVideoExpected===true)){
+        status("Native gapless playback requires 2–64 local audio-only queue items.");return;
+      }
+      stopCurrent();resetSeamlessAudio();media.pause();
+      rows=items;const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
+      try{
+        const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value));
+        if(rev!==epoch){return;}
+        id=result.id;starting=false;controls();await request("status");
+        if(id&&rev===epoch)timer=setInterval(()=>{if(!polling&&id){polling=true;void request("status").finally(()=>{if(rev===epoch)polling=false;});}},500);
+      }catch(e){if(rev===epoch){end();message.textContent=e.message||"Native gapless playback unavailable.";}}
+    });
+    continuousAudioLabel.after(launch);
+  }
+
   let antennaStepBusy=false;
   const surfAntenna=direction=>{
     const item=current();

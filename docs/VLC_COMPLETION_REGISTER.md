@@ -24,3 +24,8 @@ Run `python3 maintenance/check_mpv_gapless.py --mpv /path/to/digital-audio/bin/m
 ### VLC-C04 national character implementation (1.301.0)
 
 Port the eight base-level national G0 character subsets from VLC 3.0.21 telx.c (LGPL-2.1-or-later). Read header selection per page/subpage, map text and canvas glyphs without changing mosaic or control codes, and regenerate cached text from raw cells. Extended X/26, X/28 and M/29 enhancements and installed broadcast validation remain open. No DVD, Blu-ray or gapless closure claimed.
+
+
+### VLC-C03 native queue implementation (1.302.0)
+
+Add an explicit local audio-only queue mode in Player playback settings. One private upstream mpv process owns the queue and audio output with gapless-audio=yes, inherited validated file descriptors and narrowly scoped native IPC. In-window controls include pause, previous/next, seek, position and volume. Stop on close, player replacement or normal playback; existing default playback remains unchanged. Limit 2–64 finite local audio-only tracks; no video, radio, effects, history, shuffle or physical-output continuity claim. Runtime validation and full Player transport integration remain pending.
