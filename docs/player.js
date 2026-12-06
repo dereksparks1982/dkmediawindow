@@ -266,13 +266,22 @@
     audio.addEventListener("error",()=>{entry.failed=true;},{once:true});
     try{audio.src=next.src;audio.load();}catch(_){entry.failed=true;}
   };
+  function seamlessClockPlan(auxiliary,primary,duration,attempts,seekable){
+    if(!Number.isFinite(auxiliary)||!Number.isFinite(primary)||auxiliary<0||primary<0)return {action:"wait"};
+    if(Math.abs(auxiliary-primary)<=.08)return {action:"switch"};
+    if(attempts>=3)return {action:"fallback"};
+    if(Number.isFinite(duration)&&duration-auxiliary<.05)return {action:"fallback"};
+    const position=auxiliary;
+    if(!Array.isArray(seekable)||!seekable.some(r=>Array.isArray(r)&&Number.isFinite(r[0])&&Number.isFinite(r[1])&&r[0]<=position&&position<=r[1]))return {action:"wait"};
+    return {action:"seek",position};
+  }
   const startSeamlessHandoff=(from,next)=>{
     const entry=seamlessWarm;
     if(!entry||entry.from!==from||entry.next!==next||entry.failed||entry.audio.readyState<3||
-       entry.source!==next.src||entry.audio.ended||entry.audio.seeking||continuousAudioResume(next,state.resume)||
+       entry.source!==next.src||entry.audio.ended||entry.audio.seeking||!Number.isFinite(entry.audio.currentTime)||entry.audio.currentTime>.05||continuousAudioResume(next,state.resume)||
        !seamlessAllowed(from,next)||media.playbackRate!==1||!playbackSettings.continuousAudio)return false;
     seamlessWarm=null;
-    seamlessHandoff={next,audio:entry.audio,source:entry.source,synchronized:false,started:false};
+    seamlessHandoff={next,audio:entry.audio,source:entry.source,attempts:0,started:false};
     clearTimeout(seamlessDeadline);seamlessDeadline=setTimeout(()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},8000);
     entry.audio.addEventListener("ended",()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},{once:true});
     entry.audio.addEventListener("error",()=>{if(seamlessHandoff?.audio===entry.audio)resetSeamlessAudio();},{once:true});
@@ -291,20 +300,24 @@
     if(media.currentSrc!==handoff.audio.currentSrc||!media.currentSrc||media.paused||media.seeking||media.readyState<3||handoff.audio.paused)return;
     handoff.started=true;
     if(Number.isFinite(handoff.audio.duration)&&handoff.audio.duration-handoff.audio.currentTime<.05){resetSeamlessAudio();return;}
-    if(!handoff.synchronized){
-      handoff.synchronized=true;
-      const position=Number(handoff.audio.currentTime);
-      if(Number.isFinite(position)&&Math.abs(position-Number(media.currentTime))>.08){
-        try{media.currentTime=Math.min(position,Number.isFinite(media.duration)?Math.max(0,media.duration-.05):position);return;}
-        catch(_){}
-      }
+    // Verify both clocks after every seek. A requested seek alone is not
+    // evidence that the primary decoder has caught up to the audible one.
+    const ranges=[];
+    for(let i=0;i<Math.min(media.seekable.length,64);i++)ranges.push([media.seekable.start(i),media.seekable.end(i)]);
+    const plan=seamlessClockPlan(Number(handoff.audio.currentTime),Number(media.currentTime),Number(media.duration),handoff.attempts,ranges);
+    if(plan.action==="wait")return;
+    if(plan.action==="fallback"){resetSeamlessAudio();return;}
+    if(plan.action==="seek"){
+      handoff.attempts++;
+      try{media.currentTime=plan.position;return;}
+      catch(_){resetSeamlessAudio();return;}
     }
     clearTimeout(seamlessDeadline);seamlessDeadline=null;
     seamlessHandoff=null;
     disposeSeamlessAudio(handoff);
     seamlessRestore();
   };
-  for(const event of ["playing","seeked","canplay","timeupdate"])media.addEventListener(event,()=>{if(seamlessHandoff)queueMicrotask(finishSeamlessHandoff);});
+  for(const event of ["playing","seeked","canplay","timeupdate","progress","loadedmetadata"])media.addEventListener(event,()=>{if(seamlessHandoff)queueMicrotask(finishSeamlessHandoff);});
   media.addEventListener("ratechange",()=>{if(media.playbackRate!==1)resetSeamlessAudio();});
   media.addEventListener("error",()=>{if(seamlessHandoff)resetSeamlessAudio();});
   media.addEventListener("pause",()=>{

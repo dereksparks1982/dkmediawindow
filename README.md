@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.265.0  
+**Current version:** 1.266.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -368,3 +368,7 @@ Use native libbluray authored chapter information for explicitly selected playli
 ### 1.265.0 · VLC DVD menu frame navigation
 
 Extend the existing native DVD VM snapshot session with explicit Refresh frame and Continue still actions. Track the actual libdvdnav still event, disallow refresh while held, require a successful native still-skip before advancing, and clear obsolete picture data on new NAV packets. Keep the current authorized disc/session, native button selection, bounded reads and title handoff. This is manual snapshot navigation, not continuous animated menu video/audio or full authored subpicture composition. JavaScript syntax and menu action policy checks passed; Python worker and physical media acceptance remain pending. No unrelated layout changes or new dependencies.
+
+### 1.266.0 · VLC continuous audio synchronization
+
+Require a freshly preloaded auxiliary audio decoder near the start of its track. Recheck actual primary and auxiliary playback clocks after each alignment seek, use only known seekable ranges, wait for metadata/progress when the target is not yet seekable, and fall back after three unsuccessful alignment seeks or the existing eight-second deadline. Retain the existing muted primary during transition, queue identity, resume and output restrictions. JavaScript syntax and nine clock-plan fixtures passed. This is a bounded best-effort transition, not sample-accurate gapless playback; installed audio and optical acceptance remain pending.
