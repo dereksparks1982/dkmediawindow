@@ -272,3 +272,8 @@ Upstream mpv command reference: https://github.com/mpv-player/mpv/blob/v0.41.0/D
 ### VLC-C05 native puzzle, ripple and logo removal (1.347.0)
 
 Four native video presets: deterministic block scrambling, animated ripple distortion, and dimension-bounded top-left/top-right logo removal. Existing FFmpeg filter discovery controls availability. Three additional VLC modules receive partial assessments (puzzle, ripple, erase); interactive puzzle controls, arbitrary mask editing, exact VLC equivalence and installed playback remain open.
+
+
+### VLC-C05 native resampling and motion vectors (1.349.0)
+
+Native queue fast basic 48 kHz resampling, bandlimited 44.1/96 kHz resampling, stereo widening and native video motion-vector visualization. System FFmpeg synthetic input smoke checks succeeded; packaged mpv/FFmpeg and installed playback remain unverified. Fast basic resampling is a functional alternative to VLC ugly_resampler, not a source port. Motion vectors are not VLC motion-detection rectangles.

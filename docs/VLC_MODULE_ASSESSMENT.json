@@ -291,9 +291,10 @@
     "evidence": [
       "desktop/codec-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-native-audio-effects.cjs"
+      "desktop/tests/vlc-native-audio-effects.cjs",
+      "desktop/tests/vlc-native-resample-motion.cjs"
     ],
-    "notes": "48 kHz libswresample bandlimited filter with 64-tap filter size; fixed target, not VLC resampler ABI. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified."
+    "notes": "48 kHz libswresample bandlimited filter with 64-tap filter size; fixed target, not VLC resampler ABI. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified. Additional 44.1 and 96 kHz bandlimited SWR queue presets."
   },
   "caf": {
     "status": "partial",
@@ -1055,9 +1056,10 @@
       "desktop/library-host.cjs",
       "desktop/codec-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-large-native-batch.cjs"
+      "desktop/tests/vlc-large-native-batch.cjs",
+      "desktop/tests/vlc-native-resample-motion.cjs"
     ],
-    "notes": "Native successive-frame difference visualization using FFmpeg tblend; highlights changing pixels but does not reproduce VLC's object-region motion detector. Synthetic system FFmpeg graph smoke test passed."
+    "notes": "Native successive-frame difference visualization using FFmpeg tblend; highlights changing pixels but does not reproduce VLC's object-region motion detector. Synthetic system FFmpeg graph smoke test passed. Native FFmpeg estimated motion-vector overlay; not an equivalent motion-region detector."
   },
   "mp4": {
     "status": "partial",
@@ -1684,9 +1686,12 @@
   "stereo_widen": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-stereo-widener.cjs"
+      "desktop/tests/vlc-stereo-widener.cjs",
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-resample-motion.cjs"
     ],
-    "notes": "Optional bounded stereo widening; hardware and exact algorithm equivalence unverified."
+    "notes": "Optional bounded stereo widening; hardware and exact algorithm equivalence unverified. Native queue stereo widening through FFmpeg stereowiden."
   },
   "stl": {
     "status": "partial",
@@ -1889,6 +1894,15 @@
       "desktop/tests/vlc-network-media-bundle.cjs"
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "ugly_resampler": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-resample-motion.cjs"
+    ],
+    "notes": "FFmpeg SWR unfiltered basic 48 kHz resampling mode in native audio queue. Alternative to VLC low-quality resampler; exact behavior and installed output unverified."
   },
   "vaapi": {
     "status": "partial",

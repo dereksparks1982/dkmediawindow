@@ -1,3 +1,7 @@
+## 1.349.0: Native resampling, stereo widening and motion vectors
+
+Native queue fast basic 48 kHz resampling, bandlimited 44.1/96 kHz resampling, stereo widening and native video motion-vector visualization. System FFmpeg synthetic input smoke checks succeeded; packaged mpv/FFmpeg and installed playback remain unverified. Fast basic resampling is a functional alternative to VLC ugly_resampler, not a source port. Motion vectors are not VLC motion-detection rectangles.
+
 ## 1.348.0: Separate Discover and Collections navigation
 
 Discover and other non-Collections live-tile previews retain Library navigation without collection shortcuts. The Collections tile and full Movie Details retain named collection links and All Collections. No change to playback or trailer actions.

@@ -1403,7 +1403,7 @@ async function nativeQueueControl(event,id,action,value){
   await queueRPC(s,["set_property","audio-channels",value]);s.audioLayout=value;
  }
  else if(action==="audio-effect"&&typeof value==="string"){
-  const graphs=Object.freeze({"off":"","chorus":"chorus=0.5:0.7:40:0.4:0.25:2","flanger":"flanger=delay=2:depth=2:regen=0:width=50:speed=0.5","normalize":"dynaudnorm=f=250:g=15:p=0.9","karaoke":"aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0","crossfeed":"aformat=channel_layouts=stereo,crossfeed=strength=0.5:range=0.5","soxr":"aresample=48000:resampler=soxr:precision=28","bandlimited":"aresample=48000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95"});
+  const graphs=Object.freeze({"off":"","chorus":"chorus=0.5:0.7:40:0.4:0.25:2","flanger":"flanger=delay=2:depth=2:regen=0:width=50:speed=0.5","normalize":"dynaudnorm=f=250:g=15:p=0.9","karaoke":"aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0","crossfeed":"aformat=channel_layouts=stereo,crossfeed=strength=0.5:range=0.5","soxr":"aresample=48000:resampler=soxr:precision=28","bandlimited":"aresample=48000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","fast-resample":"aresample=48000:resampler=swr:filter_size=0:phase_shift=0:linear_interp=0","bandlimited-44100":"aresample=44100:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","bandlimited-96000":"aresample=96000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","stereo-wide":"aformat=channel_layouts=stereo,stereowiden=delay=20:feedback=0.25:crossfeed=0.3:drymix=0.8"});
   if(!Object.hasOwn(graphs,value))throw Error("Unsupported native audio effect");
   const old=s.audioEffect===null?null:s.audioEffect||"off";
   if(value!==old){
@@ -2180,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right","motion-vectors"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2226,7 +2226,8 @@ const restorationFilters={
  "puzzle-blocks":[["shufflepixels","shufflepixels=mode=block:width=32:height=32:seed=42"]],
  "ripple-wave":[["geq","geq=lum='lum(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cb='cb(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cr='cr(X+W/100*sin(2*PI*(Y/H*4-T)),Y)'"]],
  "logo-top-left":[["delogo",""]],
- "logo-top-right":[["delogo",""]]
+ "logo-top-right":[["delogo",""]],
+ "motion-vectors":[["mestimate","mestimate=method=epzs:mb_size=16:search_param=7"],["codecview","codecview=mv=pf+bf+bb"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){
