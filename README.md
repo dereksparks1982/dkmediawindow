@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.271.0  
+**Current version:** 1.272.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -392,3 +392,7 @@ Add a bounded, session-authorized native libbluray HDMV worker using authored fi
 ### 1.271.0 · Native Blu-ray pointer navigation and authored stills
 
 Add normalized click/touch selection through bd_mouse_select followed by native mouse activation only when the pointer hits a button. Retain menu holds during directional input; distinguish ordinary pause from explicitly skippable still-time events, respect finite still deadlines with guarded native release, and extend worker idle lifetime for long holds. Clear stale playlist information on stop/end and snapshots on discontinuity; process bounded native event queues. Playlist handoff now uses reported chapter and angle with explicit first-chapter/angle fallback when unknown. The HDMV path remains a bounded preview: no continuous optical video/audio, BD-J, presentation-clock synchronization or physical media acceptance claimed. Native Python execution and packaged codec integration remain unverified. JavaScript syntax and isolated payload, timing and input-policy fixtures passed. References: https://videolan.videolan.me/libbluray/bluray_8h.html and https://videolan.videolan.me/libbluray/keys_8h_source.html .
+
+### 1.272.0 · VLC HDMV audiovisual excerpts and hover navigation
+
+Add explicit Play menu excerpt using the active HDMV navigation session, at most 3 MiB of native transport data and a bounded four-second VP9/Opus WebM conversion. Keep graphical navigation separate from the video excerpt because overlay presentation times are not yet synchronized. Pause main playback, respect current mute/volume, release clip URLs on return, navigation, error and dialog close; preserve the interactive preview. Add throttled native mouse hover selection without activation and queue a click behind a pending hover. Validate the bounded clip payload and preserve native source authorization and session limits. JavaScript syntax and isolated payload/command tests passed; a real system FFmpeg test generated an MPEG-2/AC-3 M2TS fixture and converted it with the same options to verified 640x360 VP9 and Opus. Python worker execution, actual authored menu decoding, bundled codec and hardware testing remain pending. BD-J, continuous playback and synchronized graphics remain incomplete. References: https://videolan.videolan.me/libbluray/bluray_8h.html .

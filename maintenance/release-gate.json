@@ -32,10 +32,10 @@
     "digital_audio_runtime_packaged_verified": false,
     "digital_audio_receiver_and_sync_verified": false
   },
-  "reason": "Experimental HDMV pointer navigation, timed stills and chapter/angle handoff; native worker, physical discs, continuous optical playback and BD-J remain pending.",
+  "reason": "Experimental Blu-ray HDMV audiovisual excerpts and native mouse hover; continuous optical playback, BD-J and installed testing remain pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.271.0",
+  "development_version": "1.272.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

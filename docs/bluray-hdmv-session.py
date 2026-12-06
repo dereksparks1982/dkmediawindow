@@ -16,6 +16,7 @@ P, U, I = C.c_void_p, C.c_uint32, C.c_int
 B, W = C.c_uint8, C.c_uint16
 MAX_PIXELS = 1920 * 1080
 MAX_READ = 3 * 1024 * 1024
+MAX_CLIP_OUTPUT = 900000
 KEYS = {"bd-popup": 11, "bd-up": 12, "bd-down": 13, "bd-left": 14,
         "bd-right": 15, "bd-enter": 16, "bd-red": 403, "bd-green": 404,
         "bd-yellow": 405, "bd-blue": 406}
@@ -224,6 +225,24 @@ class Navigator:
             pass
         return ""
 
+    def motion_clip(self,data):
+        if not data:
+            return ""
+        try:
+            out = subprocess.run([self.ffmpeg,"-nostdin","-hide_banner","-loglevel","error",
+                "-protocol_whitelist","pipe","-fflags","+genpts","-f","mpegts","-i","pipe:0",
+                "-map","0:v:0","-map","0:a:0?","-sn","-t","4","-vf","scale=640:360,setsar=1",
+                "-c:v","libvpx-vp9","-deadline","realtime","-cpu-used","7","-threads","2",
+                "-b:v","500k","-maxrate","700k","-bufsize","700k","-pix_fmt","yuv420p",
+                "-c:a","libopus","-b:a","64k","-ac","2","-fs",str(MAX_CLIP_OUTPUT),
+                "-f","webm","pipe:1"],input=bytes(data),stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,timeout=8)
+            if out.returncode==0 and 4<len(out.stdout)<MAX_CLIP_OUTPUT and out.stdout.startswith(b"\x1a\x45\xdf\xa3"):
+                return base64.b64encode(out.stdout).decode("ascii")
+        except (OSError,subprocess.TimeoutExpired):
+            pass
+        return ""
+
     def apply_event(self, code, param):
         if code in (1,2,3):
             raise RuntimeError("Blu-ray navigation read failed or disc is unsupported")
@@ -269,7 +288,7 @@ class Navigator:
                 "menuVisible":self.menu_visible or self.graphics.visible is not None,
                 "pointer":pointer,"image":self.picture,"overlay":self.graphics.png(),"partial":self.graphics.partial}
 
-    def advance(self, probe_held=False):
+    def advance(self, probe_held=False, motion=False):
         data = bytearray()
         buf = C.create_string_buffer(61440)
         event = Event()
@@ -287,13 +306,16 @@ class Navigator:
                 data.extend(buf.raw[:n])
             if self.still or code in (10,28) or len(data)>=MAX_READ-len(buf):
                 break
-            if self.graphics.revision!=before and len(data)>=512*1024:
+            if not motion and self.graphics.revision!=before and len(data)>=512*1024:
                 break
             if not n and not code:
                 break
         if data:
             self.picture = self.snapshot(data) or self.picture
-        return self.result()
+        result = self.result()
+        if motion:
+            result["clip"] = self.motion_clip(data)
+        return result
 
     def command(self,cmd):
         action = cmd.get("action")
@@ -319,7 +341,10 @@ class Navigator:
                 raise RuntimeError("No releasable authored still")
             self.still = self.releasable = False
             self.deadline = None
-        elif action=="bd-click":
+        elif action=="bd-motion":
+            if self.still or self.playlist is None:
+                raise RuntimeError("Select a moving Blu-ray playlist first")
+        elif action in ("bd-click","bd-hover"):
             x,y = cmd.get("x"),cmd.get("y")
             if not all(type(v) in (int,float) and math.isfinite(v) and 0<=v<1 for v in (x,y)):
                 raise RuntimeError("Invalid pointer coordinates")
@@ -329,7 +354,8 @@ class Navigator:
             selected = self.mouse(self.handle,-1,px,py)
             if selected<0:
                 raise RuntimeError("Blu-ray rejected the pointer")
-            if selected==0:
+            if action=="bd-hover" or selected==0:
+                self.drain_events()
                 return self.result()
             if self.input(self.handle,-1,17)<0:
                 raise RuntimeError("Blu-ray rejected mouse activation")
@@ -340,7 +366,7 @@ class Navigator:
         elif action!="bd-refresh":
             raise RuntimeError("Unsupported Blu-ray navigation command")
         self.drain_events()
-        return self.advance(probe_held=action in KEYS or action in ("bd-click","bd-top"))
+        return self.advance(probe_held=action in KEYS or action in ("bd-click","bd-top"),motion=action=="bd-motion")
 
 def main():
     out = os.fdopen(os.dup(1),"w",encoding="utf-8",buffering=1)
