@@ -1814,15 +1814,7 @@ function mediaDetailActions(dialog,row){
    catch(_){if(dialog.open)message.textContent=say("Could not add to queue.","Не удалось добавить в очередь.");}finally{queue.disabled=!!(row.missing||row.unavailable);}
  });queue.disabled=play.disabled;actions.append(queue);}
  actions.append(watchLaterButton(row,false),cinemaButton("Add to playlist","Add to playlist",()=>openMediaPlaylists(row,false)),back,message);
- if(row.kind==="movie"&&cinema){
-  const api=window.DKCollections;
-  const groups=[...(api?.groups()||[]),...(api?.smartCollectionGroups(catalogueKind("movie").filter(cinemaEligible))||[])];
-  const matches=groups.filter(g=>seriesKey(g.name)!=="favorites"&&collectionRows(g).some(r=>r.id===row.id));
-  const current=matches.find(g=>seriesKey(g.name)===collectionBrowseId)||matches[0];
-  const go=(page,group=null)=>{dialog.close();homeFilters={...homeFilters,query:"",genre:"",year:"",rating:"",watched:""};if(!group){navigateCinema(page);return;}window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage="collections";collectionBrowseId=seriesKey(group.name);selectedSeries=null;selectedSeason=null;visibleCount=72;collectionFilter={kind:"",value:"",query:"",saved:false};void render();};
-  if(current)actions.append(cinemaButton("Open "+api.displayName(current.name),"Open Collection",()=>go("collections",current)));
-  actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Library","Library",()=>go("home")));
- }
+ if(row.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,row);
  if(row.kind==="movie"&&nativeBridge&&row.nativePath){
   const panel=create("details","dk-detail-extra-actions"),summary=create("summary",null,say("Movie Options","Настройки фильма")),buttons=create("div","dk-media-detail-actions");
   panel.open=true;panel.append(summary,buttons);actions.append(panel);
@@ -4188,6 +4180,21 @@ function decorateDiscover(){
  discoverToggle.setAttribute("aria-expanded",String(!discoverMinimized));
  discoverChevron.textContent=discoverMinimized?"▸":"▾";
 }
+// Both full details and Metro/Discover previews must offer the same collection routes.
+function appendCollectionNavigation(actions,dialog,row){
+ const api=window.DKCollections;
+ const groups=[...(api?.groups()||[]),...(api?.smartCollectionGroups(catalogueKind("movie").filter(cinemaEligible))||[])];
+ const id=preferredId(row.id),seen=new Set();
+ const matches=groups.filter(g=>{const key=seriesKey(g.name);if(key==="favorites"||seen.has(key)||!collectionRows(g).some(r=>r.id===id))return false;seen.add(key);return true;});
+ matches.sort((a,b)=>Number(seriesKey(b.name)===collectionBrowseId)-Number(seriesKey(a.name)===collectionBrowseId)||Number(!!a.smart)-Number(!!b.smart));
+ const go=(page,group=null)=>{
+  dialog.close();homeFilters={...homeFilters,query:"",genre:"",year:"",rating:"",watched:""};
+  if(!group){navigateCinema(page);return;}
+  window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage="collections";collectionBrowseId=seriesKey(group.name);selectedSeries=null;selectedSeason=null;visibleCount=72;collectionFilter={kind:"",value:"",query:"",saved:false};void render();
+ };
+ for(const group of matches)actions.append(cinemaButton("Open "+api.displayName(group.name),"Open "+api.displayName(group.name),()=>go("collections",group)));
+ actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Library","Library",()=>go("home")));
+}
 function openDiscoverDetails(chosen){
  if(!chosen||!Array.isArray(chosen.genres)){if(!cinema||homePage!=="home"||discoverMinimized||!discoverSelection)return;chosen=discoverSelection;}
  document.getElementById("dkDiscoverDetailsDialog")?.close();
@@ -4206,7 +4213,8 @@ function openDiscoverDetails(chosen){
   actions.append(cinemaButton("▶ Play","▶ Play",()=>{dialog.close();void openVideo(chosen.local);}),
    cinemaButton(detailsLabel,detailsLabel,()=>{dialog.close();contextRow=chosen.local;contextSeries=false;void showMovieDetails();}));
  }
- actions.append(cinemaButton("Library","Library",()=>{dialog.close();navigateCinema("home");}));
+ if(chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
+ else actions.append(cinemaButton("Library","Library",()=>{dialog.close();navigateCinema("home");}));
  info.append(actions);
  info.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer({title:chosen.name,year:chosen.year,kind:chosen.kind,id:previewID(chosen.imdbId)})),
   discoverySearchSources(chosen.name,chosen.genres,chosen.year,chosen.imdbId,chosen.kind));

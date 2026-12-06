@@ -1,4 +1,6 @@
-# Current continuation priority (1.345.0, 2026-12-06)
+# Current continuation priority (1.346.0, 2026-12-06)
+
+Collection navigation hotfix: shared movie details and live-tile preview routes; local acceptance pending.
 
 **Read first:** [Owner-approved engine reuse and commercial licensing policy](ENGINE_REUSE_POLICY.md). This supersedes earlier blanket GPL/LGPL rejection. LGPL is approved with compliance; GPL case by case; permissive preferred; paid last resort. Reuse mature upstream engines whole wherever feasible. All formats remain targets. Do not remove restored LibVLC simply for being LGPL.
 

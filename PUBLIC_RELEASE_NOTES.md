@@ -1,3 +1,7 @@
+## 1.346.0: Collection navigation in live-tile previews
+
+- Local movie previews now offer their named collections, All Collections and Library using the same routes as full Movie Details. Existing Play, Movie Details and trailer actions remain intact.
+
 ## 1.345.0: Native postprocessing and legacy conversion
 
 11 native converter profiles (WMV7, Sorenson Video 1, Zlib, lossless JPEG, FFmpeg HuffYUV, TIFF, SGI, Hap, V308, V408 and V410) and 14 optional native picture presets, including three postprocessing modes, lens corrections, histogram equalization, tone/contrast and alignment grid. Existing FFmpeg runtime inventory and full-decode/codec/pixel checks retained. System FFmpeg 7.1.5 synthetic checks passed at 176×144 for the selected video profiles and 160×120 for the filters; installed integration remains unverified. No new dependencies. VLC assessment: 272/496 assessed (192 partial, 27 research, 53 platform-specific), 224 unassessed, 0 verified. Postproc added as partial, not full parity.
