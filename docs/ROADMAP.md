@@ -2411,3 +2411,8 @@ Add an explicit local audio-only queue mode in Player playback settings. One pri
 ### 1.303.0 · Live TV tile actions
 
 Separate Windows-screen Live TV tile context actions: Go to TV Guide highlights the captured channel without tuning; Tune to Live Channel opens the captured channel in Player, including an already tuned channel. Disable tune when no preview is ready. Left-click tunes the visible channel or opens the guide when none is available. Sidebar and Radio behavior unchanged. Installed verification pending.
+
+
+### 1.304.0 · Live replay menu integration
+
+Remove the four persistent replay overlay buttons from the shared full/mini Player. Append Live TV & Replay to the existing More menu and add the same actions to the existing video context menu (including mini Player). Both surfaces invoke the original buffer start/pause/snapshot/go-live handlers, with original source eligibility, busy guard, radio replay support and radio buffer status preserved. Keep all eight prior More groups, their order and IDs, existing context sections, and the mini favourite star. Installed visual and live replay validation pending.

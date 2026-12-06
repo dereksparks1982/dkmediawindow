@@ -2400,3 +2400,7 @@ html.dk-standalone .screen.dk-radio-playing:not(.stopped)>.dk-live-player-tools:
 .dk-radio-menu-footer{margin-top:10px;justify-content:space-between}.dk-radio-station-menu button:focus-visible{outline:2px solid #ffda36}
 
 .dk-queue-watched{position:relative}.dk-queue-watched::after{content:"";position:absolute;top:0;right:0;width:20px;height:20px;background:#ffdf00;clip-path:polygon(0 0,100% 0,100% 100%);z-index:5;pointer-events:none;}
+
+/* Replay actions are menu-only. Keep existing radio buffer status text. */
+html.dk-standalone .dk-app-menu-group[hidden]{display:none!important}
+html.dk-guide-mini-player .player-context-menu{max-height:calc(100% - 16px);max-width:calc(100% - 16px);overflow:auto;}

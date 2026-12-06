@@ -2119,6 +2119,7 @@
     if (seekPreview) seekPreview.reset();
     state.current = -1;
     state.stopped = false;
+    refreshLiveControls();
     externalAudioControl?.detach();
     clearSubtitles();
     if (mkvAudio) mkvAudio.stop();
@@ -2153,6 +2154,7 @@
     if(current().kind==="network"&&current().networkStarting){current().autoplayRequested=true;return;}
     if (state.stopped) {
       state.stopped = false;
+      refreshLiveControls();
       current().historyResumeTarget=0;
       screen.classList.remove("empty", "stopped");
       updateChapterMarkers();
@@ -2253,6 +2255,9 @@
   };
   const liveControlBridge=window.DKLibraryBridge;
   let liveControlBusy=false,livePanel=null;
+  const replayActions=[];
+  const replayAvailable=()=>!!liveControlBridge?.liveTvBuffer&&!!current()?.liveChannel&&!state.stopped&&!['udp','rtp','rtsp','rtmp','rtmps','srt','rist','atsc'].includes(current()?.networkTransport)&&(current()?.networkTransport!=='virtual'||isLiveRadio(current()));
+  let refreshReplayMenu=()=>{};
   function resetTVBuffer(item){
     if(!item?.liveChannel)return;
     const token=item.tvOriginal?.token||item.networkToken;
@@ -2267,7 +2272,8 @@
   }
   function refreshLiveControls(){
     const item=current(),live=!!item?.liveChannel&&!state.stopped;
-    if(livePanel)livePanel.hidden=!item?.liveChannel||state.stopped||["udp","rtp","rtsp","rtmp","rtmps","srt","rist","atsc"].includes(item?.networkTransport)||item?.networkTransport==="virtual"&&!isLiveRadio(item);
+    if(livePanel)livePanel.hidden=!replayAvailable()||!isLiveRadio(item);
+    refreshReplayMenu();
     const guide=document.querySelector('#page-player [data-action="guide"],.header-tools [data-action="guide"]');if(guide){guide.hidden=!live;const label=guide.querySelector(".visually-hidden,.dk-metro-action-label");if(label)label.textContent=isLiveRadio(item)?"Radio Guide":"Guide";guide.title=isLiveRadio(item)?"Return to Radio Guide":"Open TV Guide";}
     const overlay=byId("dkPlayerTunedGuide");if(overlay)overlay.hidden=!live;
   }
@@ -2278,12 +2284,12 @@
   }
   if(liveControlBridge?.liveTvBuffer){
     livePanel=document.createElement("div");livePanel.className="dk-live-player-tools";livePanel.hidden=true;screen.append(livePanel);
-    const controls=[],bufferStatus=document.createElement("span");bufferStatus.className="dk-radio-buffer-status";bufferStatus.hidden=true;livePanel.append(bufferStatus);
+    const bufferStatus=document.createElement("span");bufferStatus.className="dk-radio-buffer-status";bufferStatus.hidden=true;livePanel.append(bufferStatus);
     const showBufferStatus=text=>{bufferStatus.hidden=false;bufferStatus.textContent=text;};
-    const add=(en,ru,action)=>{const b=document.createElement("button");b.type="button";b.className="btn small";controls.push({b,en,ru});b.addEventListener("click",async e=>{
-      e.stopPropagation();const item=current();if(!item?.liveChannel||state.stopped||liveControlBusy)return;
-      liveControlBusy=true;try{await action(item);}catch(error){if(isLiveRadio(item))showBufferStatus(String(error?.message||"Replay unavailable").slice(0,160));else status(window.DKLocale?.pair("Live buffer not ready or unavailable.","Буфер эфира не готов или недоступен.")||"Live buffer not ready or unavailable.");}finally{liveControlBusy=false;}
-    });livePanel.append(b);};
+    const add=(en,ru,action)=>{replayActions.push({en,ru,run:async()=>{
+      const item=current();if(!replayAvailable()||liveControlBusy)return;
+      liveControlBusy=true;try{await action(item);}catch(error){if(isLiveRadio(item))showBufferStatus(String(error?.message||"Replay unavailable").slice(0,160));else status(window.DKLocale?.pair("Live buffer not ready or unavailable.","Буфер эфира не готов или недоступен.")||"Live buffer not ready or unavailable.");}finally{liveControlBusy=false;refreshReplayMenu();}
+    }});};
     const say=(en,ru)=>window.DKLocale?.pair(en,ru)||en;
     const enable=async item=>{const token=item.tvOriginal?.token||item.networkToken;await liveControlBridge.liveTvBuffer("start",token);if(current()!==item||state.stopped){void liveControlBridge.liveTvBuffer("stop",token);return false;}item.tvBuffer=true;return true;};
     add("Enable Replay","Включить повтор",async item=>{if(await enable(item)){if(isLiveRadio(item))showBufferStatus("Buffering radio…");else status(say("Live buffer recording; wait for completed segments.","Буфер эфира записывается; дождитесь готовых фрагментов."));}});
@@ -2296,7 +2302,6 @@
     });
     add("Go Live","К прямому эфиру",async item=>{if(item.tvOriginal)returnToLive(item);else{item.tvPaused=false;load(state.queue.indexOf(item),true);}});
     let bufferStatusBusy=false;setInterval(async()=>{const item=current();if(!isLiveRadio(item)||state.stopped){bufferStatus.hidden=true;return;}if(liveControlBusy||bufferStatusBusy)return;if(!item.tvBuffer){bufferStatus.hidden=true;return;}bufferStatusBusy=true;try{const info=await liveControlBridge.liveTvBuffer("status",item.tvOriginal?.token||item.networkToken);if(current()!==item||state.stopped)return;if(!info.active){item.tvBuffer=false;showBufferStatus("Replay buffer stopped");return;}showBufferStatus(item.tvReplay?"Playing replay":item.tvPaused?"Live paused · "+info.segments+" buffered segments":info.segments?"Replay ready · "+info.segments+" buffered segments":"Buffering radio…");}catch(_){}finally{bufferStatusBusy=false;}},1500);
-    const translate=()=>{for(const {b,en,ru} of controls)b.textContent=say(en,ru);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     livePanel.addEventListener("pointerdown",e=>e.stopPropagation());livePanel.addEventListener("dblclick",e=>e.stopPropagation());
     const guide=document.createElement("button");guide.type="button";guide.id="dkPlayerTunedGuide";guide.className="btn small dk-player-tuned-guide";guide.textContent="Guide";guide.hidden=true;guide.title="Open TV Guide at the current channel";guide.addEventListener("click",e=>{e.stopPropagation();void openTunedGuide();});guide.addEventListener("pointerdown",e=>e.stopPropagation());screen.append(guide);
   }
@@ -8955,6 +8960,7 @@
     contextMenu.replaceChildren();
     const close=document.createElement("button");close.type="button";close.className="dk-menu-close";close.textContent="×";close.setAttribute("aria-label",streamSay("Close","Закрыть"));close.onclick=closeContextMenu;contextMenu.append(close);
     activeMenuSection = contextMenu;
+    if(replayAvailable()){addMenuHeading("Live TV & Replay");for(const entry of replayActions)addMenuItem(window.DKLocale?.pair(entry.en,entry.ru)||entry.en,()=>void entry.run(),{disabled:liveControlBusy});}
     addMenuHeading("Playback");
     if(isLiveRadio(current())&&current()?.radioWiki)addMenuItem("Station Wiki",openStationWiki);
     addMenuItem(isLiveRadio(current())?(state.stopped?"Power On":"Power Off"):media.paused ? "▶  Play" : "⏸  Pause", togglePlayback);
@@ -11195,6 +11201,7 @@
         [streamSay("VLC extensions…","Расширения VLC…"),openVlcExtension,()=>!!window.DKLibraryBridge?.luaExtension]
       ]]
     ];
+    entries.push(["Live TV & Replay",replayActions.map(entry=>[entry.en,()=>void entry.run(),()=>replayAvailable()&&!liveControlBusy])]);
     let active=null;const groups=[];
     const closeMenu=(focus=false)=>{
       if(!active)return;
@@ -11229,6 +11236,8 @@
       trigger.addEventListener("mouseenter",()=>{if(active&&active!==row)openMenu(row);});
       group.append(trigger,panel);menu.append(group);
     });
+    refreshReplayMenu=()=>{const row=groups.find(r=>r.trigger.dataset.menu==="live tv & replay");if(!row)return;const visible=replayAvailable();if(!visible&&active===row)closeMenu();row.trigger.parentElement.hidden=!visible;if(visible)row.refresh();};
+    refreshReplayMenu();
     settingsDetails?.addEventListener("toggle",()=>menu.querySelector('[data-menu="settings"]')?.classList.toggle("dk-settings-selected",settingsDetails.open));
     window.addEventListener("resize",()=>closeMenu());
     document.addEventListener("pointerdown",event=>{if(active&&!menu.contains(event.target))closeMenu();},true);
@@ -11241,7 +11250,7 @@
       if(!group)return;
       event.preventDefault();event.stopImmediatePropagation();
       if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
-        const ordered=[...menu.children].map(node=>groups.find(row=>row.trigger.parentElement===node)).filter(Boolean);const next=ordered[(ordered.indexOf(group)+(event.key==="ArrowRight"?1:ordered.length-1))%ordered.length];
+        const ordered=[...menu.children].filter(node=>!node.hidden).map(node=>groups.find(row=>row.trigger.parentElement===node)).filter(Boolean);const next=ordered[(ordered.indexOf(group)+(event.key==="ArrowRight"?1:ordered.length-1))%ordered.length];
         if(active)openMenu(next);next.trigger.focus();return;
       }
       if(!active)openMenu(group);
