@@ -2307,3 +2307,8 @@ Add an explicit Play moving menu command to the existing authored DVD navigator.
 ### 1.282.0 · VLC moving Blu-ray HDMV menu progression
 
 Add an explicit moving-menu playback command using successive native HDMV excerpts, limited to reported visible menus with an active playlist and at most 120 requests per run. Stop on authored stills, disappearance of the menu, source changes, cancellation, playback errors or user navigation. Preserve the existing native controls, playlist handoff and timed holds. This remains bounded preview progression, not seamless Blu-ray transport or synchronized graphics, and does not execute BD-J. JavaScript syntax and isolated eligibility checks passed; installed acceptance deferred.
+
+
+### 1.283.0 · VLC live teletext text-page cache
+
+Add an opt-in live text reader for selected DVB teletext tracks on native-decoded network video. The existing authorized FFmpeg input emits ordinary audio/video plus a separate WebVTT pipe for the selected page, avoiding a second tuner or network input. Keep the latest 64 bounded updates in memory, expose them only to the original Player using the active decoder token, and offer previous, next and latest update controls. Switching to text reader restarts the native decoder and replaces graphical teletext, which remains selectable. Cache is session-local; this is selected-page text caching, not a simultaneous all-page/subpage graphical browser. Requires installed libzvbi and WebVTT encoder. JavaScript syntax and isolated incremental cache parser checks passed; actual stream acceptance deferred.

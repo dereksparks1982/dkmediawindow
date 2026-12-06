@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../codec-host.cjs"),"utf8");
+const feed=new Function(src.slice(src.indexOf("function feedLiveTeletext("),src.indexOf("function serve(req,res)"))+"return feedLiveTeletext")();
+const c={pending:"",rows:[],sequence:0};
+feed(c,"WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<c>News");
+assert.equal(c.rows.length,0);feed(c,"</c> &amp; weather\n\n");
+assert.equal(c.rows[0].body,"News & weather");
+for(let i=0;i<80;i++)feed(c,"00:00:02.000 --> 00:00:03.000\nRow "+i+"\n\n");
+assert.equal(c.rows.length,64);assert.equal(c.rows.at(-1).body,"Row 79");
+feed(c,"x".repeat(70000));assert.equal(c.pending,"");
+console.log("PASS live teletext incremental bounded cache");

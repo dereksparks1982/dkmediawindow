@@ -1408,6 +1408,24 @@ function cancelStream() {
   try {old.process?.kill("SIGTERM");} catch(_){}
   try {old.response?.end();} catch(_){}
 }
+// Bounded live WebVTT update cache, tied to one native decoder session.
+function feedLiveTeletext(cache,chunk){
+ if(typeof chunk!=="string"||!chunk)return;
+ cache.pending=(cache.pending+chunk).replace(/\r\n/g,"\n");
+ if(cache.pending.length>65536){cache.pending="";return;}
+ const blocks=cache.pending.split(/\n[ \t]*\n/);cache.pending=blocks.pop()||"";
+ for(const block of blocks){
+  const lines=block.split("\n"),i=lines.findIndex(l=>/^\s*(?:\d+:)?[0-5]\d:[0-5]\d\.\d{3}\s+-->/.test(l));
+  if(i<0)continue;
+  const timing=lines[i].trim().slice(0,128),body=lines.slice(i+1).join("\n").replace(/<[^>\n]*>/g,"").replace(/&(?:amp|lt|gt|nbsp|lrm|rlm);/g,e=>({"&amp;":"&","&lt;":"<","&gt;":">","&nbsp;":" ","&lrm;":"","&rlm;":""}[e])).trim().slice(0,4096);
+  if(!body)continue;
+  const prior=cache.rows[cache.rows.length-1];
+  if(prior?.body===body&&prior.timing===timing)continue;
+  cache.rows.push({id:++cache.sequence,timing,body});
+  if(cache.rows.length>64)cache.rows.shift();
+ }
+}
+
 function serve(req,res) {
   const active=session;
   const requestPath=(req.url||"").split("?")[0];
@@ -1423,7 +1441,7 @@ function serve(req,res) {
   const args=["-hide_banner","-loglevel","error","-nostdin",
     "-progress","pipe:2","-nostats",
     ...(hardware?["-hwaccel","vaapi","-hwaccel_device",hardware.device,"-hwaccel_output_format","vaapi"]:[]),
-    ...(active.liveTeletext?["-c:s:"+active.liveTeletext.ordinal,"libzvbi_teletextdec","-txt_format","bitmap","-txt_page",active.liveTeletext.page]:[]),
+    ...(active.liveTeletext?["-c:s:"+active.liveTeletext.ordinal,"libzvbi_teletextdec","-txt_format",active.liveTeletext.text?"text":"bitmap","-txt_page",active.liveTeletext.page]:[]),
     ...(active.network?[...(active.transport==="rtsp"?rtspInputArgs(active.rtspOptions):active.transport==="rtmp"?rtmpInputArgs:active.transport==="rtmps"?rtmpsInputArgs:active.transport==="dash"?dashInputArgs:active.transport==="mms"?mmsInputArgs:["ftp","sftp","smb"].includes(active.transport)?transferInputArgs(active.transport):[...networkInputArgs,...(["udp","rtp","srt","rist","virtual"].includes(active.transport)?["-f","mpegts"]:[])]),...(active.position>0?["-ss",String(active.position)]:[]),"-i",active.path]:active.dvd?.audioCD?[...dvdArgs(active.dvd),...(active.position>0?["-ss",String(active.position)]:[]),"-i",active.path]:active.dvd?[...dvdArgs({...active.dvd,drive:true}),"-i",active.path,"-ss",String(active.position)]:active.sequence?["-protocol_whitelist","file,pipe",...sequenceInput(active.sequence,active.position).args,"-t",String(sequenceInput(active.sequence,active.position).remaining)]:["-ss",String(active.position),"-i",active.path]),
     ...(active.audioAdvance?["-ss",String(active.position+active.audioAdvance),"-i",active.path]:[]),
     ...(active.hasVideo?["-map",active.bitmapSubtitle!==null?"[dkvideo]":"0:"+active.videoStreamIndex]:[]),
@@ -1483,9 +1501,17 @@ function serve(req,res) {
       "-movflags","+frag_keyframe+empty_moov+default_base_moof",
       "-frag_duration",!active.network&&!active.dvd&&!active.copyVideo?"500000":"1000000","-f","mp4","pipe:1");
   }
+  if(active.liveTeletext?.text)args.push("-map","0:s:"+active.liveTeletext.ordinal,"-vn","-an","-dn","-c:s","webvtt","-flush_packets","1","-f","webvtt","pipe:3");
   let child;
-  try {child=spawn(binary("ffmpeg"),args,{stdio:["ignore","pipe","pipe"],windowsHide:true,env:codecEnvironment(),...(styledWork?{cwd:styledWork}:{})});}
+  try {child=spawn(binary("ffmpeg"),args,{stdio:active.liveTeletext?.text?["ignore","pipe","pipe","pipe"]:["ignore","pipe","pipe"],windowsHide:true,env:codecEnvironment(),...(styledWork?{cwd:styledWork}:{})});}
   catch(_){removeStyledWork();if(hardware){failedHardware.add(hardware.key);active.hardwareFallback=true;launch(null);return;}if(!res.headersSent)res.writeHead(500);res.end();return;}
+  if(active.liveTeletext?.text){
+    const cache=active.teletextCache;
+    child.stdio[3].setEncoding("utf8");
+    child.stdio[3].on("data",chunk=>{if(session===active&&active.process===child)feedLiveTeletext(cache,chunk);});
+    child.stdio[3].on("error",()=>{});
+    child.stdio[3].on("end",()=>{if(session===active&&active.process===child){feedLiveTeletext(cache,"\n\n");cache.ended=true;}});
+  }
   active.process=child;active.response=res;active.hardwareMode=hardware?"vaapi-pending":active.copyVideo?"copy":"software";active.decodeSpeed=null;
   let pending="",stderrTail="",sent=0,lastOutput=Date.now(),finished=false,watchdog=false;
   const remaining=active.duration===null?null:active.duration-active.position;
@@ -1681,8 +1707,11 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
     if(!info.hasVideo||!Number.isInteger(subtitleIndex)||!decoder||!Number.isInteger(track.streamIndex)||track.streamIndex<0)throw Error("Unsupported bitmap subtitle selection");
     const decoders=await processOutput(binary("ffmpeg"),["-hide_banner","-decoders"],8000);
     if(!decoders.split("\n").some(line=>line.trim().split(/\s+/)[1]===decoder))throw Error("Bundled "+decoder+" subtitle decoder unavailable");
-    if(track.codec==="dvb_teletext")liveTeletext={ordinal:subtitleIndex,page:teletextPage(styledOptions?.teletextPage)};
-    bitmapSubtitle=track.streamIndex;
+    if(track.codec==="dvb_teletext")liveTeletext={ordinal:subtitleIndex,page:teletextPage(styledOptions?.teletextPage),text:network&&styledOptions?.teletextText===true};
+    if(liveTeletext?.text){
+      const encoders=await processOutput(binary("ffmpeg"),["-hide_banner","-encoders"],8000);
+      if(!/\bwebvtt\b/.test(encoders))throw Error("Bundled WebVTT encoder unavailable");
+    }else bitmapSubtitle=track.streamIndex;
   }
   const chosen=Number(audioIndex);
   const audioOrdinal=Number.isInteger(chosen)&&chosen>=0 &&
@@ -1747,7 +1776,7 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
   const token=crypto.randomBytes(24).toString("hex");
   session={token,path:target,sequence,dvd,network,transport,rtspOptions:transport==="rtsp"?require("./library-host.cjs").rtspOptions(localPath.token):null,networkToken:network?localPath.token:null,position,duration:info.duration,format:selectedFormat,hardware,hardwareMode:hardware?"vaapi-pending":selectedFormat==="mp4"&&copyVideo?"copy":"software",hardwareFallback:false,decoderStalled:false,decodeSpeed:null,
     encoder:available.h264Encoder,audioOrdinal,audioAdvance,hasVideo:info.hasVideo,hasAudio:info.hasAudio,videoStreamIndex:info.videoStreamIndex,videoOrdinal:ordinal,
-    copyVideo:selectedFormat==="mp4"&&copyVideo,copyAudio,audioOutput,deinterlace:filterMode,deinterlaceFilter:fieldPlan?.expression||null,smoothing:smoothFps,smoothingFilterRate:smoothFps?targetFilterRate:null,cadenceFps,cadenceFilterRate:cadenceFps?targetFilterRate:null,bitmapSubtitle,styledSubtitle,liveTeletext,hdrPlan,colourPlan,restoration,spatial,
+    copyVideo:selectedFormat==="mp4"&&copyVideo,copyAudio,audioOutput,deinterlace:filterMode,deinterlaceFilter:fieldPlan?.expression||null,smoothing:smoothFps,smoothingFilterRate:smoothFps?targetFilterRate:null,cadenceFps,cadenceFilterRate:cadenceFps?targetFilterRate:null,bitmapSubtitle,styledSubtitle,liveTeletext,teletextCache:liveTeletext?.text?{pending:"",rows:[],sequence:0,ended:false}:null,hdrPlan,colourPlan,restoration,spatial,
     process:null,response:null};
   return {...info,position,format:selectedFormat,deinterlace:filterMode||"off",smoothing:smoothFps||cadenceFps,frameRateProcessing:smoothFps?"interpolation":cadenceFps?"cadence":"off",hdrToneMapping:hdrPlan?.curve||"off",hdrUnavailable,colourMode:colourPlan?.mode||"off",colourUnavailable,restorationMode:restoration?.mode||"off",restorationUnavailable,spatialMode:spatial?.mode||"off",spatialUnavailable,
     selectedVideoTrack:ordinal,copyVideo:session.copyVideo,copyAudio:session.copyAudio,outputAudioChannels:info.hasAudio?audioOutput.channels:0,
@@ -2804,13 +2833,18 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))throw new Error("Rejected subtitle request");
     return subtitleVtt(await resolveSource(localPath,checkVideo),index,page);
   });
+  ipcMain.handle("dk-codec:teletext-cache",(event,token)=>{
+    if(!onlyWindow(event)||typeof token!=="string"||session?.token!==token||!session.teletextCache)return null;
+    const c=session.teletextCache;
+    return {page:session.liveTeletext.page,ended:c.ended,rows:c.rows.slice(-64)};
+  });
   ipcMain.handle("dk-codec:stream-status",(event,token)=>{
     if(!onlyWindow(event)||!session||!(session.network?session.networkToken===token:session.token===token))return null;
     return {hardware:session.hardwareMode,hardwareFallback:session.hardwareFallback,decoderStalled:session.decoderStalled,speed:session.decodeSpeed};
   });
   ipcMain.handle("dk-codec:start",async(event,localPath,offset,format,audioIndex,frameStep,deinterlace,smoothing,subtitleIndex=-1,hardwareEnabled=true,hdrMode="off",restorationMode="off",spatialOptions=null,audioAdvanceMs=0,styledOptions=null,videoIndex=0)=>{
     if(!onlyWindow(event))throw new Error("Rejected media request");
-    const style=styledOptions&&typeof styledOptions==="object"?{delay:Number(styledOptions.delay),rate:Number(styledOptions.rate),teletextPage:styledOptions.teletextPage,external:subtitleIndex===-2?await resolveSource(styledOptions.external,checkVideo):null}:null;
+    const style=styledOptions&&typeof styledOptions==="object"?{delay:Number(styledOptions.delay),rate:Number(styledOptions.rate),teletextPage:styledOptions.teletextPage,teletextText:styledOptions.teletextText===true,external:subtitleIndex===-2?await resolveSource(styledOptions.external,checkVideo):null}:null;
     return start(await resolvePlaybackSource(localPath),
       offset,format,audioIndex,frameStep===true,deinterlaceModes.includes(deinterlace)?deinterlace:"off",
       ["auto","23.976","24","25","29.97","30","50","59.94","60","120"].includes(smoothing)?smoothing:"off",Number.isInteger(subtitleIndex)?subtitleIndex:-1,hardwareEnabled!==false,hdrModes.includes(hdrMode)?hdrMode:"off",restorationModes.includes(restorationMode)?restorationMode:"off",spatialOptions&&typeof spatialOptions==="object"?{mode:spatialOptions.mode,yaw:spatialOptions.yaw,pitch:spatialOptions.pitch,fov:spatialOptions.fov}:null,audioAdvanceMs,style,Number.isInteger(videoIndex)?videoIndex:0);

@@ -2325,7 +2325,7 @@
     void refreshReplayGain(item);
     item.compatAttempted = false;
     item.codecAttempted = false;
-    item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;item.externalStyledFile=null;
+    item.dvdSubtitleIndex=-1;item.styledSubtitleOptions=null;item.externalStyledFile=null;item.teletextLiveReader=false;
     item.sourceVideoExpected=false;item.sourceAudioExpected=false;item.audioWatch=null;item.nativeSubtitleTracks=[];item.sourceAudioResolved=false;item.codecAudioIndex=0;item.codecVideoIndex=0;item.audioAdvanceMs=codecPlayback&&!item.file?.dvdToken?Math.max(0,-audioDelayFor(item)):0;
     item.localStallRecovery=false;item.localStallPending=false;item.localStallEvents=[];item.localStallTimer=0;
     item.networkStarting=false;item.networkRetries=0;item.networkResume=0;item.networkLastPosition=0;item.networkKnownDuration=0;item.networkError="";item.networkSoftwareOnly=false;resetStreamClock(item.kind==="network"?item:null);
@@ -7765,7 +7765,7 @@
         item.lastSubtitleChoice=index===-2?"styled-external:0":"native:"+index;
       }
       item.dvdSubtitleIndex=index;
-      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isBitmapTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle"}:null;
+      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isBitmapTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle",teletextText:isLiveTeletext(item,item.nativeSubtitleTracks?.[index])&&item.teletextLiveReader===true}:null;
       item.codecAttempted=true;
       const ok=await codecPlayback.start(item,at,playing,item.nativeOutputFormat||"auto",item.codecAudioIndex||0);
       if(!ok&&current()===item&&item.playbackEpoch===epoch){
@@ -7906,6 +7906,56 @@
     finally{ttReadBusy=false;ttRead.disabled=false;}
   });
   ttRead.hidden=true;teletextControl.append(ttRead,ttReader);
+  const ttLive=document.createElement("button");ttLive.type="button";ttLive.className="btn small";ttLive.textContent="Live text reader";ttLive.hidden=true;
+  const ttLivePanel=document.createElement("section");ttLivePanel.hidden=true;
+  const ttLiveStatus=document.createElement("p");ttLiveStatus.className="helper";ttLiveStatus.setAttribute("role","status");
+  const ttLiveText=document.createElement("pre");ttLiveText.tabIndex=0;ttLiveText.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto";
+  let ttLiveRows=[],ttLiveId=null,ttLiveBusy=false,ttLivePollBusy=false,ttLiveEpoch=0,ttLiveItem=null,ttLiveToken="";
+  const paintTTLive=()=>{
+    const last=ttLiveRows.at(-1);
+    const row=ttLiveRows.find(r=>r.id===ttLiveId)||last;
+    ttLiveText.textContent=row?.body||"";
+    if(row){ttLiveId=row.id;ttLiveStatus.textContent="Live page update "+row.id+" · "+row.timing;}
+    ttLiveBack.disabled=!row||row.id===ttLiveRows[0]?.id;ttLiveForward.disabled=!row||row.id===last?.id;
+  };
+  const ttLiveBack=ttButton("Previous update",()=>{const i=ttLiveRows.findIndex(r=>r.id===ttLiveId);if(i>0){ttLiveId=ttLiveRows[i-1].id;paintTTLive();}});
+  const ttLiveForward=ttButton("Next update",()=>{const i=ttLiveRows.findIndex(r=>r.id===ttLiveId);if(i>=0&&i+1<ttLiveRows.length){ttLiveId=ttLiveRows[i+1].id;paintTTLive();}});
+  const ttLiveLatest=ttButton("Latest update",()=>{ttLiveId=null;paintTTLive();});
+  const clearTTLive=()=>{ttLiveEpoch++;ttLiveRows=[];ttLiveId=null;ttLiveToken="";ttLivePanel.hidden=true;ttLiveText.textContent="";};
+  ttLivePanel.append(ttLiveStatus,ttLiveText,ttLiveBack,ttLiveForward,ttLiveLatest);
+  teletextControl.append(ttLive,ttLivePanel);
+  ttLive.onclick=async()=>{
+    const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
+    if(ttLiveBusy||teletextModeBusy||item?.dvdSubtitleBusy||item!==teletextSelection?.item||!isLiveTeletext(item,track)||state.stopped)return;
+    const previous=item.teletextLiveReader===true;
+    ttLiveBusy=true;ttLive.disabled=true;item.teletextLiveReader=!previous;
+    try{
+      const ok=await changeDVDSubtitle(item,index);
+      if(!ok&&current()===item){item.teletextLiveReader=previous;if(!state.stopped)await changeDVDSubtitle(item,index);}
+    }finally{
+      ttLiveBusy=false;ttLive.disabled=false;
+      if(current()===item)refreshSubtitleTrackOptions();
+    }
+  };
+  setInterval(async()=>{
+    const item=current();
+    if(ttLivePollBusy||ttLiveBusy||state.stopped||ttLivePanel.hidden||item!==ttLiveItem||!item?.teletextLiveReader)return;
+    const token=/\/media\/([a-f0-9]{48})$/.exec(media.currentSrc||"")?.[1];
+    if(!token)return;
+    if(token!==ttLiveToken){ttLiveToken=token;ttLiveRows=[];ttLiveId=null;ttLiveEpoch++;ttLiveText.textContent="";ttLiveStatus.textContent="Waiting for live teletext page updates…";}
+    const epoch=ttLiveEpoch;ttLivePollBusy=true;
+    try{
+      const result=await localCodecBridge.teletextCache(token);
+      if(epoch!==ttLiveEpoch||current()!==item||ttLivePanel.hidden||!result)return;
+      const follow=ttLiveId===null||ttLiveId===ttLiveRows.at(-1)?.id;
+      ttLiveRows=(Array.isArray(result.rows)?result.rows:[]).filter(r=>Number.isSafeInteger(r.id)&&typeof r.body==="string"&&typeof r.timing==="string").slice(-64);
+      if(follow)ttLiveId=null;
+      if(!ttLiveRows.length)ttLiveStatus.textContent=result.ended?"No live page updates received.":"Waiting for live teletext page "+result.page+"…";
+      paintTTLive();
+    }catch(_){if(epoch===ttLiveEpoch)ttLiveStatus.textContent="Live page cache unavailable.";}
+    finally{ttLivePollBusy=false;}
+  },1000);
+
   teletextApply.onclick=async()=>{
     if(teletextModeBusy)return;
     const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
@@ -8013,6 +8063,11 @@
     ttRead.hidden=!isTeletext||!isRecordedTeletext(item,selectedTrack)||!localCodecBridge?.subtitleVtt;
     if(ttReadItem&&(ttReadItem!==item||ttReadTrack!==selectedIndex||!isTeletext||state.stopped)){closeTTReader();ttReadCache.clear();ttReadItem=null;ttReadTrack=-1;}
     teletextGraphics.checked=item?.teletextBitmap===true;
+    const liveAvailable=isTeletext&&isLiveTeletext(item,selectedTrack)&&typeof localCodecBridge?.teletextCache==="function";
+    ttLive.hidden=!liveAvailable;ttLive.textContent=item?.teletextLiveReader?"Use original graphics":"Live text reader";
+    if(ttLiveItem!==item||!liveAvailable||!item?.teletextLiveReader||state.stopped){clearTTLive();ttLiveItem=item;}
+    ttLivePanel.hidden=!liveAvailable||!item?.teletextLiveReader||state.stopped;
+    if(!ttLivePanel.hidden&&!ttLiveRows.length)ttLiveStatus.textContent="Waiting for live teletext page updates…";
     if(isTeletext){if(teletextSelection?.item!==item||teletextSelection?.index!==selectedIndex){const page=item.teletextPages?.[selectedIndex]||"subtitle";teletextInput.value=page==="subtitle"?"":page;teletextSelection={item,index:selectedIndex};}}else teletextSelection=null;
   };
   // Native <option> labels are intentionally not altered by the global
