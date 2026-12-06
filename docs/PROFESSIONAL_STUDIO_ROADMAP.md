@@ -135,3 +135,37 @@ Use the primary image as the visual acceptance reference when implementing the L
 Review existing Nougat Studio and DK Media Plus recovery work and the pinned components in [studio/README.md](../studio/README.md) first. Candidate upstream foundations (not claims of current integration): [Open Lighting Architecture](https://github.com/OpenLightingProject/ola) for DMX and network lighting; [OpenCV](https://github.com/opencv/opencv) for tracking/calibration; [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), [OpenEXR](https://github.com/AcademySoftwareFoundation/openexr) and OpenImageIO for cinema color and imagery; [OpenTimelineIO](https://github.com/AcademySoftwareFoundation/OpenTimelineIO) for edit interchange; [Natron](https://github.com/NatronGitHub/Natron) for compositing workflows; [Ardour](https://github.com/Ardour/ardour) for audio workflows; [Godot](https://github.com/godotengine/godot) for real-time engine research; Blender, OpenUSD, MaterialX and OpenVDB for creation/rendering; Theia for integrated development. Prefer existing compatible implementations over rebuilding equivalent engines. Check license, provenance, version, packaging and actual usable integration before importing code; use independent adapters or documented interfaces when direct reuse is unsuitable.
 
 Sequence after immediate VLC completion: reference-driven workspace and shared project/clock foundation; simulated lighting desk and live capture; real lighting/camera integration and keying; tracked sets and LED/projection; mocap, animation, CGI and advanced audio; programmable pipeline and integrated delivery. Hardware-dependent features require appropriate devices to verify. Preserve all previously recorded formats, equipment, creative targets and existing working tools. Support creators using webcams as well as professional film stages. No release date, acquisition target, implementation claim or new product tier is implied by this roadmap.
+
+
+## Autodesk-class creation and animation expansion (owner request, 2026-12-06)
+
+Add Maya, MotionBuilder, 3ds Max and Mudbox as cumulative workflow benchmarks, not bundled proprietary products. See https://www.autodesk.com/products/maya/product-details. Preserve the approved Assimilate reference for Live Production; add specialist creation workspaces.
+
+| ID | Benchmark / target | Acceptance |
+|---|---|---|
+| ST-47 | Maya Graph Editor, Dope Sheet and Time Editor | Editable keyframe curves, weighted tangents, stepped/spline interpolation, channel sets, layers, clips, retiming, pose library, shot sequencing and exact save/reopen |
+| ST-48 | HumanIK / MotionBuilder | Modular rig builder, constraints, IK/FK switching, full-body retargeting, skin weights, corrective shapes, facial rig and picker, mocap cleanup, foot contacts and root motion; test characters with differing proportions |
+| ST-49 | Maya modeling / 3ds Max / Mudbox | Polygon and subdivision editing, NURBS research, booleans, topology/retopology, UV unwrapping, sculpting, multiresolution, texture painting, architectural/mechanical assets; reversible edits |
+| ST-50 | XGen / Bifrost / MASH | Grooming, hair/fur, scatter/instancing, procedural geometry, motion graphics, particles, rigid/soft bodies, cloth, fluids, smoke/fire and destruction; cached and repeatable simulations |
+| ST-51 | Arnold / LookdevX / Hypershade | Material graphs, physically based shading, CPU/GPU path tracing, AOVs, light linking, volumes, motion blur, denoising and calibrated color; use existing Cycles/MaterialX/OSL targets |
+| ST-52 | Maya dependency graph / scripting / pipeline | Typed node connections, dirty propagation, cycle detection, parallel evaluation, undo, scene references, namespaces, asset variants, shot management, plugin SDK, Python scripting, debugging, MEL interoperability research |
+| ST-53 | Autodesk project compatibility | FBX import and export tracked separately; USD/Alembic round trips; research Maya ASCII (.ma), Maya Binary (.mb), MotionBuilder, 3ds Max and Mudbox files, preserve unsupported nodes and disclose loss; no claim of full native compatibility |
+
+### Additional repository shortlist (research candidates, not new pins)
+
+| Source | Reuse plan |
+|---|---|
+| https://projects.blender.org/blender/blender | Largest creation accelerator: modeling, sculpting, animation, rigging, geometry nodes, hair, simulation and rendering; evaluate separate Blender worker and native data/command integration, GPL obligations |
+| https://github.com/guillaumeblanc/ozz-animation | MIT C++ skeletal runtime, animation sampling/blending and compression; native DK character playback foundation |
+| https://github.com/mgear-dev/mgear | Modular rigging, facial tools, pose/animation picker and solvers; Maya-dependent, adapt suitable code/algorithms only after license and API review, not a standalone engine |
+| https://github.com/libigl/libigl | C++ geometry processing, mesh deformation, parameterization and related algorithms; review optional dependencies |
+| https://github.com/ufbx/ufbx | Standalone FBX reader for meshes, rigs, materials and animation; separate exporter required |
+| https://github.com/freemocap/freemocap | Multi-camera markerless capture and calibration workflow; evaluate capture worker and model dependencies, no claim of high-end optical accuracy |
+| https://github.com/OpenLightingProject/ola | DMX/Art-Net/sACN equipment-control foundation for Assimilate-style desk |
+| https://github.com/NatronGitHub/Natron | Node compositor and OpenFX workflows, GPLv2; evaluate separately integrated worker |
+| https://github.com/AcademySoftwareFoundation/openfx | Standard effect plugin API; requires host and plugin implementations |
+| https://github.com/Autodesk/maya-usd | Autodesk's Maya/USD interoperability source, Maya devkit dependent; study mapping and bridge for installed Maya, not the Maya engine |
+| https://github.com/Autodesk/maya-hydra | Autodesk viewport integration reference, Maya-dependent; reuse common Hydra foundation rather than proprietary Maya APIs |
+| https://github.com/opencv/opencv | Calibration, tracking and vision primitives |
+
+Keep existing 16 source pins and legacy recovery intact. Prioritize shared USD scene model, Blender worker feasibility, ufbx and ozz, then OLA and FreeMoCap, rig/geometry tools, compositing and Autodesk interchange. Evaluate per-component licensing, dependency/ABI, GPU/RAM cost, source version, offline packaging and reproducible fixtures before changing lockfile. Maya, HumanIK, Bifrost, XGen and Arnold are not assumed to be available as open-source engines. One Studio experience, user-owned projects, no paid feature tiers; do not make ordinary media playback depend on loading these runtimes. VLC completion remains first. No application implementation or compatibility claim from this documentation update.
