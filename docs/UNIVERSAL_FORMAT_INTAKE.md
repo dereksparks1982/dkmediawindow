@@ -2,7 +2,7 @@
 
 **Policy: Every era. Every Format. One Player.** All discovered media technologies remain on the roadmap, including proprietary, undocumented, obsolete and experimental formats. The standard integrated DK Media Window installation is the target; users should not need external players or codec packs.
 
-The [permanent registry](UNIVERSAL_FORMAT_REGISTRY.json) is a seed catalogue, not an exhaustive finite list. It contains 378 named families and research targets. Actual runtime inventories contribute every enumerated codec, encoder, decoder, demuxer and muxer via the audit below. Existing coverage must be assessed rather than assumed missing or verified.
+The [permanent registry](UNIVERSAL_FORMAT_REGISTRY.json) is a seed catalogue, not an exhaustive finite list. It contains 531 named families and research targets. Actual runtime inventories contribute every enumerated codec, encoder, decoder, demuxer and muxer via the audit below. Existing coverage must be assessed rather than assumed missing or verified.
 
 ## For each newly encountered format, recording device, profile or variant
 
@@ -30,3 +30,7 @@ For each later inventory, pass `--previous format-inventory-first.json` and a ne
 
 Keep unresolved formats as explicit work, including obscure camera generations, unsupported profiles and unknown recording structures. Record blockers and the next experiment. Encrypted media may require authorized keys; missing or corrupt original data may be unrecoverable. These constraints must be recorded accurately, not used to pretend decoding has succeeded. No finite seed catalogue can name undiscovered formats; the intake process is mandatory for every discovery.
 
+
+## Pinned discovery catalog and permanent backward compatibility
+
+[Discovery catalog](UNIVERSAL_FORMAT_DISCOVERY.json) retains all extracted codec descriptors, encoder/decoder declarations, muxer/demuxer declarations, protocol declarations and PRONOM V125 format identifiers. PRONOM includes unrelated documents and other digital objects; triage rather than claim they are media codecs. Each snapshot records source revision and blob hash. Merge later JSON snapshots with `python3 maintenance/merge_format_discovery.py previous.json incoming.json merged.json`; preserve previous assessment and historical names. Research sources for future import include Library of Congress Sustainability of Digital Formats (https://www.loc.gov/preservation/digital/formats/), MediaInfo and NihAV. Every new format, device generation and lost profile remains a target. Preserve working historical playback and metadata through upgrades using regression fixtures and actual packaged playback evidence. Media recovery is read-only against authorized originals or images; unknown formats and incomplete samples remain research targets.

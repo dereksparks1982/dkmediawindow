@@ -840,3 +840,7 @@ Extend the same-input DVB teletext cache to preserve 40-column base-level displa
 ### 1.291.0 · ProRes RAW generation and full creative programme
 
 Extend native decoder routing and expanded candidate requirements to Apple ProRes RAW, APV and RealVideo 6. Require actual private FFmpeg decoder inventory and configuration comparison during expanded candidate staging and release extraction. Existing legacy bundles remain supported; this does not supply a compiled FFmpeg 8+ binary, RAW development/colour accuracy or verified camera sample playback. Add full filmmaking/animation roadmap, grounded Transformers (2007) visual benchmark, free-for-now business strategy, reproducible competitive benchmarks and future licensing/acquisition options. Tests added but not executed.
+
+### 1.292.0 · Cumulative universal format discovery
+
+Expand the curated universal registry from 378 to 531 targets, including obsolete mobile phone media, historical storage/recovery, still images, animation, creative project interchange and unknown/future format intake. Import 4566 distinct source identifiers from pinned FFmpeg 8.0 and PRONOM/DROID V125 sources; PRONOM contains non-media entries and requires triage. Preserve separate namespaces and cumulative merge script; source identifiers are not verified playback or distinct media formats. Fix inventory parsing for spaced demuxer/muxer flags. Backward compatibility is cumulative; retain regression evidence and do not silently drop historical support. No new decoder binaries or installed playback tests.

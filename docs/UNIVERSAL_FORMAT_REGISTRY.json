@@ -14,7 +14,9 @@
     "Do not delete unresolved targets; add evidence, status and remaining blockers.",
     "Independent decoder/encoder development is a first-class work item.",
     "Decode, encode, demux, mux, metadata and actual packaged playback are separate evidence.",
-    "Automatically enumerate every identifier exposed by native codec inventories; this is an additive discovery feed, not a limit on the registry."
+    "Automatically enumerate every identifier exposed by native codec inventories; this is an additive discovery feed, not a limit on the registry.",
+    "Cumulative backward compatibility: retain historical identifiers, fixtures and regression coverage; a newer backend must not silently remove earlier support.",
+    "Import external identifiers into the discovery catalog without conflating registration, media relevance and verified decoding."
   ],
   "categories": [
     {
@@ -52,6 +54,22 @@
     {
       "id": "subtitles",
       "description": "Subtitle, caption, timed text and metadata formats"
+    },
+    {
+      "id": "mobile_legacy",
+      "description": "Obsolete mobile phones, handhelds and portable media players"
+    },
+    {
+      "id": "storage_recovery",
+      "description": "Read-only historical storage and media recovery"
+    },
+    {
+      "id": "graphics_animation",
+      "description": "Still imagery, animation, visual effects and project interchange"
+    },
+    {
+      "id": "future_and_unknown",
+      "description": "Unidentified, experimental, unreleased and future format intake"
     }
   ],
   "targets": [
@@ -3834,6 +3852,1537 @@
       "encode": "investigate",
       "evidence": [],
       "notes": "Assess existing native support first; research missing profiles, structures and independent implementation needs."
+    },
+    {
+      "id": "mobile_legacy-001",
+      "category": "mobile_legacy",
+      "name": "Motorola DROID original Android camera media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-002",
+      "category": "mobile_legacy",
+      "name": "Motorola legacy 3GP / 3G2 camera variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-003",
+      "category": "mobile_legacy",
+      "name": "Motorola P2K multimedia backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-004",
+      "category": "mobile_legacy",
+      "name": "Nokia Series 30 / 40 camera media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-005",
+      "category": "mobile_legacy",
+      "name": "Nokia Symbian S60 camera and audio recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-006",
+      "category": "mobile_legacy",
+      "name": "Nokia N-Gage multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-007",
+      "category": "mobile_legacy",
+      "name": "Nokia N-series high-resolution camera variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-008",
+      "category": "mobile_legacy",
+      "name": "Nokia proprietary NBF backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-009",
+      "category": "mobile_legacy",
+      "name": "Nokia PC Suite NBU backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-010",
+      "category": "mobile_legacy",
+      "name": "Nokia OTA bitmap (OTB)",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-011",
+      "category": "mobile_legacy",
+      "name": "Nokia Smart Messaging ringtones (RTTTL / RTT / RTX)",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-012",
+      "category": "mobile_legacy",
+      "name": "Nokia NRT ringtones",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-013",
+      "category": "mobile_legacy",
+      "name": "Nokia AMR voice memo containers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-014",
+      "category": "mobile_legacy",
+      "name": "Sony Ericsson K / W / P series camera recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-015",
+      "category": "mobile_legacy",
+      "name": "Sony Ericsson proprietary DCIM and sidecar structures",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-016",
+      "category": "mobile_legacy",
+      "name": "Samsung feature phone camera recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-017",
+      "category": "mobile_legacy",
+      "name": "Samsung Kies multimedia backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-018",
+      "category": "mobile_legacy",
+      "name": "LG feature phone recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-019",
+      "category": "mobile_legacy",
+      "name": "LG proprietary phone backup media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-020",
+      "category": "mobile_legacy",
+      "name": "Siemens / BenQ feature phone camera media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-021",
+      "category": "mobile_legacy",
+      "name": "Alcatel feature phone camera media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-022",
+      "category": "mobile_legacy",
+      "name": "Sagem feature phone camera media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-023",
+      "category": "mobile_legacy",
+      "name": "Sharp Japanese feature phone recording formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-024",
+      "category": "mobile_legacy",
+      "name": "NEC Japanese feature phone recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-025",
+      "category": "mobile_legacy",
+      "name": "NTT DoCoMo i-mode multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-026",
+      "category": "mobile_legacy",
+      "name": "au KDDI / EZweb multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-027",
+      "category": "mobile_legacy",
+      "name": "SoftBank / J-Phone picture and video messages",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-028",
+      "category": "mobile_legacy",
+      "name": "BlackBerry OS camera video and still media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-029",
+      "category": "mobile_legacy",
+      "name": "BlackBerry IPD / BBB media backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-030",
+      "category": "mobile_legacy",
+      "name": "BlackBerry voice notes",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-031",
+      "category": "mobile_legacy",
+      "name": "Palm OS media databases PDB / PRC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-032",
+      "category": "mobile_legacy",
+      "name": "Palm Treo camera and voice recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-033",
+      "category": "mobile_legacy",
+      "name": "Palm webOS multimedia backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-034",
+      "category": "mobile_legacy",
+      "name": "Windows CE / Pocket PC multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-035",
+      "category": "mobile_legacy",
+      "name": "Windows Mobile camera recordings and voice notes",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-036",
+      "category": "mobile_legacy",
+      "name": "Windows Phone 7 / 8 media backups",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-037",
+      "category": "mobile_legacy",
+      "name": "Early iPhone camera recordings and Live Photos",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-038",
+      "category": "mobile_legacy",
+      "name": "Early Android vendor-specific camera and voice recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-039",
+      "category": "mobile_legacy",
+      "name": "HTC feature phone and Android media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-040",
+      "category": "mobile_legacy",
+      "name": "Danger Hiptop / T-Mobile Sidekick media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-041",
+      "category": "mobile_legacy",
+      "name": "Qualcomm BREW multimedia",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-042",
+      "category": "mobile_legacy",
+      "name": "Java ME MIDP multimedia resources",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-043",
+      "category": "mobile_legacy",
+      "name": "3GPP timed text and AMR / H.263 / MPEG-4 variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-044",
+      "category": "mobile_legacy",
+      "name": "3GPP2 EVRC / QCELP / SMV voice media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-045",
+      "category": "mobile_legacy",
+      "name": "SMAF MMF ringtones",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-046",
+      "category": "mobile_legacy",
+      "name": "iMelody IMY",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-047",
+      "category": "mobile_legacy",
+      "name": "MFi / MLD ringtones",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-048",
+      "category": "mobile_legacy",
+      "name": "SP-MIDI / polyphonic ringtone variants",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-049",
+      "category": "mobile_legacy",
+      "name": "MMS WAP multipart attachments and SMIL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-050",
+      "category": "mobile_legacy",
+      "name": "EMS graphics and animations",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-051",
+      "category": "mobile_legacy",
+      "name": "WAP WBMP monochrome images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-052",
+      "category": "mobile_legacy",
+      "name": "Mobile DRM-protected media with authorized keys",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-053",
+      "category": "mobile_legacy",
+      "name": "Early mobile panorama and burst photos",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-054",
+      "category": "mobile_legacy",
+      "name": "Phone thumbnail caches and original-photo recovery",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-055",
+      "category": "mobile_legacy",
+      "name": "iPod photo database and thumbnail formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-056",
+      "category": "mobile_legacy",
+      "name": "Creative Zen / Archos / iRiver portable media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-057",
+      "category": "mobile_legacy",
+      "name": "Sony Walkman ATRAC portable media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-058",
+      "category": "mobile_legacy",
+      "name": "Zune portable media and metadata",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "mobile_legacy-059",
+      "category": "mobile_legacy",
+      "name": "PlayStation Portable media containers and camera recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-001",
+      "category": "storage_recovery",
+      "name": "CompactFlash Type I/II and Microdrive",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-002",
+      "category": "storage_recovery",
+      "name": "SmartMedia / SSFDC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-003",
+      "category": "storage_recovery",
+      "name": "xD-Picture Card",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-004",
+      "category": "storage_recovery",
+      "name": "Sony Memory Stick / PRO / Duo",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-005",
+      "category": "storage_recovery",
+      "name": "MultiMediaCard / RS-MMC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-006",
+      "category": "storage_recovery",
+      "name": "SD / miniSD / microSD",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-007",
+      "category": "storage_recovery",
+      "name": "PC Card / PCMCIA ATA media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-008",
+      "category": "storage_recovery",
+      "name": "Floppy FAT12 and proprietary camera disk images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-009",
+      "category": "storage_recovery",
+      "name": "Iomega Zip / Jaz media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-010",
+      "category": "storage_recovery",
+      "name": "Magneto-optical media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-011",
+      "category": "storage_recovery",
+      "name": "Photo CD / Picture CD session images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-012",
+      "category": "storage_recovery",
+      "name": "Early camera serial transfer captures",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-013",
+      "category": "storage_recovery",
+      "name": "USB Mass Storage / PTP / MTP imports",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-014",
+      "category": "storage_recovery",
+      "name": "FAT12/16/32 and exFAT read-only media extraction",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-015",
+      "category": "storage_recovery",
+      "name": "HFS / HFS+ historical media extraction",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-016",
+      "category": "storage_recovery",
+      "name": "ISO 9660 / UDF / multisession optical media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-017",
+      "category": "storage_recovery",
+      "name": "Deleted photo and video carving from authorized images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-018",
+      "category": "storage_recovery",
+      "name": "Fragmented and truncated legacy recordings",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-019",
+      "category": "storage_recovery",
+      "name": "Historical phone memory-card layouts",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "storage_recovery-020",
+      "category": "storage_recovery",
+      "name": "Read-only backup extraction with original timestamps",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-001",
+      "category": "graphics_animation",
+      "name": "JPEG-LS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-002",
+      "category": "graphics_animation",
+      "name": "JPEG 2000 codestream and JP2/JPM/JPX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-003",
+      "category": "graphics_animation",
+      "name": "JPEG XL codestream/container",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-004",
+      "category": "graphics_animation",
+      "name": "AVIF still images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-005",
+      "category": "graphics_animation",
+      "name": "HEIF auxiliary/depth/gain maps",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-006",
+      "category": "graphics_animation",
+      "name": "Ultra HDR JPEG gain maps",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-007",
+      "category": "graphics_animation",
+      "name": "PCX / DCX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-008",
+      "category": "graphics_animation",
+      "name": "PICT / QuickDraw",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-009",
+      "category": "graphics_animation",
+      "name": "MacPaint",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-010",
+      "category": "graphics_animation",
+      "name": "Deluxe Paint IFF ILBM / PBM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-011",
+      "category": "graphics_animation",
+      "name": "Amiga HAM and EHB images",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-012",
+      "category": "graphics_animation",
+      "name": "Atari DEGAS / NEOchrome",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-013",
+      "category": "graphics_animation",
+      "name": "GEM IMG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-014",
+      "category": "graphics_animation",
+      "name": "XBM / XPM",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-015",
+      "category": "graphics_animation",
+      "name": "Sun Raster",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-016",
+      "category": "graphics_animation",
+      "name": "Silicon Graphics RGB / RGBA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-017",
+      "category": "graphics_animation",
+      "name": "Radiance RGBE / XYZE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-018",
+      "category": "graphics_animation",
+      "name": "Kodak Cineon",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-019",
+      "category": "graphics_animation",
+      "name": "Photoshop PSD / PSB layers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-020",
+      "category": "graphics_animation",
+      "name": "Paint Shop Pro PSPIMAGE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-021",
+      "category": "graphics_animation",
+      "name": "Corel Photo-Paint CPT",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-022",
+      "category": "graphics_animation",
+      "name": "GIMP XCF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-023",
+      "category": "graphics_animation",
+      "name": "Krita KRA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-024",
+      "category": "graphics_animation",
+      "name": "OpenRaster ORA",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-025",
+      "category": "graphics_animation",
+      "name": "SVG and SVG animation",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-026",
+      "category": "graphics_animation",
+      "name": "Adobe Illustrator AI legacy previews",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-027",
+      "category": "graphics_animation",
+      "name": "EPS and PostScript raster preview",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-028",
+      "category": "graphics_animation",
+      "name": "Windows ICO / CUR / ANI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-029",
+      "category": "graphics_animation",
+      "name": "Apple ICNS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-030",
+      "category": "graphics_animation",
+      "name": "QOI",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-031",
+      "category": "graphics_animation",
+      "name": "DDS texture formats",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-032",
+      "category": "graphics_animation",
+      "name": "KTX / KTX2 / Basis Universal",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-033",
+      "category": "graphics_animation",
+      "name": "PVR texture containers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-034",
+      "category": "graphics_animation",
+      "name": "TEX vendor texture files",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-035",
+      "category": "graphics_animation",
+      "name": "Animated cursors",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-036",
+      "category": "graphics_animation",
+      "name": "Animated WebP",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-037",
+      "category": "graphics_animation",
+      "name": "Animated AVIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-038",
+      "category": "graphics_animation",
+      "name": "Animated HEIF",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-039",
+      "category": "graphics_animation",
+      "name": "MNG / JNG",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-040",
+      "category": "graphics_animation",
+      "name": "Lottie JSON / dotLottie",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-041",
+      "category": "graphics_animation",
+      "name": "OpenUSD USD / USDA / USDC / USDZ",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-042",
+      "category": "graphics_animation",
+      "name": "Alembic ABC",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-043",
+      "category": "graphics_animation",
+      "name": "FBX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-044",
+      "category": "graphics_animation",
+      "name": "Collada DAE",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-045",
+      "category": "graphics_animation",
+      "name": "glTF / GLB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-046",
+      "category": "graphics_animation",
+      "name": "Wavefront OBJ / MTL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-047",
+      "category": "graphics_animation",
+      "name": "PLY point cloud",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-048",
+      "category": "graphics_animation",
+      "name": "STL mesh",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-049",
+      "category": "graphics_animation",
+      "name": "3DS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-050",
+      "category": "graphics_animation",
+      "name": "LightWave LWO / LWS",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-051",
+      "category": "graphics_animation",
+      "name": "Blender BLEND scene and media assets",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-052",
+      "category": "graphics_animation",
+      "name": "Cinema 4D scene interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-053",
+      "category": "graphics_animation",
+      "name": "Maya MA / MB scene interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-054",
+      "category": "graphics_animation",
+      "name": "OpenVDB volumes",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-055",
+      "category": "graphics_animation",
+      "name": "NanoVDB",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-056",
+      "category": "graphics_animation",
+      "name": "MaterialX",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-057",
+      "category": "graphics_animation",
+      "name": "OpenColorIO config and LUTs",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-058",
+      "category": "graphics_animation",
+      "name": "ASC CDL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-059",
+      "category": "graphics_animation",
+      "name": "Adobe Cube LUT / 3DL",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-060",
+      "category": "graphics_animation",
+      "name": "ICC profiles",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-061",
+      "category": "graphics_animation",
+      "name": "SMPTE ST 2065 ACES image interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-062",
+      "category": "graphics_animation",
+      "name": "Avid AAF media interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-063",
+      "category": "graphics_animation",
+      "name": "Final Cut legacy XML and FCPXML",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "graphics_animation-064",
+      "category": "graphics_animation",
+      "name": "DaVinci Resolve project interchange",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-001",
+      "category": "future_and_unknown",
+      "name": "Unknown binary media identified by signature",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-002",
+      "category": "future_and_unknown",
+      "name": "Unknown camera recording variant",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-003",
+      "category": "future_and_unknown",
+      "name": "Unknown audio compression variant",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-004",
+      "category": "future_and_unknown",
+      "name": "Unknown historical game media",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-005",
+      "category": "future_and_unknown",
+      "name": "Unknown encrypted media requiring authorized keys",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-006",
+      "category": "future_and_unknown",
+      "name": "Unknown scientific sensor encoding",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-007",
+      "category": "future_and_unknown",
+      "name": "Unreleased or experimental codec samples",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-008",
+      "category": "future_and_unknown",
+      "name": "Future codec and profile registration",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-009",
+      "category": "future_and_unknown",
+      "name": "Unknown proprietary media backup structure",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
+    },
+    {
+      "id": "future_and_unknown-010",
+      "category": "future_and_unknown",
+      "name": "Media recovered with missing headers",
+      "status": "unassessed",
+      "decode": "investigate",
+      "encode": "investigate",
+      "evidence": [],
+      "notes": "Research format variants, original metadata and integrated support; distinguish backup extraction from codec decoding."
     }
-  ]
+  ],
+  "discovery_catalog": "UNIVERSAL_FORMAT_DISCOVERY.json"
 }

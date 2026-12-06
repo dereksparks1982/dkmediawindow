@@ -23,7 +23,7 @@ def parse_inventory(kind, output):
         elif kind in ("decoders", "encoders"):
             match = re.match(r"^\s*[VAS][A-Z.]{5}\s+([\w-]+)\s", line)
         elif kind in ("demuxers", "muxers"):
-            match = re.match(r"^\s*(?:D|E|DE)\s+([\w,-]+)\s", line)
+            match = re.match(r"^\s*(?:D\s*E?|E)\s+([\w,-]+)\s", line)
         else:
             raise ValueError(kind)
         if match:
@@ -62,6 +62,7 @@ def validate_registry(registry):
 
 def report(registry, current, previous=None):
     count = validate_registry(registry)
+    discovery=json.loads((ROOT/"docs/UNIVERSAL_FORMAT_DISCOVERY.json").read_text(encoding="utf-8"))
     required = {"decoders": REQUIRED_DECODERS, "encoders": REQUIRED_ENCODERS,
                 "demuxers": REQUIRED_DEMUXERS}
     kinds = ("codecs", "decoders", "encoders", "demuxers", "muxers")
@@ -72,6 +73,8 @@ def report(registry, current, previous=None):
                   set(required.get(kind, ()))) for kind in kinds}
     return {
         "registry_targets": count,
+        "discovery_records": len(discovery["records"]),
+        "discovery_counts": discovery["counts"],
         "registry_status_counts": {status: sum(row["status"] == status for row in registry["targets"])
                                    for status in registry["status_values"]},
         "inventory": current,
