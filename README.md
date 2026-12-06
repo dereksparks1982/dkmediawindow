@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.266.0  
+**Current version:** 1.267.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -372,3 +372,7 @@ Extend the existing native DVD VM snapshot session with explicit Refresh frame a
 ### 1.266.0 · VLC continuous audio synchronization
 
 Require a freshly preloaded auxiliary audio decoder near the start of its track. Recheck actual primary and auxiliary playback clocks after each alignment seek, use only known seekable ranges, wait for metadata/progress when the target is not yet seekable, and fall back after three unsuccessful alignment seeks or the existing eight-second deadline. Retain the existing muted primary during transition, queue identity, resume and output restrictions. JavaScript syntax and nine clock-plan fixtures passed. This is a bounded best-effort transition, not sample-accurate gapless playback; installed audio and optical acceptance remain pending.
+
+### 1.267.0 · VLC recorded teletext graphics
+
+Offer the original graphical teletext page renderer as an explicit option for local recorded broadcasts. Preserve default timed-text extraction, selected page and existing native network teletext behavior; use the native libzvbi bitmap decoder and sub2video compositor only for supported regular media files, and restore text extraction when graphical rendering cannot start. No new network grants or dependencies. JavaScript syntax and isolated decoder/renderer-routing checks passed. Actual recorded broadcast graphics, seek/restart and live hardware acceptance remain pending; this is not a full interactive teletext page cache or subpage browser.

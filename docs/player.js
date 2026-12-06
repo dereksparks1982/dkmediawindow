@@ -956,7 +956,9 @@
   const isStyledSubtitle=(item,track)=>!!item?.file&&!item.file.dvdToken&&item.kind==="file"&&/^(ass|ssa)$/i.test(String(track?.codec||""));
   const authoredOn=item=>dvdSubOn(item)&&(item.dvdSubtitleIndex===-2||isStyledSubtitle(item,item.nativeSubtitleTracks?.[item.dvdSubtitleIndex]));
   const isLiveTeletext=(item,track)=>item?.kind==="network"&&track?.codec==="dvb_teletext";
-  const isDVDSubtitle=(item,track)=>!!item&&(isLiveTeletext(item,track)||/^(dvb_subtitle|hdmv_pgs_subtitle|dvd_subtitle|xsub)$/.test(track?.codec||"")||isStyledSubtitle(item,track));
+  const isRecordedTeletext=(item,track)=>item?.kind==="file"&&!!item.file&&!item.file.dvdToken&&track?.codec==="dvb_teletext";
+  const isBitmapTeletext=(item,track)=>isLiveTeletext(item,track)||(isRecordedTeletext(item,track)&&item.teletextBitmap===true);
+  const isDVDSubtitle=(item,track)=>!!item&&(isBitmapTeletext(item,track)||/^(dvb_subtitle|hdmv_pgs_subtitle|dvd_subtitle|xsub)$/.test(track?.codec||"")||isStyledSubtitle(item,track));
   const nativeSubtitleAvailable=item=>!!item&&(codecPlayback?.isActive(item)||item.kind!=="network"&&item.file&&item.requestedFormat!=="original"&&!!item.nativeSubtitleTracks?.length);
   const broadcastTextAllowed=(item,track)=>track?.codec!=="dvb_teletext"||!!item?.file&&!item.file.dvdToken&&item.kind!=="network";
   const subtitleIsOn = () => dvdSubOn(current()) || !!state.activePgsTrack ||
@@ -7525,7 +7527,7 @@
         item.lastSubtitleChoice=index===-2?"styled-external:0":"native:"+index;
       }
       item.dvdSubtitleIndex=index;
-      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isLiveTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle"}:null;
+      item.styledSubtitleOptions=authoredOn(item)?{external:index===-2?item.externalStyledFile:null,delay:subtitleDelayForCurrent(),rate:subtitleRateForCurrent()}:isBitmapTeletext(item,item.nativeSubtitleTracks?.[index])?{teletextPage:item.teletextPages?.[index]||"subtitle"}:null;
       item.codecAttempted=true;
       const ok=await codecPlayback.start(item,at,playing,item.nativeOutputFormat||"auto",item.codecAudioIndex||0);
       if(!ok&&current()===item&&item.playbackEpoch===epoch){
@@ -7565,8 +7567,21 @@
   const subtitleTrackSelect=byId("subtitleTrackSelect");
   const teletextControl=document.createElement("div"),teletextInput=document.createElement("input"),teletextApply=document.createElement("button"),teletextLabel=document.createElement("label");
   teletextControl.hidden=true;teletextInput.type="text";teletextInput.id="dkTeletextPage";teletextInput.inputMode="numeric";teletextInput.maxLength=3;teletextInput.placeholder="Auto";teletextLabel.htmlFor=teletextInput.id;teletextLabel.textContent="Teletext subtitle page (blank = automatic)";teletextApply.type="button";teletextApply.className="btn small";teletextApply.textContent="Apply teletext page";teletextControl.append(teletextLabel,teletextInput,teletextApply);subtitleTrackSelect.after(teletextControl);
-  let teletextSelection=null;
-  teletextApply.onclick=()=>{const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];if(item!==teletextSelection?.item||track?.codec!=="dvb_teletext")return;const page=teletextInput.value.trim()||"subtitle";if(page!=="subtitle"&&!/^[1-8][0-9]{2}$/.test(page)){status("Enter a teletext page from 100 to 899.");return;}if(isLiveTeletext(item,track)){if(item.dvdSubtitleBusy)return;item.teletextPages ||= {};item.teletextPages[index]=page;void changeDVDSubtitle(item,index);}else void loadNativeSubtitle(item,track,index,page);};
+  const teletextGraphics=document.createElement("input"),teletextGraphicsLabel=document.createElement("label");
+  teletextGraphics.type="checkbox";teletextGraphicsLabel.hidden=true;teletextGraphicsLabel.append(teletextGraphics,document.createTextNode(" Original teletext graphics"));teletextControl.append(teletextGraphicsLabel);
+  let teletextSelection=null,teletextModeBusy=false;
+  teletextGraphics.onchange=async()=>{
+    const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
+    if(teletextModeBusy||item?.dvdSubtitleBusy||item!==teletextSelection?.item||!isRecordedTeletext(item,track))return;
+    teletextModeBusy=true;teletextGraphics.disabled=true;teletextApply.disabled=true;
+    const page=item.teletextPages?.[index]||"subtitle",enabled=teletextGraphics.checked;
+    try{
+      item.teletextBitmap=enabled;
+      if(enabled){const ok=await changeDVDSubtitle(item,index);if(!ok){item.teletextBitmap=false;if(current()===item&&!state.stopped)await loadNativeSubtitle(item,track,index,page);}}
+      else{await loadNativeSubtitle(item,track,index,page);if(dvdSubOn(item))item.teletextBitmap=true;}
+    }finally{teletextModeBusy=false;teletextGraphics.disabled=false;teletextApply.disabled=false;if(current()===item)refreshSubtitleTrackOptions();}
+  };
+  teletextApply.onclick=()=>{if(teletextModeBusy)return;const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];if(item!==teletextSelection?.item||track?.codec!=="dvb_teletext")return;const page=teletextInput.value.trim()||"subtitle";if(page!=="subtitle"&&!/^[1-8][0-9]{2}$/.test(page)){status("Enter a teletext page from 100 to 899.");return;}if(isBitmapTeletext(item,track)){if(item.dvdSubtitleBusy)return;item.teletextPages ||= {};item.teletextPages[index]=page;void changeDVDSubtitle(item,index);}else void loadNativeSubtitle(item,track,index,page);};
   refreshSubtitleTrackOptions=()=>{
     if(!subtitleTrackSelect)return;
     const tr=text=>window.DKLocale?.t(text)||text;
@@ -7642,6 +7657,8 @@
     const selectedTrack=item?.nativeSubtitleTracks?.[selectedIndex];
     const isTeletext=selectedTrack?.codec==="dvb_teletext"&&(broadcastTextAllowed(item,selectedTrack)||isLiveTeletext(item,selectedTrack));
     teletextControl.hidden=!isTeletext;
+    teletextGraphicsLabel.hidden=!isTeletext||!isRecordedTeletext(item,selectedTrack);
+    teletextGraphics.checked=item?.teletextBitmap===true;
     if(isTeletext){if(teletextSelection?.item!==item||teletextSelection?.index!==selectedIndex){const page=item.teletextPages?.[selectedIndex]||"subtitle";teletextInput.value=page==="subtitle"?"":page;teletextSelection={item,index:selectedIndex};}}else teletextSelection=null;
   };
   // Native <option> labels are intentionally not altered by the global

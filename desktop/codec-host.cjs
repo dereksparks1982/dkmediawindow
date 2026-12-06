@@ -1312,9 +1312,9 @@ async function adjacentFrame(localPath,position,direction){
     return null;
   }finally{frameProbeBusy=false;}
 }
-function nativeBitmapDecoder(codec,network=false){
+function nativeBitmapDecoder(codec,network=false,recorded=false){
  const codecs={dvb_subtitle:"dvbsub",hdmv_pgs_subtitle:"pgssub",dvd_subtitle:"dvdsub",xsub:"xsub"};
- return typeof codec==="string"&&Object.hasOwn(codecs,codec)?codecs[codec]:network&&codec==="dvb_teletext"?"libzvbi_teletextdec":null;
+ return typeof codec==="string"&&Object.hasOwn(codecs,codec)?codecs[codec]:(network||recorded)&&codec==="dvb_teletext"?"libzvbi_teletextdec":null;
 }
 function normalizeBlurayCapabilities(r){
  if(!r||typeof r.version!=="string"||!/^1\.\d+\.\d+$/.test(r.version)||!["firstPlay","topMenu","noMenu","javaDetected","javaHandled"].every(k=>typeof r[k]==="boolean")||!["hdmv","bdj","unsupported"].every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=100000))return null;
@@ -1649,7 +1649,7 @@ async function start(localPath,offset=0,format="auto",audioIndex=0,frameStep=fal
     styledSubtitle={source,ordinal:external?0:subtitleIndex,delay:Number.isFinite(d)?Math.max(-30,Math.min(30,d)):0,rate:Number.isFinite(r)&&r>=.5&&r<=2?r:1};
   }else if(subtitleIndex!==-1){
     const track=info.subtitleTracks[subtitleIndex];
-    const decoder=nativeBitmapDecoder(track?.codec,network);
+    const decoder=nativeBitmapDecoder(track?.codec,network,!network&&!dvd&&!sequence);
     if(!info.hasVideo||!Number.isInteger(subtitleIndex)||!decoder||!Number.isInteger(track.streamIndex)||track.streamIndex<0)throw Error("Unsupported bitmap subtitle selection");
     const decoders=await processOutput(binary("ffmpeg"),["-hide_banner","-decoders"],8000);
     if(!decoders.split("\n").some(line=>line.trim().split(/\s+/)[1]===decoder))throw Error("Bundled "+decoder+" subtitle decoder unavailable");
