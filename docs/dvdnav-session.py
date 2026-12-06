@@ -48,6 +48,7 @@ class Navigator:
         self.open = self.bind("dvdnav_open", I, C.POINTER(P), C.c_char_p)
         self.close = self.bind("dvdnav_close", I, P)
         self.reset = self.bind("dvdnav_reset", I, P)
+        self.go_up = self.bind("dvdnav_go_up", I, P)
         self.angle_info = self.bind("dvdnav_get_angle_info", I, P, C.POINTER(I), C.POINTER(I))
         self.next = self.bind("dvdnav_get_next_block", I, P, P, C.POINTER(I), C.POINTER(I))
         self.menu = self.bind("dvdnav_menu_call", I, P, I)
@@ -255,6 +256,12 @@ class Navigator:
             self.pci = None
             if self.reset(self.handle) != OK:
                 raise RuntimeError("Cannot restart authored DVD navigation")
+            return self.advance()
+        if action == "go-up":
+            if self.go_up(self.handle) != OK:
+                raise RuntimeError("Authored DVD Go Up command unavailable")
+            self.picture = ""
+            self.pci = None
             return self.advance()
         if action == "resume-menu":
             self.picture = ""

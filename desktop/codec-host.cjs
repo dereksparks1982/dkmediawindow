@@ -754,7 +754,7 @@ async function dvdVMCommand(event,id,command){
  if(!onlyWindow(event))throw Error("Rejected DVD menu request");
  const action=command?.action;
  if(action==="close"){if(dvdVM?.owner===event.sender)closeDVDVM();return null;}
- if(!bdVMCommands.has(action)&&!dvdVMMenuActions.has(action)&&!["up","down","left","right","activate","mouse","mouse-select","resume-menu","refresh","skip-still","still-tick","motion"].includes(action))throw Error("Invalid DVD menu command");
+ if(!bdVMCommands.has(action)&&!dvdVMMenuActions.has(action)&&!["up","down","left","right","activate","mouse","mouse-select","resume-menu","go-up","refresh","skip-still","still-tick","motion"].includes(action))throw Error("Invalid DVD menu command");
  const source=await resolvePlaybackSource({kind:"dvd",id});
  if(Boolean(source.bluray)!==bdVMCommands.has(action)||source.audioCD||source.legacyVideoCD||process.platform!=="linux")throw Error("Select the matching Linux optical disc source");
  if(dvdVM?.pending)throw Error("DVD menu is busy");

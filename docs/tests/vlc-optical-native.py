@@ -59,6 +59,21 @@ class Optical(unittest.TestCase):
             n.state()
         with self.assertRaises(RuntimeError):
             n.command({"action":"motion"})
+    def test_dvd_authored_go_up(self):
+        n=dvd.Navigator.__new__(dvd.Navigator)
+        n.handle=None
+        n.picture="old"
+        n.pci=1
+        n.go_up=lambda _: 0
+        with self.assertRaises(RuntimeError):
+            n.command({"action":"go-up"})
+        self.assertEqual(n.picture,"old")
+        self.assertEqual(n.pci,1)
+        n.go_up=lambda _: dvd.OK
+        n.advance=lambda: {"kind":"title","title":1,"chapter":1}
+        self.assertEqual(n.command({"action":"go-up"})["kind"],"title")
+        self.assertEqual(n.picture,"")
+        self.assertIsNone(n.pci)
     def test_bd_end_clears_overlay(self):
         n=bd.Navigator.__new__(bd.Navigator)
         n.graphics=bd.Graphics()

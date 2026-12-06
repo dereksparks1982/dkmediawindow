@@ -11,6 +11,8 @@ assert(!disabled("motion",moving));assert(!disabled("refresh",moving));assert(di
 const selected={kind:"menu",still:false,highlight:{button:1,x:0,y:0,width:.5,height:.5}};
 for(const [r,expected] of [[held,true],[selected,true],[{...held,still:false},false],[{...held,highlight:undefined},false],[{...selected,highlight:{...selected.highlight,width:0}},false],[{...selected,highlight:{...selected.highlight,x:.9}},false]])assert.equal(valid(r),expected);
 for(const [action,r,expected] of [["skip-still",held,false],["still-tick",held,false],["activate",held,true],["mouse",held,true],["up",held,true],["motion",held,true],["refresh",held,true],["activate",selected,false],["resume-menu",{kind:"title"},false],["resume-menu",null,true],["root",null,false]])assert.equal(disabled(action,r),expected);
+assert(!disabled("go-up",held));assert(!disabled("go-up",{kind:"title"}));assert(disabled("go-up",null));
+assert(host.includes('"mouse-select","resume-menu","go-up","refresh"'));
 const commands=new Function(host.match(/const bdVMCommands=new Set\([^\n]+/)[0]+"return bdVMCommands")();
 for(let n=0;n<10;n++)assert(commands.has("bd-digit-"+n));
 assert(!commands.has("bd-digit-10"));
