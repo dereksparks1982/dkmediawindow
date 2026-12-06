@@ -588,12 +588,13 @@ class VirtualTV{
   for(const base of String(process.env.PATH||"").split(path.delimiter)){if(!path.isAbsolute(base))continue;const target=path.join(base,name);try{fs.accessSync(target,fs.constants.X_OK);return target;}catch(_){}}
   return "";
  }
+ mountCacheKey(){try{return fs.readFileSync("/proc/self/mountinfo","utf8").split("\n").filter(line=>line.includes(" - ")).map(line=>line.split(" ").slice(0,6).join(" ")).sort().join("\n");}catch(_){return "unavailable";}}
  catalog(){
-  let rows=[];try{const file=path.join(this.app.getPath("userData"),"viewer-catalog.json"),st=fs.statSync(file);if(st.size>64*1024*1024)return [];const key=st.mtimeMs+":"+st.size+":"+JSON.stringify(this.getSources().map(r=>r.path));if(this.catalogCache?.key===key&&Date.now()-this.catalogCache.at<15000)return this.catalogCache.rows;rows=JSON.parse(fs.readFileSync(file,"utf8"));this.catalogKey=key;}catch(_){return [];}
+  let rows=[];try{const file=path.join(this.app.getPath("userData"),"viewer-catalog.json"),st=fs.statSync(file);if(st.size>64*1024*1024)return [];const key=st.mtimeMs+":"+st.size+":"+JSON.stringify(this.getSources().map(r=>r.path))+":"+this.mountCacheKey();if(this.catalogCache?.key===key&&Date.now()-this.catalogCache.at<15000)return this.catalogCache.rows;rows=JSON.parse(fs.readFileSync(file,"utf8"));this.catalogKey=key;}catch(_){return [];}
   if(!Array.isArray(rows))return [];
   const roots=this.getSources().map(r=>r.path),seen=new Set(),result=[];
   // Reuse verified paths briefly across catalogue publications, including metadata-only updates.
-  const rootKey=JSON.stringify(roots),now=Date.now();
+  const rootKey=JSON.stringify(roots)+":"+this.mountCacheKey(),now=Date.now();
   const previous=this.pathChecks?.rootKey===rootKey?this.pathChecks.entries:new Map(),entries=new Map();
   for(const r of rows){
    if(!r||!["movie","tv"].includes(r.kind)||typeof r.nativePath!=="string"||seen.has(r.nativePath))continue;
@@ -619,11 +620,11 @@ class VirtualTV{
   this.pathChecks={rootKey,entries};this.catalogCache={key:this.catalogKey,at:Date.now(),rows:result};return result;
  }
  async catalogAsync(){
-  let rows=[],catalogKey="";try{const file=path.join(this.app.getPath("userData"),"viewer-catalog.json"),st=await fs.promises.stat(file);if(st.size>64*1024*1024)throw Error("Local media catalogue exceeds the current size limit");const key=st.mtimeMs+":"+st.size+":"+JSON.stringify(this.getSources().map(r=>r.path));if(this.catalogCache?.key===key&&Date.now()-this.catalogCache.at<300000)return this.catalogCache.rows;rows=JSON.parse(await fs.promises.readFile(file,"utf8"));catalogKey=key;}catch(error){if(error.code==="ENOENT")return [];throw Error("Local media catalogue unavailable: "+String(error.message||error).slice(0,160));}
+  let rows=[],catalogKey="";try{const file=path.join(this.app.getPath("userData"),"viewer-catalog.json"),st=await fs.promises.stat(file);if(st.size>64*1024*1024)throw Error("Local media catalogue exceeds the current size limit");const key=st.mtimeMs+":"+st.size+":"+JSON.stringify(this.getSources().map(r=>r.path))+":"+this.mountCacheKey();if(this.catalogCache?.key===key&&Date.now()-this.catalogCache.at<300000)return this.catalogCache.rows;rows=JSON.parse(await fs.promises.readFile(file,"utf8"));catalogKey=key;}catch(error){if(error.code==="ENOENT")return [];throw Error("Local media catalogue unavailable: "+String(error.message||error).slice(0,160));}
   if(!Array.isArray(rows))return [];
   const roots=this.getSources().map(r=>r.path),seen=new Set(),result=[];
   // Reuse verified paths briefly across catalogue publications, including metadata-only updates.
-  const rootKey=JSON.stringify(roots),now=Date.now();
+  const rootKey=JSON.stringify(roots)+":"+this.mountCacheKey(),now=Date.now();
   const previous=this.pathChecks?.rootKey===rootKey?this.pathChecks.entries:new Map(),entries=new Map();
   const candidates=rows.filter(r=>r&&["movie","tv"].includes(r.kind)&&typeof r.nativePath==="string"&&!seen.has(r.nativePath)&&seen.add(r.nativePath));seen.clear();
   for(let i=0;i<candidates.length;i+=48){await Promise.all(candidates.slice(i,i+48).map(async r=>{

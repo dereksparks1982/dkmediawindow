@@ -66,24 +66,31 @@ const uiYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function loadCatalogue(){if(catalogueLoaded===catalogueRevision)return;if(catalogueLoad){await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();return;}const revision=catalogueRevision;catalogueLoad=(async()=>{const [nextFolders,raw]=await Promise.all([store.folders(),store.entries()]);const rows=[];for(let i=0;i<raw.length;i++){const row=raw[i];if((!nativeBridge||!store.excludedDiscovery?.(row))&&visibleLibraryItem(row))rows.push(row);if(i&&i%2048===0)await uiYield();}if(revision!==catalogueRevision)return;folders=nextFolders;all=nativeBridge?suppressExactDuplicates(rows):rows;if(nativeBridge)await handoffDuplicateHistory();ensureCatalogueIndex();window.DKCollections?.rebuildLocal(rows);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);await readSeriesMetadata();catalogueLoaded=revision;publishViewerCatalog();scheduleDuplicateVerification();})().finally(()=>{catalogueLoad=null;});await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();}
 // Only filter the visible catalog. Preserve records, art and resume data.
 let sourceConnectivity=new Map(),sourceMounts=new Map(),sourceTopologySignature="",sourceRefreshSerial=0,availabilityRenderTimer=null;
+const knownMountKey="dk-media-window.library.known-mount-points.v1";
+let knownMountPoints=new Map();try{const raw=JSON.parse(localStorage.getItem(knownMountKey)||"[]");if(Array.isArray(raw))knownMountPoints=new Map(raw.filter(v=>Array.isArray(v)&&typeof v[0]==="string"&&Array.isArray(v[1])).map(([id,points])=>[id,points.filter(p=>typeof p==="string"&&p.startsWith("/")&&p!=="/").slice(0,512)]));}catch(_){}
+const pathWithin=(root,target)=>typeof root==="string"&&typeof target==="string"&&(target===root||target.startsWith(root==="/"?"/":root+"/"));
+const removablePath=p=>["/media","/run/media","/mnt"].some(root=>pathWithin(root,p));
+function mountDevice(identity){try{const [major,minor]=identity.split("|")[0].split(":").map(BigInt);return ((major&0xfffn)<<8n)|(minor&0xffn)|((minor&~0xffn)<<12n)|((major&~0xfffn)<<32n);}catch(_){return null;}}
 async function refreshSourceConnectivity(){
  if(!nativeBridge?.sourceStatuses)return false;
  const serial=++sourceRefreshSerial,statuses=await nativeBridge.sourceStatuses();
  if(serial!==sourceRefreshSerial)return false;
  if(!Array.isArray(statuses))return false;
  const next=new Map(statuses.filter(s=>typeof s?.id==="string"&&typeof s.connected==="boolean").map(s=>[s.id,s.connected]));
- const mounts=new Map(statuses.filter(s=>typeof s?.id==="string").map(s=>[s.id,Array.isArray(s.mounts)?s.mounts:[]]));
+ const mounts=new Map(statuses.filter(s=>typeof s?.id==="string").map(s=>[s.id,(Array.isArray(s.mounts)?s.mounts:[]).filter(m=>typeof m?.point==="string"&&typeof m.identity==="string").sort((a,b)=>b.point.length-a.point.length).map(m=>({...m,device:mountDevice(m.identity)?.toString()||null}))]));
+ let memoryChanged=false;for(const [id,points] of mounts){const prior=knownMountPoints.get(id)||[],updated=[...new Set([...prior,...points.filter(m=>m.point!=="/").map(m=>m.point)])].sort((a,b)=>b.length-a.length).slice(0,512);if(JSON.stringify(prior)!==JSON.stringify(updated)){knownMountPoints.set(id,updated);memoryChanged=true;}}
+ if(memoryChanged)try{localStorage.setItem(knownMountKey,JSON.stringify([...knownMountPoints]));}catch(_){}
  const signature=JSON.stringify([...mounts]);
  const topologyChanged=signature!==sourceTopologySignature;
  const changed=topologyChanged||next.size!==sourceConnectivity.size||[...next].some(([id,value])=>sourceConnectivity.get(id)!==value);
- const reconnected=newlyConnectedSource(sourceConnectivity,next)||topologyChanged&&[...next.values()].some(Boolean);
+ const reconnected=newlyConnectedSource(sourceConnectivity,next)||[...mounts].some(([id,points])=>next.get(id)===true&&points.some(m=>!(sourceMounts.get(id)||[]).some(old=>old.point===m.point&&old.identity===m.identity)));
  sourceConnectivity=next;sourceMounts=mounts;sourceTopologySignature=signature;
  if(changed){
   invalidateCatalogue();
   // Remove cached rows immediately, even if an automatic scan noticed the
   // disconnect first or a long catalogue refresh is already in progress.
-  all=all.filter(visibleLibraryItem);indexSource=null;metroPools=null;
-  if(discoverSelection?.local&&!connectedLibraryItem(discoverSelection.local)){clearFeature();if(homePage==="home")nextLocal();}
+  all=all.filter(visibleLibraryItem);indexSource=null;metroPools=null;publishViewerCatalog();
+  if(discoverSelection?.local&&!visibleLibraryItem(discoverSelection.local)){$("dkDiscoverDetailsDialog")?.close();clearFeature();if(homePage==="home")nextLocal();}
   window.dispatchEvent(new Event("dk-library-availability-changed"));
   clearTimeout(availabilityRenderTimer);availabilityRenderTimer=setTimeout(()=>{availabilityRenderTimer=null;void render().catch(()=>{});},0);
  }
@@ -92,15 +99,16 @@ async function refreshSourceConnectivity(){
 }
 function mountedCatalogueRow(row,sources,connectivity,mounts){
  if(row.source!=="native")return true;
- const within=(root,target)=>typeof root==="string"&&typeof target==="string"&&(target===root||target.startsWith(root==="/"?"/":root+"/"));
- // Match the actual file location rather than trusting an old source ID.
- const source=sources.find(src=>within(src.path,row.nativePath));
+ const source=sources.filter(src=>pathWithin(src.path,row.nativePath)).sort((a,b)=>b.path.length-a.path.length)[0];
  if(!source||connectivity.get(source.id)!==true)return false;
- const points=mounts.get(source.id)||[];
- if(row.volumeIdentity&&points.length){
-  const actual=points.find(m=>within(m.point,row.nativePath));
-  if(!actual||actual.identity!==row.volumeIdentity)return false;
- }
+ const points=mounts.get(source.id)||[],actual=points.find(m=>pathWithin(m.point,row.nativePath));
+ if(!actual)return false;
+ if(removablePath(row.nativePath)&&!removablePath(actual.point))return false;
+ const expected=(knownMountPoints.get(source.id)||[]).find(point=>pathWithin(point,row.nativePath));
+ if(expected&&!pathWithin(expected,actual.point))return false;
+ if(row.volumeIdentity)return actual.identity===row.volumeIdentity;
+ const device=typeof row.fileNode==="string"?row.fileNode.split(":")[0]:null;
+ if(device&&actual.device&&device!==actual.device)return false;
  return true;
 }
 function connectedLibraryItem(row){return !nativeBridge||mountedCatalogueRow(row,assignedSources,sourceConnectivity,sourceMounts);}
@@ -2149,7 +2157,7 @@ function orderedShelf(kind,rows,key,stamp,promoteChanges){
 function orderedContinueRows(){
  // Reconcile all categories together so switching Movies/TV never makes
  // old hidden-by-filter cards look like newly played entries.
- const eligible=all.filter(r=>needsContinue(r)&&!(nativeBridge&&/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"")));
+ const eligible=all.filter(r=>visibleLibraryItem(r)&&needsContinue(r)&&!(nativeBridge&&/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"")));
  return orderedShelf("continue",eligible,r=>r.id,continueStartStamp,true);
 }
 function shelfArrowTarget(scroll,max,starts,direction){
@@ -2653,7 +2661,7 @@ function publishViewerCatalog(){
  if(viewerPublishTimer||viewerPublishing)return;
  viewerPublishTimer=setTimeout(async()=>{
   viewerPublishTimer=null;viewerPublishing=true;viewerPublishDirty=false;
-  try{const snapshot=all,rows=[];for(let i=0;i<snapshot.length;i++){const r=snapshot[i];if(r.source==="native"&&!r.missing&&!r.unavailable&&!store.excludedDiscovery?.(r))rows.push({id:r.id,nativePath:r.nativePath,kind:r.kind,title:r.title,series:r.series,episodeTitle:r.episodeTitle,year:r.year,season:r.season,episode:r.episode,genres:cinemaGenres(r),description:r.movieDetails?.description||r.episodeDescription||r.episodeDetails?.description||"",keywords:r.movieDetails?.keywords||r.episodeDetails?.keywords||[]});if(i&&i%1024===0)await uiYield();}await nativeBridge.publishViewerCatalog(rows);}catch(_){}finally{viewerPublishing=false;if(viewerPublishDirty)publishViewerCatalog();}
+  try{const snapshot=all,rows=[];for(let i=0;i<snapshot.length;i++){const r=snapshot[i];if(r.source==="native"&&visibleLibraryItem(r)&&!store.excludedDiscovery?.(r))rows.push({id:r.id,nativePath:r.nativePath,kind:r.kind,title:r.title,series:r.series,episodeTitle:r.episodeTitle,year:r.year,season:r.season,episode:r.episode,genres:cinemaGenres(r),description:r.movieDetails?.description||r.episodeDescription||r.episodeDetails?.description||"",keywords:r.movieDetails?.keywords||r.episodeDetails?.keywords||[]});if(i&&i%1024===0)await uiYield();}await nativeBridge.publishViewerCatalog(rows);}catch(_){}finally{viewerPublishing=false;if(viewerPublishDirty)publishViewerCatalog();}
  },10000);
 }
 
@@ -4092,7 +4100,7 @@ function profile(){
  return {scores,learned:seen.size>=3};
 }
 function pickMovie(p){
- const pool=all.filter(r=>r.kind==="movie"&&cinemaEligible(r)&&!r.missing&&!r.unavailable);
+ const pool=all.filter(r=>r.kind==="movie"&&cinemaEligible(r)&&visibleLibraryItem(r));
  if(!pool.length)return null;
  const choices=pool.length>1?pool.filter(r=>r.id!==featureId):pool;
  if(!p.learned)return choices[Math.floor(Math.random()*choices.length)];
@@ -4102,6 +4110,34 @@ function clearFeature(){
  clearTimeout(featureTimer);featureTimer=null;featureEpoch++;externalShowing=false;externalBusy=false;
  discoveryDisplayId=null;discoverSelection=null;
  if(cinema)clearBackdrop(cinema.hero);
+}
+const discoverArtPending=new Map(),discoverArtFailures=new Map();
+async function decodedDiscoverImage(blob){if(!blob?.size)return false;const url=URL.createObjectURL(blob);try{const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0&&img.naturalHeight>0;}catch(_){return false;}finally{URL.revokeObjectURL(url);}}
+async function discoverNetworkImage(key,urls){
+ if(discoverArtPending.has(key))return discoverArtPending.get(key);
+ if((discoverArtFailures.get(key)||0)>Date.now())return null;
+ const task=(async()=>{for(const url of urls){try{const response=await nativeBridge.metadataRequest(url,"image");if(!response.ok||!/^image\/(jpeg|png|webp)$/.test(response.mime))continue;const blob=new Blob([response.bytes],{type:response.mime});if(await decodedDiscoverImage(blob)){await store.saveArtwork(key,blob,"Discover").catch(()=>{});discoverArtFailures.delete(key);return blob;}}catch(_){}}
+ discoverArtFailures.set(key,Date.now()+120000);while(discoverArtFailures.size>512)discoverArtFailures.delete(discoverArtFailures.keys().next().value);return null;})().finally(()=>discoverArtPending.delete(key));
+ discoverArtPending.set(key,task);return task;
+}
+function applyDiscoverArt(hero,view,blob){
+ if(backdropViews.get(hero)!==view||!hero.isConnected||!blob)return false;
+ if(view.url)URL.revokeObjectURL(view.url);view.url=URL.createObjectURL(blob);
+ hero.style.setProperty("--dk-detail-backdrop",'url("'+view.url+'")');hero.classList.add("dk-has-detail-backdrop");return true;
+}
+async function paintDiscoverLocal(hero,row){
+ const key=backdropKey(row,"item"),view={id:key,url:null,loading:true};backdropViews.set(hero,view);
+ try{const valid=()=>backdropViews.get(hero)===view&&visibleLibraryItem(row);
+ const backdrop=(await store.artwork(key))?.blob;if(!valid())return;
+ if(backdrop&&await decodedDiscoverImage(backdrop)){if(valid())applyDiscoverArt(hero,view,backdrop);return;}
+ const posterKey=artId(row),cached=(await store.artwork(posterKey))?.blob;
+ if(cached&&await decodedDiscoverImage(cached)&&valid())applyDiscoverArt(hero,view,cached);
+ const urls=[];if(row.nativePath)urls.push("dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:"Movie",scope:"item",image:"Backdrop"}));
+ const imdb=row.manualMatch?.providerIds?.Imdb||row.jellyfinIdentity?.providerIds?.Imdb;if(/^tt\d+$/.test(imdb||""))urls.push("https://images.metahub.space/background/medium/"+imdb+"/img");
+ const remote=await discoverNetworkImage(key,urls);if(!valid())return;
+ if(remote){applyDiscoverArt(hero,view,remote);return;}
+ if(!view.url){const poster=await findArtwork(row,posterKey);if(valid()&&poster&&await decodedDiscoverImage(poster)&&valid())applyDiscoverArt(hero,view,poster);}
+ }catch(_){}finally{view.loading=false;}
 }
 function nextLocal(){
  if(homePage!=="home"||!cinema)return;
@@ -4115,7 +4151,7 @@ function nextLocal(){
   copy.append(create("span","dk-hero-kicker","From Your Library"),create("h1",null,name),
    create("p","dk-hero-meta",[r.year,d.runtime?d.runtime+" min":"",...cinemaGenres(r).slice(0,3)].filter(Boolean).join(" · ")),
    create("p","dk-hero-description",description));
-  layout.append(copy);hero.append(layout);void paintBackdrop(hero,r,"item");
+  layout.append(copy);hero.append(layout);void paintDiscoverLocal(hero,r);
  }else{
   hero.append(create("span","dk-hero-kicker","From Your Library"),create("h1",null,"Welcome to Kinehall"),
    create("p",null,"Add a movie folder to begin."),cinemaButton("Library Management","Library Management",()=>void openLibraryManagement()));
@@ -4357,13 +4393,14 @@ async function discover(ticket,kind="movie"){
   );
  const next=cinemaButton("›","›",()=>nextSuggestion(ticket),"btn dk-hero-next");next.title="Next suggestion";next.setAttribute("aria-label","Next suggestion");hero.append(content,next);decorateDiscover();
  featureTimer=setTimeout(()=>rotateFeature(ticket),14000);
- const display=discoveryDisplayId;
+ const display=discoveryDisplayId,key="discover-external:"+r.id,view={id:key,url:null,loading:true};backdropViews.set(hero,view);
  try{
-  const im=await nativeBridge.metadataRequest("https://images.metahub.space/background/medium/"+r.id+"/img","image");
-  if(ticket!==featureEpoch||discoveryDisplayId!==display||!im.ok||!/^image\/(jpeg|png|webp)$/.test(im.mime))return;
-  const url=URL.createObjectURL(new Blob([im.bytes],{type:im.mime}));
-  backdropViews.set(hero,{id:"discovery:"+r.id,url});hero.style.setProperty("--dk-detail-backdrop",'url("'+url+'")');hero.classList.add("dk-has-detail-backdrop");
- }catch(_){}
+ const valid=()=>ticket===featureEpoch&&discoveryDisplayId===display&&backdropViews.get(hero)===view;
+ const cached=(await store.artwork(key))?.blob;
+ if(cached&&await decodedDiscoverImage(cached)){if(valid())applyDiscoverArt(hero,view,cached);return;}
+ const urls=["https://images.metahub.space/background/medium/"+r.id+"/img","https://images.metahub.space/poster/medium/"+r.id+"/img"];
+ const blob=await discoverNetworkImage(key,urls);if(valid()&&blob)applyDiscoverArt(hero,view,blob);
+ }catch(_){}finally{view.loading=false;}
 }
 function navigateCinema(page){
  $("dkStudio")?.close();

@@ -2384,3 +2384,8 @@ Allow up to one second of clock rounding (at most one percent for short clips) o
 ### 1.298.0 · Radio live tile guide destination and station highlighting
 
 Windows and sidebar Radio live tiles open the Radio Guide at the selected station ID, rather than a full Player or station page. Keep the guide destination through delayed catalogue loading and pagination refreshes, center the exact row or poster, show selection separately from confirmed Now Playing/Tuned state, and keep audio in the existing mini-player with Home autoplay preference respected. Manual search, filter, page changes and scrolling release the automatic location. Reopening Radio locates the currently tuned station when available. Source implementation only; installed runtime acceptance remains pending.
+
+
+### 1.299.0 · External drive visibility and Discover artwork fallback
+
+Check the deepest live mount for native catalogue rows, including legacy rows without volume identity, remembered mount boundaries and recorded filesystem device numbers. Keep disconnected media out of the visible catalogue, history shelves, Discover, tiles and viewer publication without deleting stored records. Reconnect at the original path restores matching records; changed device identity may need incremental reconciliation. My TV catalogue and file verification caches include mount topology. Discover decodes cached backdrops, falls back to cached posters, requests alternate provider artwork and backs off failed requests for two minutes; late requests cannot overwrite a different title. Source changes only; installed acceptance remains pending.

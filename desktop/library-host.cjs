@@ -121,7 +121,7 @@ function sourceMounted(source,mounts){
   if(!fs.statSync(target).isDirectory())return false;
   const removable=["/media","/run/media","/mnt"];
   if(!removable.some(root=>inSource(root,target)))return true;
-  return mounts.some(m=>m.point!=="/"&&removable.some(root=>inSource(root,m.point))&&inSource(m.point,target));
+  return mounts.some(m=>m.point!=="/"&&removable.some(root=>inSource(root,m.point))&&(inSource(m.point,target)||inSource(target,m.point)));
  }catch(_){return false;}
 }
 function saveLibrarySources(rows){
