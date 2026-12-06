@@ -49,3 +49,8 @@ Original implementation based on [ETSI EN 300 706 V1.2.1](https://www.etsi.org/d
 ### VLC-C05 first persistent assessment (1.310.0)
 
 See [VLC_MODULE_ASSESSMENT.json](VLC_MODULE_ASSESSMENT.json). 38 of 496 modules have source-level partial assessments with existing regression references and explicit limits; 458 remain unassessed. No module is marked verified. Run `python3 maintenance/audit_vlc_modules.py --summary` for the outstanding IDs, or omit the switch for individual evidence. This is an audit milestone, not closure or a percentage of user-facing parity. Prefer public-domain, MIT/BSD/ISC/Apache and similar permissive code; do not introduce new GPL/LGPL or paid dependencies without owner approval. Keep proprietary format compatibility on the roadmap regardless of source implementation choice.
+
+
+### VLC-C03 native audio settings (1.311.0)
+
+Select enumerated output devices through the existing private runtime, refresh device list, mute and change speed using bounded presets. Device changes can interrupt output and do not establish sample-accurate continuity. Installed runtime, encoded gapless fixtures, physical output and full Player integration remain open. No new code imports.

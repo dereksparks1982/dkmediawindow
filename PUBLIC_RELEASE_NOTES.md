@@ -1,3 +1,7 @@
+## 1.311.0: Native audio output and speed controls
+
+- Extend the existing native audio queue with runtime-enumerated audio device selection, device refresh, mute and six speed presets (0.5×–2×). Validate devices against the runtime list, bound labels, and preserve the ordinary player route. Switching output can interrupt gapless playback; installed runtime and physical output verification pending. No new dependencies.
+
 ## 1.310.0: Persistent VLC module assessment
 
 - Map 38 of 496 pinned VLC module identifiers to existing DK implementation evidence and specific remaining limitations. Retain 458 unassessed identifiers, add a default assessment and concise gap report, and reject unknown IDs or unsupported assessment claims. No playback or dependency changes; installed parity not certified.

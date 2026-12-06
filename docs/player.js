@@ -6126,6 +6126,12 @@
     track.setAttribute("aria-label","Queue track");repeat.setAttribute("aria-label","Repeat mode");
     for(const [value,label] of [["off","Off"],["track","Repeat track"],["queue","Repeat queue"]]){const option=document.createElement("option");option.value=value;option.textContent=label;repeat.append(option);}
     trackLabel.append("Track ",track);repeatLabel.append("Repeat ",repeat);
+    const device=document.createElement("select"),speed=document.createElement("select"),mute=document.createElement("input"),deviceLabel=document.createElement("label"),speedLabel=document.createElement("label"),muteLabel=document.createElement("label");
+    device.setAttribute("aria-label","Audio output device");speed.setAttribute("aria-label","Playback speed");mute.type="checkbox";mute.setAttribute("aria-label","Mute native audio");
+    const defaultDevice=document.createElement("option");defaultDevice.value="auto";defaultDevice.textContent="System default";device.append(defaultDevice);
+    for(const rate of [0.5,0.75,1,1.25,1.5,2]){const option=document.createElement("option");option.value=String(rate);option.textContent=rate+"×";speed.append(option);}speed.value="1";
+    const refreshDevices=button("Refresh audio devices",()=>void request("devices"));
+    deviceLabel.append("Audio output ",device);speedLabel.append("Speed ",speed);muteLabel.append(mute," Mute");
     const paint=r=>{
       if(!r)return;
       const i=r.index;
@@ -6138,8 +6144,15 @@
         elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";
       }
       if(Number.isFinite(r.volume)&&document.activeElement!==vol)vol.value=String(r.volume);
+      if(typeof r.muted==="boolean")mute.checked=r.muted;
+      if([0.5,0.75,1,1.25,1.5,2].includes(r.speed)&&document.activeElement!==speed)speed.value=String(r.speed);
+      if(Array.isArray(r.devices)){
+        device.replaceChildren();
+        for(const d of r.devices){if(typeof d?.name!=="string")continue;const option=document.createElement("option");option.value=d.name;option.textContent=d.description||d.name;device.append(option);}
+      }
+      if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat])b.disabled=!id||starting;};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices])b.disabled=!id||starting;};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
@@ -6153,7 +6166,7 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){end();message.textContent=e.message||"Native queue ended.";}}
+        catch(e){if(rev===epoch){if(action==="device"||action==="devices"||action==="speed"||action==="mute"){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(!r&&rev===epoch)end();}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
@@ -6161,7 +6174,8 @@
     const pause=button("Pause",()=>void request("pause")),previous=button("Previous",()=>void request("previous")),next=button("Next",()=>void request("next")),close=button("Close / Stop",()=>{end();dialog.close();});
     seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
     track.onchange=()=>void request("select",Number(track.value));repeat.onchange=()=>void request("repeat",repeat.value);
-    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
+    device.onchange=()=>void request("device",device.value);speed.onchange=()=>void request("speed",Number(speed.value));mute.onchange=()=>void request("mute",mute.checked);
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,seekLabel,volLabel,buttons);document.body.append(dialog);controls();
     dialog.addEventListener("close",()=>{if(id||starting)end();});
     dialog.addEventListener("cancel",()=>end());
     window.addEventListener("pagehide",()=>{if(id||starting)end();});
@@ -6172,12 +6186,12 @@
         status("Native gapless playback requires 2–64 local audio-only queue items.");return;
       }
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});repeat.value="off";
+      rows=items;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value));
         if(rev!==epoch){return;}
-        id=result.id;starting=false;controls();await request("status");
+        id=result.id;starting=false;controls();await request("devices");
         if(id&&rev===epoch)timer=setInterval(()=>{if(!polling&&id){polling=true;void request("status").finally(()=>{if(rev===epoch)polling=false;});}},500);
       }catch(e){if(rev===epoch){end();message.textContent=e.message||"Native gapless playback unavailable.";}}
     });

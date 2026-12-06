@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const host=fs.readFileSync(path.join(__dirname,"../codec-host.cjs"),"utf8");
+const player=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const parse=new Function(host.slice(host.indexOf("function nativeQueueDevices("),host.indexOf("async function nativeQueueControl("))+"return nativeQueueDevices")();
+assert.deepEqual(parse(null),[{name:"auto",description:"System default"}]);
+const items=parse([{name:"auto"},{name:"alsa/default",description:"Default"},{name:"alsa/default",description:"Duplicate"},{name:"bad\nname"},{name:"x".repeat(257)},{name:"pulse/test",description:"Test\noutput"}]);
+assert.deepEqual(items.map(d=>d.name),["auto","alsa/default","pulse/test"]);
+assert.equal(items[2].description,"Test output");
+assert.equal(parse(Array.from({length:100},(_,i)=>({name:"device/"+i}))).length,64);
+assert(host.includes('devices.some(d=>d.name===value)'));
+assert(host.includes('[0.5,0.75,1,1.25,1.5,2].includes(value)'));
+assert(player.includes('await request("devices")'));
+assert(player.includes('request("mute",mute.checked)'));
+console.log("PASS native audio device normalization and settings wiring");

@@ -1177,6 +1177,18 @@ async function nativeQueueStart(event,entries,volume){
  }catch(error){if(nativeQueue===s)closeNativeQueue();throw error;}
  finally{await Promise.all(handles.map(h=>h.close().catch(()=>{})));}
 }
+function nativeQueueDevices(rows){
+ const out=[{name:"auto",description:"System default"}],seen=new Set(["auto"]);
+ if(!Array.isArray(rows))return out;
+ for(const row of rows){
+  const name=row?.name;
+  if(typeof name!=="string"||!name.length||name.length>256||/[\x00-\x1f\x7f]/.test(name)||seen.has(name))continue;
+  const description=typeof row.description==="string"?row.description.replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,160):"";
+  out.push({name,description:description||name});seen.add(name);
+  if(out.length>=64)break;
+ }
+ return out;
+}
 async function nativeQueueControl(event,id,action,value){
  const s=nativeQueue;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
@@ -1190,12 +1202,20 @@ async function nativeQueueControl(event,id,action,value){
   await queueRPC(s,["set_property","loop-playlist",value==="queue"?"inf":"no"]);
   s.repeat=value;
  }
+ else if(action==="mute"&&typeof value==="boolean")await queueRPC(s,["set_property","mute",value]);
+ else if(action==="speed"&&[0.5,0.75,1,1.25,1.5,2].includes(value))await queueRPC(s,["set_property","speed",value]);
+ else if(action==="devices")s.devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));
+ else if(action==="device"&&typeof value==="string"){
+  const devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));s.devices=devices;
+  if(!devices.some(d=>d.name===value))throw Error("Audio device is no longer available");
+  await queueRPC(s,["set_property","audio-device",value]);
+ }
  else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
  else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
  else if(action!=="status")throw Error("Invalid native queue control");
- const [index,position,duration,paused,volume]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume"].map(k=>queueGet(s,k).catch(()=>null)));
+ const [index,position,duration,paused,volume,muted,speed,device]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume","mute","speed","audio-device"].map(k=>queueGet(s,k).catch(()=>null)));
  if(nativeQueue!==s)return null;
- return {index,position,duration,paused,volume,count:s.size,repeat:s.repeat||"off"};
+ return {index,position,duration,paused,volume,muted,speed,device,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){
