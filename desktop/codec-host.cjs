@@ -1388,7 +1388,7 @@ async function subtitleVtt(localPath,index,page="subtitle") {
     throw new Error("This subtitle track is graphical or unsupported");
   const data=await processOutput(binary("ffmpeg"),[
     "-hide_banner","-v","error","-nostdin",
-    ...(teletext?["-c:s","libzvbi_teletextdec","-txt_format","text","-txt_page",selectedPage]:[]),
+    ...(teletext?["-c:s:"+ordinal,"libzvbi_teletextdec","-txt_format","text","-txt_page",selectedPage]:[]),
     "-i",selectedFile(localPath),"-map","0:s:"+ordinal,
     "-c:s","webvtt","-f","webvtt","pipe:1"
   ],90000,4*1024*1024);

@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const src=fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8");
+const api=new Function(src.slice(src.indexOf("  function teletextStep("),src.indexOf("  const subtitleTrackSelect=byId"))+"return {teletextStep,teletextRecordedPages,teletextRecordedIndex}")();
+assert.equal(api.teletextStep("899",1),"100");assert.equal(api.teletextStep("100",-1),"899");assert.equal(api.teletextStep("",1),"101");assert.equal(api.teletextStep("888",0),"888");assert.equal(api.teletextStep("888",1000),"888");
+const rows=api.teletextRecordedPages("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<c>News</c> &amp; Weather\n\n2\n00:00:10.000 --> 00:00:12.000\nSecond &lt;b&gt;\n\n00:00:13.000 --> 00:00:12.000\nInvalid");
+assert.deepEqual(rows,[{start:1,end:5,body:"News & Weather"},{start:10,end:12,body:"Second <b>"}]);
+assert.equal(api.teletextRecordedIndex(rows,0),0);assert.equal(api.teletextRecordedIndex(rows,9),0);assert.equal(api.teletextRecordedIndex(rows,10),1);assert.equal(api.teletextRecordedIndex([],0),-1);
+assert.deepEqual(api.teletextRecordedPages("not a caption"),[]);
+assert(src.includes("ttReaderText.textContent=r?.body"));assert(src.includes("ttReadCache.size>=4"));
+console.log("PASS teletext page navigation and recorded text reader policy");

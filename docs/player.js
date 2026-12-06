@@ -7733,6 +7733,40 @@
       clearSubtitles();
     chooseSubtitleTrack(selected);
   };
+  function teletextStep(page,delta){
+    const current=/^[1-8]\d{2}$/.test(page)?Number(page):100;
+    if(!Number.isInteger(delta)||Math.abs(delta)>799)return String(current);
+    return String(100+((current-100+delta)%800+800)%800);
+  }
+  function teletextRecordedPages(vtt){
+    if(typeof vtt!=="string"||vtt.length>4*1024*1024||!/^WEBVTT(?:\s|$)/.test(vtt))return [];
+    const parse=value=>{
+      const m=/^(?:(\d+):)?([0-5]\d):([0-5]\d)\.(\d{3})$/.exec(value);
+      return m?Number(m[1]||0)*3600+Number(m[2])*60+Number(m[3])+Number(m[4])/1000:NaN;
+    };
+    const rows=[];
+    for(const block of vtt.replace(/\r\n?/g,"\n").split(/\n[ \t]*\n/)){
+      const lines=block.split("\n");
+      const i=lines.findIndex(line=>/^\s*(?:\d+:)?[0-5]\d:[0-5]\d\.\d{3}\s+-->/.test(line));
+      if(i<0)continue;
+      const m=/^\s*(\S+)\s+-->\s+(\S+)/.exec(lines[i]);
+      if(!m)continue;
+      const start=parse(m[1]),end=parse(m[2]);
+      if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
+      const body=lines.slice(i+1).join("\n").replace(/<[^>\n]*>/g,"").replace(/&(?:amp|lt|gt|nbsp|lrm|rlm);/g,e=>({"&amp;":"&","&lt;":"<","&gt;":">","&nbsp;":" ","&lrm;":"","&rlm;":""}[e])).trim().slice(0,12000);
+      if(!body)continue;
+      if(rows.length>=3000)break;
+      rows.push({start,end,body});
+    }
+    return rows.sort((a,b)=>a.start-b.start||a.end-b.end);
+  }
+  function teletextRecordedIndex(rows,at){
+    if(!rows.length)return -1;
+    if(!Number.isFinite(at)||at<rows[0].start)return 0;
+    let low=0,high=rows.length-1;
+    while(low<high){const mid=Math.ceil((low+high)/2);if(rows[mid].start<=at)low=mid;else high=mid-1;}
+    return low;
+  }
   const subtitleTrackSelect=byId("subtitleTrackSelect");
   const teletextControl=document.createElement("div"),teletextInput=document.createElement("input"),teletextApply=document.createElement("button"),teletextLabel=document.createElement("label");
   teletextControl.hidden=true;teletextInput.type="text";teletextInput.id="dkTeletextPage";teletextInput.inputMode="numeric";teletextInput.maxLength=3;teletextInput.placeholder="Auto";teletextLabel.htmlFor=teletextInput.id;teletextLabel.textContent="Teletext subtitle page (blank = automatic)";teletextApply.type="button";teletextApply.className="btn small";teletextApply.textContent="Apply teletext page";teletextControl.append(teletextLabel,teletextInput,teletextApply);subtitleTrackSelect.after(teletextControl);
@@ -7750,7 +7784,87 @@
       else{await loadNativeSubtitle(item,track,index,page);if(dvdSubOn(item))item.teletextBitmap=true;}
     }finally{teletextModeBusy=false;teletextGraphics.disabled=false;teletextApply.disabled=false;if(current()===item)refreshSubtitleTrackOptions();}
   };
-  teletextApply.onclick=()=>{if(teletextModeBusy)return;const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];if(item!==teletextSelection?.item||track?.codec!=="dvb_teletext")return;const page=teletextInput.value.trim()||"subtitle";if(page!=="subtitle"&&!/^[1-8][0-9]{2}$/.test(page)){status("Enter a teletext page from 100 to 899.");return;}if(isBitmapTeletext(item,track)){if(item.dvdSubtitleBusy)return;item.teletextPages ||= {};item.teletextPages[index]=page;void changeDVDSubtitle(item,index);}else void loadNativeSubtitle(item,track,index,page);};
+  const teletextNav=document.createElement("div");teletextNav.className="inline-buttons";
+  const ttButton=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn small";b.textContent=label;b.onclick=fn;return b;};
+  const ttPrev=ttButton("Previous page",()=>{teletextInput.value=teletextStep(teletextInput.value,-1);});
+  const ttIndex=ttButton("Page 100",()=>{teletextInput.value="100";});
+  const ttNext=ttButton("Next page",()=>{teletextInput.value=teletextStep(teletextInput.value,1);});
+  const ttAuto=ttButton("Automatic subtitles",()=>{teletextInput.value="";teletextApply.click();});
+  teletextNav.append(ttPrev,ttIndex,ttNext,ttAuto);teletextControl.append(teletextNav);
+  const ttReader=document.createElement("section");ttReader.hidden=true;
+  const ttReaderStatus=document.createElement("p");ttReaderStatus.className="helper";ttReaderStatus.setAttribute("role","status");
+  const ttReaderText=document.createElement("pre");ttReaderText.tabIndex=0;ttReaderText.style.cssText="white-space:pre-wrap;overflow:auto;max-height:18rem;overflow-wrap:anywhere";
+  let ttReadBusy=false,ttReadEpoch=0,ttReadItem=null,ttReadTrack=-1,ttReadPage="",ttReadRows=[],ttReadIndex=-1;
+  const ttReadCache=new Map();
+  const ttReaderActions=document.createElement("div");ttReaderActions.className="inline-buttons";
+  const paintTTReader=()=>{
+    const r=ttReadRows[ttReadIndex];
+    ttReaderText.textContent=r?.body||"";
+    if(r)ttReaderStatus.textContent="Page "+ttReadPage+" · "+(ttReadIndex+1)+" of "+ttReadRows.length+" · "+time(r.start)+" – "+time(r.end);
+    ttReadBack.disabled=!r||ttReadIndex<=0;ttReadForward.disabled=!r||ttReadIndex>=ttReadRows.length-1;ttReadNow.disabled=!r;
+  };
+  const ttReadBack=ttButton("Previous update",()=>{if(ttReadIndex>0){ttReadIndex--;paintTTReader();}});
+  const ttReadForward=ttButton("Next update",()=>{if(ttReadIndex+1<ttReadRows.length){ttReadIndex++;paintTTReader();}});
+  const ttReadNow=ttButton("Current video time",()=>{ttReadIndex=teletextRecordedIndex(ttReadRows,playbackSeconds());paintTTReader();});
+  const closeTTReader=()=>{ttReadEpoch++;ttReader.hidden=true;ttReadRows=[];ttReadIndex=-1;ttReaderText.textContent="";};
+  const ttReadClose=ttButton("Close page reader",closeTTReader);
+  ttReaderActions.append(ttReadBack,ttReadForward,ttReadNow,ttReadClose);ttReader.append(ttReaderStatus,ttReaderText,ttReaderActions);
+  const ttRead=ttButton("Read recorded page",async()=>{
+    const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
+    if(ttReadBusy||!isRecordedTeletext(item,track)||item!==teletextSelection?.item||state.stopped)return;
+    const page=teletextInput.value.trim()||"100";
+    if(!/^[1-8]\d{2}$/.test(page)){status("Enter a teletext page from 100 to 899.");return;}
+    if(ttReadItem!==item||ttReadTrack!==index){ttReadCache.clear();ttReadItem=item;ttReadTrack=index;}
+    const epoch=++ttReadEpoch;
+    ttReadBusy=true;ttRead.disabled=true;ttReader.hidden=false;ttReadRows=[];ttReadIndex=-1;ttReadPage=page;
+    paintTTReader();ttReaderStatus.textContent="Reading recorded teletext page "+page+"…";
+    try{
+      let rows=ttReadCache.get(page);
+      if(!rows){
+        const raw=await localCodecBridge.subtitleVtt(item.file,index,page);
+        if(epoch!==ttReadEpoch||current()!==item||teletextSelection?.index!==index||state.stopped)return;
+        rows=teletextRecordedPages(raw);
+        if(!rows.length)throw Error("No text updates found");
+        // Keep at most four decoded pages and a bounded text budget.
+        if(rows.reduce((n,r)=>n+r.body.length,0)<=1024*1024){
+          if(ttReadCache.size>=4)ttReadCache.delete(ttReadCache.keys().next().value);
+          ttReadCache.set(page,rows);
+        }
+      }
+      if(epoch!==ttReadEpoch||current()!==item||teletextSelection?.index!==index||state.stopped)return;
+      ttReadRows=rows;ttReadIndex=teletextRecordedIndex(rows,playbackSeconds());paintTTReader();
+    }catch(_){if(epoch===ttReadEpoch&&current()===item){ttReaderStatus.textContent="No readable recorded updates for page "+page+". Try another page.";}}
+    finally{ttReadBusy=false;ttRead.disabled=false;}
+  });
+  ttRead.hidden=true;teletextControl.append(ttRead,ttReader);
+  teletextApply.onclick=async()=>{
+    if(teletextModeBusy)return;
+    const item=current(),index=teletextSelection?.index,track=item?.nativeSubtitleTracks?.[index];
+    if(item!==teletextSelection?.item||track?.codec!=="dvb_teletext"||state.stopped||item.dvdSubtitleBusy)return;
+    const page=teletextInput.value.trim()||"subtitle";
+    if(page!=="subtitle"&&!/^[1-8][0-9]{2}$/.test(page)){status("Enter a teletext page from 100 to 899.");return;}
+    const previous=item.teletextPages?.[index]||"subtitle";
+    teletextModeBusy=true;teletextApply.disabled=teletextGraphics.disabled=true;
+    try{
+      if(isBitmapTeletext(item,track)){
+        item.teletextPages ||= {};item.teletextPages[index]=page;
+        const ok=await changeDVDSubtitle(item,index);
+        if(!ok&&current()===item&&!state.stopped){
+          item.teletextPages[index]=previous;
+          if(previous!==page)await changeDVDSubtitle(item,index);
+          status("Requested teletext page could not start; previous page selection restored.");
+        }
+      }else await loadNativeSubtitle(item,track,index,page);
+    }finally{
+      teletextModeBusy=false;teletextApply.disabled=teletextGraphics.disabled=false;
+      if(current()===item){
+        const selected=item.teletextPages?.[index]||"subtitle";
+        teletextInput.value=selected==="subtitle"?"":selected;
+        refreshSubtitleTrackOptions();
+      }
+    }
+  };
+  teletextInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();event.stopPropagation();teletextApply.click();}});
   refreshSubtitleTrackOptions=()=>{
     if(!subtitleTrackSelect)return;
     const tr=text=>window.DKLocale?.t(text)||text;
@@ -7827,6 +7941,8 @@
     const isTeletext=selectedTrack?.codec==="dvb_teletext"&&(broadcastTextAllowed(item,selectedTrack)||isLiveTeletext(item,selectedTrack));
     teletextControl.hidden=!isTeletext;
     teletextGraphicsLabel.hidden=!isTeletext||!isRecordedTeletext(item,selectedTrack);
+    ttRead.hidden=!isTeletext||!isRecordedTeletext(item,selectedTrack)||!localCodecBridge?.subtitleVtt;
+    if(ttReadItem&&(ttReadItem!==item||ttReadTrack!==selectedIndex||!isTeletext||state.stopped)){closeTTReader();ttReadCache.clear();ttReadItem=null;ttReadTrack=-1;}
     teletextGraphics.checked=item?.teletextBitmap===true;
     if(isTeletext){if(teletextSelection?.item!==item||teletextSelection?.index!==selectedIndex){const page=item.teletextPages?.[selectedIndex]||"subtitle";teletextInput.value=page==="subtitle"?"":page;teletextSelection={item,index:selectedIndex};}}else teletextSelection=null;
   };
