@@ -8378,12 +8378,20 @@
     ttBrowseBody.hidden=ttGraphicMode.checked&&!!ttGraphicData;
     if(!ttBrowseGraphic.hidden)paintTeletextCanvas(ttBrowseGraphic,ttGraphicData,ttReveal.checked,ttGraphicPhase,ttGraphicGlyphs,ttGraphicOverlays);
   };
-  const resetTTGraphics=()=>{ttHeldEntry=null;ttHold.checked=false;ttGraphicData=null;ttGraphicGlyphs=null;ttGraphicOverlays=null;redrawTTGraphics();};
+  const resetTTGraphics=()=>{clearTTEditorialLinks();ttHeldEntry=null;ttHold.checked=false;ttGraphicData=null;ttGraphicGlyphs=null;ttGraphicOverlays=null;redrawTTGraphics();};
   ttGraphicMode.onchange=ttReveal.onchange=redrawTTGraphics;
   ttHold.onchange=()=>{if(!ttHold.checked)ttHeldEntry=null;};
   setInterval(()=>{if(ttBrowsePanel.hidden||ttBrowseGraphic.hidden)return;ttGraphicPhase=!ttGraphicPhase;redrawTTGraphics();},600);
   const ttBrowseBody=document.createElement("pre");ttBrowseBody.tabIndex=0;ttBrowseBody.style.cssText="white-space:pre;overflow:auto;max-height:22rem";
   let ttBrowseSub="",ttBrowseSignature="",ttBrowseBusy=false,ttReceivedPages=[],ttDisplayedPage=null;
+  const ttEditorialRow=document.createElement("div");ttEditorialRow.className="inline-buttons";ttEditorialRow.hidden=true;ttEditorialRow.setAttribute("aria-label","Broadcast Fastext shortcuts");
+  const ttEditorialButtons=new Map();
+  for(const [slot,label,color] of [[0,"Red","#ff6666"],[1,"Green","#77df77"],[2,"Yellow","#ffdf55"],[3,"Cyan","#66e4ff"],[5,"Index",null]]){
+   const button=ttButton(label,()=>{const target=ttEditorialButtons.get(slot)?.target;if(!target)return;resetTTGraphics();ttDisplayedPage=null;ttBrowsePage.value=target.page;ttBrowseSub=target.sub;ttBrowseBody.textContent="";refreshReceivedTeletextNav();ttBrowseStatus.textContent="Waiting for linked page "+target.page+(target.sub?" / "+target.sub:"")+"…";});
+   button.disabled=true;if(color)button.style.borderColor=color;ttEditorialRow.append(button);ttEditorialButtons.set(slot,{button,label,target:null});
+  }
+  function clearTTEditorialLinks(){for(const link of ttEditorialButtons.values()){link.target=null;link.button.disabled=true;link.button.textContent=link.label;}ttEditorialRow.hidden=true;}
+  function paintTTEditorialLinks(links){clearTTEditorialLinks();if(!Array.isArray(links))return;for(const target of links.slice(0,5)){const link=ttEditorialButtons.get(target?.slot);if(!link||typeof target.page!=="string"||!/^[1-8][0-9]{2}$/.test(target.page)||typeof target.sub!=="string"||!/^(?:[0-9a-f]{4})?$/.test(target.sub))continue;link.target={page:target.page,sub:target.sub};link.button.disabled=false;link.button.textContent=link.label+" "+target.page;ttEditorialRow.hidden=false;}}
   function receivedTeletextStep(rows,currentPage,currentSub,direction,subpagesOnly){
     const candidates=rows.filter(r=>!subpagesOnly||r.page===currentPage).slice().sort((a,b)=>(a.page+"."+a.sub).localeCompare(b.page+"."+b.sub));
     if(!candidates.length)return null;
@@ -8413,6 +8421,7 @@
     if(page!==ttBrowsePage.value||sub!==ttBrowseSub)return;
     if(ttHold.checked&&result.entry&&!ttHeldEntry)ttHeldEntry=result.entry;
     const row=ttHold.checked&&ttHeldEntry?ttHeldEntry:result.entry;ttDisplayedPage=row?{page:row.page,sub:row.sub}:null;ttBrowseList.value=row?row.page+"."+row.sub:"";
+    paintTTEditorialLinks(row?.links);
     ttGraphicData=Array.isArray(row?.display)&&row.display.length===25&&row.display.every(r=>Array.isArray(r)&&r.length<=40)?row.display:null;ttGraphicGlyphs=row?.glyphs||null;ttGraphicOverlays=row?.overlays||null;redrawTTGraphics();
     ttBrowseBody.textContent=row&&typeof row.body==="string"?row.body:"";
     ttBrowseStatus.textContent=row?"Page "+row.page+" / "+row.sub+" · "+rows.length+" received subpages":result.ended?"Broadcast packet feed ended.":"Waiting for page "+page+" · "+rows.length+" received subpages";
@@ -8424,7 +8433,7 @@
     try{const ok=await changeDVDSubtitle(item,index);if(!ok&&current()===item){item.teletextBrowse=previous;if(!state.stopped)await changeDVDSubtitle(item,index);}}
     finally{ttBrowseBusy=false;ttBrowse.disabled=false;if(current()===item)refreshSubtitleTrackOptions();}
   }
-  ttBrowsePanel.append(ttBrowsePage,ttBrowseList,ttReceivedNav,ttGraphicLabel,ttRevealLabel,ttHoldLabel,ttBrowseStatus,ttBrowseGraphic,ttBrowseBody);
+  ttBrowsePanel.append(ttBrowsePage,ttBrowseList,ttReceivedNav,ttEditorialRow,ttGraphicLabel,ttRevealLabel,ttHoldLabel,ttBrowseStatus,ttBrowseGraphic,ttBrowseBody);
   ttLivePanel.append(ttLiveStatus,ttLiveText,ttLiveBack,ttLiveForward,ttLiveLatest,ttBrowse,ttBrowsePanel);
   teletextControl.append(ttLive,ttLivePanel);
   ttLive.onclick=async()=>{

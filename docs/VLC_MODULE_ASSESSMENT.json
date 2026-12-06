@@ -1464,9 +1464,11 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-broadcast-teletext.cjs",
-      "desktop/tests/vlc-teletext-enhancements.cjs"
+      "desktop/tests/vlc-teletext-enhancements.cjs",
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-teletext-fastext.cjs"
     ],
-    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
+    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open. X/27/0 broadcast Fastext editorial links and page/subpage navigation are implemented in the existing partial adapter; TOP and installed broadcast verification remain open."
   },
   "theora": {
     "status": "research",
@@ -1773,8 +1775,10 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-broadcast-teletext.cjs",
-      "desktop/tests/vlc-teletext-enhancements.cjs"
+      "desktop/tests/vlc-teletext-enhancements.cjs",
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-teletext-fastext.cjs"
     ],
-    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
+    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open. X/27/0 broadcast Fastext editorial links and page/subpage navigation are implemented in the existing partial adapter; TOP and installed broadcast verification remain open."
   }
 }

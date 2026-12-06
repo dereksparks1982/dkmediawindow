@@ -1853,6 +1853,22 @@ function ttText(cells,subset,overlays=null,row=0){
  }
  return text.trimEnd();
 }
+// X/27/0 editorial page links, Hamming 8/4 protected.
+function ttEditorialLinks(unit,mag){
+ if(unit.length!==44||ttHam(unit[4])!==0)return null;
+ const control=ttHam(unit[41]);if(control<0)return null;
+ if(!(control&8))return [];
+ const links=[];
+ for(const slot of [0,1,2,3,5]){
+  const n=Array.from(unit.subarray(5+6*slot,11+6*slot),ttHam);
+  if(n.some(v=>v<0)||n[0]>9||n[1]>9)continue;
+  const relative=(n[3]>>>3)|((n[5]&12)>>>1);
+  const targetMag=(mag^relative)||8;
+  const sub=n[2]|((n[3]&7)<<4)|(n[4]<<8)|((n[5]&3)<<12);
+  links.push({slot,page:String(targetMag*100+n[1]*10+n[0]),sub:sub===0x3f7f?"":sub.toString(16).padStart(4,"0")});
+ }
+ return links;
+}
 function ttBroadcastCache(){return {tail:Buffer.alloc(0),pes:Buffer.alloc(0),cc:null,mag:Array(8).fill(null),pages:new Map(),serial:false,revision:0,ended:false};}
 function ttLine(cache,unit){
  if(unit.length!==44||unit[1]!==0xe4)return;
@@ -1867,11 +1883,15 @@ function ttLine(cache,unit){
   const key=page+"."+sub;
   let entry=cache.pages.get(key);
   if(!entry)entry={page,sub,rows:Array(25).fill(""),display:Array.from({length:25},()=>Array(40).fill(32)),revision:0};
-  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));entry.enhancements=[];}
+  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));entry.enhancements=[];entry.links=[];}
   entry.subset=(n[7]>>>1)&7;entry.display[0]=ttDisplayRow(unit.subarray(12),8);entry.rows[0]=ttText(entry.display[0],entry.subset);entry.revision=++cache.revision;
   cache.pages.delete(key);cache.pages.set(key,entry);
   while(cache.pages.size>256){const oldest=cache.pages.keys().next().value;cache.pages.delete(oldest);for(let i=0;i<8;i++)if(cache.mag[i]===oldest)cache.mag[i]=null;}
   cache.mag[mag]=key;
+ }else if(row===27){
+  const entry=cache.pages.get(cache.mag[mag]);if(!entry)return;
+  const links=ttEditorialLinks(unit,mag);if(links===null)return;
+  if(JSON.stringify(entry.links||[])!==JSON.stringify(links)){entry.links=links;entry.revision=++cache.revision;}
  }else if(row===26){
   const entry=cache.pages.get(cache.mag[mag]),dc=ttHam(unit[4]);if(!entry||dc<0)return;
   const packet=Array.from({length:13},(_,i)=>ttHam24(unit.subarray(5+i*3,8+i*3)));
@@ -1929,7 +1949,7 @@ function broadcastTeletextSnapshot(cache,page,sub){
  const list=Array.from(cache.pages.values(),e=>({page:e.page,sub:e.sub})).sort((a,b)=>a.page.localeCompare(b.page)||a.sub.localeCompare(b.sub));
  const entry=cache.pages.get(page+"."+sub)||(sub?null:Array.from(cache.pages.values()).reverse().find(e=>e.page===page));
  const overlays=entry?ttEnhancementCells(entry.enhancements):{};
- return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map((row,y)=>ttText(row,entry.subset,overlays,y)).join("\n"),overlays,glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
+ return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map((row,y)=>ttText(row,entry.subset,overlays,y)).join("\n"),links:entry.links||[],overlays,glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
 }
 
 function serve(req,res) {

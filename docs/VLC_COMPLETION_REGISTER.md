@@ -232,3 +232,10 @@ Upstream command reference: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/
 Native gapless local audio queue now requests safe system-preferred, mono or stereo channel layouts using the pinned mpv audio-channels option, and provides on-demand decoder/audio API output format, sample rate, channel layout/count, selected codec, output driver and packet bitrate diagnostics. Validate layout values at the host; bound and sanitize native properties before returning them to the UI. Clear stale diagnostics on track changes. No new dependency. Requested layout and actual audio API format are distinct, not proof of physical speaker configuration. Runtime layout switching may interrupt output; installed playback and sample continuity remain unverified. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
 
 Upstream: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/options.rst and https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/input.rst
+
+
+### VLC-C04 X/27 editorial links (1.340.0)
+
+Live broadcast teletext adds X/27 designation 0 editorial/Fastext page links. Decode Hamming-protected decimal page and relative magazine addresses, retain explicit subpage targets or the all-subpages wildcard, and show red/green/yellow/cyan/index shortcuts only from valid broadcast packets advertising the navigation row. Links are held with the displayed page, cleared on erase or navigation, and can request pages not yet received. No new dependency or upstream source import; original implementation checked against ZVBI packet and navigation behavior. TOP, X/28/M/29 enhancements and installed broadcast verification remain open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+Behavior references: https://github.com/zapping-vbi/zvbi/blob/main/src/packet.c and https://github.com/zapping-vbi/zvbi/blob/main/src/teletext.c

@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),h=read("desktop/codec-host.cjs"),p=read("docs/player.js");
+const {ttReverse,TT_HAM,ttEditorialLinks,ttLine,ttBroadcastCache,broadcastTeletextSnapshot}=new Function(h.slice(h.indexOf("const TT_HAM="),h.indexOf("function serve(req,res)"))+"return {ttReverse,TT_HAM,ttEditorialLinks,ttLine,ttBroadcastCache,broadcastTeletextSnapshot}")();
+const ham=n=>ttReverse(TT_HAM[n]),packet=Buffer.alloc(44,ham(15));packet[1]=0xe4;packet[2]=ham(9);packet[3]=ham(13);packet[4]=ham(0);packet[41]=ham(8);
+[2,3,15,7,15,3].forEach((n,i)=>packet[5+i]=ham(n));
+[4,5,2,8,1,4].forEach((n,i)=>packet[11+i]=ham(n));
+assert.deepEqual(ttEditorialLinks(packet,1),[{slot:0,page:"132",sub:""},{slot:1,page:"254",sub:"0102"}]);
+const corrupt=Buffer.from(packet);corrupt[5]^=3;assert.equal(ttEditorialLinks(corrupt,1).some(x=>x.slot===0),false);
+const noNav=Buffer.from(packet);noNav[41]=ham(0);assert.deepEqual(ttEditorialLinks(noNav,1),[]);
+const c=ttBroadcastCache(),header=Buffer.alloc(44,ttReverse(32));header[1]=0xe4;header[2]=ham(1);header[3]=ham(0);[0,0,0,8,0,0,0,0].forEach((n,i)=>header[4+i]=ham(n));ttLine(c,header);ttLine(c,packet);assert.equal(broadcastTeletextSnapshot(c,"100","0000").entry.links.length,2);ttLine(c,header);assert.deepEqual(broadcastTeletextSnapshot(c,"100","0000").entry.links,[]);
+assert(p.includes("paintTTEditorialLinks(row?.links)"));console.log("PASS Fastext link decoding and cache lifecycle");

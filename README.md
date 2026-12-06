@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.339.0  
+**Current version:** 1.340.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -549,3 +549,8 @@ Native gapless local audio queue adds mpv playlist shuffle/unshuffle and exact r
 ### Native audio output layout and diagnostics (1.339.0)
 
 Native gapless local audio queue now requests safe system-preferred, mono or stereo channel layouts using the pinned mpv audio-channels option, and provides on-demand decoder/audio API output format, sample rate, channel layout/count, selected codec, output driver and packet bitrate diagnostics. Validate layout values at the host; bound and sanitize native properties before returning them to the UI. Clear stale diagnostics on track changes. No new dependency. Requested layout and actual audio API format are distinct, not proof of physical speaker configuration. Runtime layout switching may interrupt output; installed playback and sample continuity remain unverified. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+
+### Broadcast teletext Fastext navigation (1.340.0)
+
+Live broadcast teletext adds X/27 designation 0 editorial/Fastext page links. Decode Hamming-protected decimal page and relative magazine addresses, retain explicit subpage targets or the all-subpages wildcard, and show red/green/yellow/cyan/index shortcuts only from valid broadcast packets advertising the navigation row. Links are held with the displayed page, cleared on erase or navigation, and can request pages not yet received. No new dependency or upstream source import; original implementation checked against ZVBI packet and navigation behavior. TOP, X/28/M/29 enhancements and installed broadcast verification remain open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
