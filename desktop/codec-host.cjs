@@ -1685,6 +1685,51 @@ const TT_HAM=[0x15,0x02,0x49,0x5e,0x64,0x73,0x38,0x2f,0xd0,0xc7,0x8c,0x9b,0xa1,0
 function ttReverse(v){v=((v&0x55)<<1)|((v>>>1)&0x55);v=((v&0x33)<<2)|((v>>>2)&0x33);return ((v&15)<<4)|(v>>>4);}
 function ttBits(v){let n=0;for(;v;v&=v-1)n++;return n;}
 function ttHam(v){v=ttReverse(v);for(let i=0;i<16;i++)if(ttBits(v^TT_HAM[i])<=1)return i;return -1;}
+// ETSI EN 300 706 clauses 8.3 and 12.3. Original bounded X/26 decoder.
+function ttHam24(bytes){
+ if(bytes.length!==3)return -1;
+ let word=ttReverse(bytes[0])|(ttReverse(bytes[1])<<8)|(ttReverse(bytes[2])<<16);
+ let syndrome=0;
+ for(let bit=1;bit<=16;bit<<=1){
+  let parity=0;
+  for(let p=1;p<=23;p++)if(p&bit)parity^=(word>>>(p-1))&1;
+  if(parity!==1)syndrome|=bit;
+ }
+ const odd=ttBits(word)%2===1;
+ if(syndrome){if(odd||syndrome>23)return -1;word^=1<<(syndrome-1);}
+ else if(!odd)word^=1<<23;
+ let data=0,index=0;
+ for(let p=1;p<=23;p++)if(p&(p-1)){data|=((word>>>(p-1))&1)<<index;index++;}
+ return data;
+}
+const TT_ACCENTS=["","\u0300","\u0301","\u0302","\u0303","\u0304","\u0306","\u0307","\u0308",null,"\u030a","\u0327",null,"\u030b","\u0328","\u030c"];
+function ttEnhancementCells(packets){
+ const out={};let row=0;
+ for(let dc=0;dc<16;dc++){
+  const packet=packets?.[dc];if(!packet)break;
+  for(const triplet of packet){
+   // A corrupt or unsupported object/charset command invalidates the remaining
+   // position context. Do not guess a new character location.
+   if(triplet<0)return out;
+   const address=triplet&63,mode=(triplet>>>6)&31,data=triplet>>>11;
+   if(address>=40){
+    if(mode===31)return out;
+    if(mode===1||mode===4)row=address===40?24:address-40;
+    else if(mode===7&&address===63)row=0;
+    else if(mode>=16)return out;
+    continue;
+   }
+   if(mode===8)return out; // modified character-set designation
+   if(mode<16||data<32||row===0&&address<8)continue;
+   const mark=TT_ACCENTS[mode&15];
+   if(mark===null)continue;
+   if(mark&&!((data>=65&&data<=90)||(data>=97&&data<=122)))continue;
+   const glyph=mode===16&&data===42?"@":(String.fromCharCode(data)+(mark||"")).normalize("NFC");
+   out[row*40+address]=glyph;
+  }
+ }
+ return out;
+}
 // Keep parity-checked spacing attributes for base-level graphical pages.
 function ttDisplayRow(bytes,prefix=0){
  const cells=Array(prefix).fill(32);
@@ -1695,12 +1740,13 @@ function ttDisplayRow(bytes,prefix=0){
 // Copyright (C) 2007 Vincent Penne; ProjectX decoder (c) 2001-2005 dvb.matt.
 // LGPL-2.1-or-later; see THIRD_PARTY_NOTICES.md.
 const TT_NATIONAL=[{"35":"£","36":"$","64":"@","91":"«","92":"½","93":"»","94":"^","95":"#","96":"-","123":"¼","124":"¦","125":"¾","126":"÷"},{"35":"é","36":"ï","64":"à","91":"ë","92":"ê","93":"ù","94":"î","95":"#","96":"è","123":"â","124":"ô","125":"û","126":"ç"},{"35":"#","36":"¤","64":"É","91":"Ä","92":"Ö","93":"Å","94":"Ü","95":"_","96":"é","123":"ä","124":"ö","125":"å","126":"ü"},{"35":"#","36":"ů","64":"č","91":"ť","92":"ž","93":"ý","94":"í","95":"ř","96":"é","123":"á","124":"ě","125":"ú","126":"š"},{"35":"#","36":"$","64":"§","91":"Ä","92":"Ö","93":"Ü","94":"^","95":"_","96":"°","123":"ä","124":"ö","125":"ü","126":"ß"},{"35":"ç","36":"$","64":"¡","91":"á","92":"é","93":"í","94":"ó","95":"ú","96":"¿","123":"ü","124":"ñ","125":"è","126":"à"},{"35":"£","36":"$","64":"é","91":"°","92":"ç","93":"»","94":"^","95":"#","96":"ù","123":"à","124":"ò","125":"è","126":"ì"},{"35":"#","36":"¤","64":"Ţ","91":"Â","92":"Ş","93":"Ă","94":"Î","95":"ı","96":"ţ","123":"â","124":"ş","125":"ă","126":"î"}];
-function ttText(cells,subset){
+function ttText(cells,subset,overlays=null,row=0){
  let text="",graphics=false,conceal=false;
  const glyphs=TT_NATIONAL[subset]||TT_NATIONAL[0];
- for(const c of cells){
-  if(c<32){if(c<=7){graphics=false;conceal=false;}else if(c>=16&&c<=23){graphics=true;conceal=false;}else if(c===24)conceal=true;text+=" ";continue;}
-  text+=conceal||graphics&&(c>=32&&c<=63||c>=96&&c<=127)?" ":c===127?"■":glyphs[c]||String.fromCharCode(c);
+ for(let x=0;x<cells.length;x++){
+  const c=cells[x],overlay=overlays?.[row*40+x];
+  if(c<32){if(c<=7){graphics=false;conceal=false;}else if(c>=16&&c<=23){graphics=true;conceal=false;}else if(c===24)conceal=true;text+=conceal?" ":overlay||" ";continue;}
+  text+=conceal?" ":overlay||(graphics&&(c>=32&&c<=63||c>=96&&c<=127)?" ":c===127?"■":glyphs[c]||String.fromCharCode(c));
  }
  return text.trimEnd();
 }
@@ -1718,11 +1764,17 @@ function ttLine(cache,unit){
   const key=page+"."+sub;
   let entry=cache.pages.get(key);
   if(!entry)entry={page,sub,rows:Array(25).fill(""),display:Array.from({length:25},()=>Array(40).fill(32)),revision:0};
-  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));}
+  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));entry.enhancements=[];}
   entry.subset=(n[7]>>>1)&7;entry.display[0]=ttDisplayRow(unit.subarray(12),8);entry.rows[0]=ttText(entry.display[0],entry.subset);entry.revision=++cache.revision;
   cache.pages.delete(key);cache.pages.set(key,entry);
   while(cache.pages.size>256){const oldest=cache.pages.keys().next().value;cache.pages.delete(oldest);for(let i=0;i<8;i++)if(cache.mag[i]===oldest)cache.mag[i]=null;}
   cache.mag[mag]=key;
+ }else if(row===26){
+  const entry=cache.pages.get(cache.mag[mag]),dc=ttHam(unit[4]);if(!entry||dc<0)return;
+  const packet=Array.from({length:13},(_,i)=>ttHam24(unit.subarray(5+i*3,8+i*3)));
+  if(packet.some(v=>v<0))return;
+  entry.enhancements||=[];
+  if(JSON.stringify(entry.enhancements[dc])!==JSON.stringify(packet)){entry.enhancements[dc]=packet;entry.revision=++cache.revision;}
  }else if(row>=1&&row<=24){
   const key=cache.mag[mag],entry=cache.pages.get(key);if(!entry)return;
   const display=ttDisplayRow(unit.subarray(4)),body=ttText(display,entry.subset);if(entry.rows[row]!==body||display.some((v,i)=>v!==entry.display[row][i])){entry.rows[row]=body;entry.display[row]=display;entry.revision=++cache.revision;}
@@ -1773,7 +1825,8 @@ function broadcastTeletextSnapshot(cache,page,sub){
  if(!cache)return null;
  const list=Array.from(cache.pages.values(),e=>({page:e.page,sub:e.sub})).sort((a,b)=>a.page.localeCompare(b.page)||a.sub.localeCompare(b.sub));
  const entry=cache.pages.get(page+"."+sub)||(sub?null:Array.from(cache.pages.values()).reverse().find(e=>e.page===page));
- return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map(row=>ttText(row,entry.subset)).join("\n"),glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
+ const overlays=entry?ttEnhancementCells(entry.enhancements):{};
+ return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map((row,y)=>ttText(row,entry.subset,overlays,y)).join("\n"),overlays,glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
 }
 
 function serve(req,res) {

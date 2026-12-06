@@ -8173,7 +8173,7 @@
   const ttBrowseStatus=document.createElement("p");ttBrowseStatus.className="helper";ttBrowseStatus.setAttribute("role","status");
   // Base-level spacing attributes and six-element mosaics.
   const ttPalette=["#000000","#ff0000","#00ff00","#ffff00","#0000ff","#ff00ff","#00ffff","#ffffff"];
-  function teletextGraphicCells(codes,glyphs){
+  function teletextGraphicCells(codes,glyphs,overlays){
     const rows=[];
     for(let y=0;y<25;y++){
       let foreground=7,background=0,graphics=false,separated=false,conceal=false,flash=false,hold=false,held=0,heldSeparated=false,height=1,width=1;
@@ -8192,6 +8192,7 @@
         const mosaic=graphics&&(c>=32&&c<=63||c>=96&&c<=127);
         const bits=mosaic?((c&31)|((c&64)>>>1)):c<32&&graphics&&hold?held:null;
         row.push({foreground,background,separated:c<32&&graphics&&hold?heldSeparated:separated,conceal,flash,height,width,bits,text:bits===null&&c>=32?(c===127?"■":typeof glyphs?.[c]==="string"&&glyphs[c].length===1?glyphs[c]:String.fromCharCode(c)):" "});
+        const overlay=overlays?.[y*40+x];if(typeof overlay==="string"&&overlay.length>0&&overlay.length<=3){row[x].text=overlay;row[x].bits=null;}
         if(mosaic){held=bits;heldSeparated=separated;}
         if(c<=7){foreground=c;if(graphics){held=0;heldSeparated=false;}graphics=false;conceal=false;}
         else if(c>=16&&c<=23){foreground=c-16;if(!graphics){held=0;heldSeparated=false;}graphics=true;conceal=false;}
@@ -8206,7 +8207,7 @@
     return rows;
   }
   // Size layout follows ETSI EN 300 706, table 26 and annex C.3.
-  // Parse covered-cell attributes too; X/26 overlays are not implemented.
+  // Parse covered-cell attributes too; limited X/26 character overlays are supported.
   function teletextGraphicLayout(cells){
     const out=[];
     for(let y=0;y<25;y++){
@@ -8225,9 +8226,9 @@
     }
     return out;
   }
-  function paintTeletextCanvas(canvas,codes,reveal,blink,glyphs){
+  function paintTeletextCanvas(canvas,codes,reveal,blink,glyphs,overlays){
     const ctx=canvas.getContext("2d");if(!ctx)return;
-    const cells=teletextGraphicLayout(teletextGraphicCells(codes,glyphs)),w=12,h=20;
+    const cells=teletextGraphicLayout(teletextGraphicCells(codes,glyphs,overlays)),w=12,h=20;
     for(const c of cells){
       const {x,y,width,height}=c;
       ctx.fillStyle=ttPalette[c.background];ctx.fillRect(x*w,y*h,w*width,h*height);
@@ -8251,13 +8252,13 @@
   const ttRevealLabel=document.createElement("label");ttRevealLabel.append(ttReveal,document.createTextNode(" Reveal hidden text"));
   const ttHold=document.createElement("input");ttHold.type="checkbox";
   const ttHoldLabel=document.createElement("label");ttHoldLabel.append(ttHold,document.createTextNode(" Hold page"));
-  let ttGraphicData=null,ttGraphicGlyphs=null,ttGraphicPhase=true,ttHeldEntry=null;
+  let ttGraphicData=null,ttGraphicGlyphs=null,ttGraphicOverlays=null,ttGraphicPhase=true,ttHeldEntry=null;
   const redrawTTGraphics=()=>{
     ttBrowseGraphic.hidden=!ttGraphicMode.checked||!ttGraphicData;
     ttBrowseBody.hidden=ttGraphicMode.checked&&!!ttGraphicData;
-    if(!ttBrowseGraphic.hidden)paintTeletextCanvas(ttBrowseGraphic,ttGraphicData,ttReveal.checked,ttGraphicPhase,ttGraphicGlyphs);
+    if(!ttBrowseGraphic.hidden)paintTeletextCanvas(ttBrowseGraphic,ttGraphicData,ttReveal.checked,ttGraphicPhase,ttGraphicGlyphs,ttGraphicOverlays);
   };
-  const resetTTGraphics=()=>{ttHeldEntry=null;ttHold.checked=false;ttGraphicData=null;ttGraphicGlyphs=null;redrawTTGraphics();};
+  const resetTTGraphics=()=>{ttHeldEntry=null;ttHold.checked=false;ttGraphicData=null;ttGraphicGlyphs=null;ttGraphicOverlays=null;redrawTTGraphics();};
   ttGraphicMode.onchange=ttReveal.onchange=redrawTTGraphics;
   ttHold.onchange=()=>{if(!ttHold.checked)ttHeldEntry=null;};
   setInterval(()=>{if(ttBrowsePanel.hidden||ttBrowseGraphic.hidden)return;ttGraphicPhase=!ttGraphicPhase;redrawTTGraphics();},600);
@@ -8292,7 +8293,7 @@
     if(page!==ttBrowsePage.value||sub!==ttBrowseSub)return;
     if(ttHold.checked&&result.entry&&!ttHeldEntry)ttHeldEntry=result.entry;
     const row=ttHold.checked&&ttHeldEntry?ttHeldEntry:result.entry;ttDisplayedPage=row?{page:row.page,sub:row.sub}:null;ttBrowseList.value=row?row.page+"."+row.sub:"";
-    ttGraphicData=Array.isArray(row?.display)&&row.display.length===25&&row.display.every(r=>Array.isArray(r)&&r.length<=40)?row.display:null;ttGraphicGlyphs=row?.glyphs||null;redrawTTGraphics();
+    ttGraphicData=Array.isArray(row?.display)&&row.display.length===25&&row.display.every(r=>Array.isArray(r)&&r.length<=40)?row.display:null;ttGraphicGlyphs=row?.glyphs||null;ttGraphicOverlays=row?.overlays||null;redrawTTGraphics();
     ttBrowseBody.textContent=row&&typeof row.body==="string"?row.body:"";
     ttBrowseStatus.textContent=row?"Page "+row.page+" / "+row.sub+" · "+rows.length+" received subpages":result.ended?"Broadcast packet feed ended.":"Waiting for page "+page+" · "+rows.length+" received subpages";
   }

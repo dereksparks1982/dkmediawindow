@@ -20,6 +20,13 @@
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
   },
+  "avcodec": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+    ],
+    "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established."
+  },
   "cc": {
     "status": "partial",
     "evidence": [
@@ -44,16 +51,18 @@
   "dvdnav": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-dvd-first-play.cjs"
+      "desktop/tests/vlc-dvd-first-play.cjs",
+      "desktop/tests/vlc-continuous-disc-navigation.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
   },
   "dvdread": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-dvd-first-play.cjs"
+      "desktop/tests/vlc-dvd-first-play.cjs",
+      "desktop/tests/vlc-continuous-disc-navigation.cjs"
     ],
-    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open."
+    "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
   },
   "edgedetection": {
     "status": "partial",
@@ -100,9 +109,10 @@
   "libbluray": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-hdmv-position-handoff.cjs"
+      "desktop/tests/vlc-hdmv-position-handoff.cjs",
+      "desktop/tests/vlc-continuous-disc-navigation.cjs"
     ],
-    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open."
+    "notes": "HDMV position/chapter/angle handoff; continuous navigation and BD-J remain open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified."
   },
   "logo": {
     "status": "partial",
@@ -188,6 +198,13 @@
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
   },
+  "spudec": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+    ],
+    "notes": "DVD bitmap subtitle decoder routing exists; complete VLC SPU decoding, highlight synchronization and runtime behavior not verified."
+  },
   "stereo_widen": {
     "status": "partial",
     "evidence": [
@@ -201,6 +218,13 @@
       "desktop/tests/vlc-caption-compatibility.cjs"
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "stream_out_chromecast": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/cast-conversion-reliability.cjs"
+    ],
+    "notes": "Cast planning and SDR conversion routing with cancellation fixtures; full receiver and streaming protocol interoperability not verified."
   },
   "subsdec": {
     "status": "partial",
@@ -219,9 +243,10 @@
   "telx": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-broadcast-teletext.cjs"
+      "desktop/tests/vlc-broadcast-teletext.cjs",
+      "desktop/tests/vlc-teletext-enhancements.cjs"
     ],
-    "notes": "Base-level broadcast page cache; enhanced packets, full national sets and installed runtime verification remain open."
+    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
   },
   "tospdif": {
     "status": "partial",
@@ -261,8 +286,9 @@
   "zvbi": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-broadcast-teletext.cjs"
+      "desktop/tests/vlc-broadcast-teletext.cjs",
+      "desktop/tests/vlc-teletext-enhancements.cjs"
     ],
-    "notes": "Base-level broadcast page cache; enhanced packets, full national sets and installed runtime verification remain open."
+    "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
   }
 }

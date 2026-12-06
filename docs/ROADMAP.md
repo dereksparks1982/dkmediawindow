@@ -1,3 +1,7 @@
+# DK Media Window 1.321.0: Enhanced teletext character overlays
+
+- Add bounded X/26 Latin character enhancements to the live broadcast teletext page cache: Hamming 24/18 single-bit correction and double-bit rejection, designation-ordered triplets, explicit row positioning and common accented-character overlays in both plain text and graphical display. Preserve the base-level row cache, held pages and erase-page behavior. Unsupported object and character-set commands stop enhancement interpretation rather than guessing. Original adapter based on ETSI EN 300 706 clauses 8.3 and 12.3; no new upstream code or dependency. Full G2/G3, X/28, M/29, advanced attributes and installed broadcast acceptance remain outstanding.
+
 # DK Media Window 1.320.0 — Native gapless queue startup and encoded boundary fixtures
 
 - Native gapless audio starts at the selected queue item, retaining the original queue order and validating the start index through renderer, preload and native engine. Check the actual mpv playlist position before unpausing, close conflicting optical playback and recover from rejected nonfatal controls without automatically ending the queue. Expand the offline PCM boundary fixture with optional FFmpeg-generated FLAC, MP3 and Opus cases and decoded sample-count comparison. No new dependency or runtime bundled; encoded tests and physical audio continuity remain unverified.
