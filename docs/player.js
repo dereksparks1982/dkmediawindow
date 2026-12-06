@@ -7265,7 +7265,7 @@
       const externalLabel=document.createElement("p");externalLabel.className="helper";
       externalLabel.setAttribute("role","status");
       const fileInput=document.createElement("input");
-      fileInput.type="file";fileInput.accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mka,.wma,.aiff,.ape,.wv,.tta,.tak,.alac,.au,.caf,.amr,.m4b,.awb,.qcp,.mmf,.gsm,.voc,.oma,.aa3,.at3,.at9,.shn,.dsf,.dff,.dss,.spx,.ra,.loas,.m4r";
+      fileInput.type="file";fileInput.accept="audio/*,.mp3,.mp2,.mp1,.m4a,.m4b,.m4r,.alac,.mp4,.3gp,.3g2,.aac,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mlp,.mka,.mkv,.webm,.wav,.wave,.flac,.ogg,.oga,.opus,.spx,.wma,.aif,.aiff,.aifc,.ape,.wv,.tta,.tak,.au,.snd,.caf,.amr,.awb,.qcp,.mmf,.gsm,.voc,.oma,.aa3,.at3,.at9,.shn,.dsf,.dff,.dss,.ra,.loas,.g726,.g726le,.g729,.g723,.g723_1";
       fileInput.hidden=true;fileInput.setAttribute("aria-label","Choose external audio track");
       const updateExternal=()=>{
         const selected=Boolean(externalAudioControl?.active());

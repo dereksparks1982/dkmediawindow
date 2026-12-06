@@ -1,3 +1,7 @@
+## 1.326.0: Legacy external soundtrack compatibility
+
+- Align external soundtrack file picker and native FFmpeg adapter with 60 extensions and 43 allowed demuxer names, including legacy mobile, voice, MiniDisc/ATRAC containers, Shorten, DSD, RealAudio, Speex and ADPCM routes. Reuse the existing bounded local decoder, stereo Opus output and synchronization path. File/pipe protocol policy, duration and output limits retained. This adds candidate input routes, not guaranteed playback of every extension or codec; raw headerless formats may need explicit parameters in a future implementation. No new dependencies. Source regression fixture added but not executed.
+
 ## 1.325.0: Native optical picture controls and module review
 
 - Extend the existing system LibVLC continuous optical route with bounded native aspect ratio and crop presets, automatic fit or 50/100/200-percent source scaling, and off/blend/bob/yadif/yadif2x deinterlacing. Group controls under collapsed Picture options, reset on session launch, validate at host and worker boundaries, and preserve nonfatal command handling. The binding exposes void setters, so the UI labels the values as requested settings rather than claiming verified video output. Native output and menu behavior vary. No new dependency; source fixtures added, installed verification deferred.

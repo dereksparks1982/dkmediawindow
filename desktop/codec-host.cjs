@@ -2721,6 +2721,10 @@ async function runBroadcast(job,source,options,identity){
 // primary decoder session or persists a selected source path.
 const EXTERNAL_AUDIO_LIMIT=512*1024*1024,EXTERNAL_AUDIO_SECONDS=21600;
 let externalAudioJob=null;
+// Bounded single-file soundtrack formats. The decoder probes the actual container.
+const externalAudioExtensions=new Set(["mp3","mp2","mp1","m4a","m4b","m4r","alac","mp4","3gp","3g2","aac","ac3","eac3","dts","dtshd","thd","truehd","mlp","mka","mkv","webm","wav","wave","flac","ogg","oga","opus","spx","wma","aif","aiff","aifc","ape","wv","tta","tak","au","snd","caf","amr","awb","qcp","mmf","gsm","voc","oma","aa3","at3","at9","shn","dsf","dff","dss","ra","loas","g726","g726le","g729","g723","g723_1"]);
+const externalAudioDemuxers="mp3,mov,aac,ac3,eac3,dts,dtshd,truehd,mlp,matroska,wav,flac,ogg,asf,aiff,ape,wv,tta,tak,au,caf,amr,qcp,mmf,gsm,voc,oma,shn,dsf,iff,dss,rm,loas,g726,g726le,g729,g723_1,webm,mp4,m4a,3gp,3g2,mj2";
+function externalAudioAllowed(filename){return typeof filename==="string"&&externalAudioExtensions.has(path.extname(filename).slice(1).toLowerCase());}
 function externalAudioRange(header,size){
  if(!Number.isSafeInteger(size)||size<=0)return null;
  if(header===undefined)return {start:0,end:size-1,partial:false};
@@ -2754,7 +2758,7 @@ function serveExternalAudio(job,req,res){
 async function prepareExternalAudio(event,filename,request){
  if(!onlyWindow(event)||typeof filename!=="string"||!Number.isSafeInteger(request)||request<1)throw Error("Select a local external audio file");
  const source=selectedFile(filename);
- if(!/\.(?:mp3|mp2|m4a|aac|ac3|eac3|dts|dtshd|thd|truehd|mka|mkv|wav|wave|flac|ogg|oga|opus|wma|aif|aiff|ape|wv|tta|tak|alac|au|caf|amr|m4b)$/i.test(source))throw Error("Unsupported external audio file type");
+ if(!externalAudioAllowed(source))throw Error("Unsupported external audio file type");
  closeExternalAudio();
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dk-external-audio-"));
  const job={owner:event.sender,request,dir,output:path.join(dir,"audio.ogg"),token:crypto.randomBytes(24).toString("hex"),cancelled:false,ready:false};
@@ -2762,7 +2766,7 @@ async function prepareExternalAudio(event,filename,request){
  const alive=()=>externalAudioJob===job&&!job.cancelled&&onlyWindow(event);
  try{
   await new Promise((resolve,reject)=>{
-   const args=["-hide_banner","-loglevel","error","-nostdin","-xerror","-protocol_whitelist","file,pipe","-format_whitelist","mp3,aac,ac3,eac3,dts,dtshd,truehd,mlp,matroska,webm,wav,flac,ogg,mov,mp4,m4a,3gp,3g2,mj2,asf,aiff,ape,wv,tta,tak,au,caf,amr","-i",source,"-map","0:a:0","-vn","-sn","-dn","-t",String(EXTERNAL_AUDIO_SECONDS+1),"-c:a","libopus","-b:a","128k","-ac","2","-ar","48000","-fs",String(EXTERNAL_AUDIO_LIMIT),"-f","ogg","-n",job.output];
+   const args=["-hide_banner","-loglevel","error","-nostdin","-xerror","-protocol_whitelist","file,pipe","-format_whitelist",externalAudioDemuxers,"-i",source,"-map","0:a:0","-vn","-sn","-dn","-t",String(EXTERNAL_AUDIO_SECONDS+1),"-c:a","libopus","-b:a","128k","-ac","2","-ar","48000","-fs",String(EXTERNAL_AUDIO_LIMIT),"-f","ogg","-n",job.output];
    const child=spawn(binary("ffmpeg"),args,{stdio:["ignore","ignore","ignore"],windowsHide:true,env:codecEnvironment()});job.child=child;
    const timer=setTimeout(()=>{try{child.kill("SIGKILL");}catch(_){}},600000);
    child.once("error",()=>{clearTimeout(timer);reject(Error("External audio decoder unavailable"));});

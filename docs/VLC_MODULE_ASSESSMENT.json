@@ -2,7 +2,8 @@
   "a52": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "AC3 external audio input route; full A52 codec profiles and installed decode not established."
   },
@@ -55,6 +56,13 @@
     ],
     "notes": "Existing brightness, contrast, saturation, hue and gamma adjustments in regular Player; native optical adjustment filter and output equivalence not established."
   },
+  "adpcm": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: adpcm_ima_wav, adpcm_ms and adpcm_yamaha. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "aiff": {
     "status": "partial",
     "evidence": [
@@ -76,6 +84,13 @@
     ],
     "notes": "spatialPlan provides bounded stereo3d red/cyan anaglyph conversion; native rendering and other anaglyph modes unverified."
   },
+  "araw": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: pcm_u8, pcm_s8 and PCM integer/float variants. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "asf": {
     "status": "partial",
     "evidence": [
@@ -93,7 +108,8 @@
   "audio_format": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/professional-audio.cjs"
+      "desktop/tests/professional-audio.cjs",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified."
   },
@@ -114,7 +130,8 @@
   "avcodec": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/vlc-native-bitmap-bluray.cjs"
+      "desktop/tests/vlc-native-bitmap-bluray.cjs",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "FFmpeg native bitmap decoder mapping is present; complete VLC decoder integration, codec/profile coverage and installed playback not established."
   },
@@ -146,6 +163,13 @@
     ],
     "notes": "CD identity, track navigation and nine rip output choices; physical discs and complete CD access behavior not verified."
   },
+  "cdg": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: cdgraphics and cdg demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "compressor": {
     "status": "partial",
     "evidence": [
@@ -163,7 +187,8 @@
   "dca": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "DTS external audio input route; full DTS profiles and installed decode not established."
   },
@@ -174,6 +199,13 @@
       "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
     "notes": "deinterlacePlan selects yadif or bwdif, field parity and single/double-rate operation; actual interlaced output and VLC algorithm equivalence unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
+  },
+  "demux_cdg": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: cdg demuxer and cdgraphics. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
   "demux_stl": {
     "status": "partial",
@@ -253,6 +285,13 @@
     ],
     "notes": "Existing conversion and recording export workflow; full VLC module-specific behavior not established."
   },
+  "faad": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: aac (native FFmpeg alternate, not FAAD integration). Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "flac": {
     "status": "partial",
     "evidence": [
@@ -281,6 +320,13 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
+  },
+  "g711": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: pcm_alaw and pcm_mulaw. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
   "gain": {
     "status": "partial",
@@ -519,10 +565,25 @@
     ],
     "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified."
   },
+  "nsv": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: nsv demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "nuv": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: nuv. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "ogg": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
@@ -533,6 +594,20 @@
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
+  "packetizer_a52": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: ac3/eac3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_av1": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: av1. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
   "packetizer_copy": {
     "status": "partial",
     "evidence": [
@@ -540,12 +615,82 @@
     ],
     "notes": "Existing conversionTrackOptions copy mode; no claim of equivalent raw packetizer or full stream-copy compatibility."
   },
+  "packetizer_dirac": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: dirac. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_dts": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: dca. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_flac": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: flac. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_h264": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: h264. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_hevc": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: hevc. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_mlp": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: mlp/truehd. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_mpeg4audio": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: aac. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_mpeg4video": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: mpeg4. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
+  "packetizer_mpegaudio": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: mp1/mp2/mp3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+  },
   "packetizer_mpegvideo": {
     "status": "partial",
     "evidence": [
       "maintenance/tests/smoke_legacy_formats.py"
     ],
     "notes": "Generated MPEG1/2 elementary stream fixture route; independent packetizer and timestamp handling not established."
+  },
+  "packetizer_vc1": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: vc1. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
   },
   "param_eq": {
     "status": "partial",
@@ -582,6 +727,20 @@
     ],
     "notes": "Existing MPEG program stream conversion profiles; full VLC PS demux and seek behavior unverified."
   },
+  "pva": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: pva demuxer. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "rawaud": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-legacy-external-audio.cjs"
+    ],
+    "notes": "Bounded external soundtrack candidate route: raw G.726/G.729 candidate inputs. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified."
+  },
   "rawdv": {
     "status": "partial",
     "evidence": [
@@ -599,7 +758,8 @@
   "real": {
     "status": "partial",
     "evidence": [
-      "maintenance/tests/smoke_legacy_formats.py"
+      "maintenance/tests/smoke_legacy_formats.py",
+      "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
@@ -724,6 +884,13 @@
     ],
     "notes": "Private audio runtime and receiver capability routing; hardware output and full device coverage not verified."
   },
+  "speex": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: speex. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "spudec": {
     "status": "partial",
     "evidence": [
@@ -817,6 +984,13 @@
     ],
     "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open."
   },
+  "theora": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: theora. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "timecode": {
     "status": "partial",
     "evidence": [
@@ -880,6 +1054,13 @@
     ],
     "notes": "Native Linux VAAPI hardware acceleration planning and FFmpeg hardware fallback; driver and output path compatibility unverified."
   },
+  "vc1": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: vc1 and vc1image. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "visual": {
     "status": "partial",
     "evidence": [
@@ -893,6 +1074,13 @@
       "desktop/tests/vlc-native-bitmap-bluray.cjs"
     ],
     "notes": "FFmpeg bitmap subtitle routing including DVB and DVD; full DVB segment and VobSub IDX/SUB behavior unverified."
+  },
+  "voc": {
+    "status": "partial",
+    "evidence": [
+      "desktop/tests/vlc-legacy-external-audio.cjs"
+    ],
+    "notes": "Bounded external soundtrack candidate route: voc. Actual runtime probing, required raw input parameters, and complete VLC module behavior remain unverified."
   },
   "vorbis": {
     "status": "partial",
@@ -929,6 +1117,13 @@
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
   },
+  "wma_fixed": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: wmav1, wmav2, wmapro and wmalossless (not a claim of fixed-point decoder equivalence). Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
   "x264": {
     "status": "partial",
     "evidence": [
@@ -949,6 +1144,13 @@
       "docs/continuous-disc-vlc.py"
     ],
     "notes": "Alternate Xlib embedded child drawable provides partial Linux X11 window behavior; actual XCB module integration and full windowing parity not established."
+  },
+  "xwd": {
+    "status": "research",
+    "evidence": [
+      "maintenance/prepare_desktop_codecs.py"
+    ],
+    "notes": "Alternate FFmpeg packaging target: xwd and xwd_pipe. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
   "zvbi": {
     "status": "partial",
