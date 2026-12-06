@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld("DKCodecBridge",{
     kind,Number(title),Number(chapter),Number(angle),language==="ru"?"ru":"en"),
   exportDisc:(id,language)=>ipcRenderer.invoke("dk-codec:disc-export",String(id),language==="ru"?"ru":"en"),
   ripAudioCD:(id,language)=>ipcRenderer.invoke("dk-codec:cd-rip",String(id),language==="ru"?"ru":"en"),
+  continuousDiscProbe:()=>ipcRenderer.invoke("dk-codec:continuous-disc-probe"),
   continuousDiscStart:(id,rect)=>ipcRenderer.invoke("dk-codec:continuous-disc-start",String(id),rect),
   continuousDiscControl:(id,action,value=null)=>ipcRenderer.invoke("dk-codec:continuous-disc-control",String(id),String(action),value),
   continuousDiscCancel:()=>ipcRenderer.invoke("dk-codec:continuous-disc-cancel"),

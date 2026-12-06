@@ -5031,6 +5031,8 @@
     // Native authored playback in the same application window. Existing
     // title/playlist playback and bounded menu previews remain available.
     const continuousButton=document.createElement("button");continuousButton.type="button";continuousButton.className="btn small";continuousButton.textContent="Play continuous disc menus (LibVLC)";continuousButton.hidden=true;section.append(continuousButton);
+    const opticalStatus=document.createElement("p");opticalStatus.className="helper";opticalStatus.setAttribute("role","status");opticalStatus.hidden=true;section.append(opticalStatus);
+    let opticalRevision=0,opticalReady=false;
     const continuousDialog=document.createElement("dialog");continuousDialog.className="dk-continuous-disc";
     const continuousHeading=document.createElement("h2");continuousHeading.textContent="Continuous optical playback";
     const surface=document.createElement("div");surface.className="dk-native-disc-surface";surface.setAttribute("aria-label","Native disc video");
@@ -5079,7 +5081,7 @@
     continuousDialog.addEventListener("cancel",()=>{if(discId||discStarting)stopDisc();});
     window.addEventListener("pagehide",()=>{if(discId||discStarting)stopDisc();});
     continuousButton.onclick=async()=>{
-      const item=current(),token=item?.file?.dvdToken;if(!token||discStarting||discId)return;
+      const item=current(),token=item?.file?.dvdToken;if(!token||discStarting||discId||!opticalReady)return;
       stopCurrent();dvdDialog.close();discItem=item;discStarting=true;const epoch=++discEpoch;discStatus.textContent="Starting system LibVLC…";for(const select of [discAudio,discSubtitle]){select.replaceChildren();delete select.dataset.signature;select.disabled=true;}discMute.checked=false;discMute.disabled=true;continuousDialog.showModal();
       try{
         const area=rect();if(!area)throw Error("Native video area does not fit this window");
@@ -5100,6 +5102,13 @@
       if(dvdDialog.open)return;
       const file=current()?.file;
       continuousButton.hidden=!file?.dvdToken||file.audioCD||!!file.legacyVideoCD||!window.DKCodecBridge.continuousDiscStart;
+      opticalStatus.hidden=continuousButton.hidden;opticalReady=false;continuousButton.disabled=true;
+      const opticalCheck=++opticalRevision;
+      if(!continuousButton.hidden){
+        opticalStatus.textContent="Checking system LibVLC…";
+        const showOptical=r=>{if(opticalCheck!==opticalRevision||!dvdDialog.open||current()?.file!==file)return;opticalReady=r?.available===true;continuousButton.disabled=!opticalReady;opticalStatus.textContent=opticalReady?"LibVLC "+r.version+" initialized. Disc, plugin and BD-J support depend on runtime.":(r?.reason||"LibVLC check unavailable.")+" Existing disc playback remains available.";};
+        if(window.DKCodecBridge.continuousDiscProbe)void window.DKCodecBridge.continuousDiscProbe().then(showOptical).catch(()=>showOptical(null));else queueMicrotask(()=>showOptical(null));
+      }
       change.hidden=!file?.dvdToken||file.bluray||file.audioCD||!!file.legacyVideoCD||!window.DKCodecBridge.changeDVD;
       menuPanel.hidden=change.hidden||!window.DKCodecBridge.previewDVDMenu;
       stopVMMotion();stopVMClip();clearVMStill();vmMotionToggle.disabled=true;vmAutoPlay.checked=false;vmPanel.hidden=change.hidden||!window.DKCodecBridge.dvdVM;vmItem=current();vmBusy=false;vmHoverBusy=false;vmQueuedClick=null;vmHoverAt=0;vmEpoch++;vmStatus.textContent="Choose an authored menu available on this DVD.";vmResult=null;vmFrame.hidden=true;vmPlay.hidden=true;for(const b of vmButtons)b.disabled=!vmMenuActions.has(b.dataset.action);
@@ -5173,7 +5182,7 @@
     });
     closeDVD.addEventListener("click",()=>{if(!choosing)dvdDialog.close();});
     dvdDialog.addEventListener("cancel",event=>{if(choosing)event.preventDefault();});
-    dvdDialog.addEventListener("close",()=>{clearBDVM();bdDirectoryRevision++;menuDirectoryRevision++;section.hidden=true;byId("playerSettingsPanel").append(section);});
+    dvdDialog.addEventListener("close",()=>{opticalRevision++;opticalReady=false;clearBDVM();bdDirectoryRevision++;menuDirectoryRevision++;section.hidden=true;byId("playerSettingsPanel").append(section);});
     window.DKLocale?.apply();
   }
   if(window.DKLibraryBridge?.internalPages&&window.DKLibraryBridge?.networkDiscover&&settingsDetails){

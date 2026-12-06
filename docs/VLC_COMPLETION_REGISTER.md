@@ -81,3 +81,8 @@ Prefer public-domain and permissive libraries; allow LGPL components when obliga
 ### VLC-C01/C02 optical audio and subtitle tracks (1.316.0)
 
 Use the existing LibVLC runtime to enumerate and select audio/subpicture tracks and mute. Bound and validate track data; reject stale IDs against the current engine's available tracks. Keep controls synchronized with disc title changes and preserve manual fallback paths. JavaScript syntax and source-wiring checks passed; actual LibVLC playback, Python runtime execution and authored disc acceptance are pending. No new dependency.
+
+
+### VLC-C01/C02 system runtime preflight (1.317.0)
+
+The existing disc dialogue now checks Linux X11 session eligibility and initializes a system LibVLC 3.x instance/player with the pinned Python binding, using the same sanitized environment as playback. Disable the optional continuous route if unavailable and retain existing disc playback; reject stale probe responses. This is not detection of particular optical plugins, successful video embedding, real disc playback or BD-J. No system package is installed or redistributed. Installed Python/LibVLC verification remains pending.

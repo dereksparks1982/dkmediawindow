@@ -803,9 +803,33 @@ function discRPC(s,cmd){
   s.child.stdin.write(JSON.stringify(cmd)+"\n",error=>{if(error&&continuousDisc===s)closeContinuousDisc();});
  });
 }
+function opticalX11Ready(platform,env){
+ return platform==="linux"&&Boolean(env.DISPLAY)&&!env.WAYLAND_DISPLAY&&(!env.XDG_SESSION_TYPE||env.XDG_SESSION_TYPE==="x11");
+}
+function opticalRuntimeEnv(){
+ const env={...process.env,LC_ALL:"C"};
+ for(const key of ["LD_PRELOAD","LD_AUDIT","LD_LIBRARY_PATH","VLC_PLUGIN_PATH","VLC_DATA_PATH","PYTHON_VLC_LIB_PATH","PYTHON_VLC_MODULE_PATH","PYTHONPATH","PYTHONHOME"])delete env[key];
+ return env;
+}
+let opticalProbe=null;
+async function continuousDiscProbe(event){
+ if(!onlyWindow(event))throw Error("Rejected optical runtime probe");
+ if(!opticalX11Ready(process.platform,process.env))return {available:false,reason:"Continuous optical playback requires Linux X11."};
+ if(!opticalProbe)opticalProbe=(async()=>{
+  try{
+   const output=await processOutput("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),"--probe"],8000,8192,opticalRuntimeEnv());
+   const msg=JSON.parse(output);
+   if(msg.ok!==true)return {available:false,reason:String(msg.error||"LibVLC initialization failed").slice(0,240)};
+   const r=msg.result;
+   if(!r||typeof r.version!=="string"||!r.version.startsWith("3.")||r.version.length>120||r.binding!=="3.0.21203")return {available:false,reason:"Unexpected LibVLC runtime or binding."};
+   return {available:true,version:r.version,binding:r.binding};
+  }catch(_){return {available:false,reason:"LibVLC 3.x runtime or its system plugins could not initialize."};}
+ })().finally(()=>{opticalProbe=null;});
+ return opticalProbe;
+}
 async function continuousDiscStart(event,id,rect){
  if(!onlyWindow(event)||!discRect(rect)||continuousDisc)throw Error("Invalid continuous disc request");
- if(process.platform!=="linux"||!process.env.DISPLAY||process.env.WAYLAND_DISPLAY||process.env.XDG_SESSION_TYPE&&process.env.XDG_SESSION_TYPE!=="x11")throw Error("Continuous native disc playback currently requires an X11 desktop session.");
+ if(!opticalX11Ready(process.platform,process.env))throw Error("Continuous native disc playback currently requires an X11 desktop session.");
  const generation=++continuousDiscGeneration;
  const source=await resolvePlaybackSource({kind:"dvd",id});
  if(generation!==continuousDiscGeneration||!onlyWindow(event))throw Error("Continuous disc request cancelled");
@@ -815,10 +839,8 @@ async function continuousDiscStart(event,id,rect){
  const xid=windowRef.getNativeWindowHandle().readUInt32LE(0);
  if(!xid)throw Error("Native application drawable unavailable");
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
- // System libVLC and its system plugins must not resolve against unrelated
- // private FFmpeg libraries or inherited plugin/library overrides.
- const env={...process.env,LC_ALL:"C"};
- for(const key of ["LD_PRELOAD","LD_AUDIT","LD_LIBRARY_PATH","VLC_PLUGIN_PATH","VLC_DATA_PATH","PYTHON_VLC_LIB_PATH","PYTHON_VLC_MODULE_PATH","PYTHONPATH","PYTHONHOME"])delete env[key];
+ // Use the same isolated system library environment as preflight.
+ const env=opticalRuntimeEnv();
  const child=spawn("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.bluray?"bluray":"dvdnav",source.path,String(xid)],{stdio:["pipe","pipe","pipe"],env,shell:false});
  const s={child,source,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
  continuousDisc=s;
@@ -3112,6 +3134,7 @@ function install(win,contents=win?.webContents) {
     if(!onlyWindow(event))throw Error("Rejected CD request");
     return ripAudioCD(windowRef,String(id),language==="ru"?"ru":"en");
   });
+  ipcMain.handle("dk-codec:continuous-disc-probe",continuousDiscProbe);
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
   ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});

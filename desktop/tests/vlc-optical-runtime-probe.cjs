@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const host=read("desktop/codec-host.cjs"),ui=read("docs/player.js"),worker=read("docs/continuous-disc-vlc.py");
+const check=new Function(host.slice(host.indexOf("function opticalX11Ready("),host.indexOf("function opticalRuntimeEnv("))+"return opticalX11Ready")();
+assert(check("linux",{DISPLAY:":0",XDG_SESSION_TYPE:"x11"}));
+assert(!check("linux",{DISPLAY:":0",WAYLAND_DISPLAY:"wayland-0"}));
+assert(!check("win32",{DISPLAY:":0"}));assert(!check("linux",{}));
+assert(ui.includes("opticalCheck!==opticalRevision"));assert(ui.includes("discId||!opticalReady"));
+assert(worker.includes('sys.argv[1:] == ["--probe"]'));
+console.log("PASS optical runtime preflight policy and wiring");

@@ -1,8 +1,8 @@
-# Current continuation priority (1.316.0, 2026-12-06)
+# Current continuation priority (1.317.0, 2026-12-06)
 
 **Read first:** [Owner-approved engine reuse and commercial licensing policy](ENGINE_REUSE_POLICY.md). This supersedes earlier blanket GPL/LGPL rejection. LGPL is approved with compliance; GPL case by case; permissive preferred; paid last resort. Reuse mature upstream engines whole wherever feasible. All formats remain targets. Do not remove restored LibVLC simply for being LGPL.
 
-**Next:** Finish VLC parity on main. 1.314.0 restored system LibVLC 3.x/X11 continuous disc route and unmodified Python binding; 1.316.0 adds native disc audio/subtitle selection and mute. Installed optical playback, BD-J, Wayland, gapless physical continuity, enhanced teletext, full module audit and actual distribution compliance remain open. Read [VLC completion register](VLC_COMPLETION_REGISTER.md) for the authoritative remaining work. Existing source commits are not local installations or tagged releases. This header supersedes stale version references below; historical UI details remain retained.
+**Next:** Finish VLC parity on main. 1.314.0 restored system LibVLC 3.x/X11 continuous disc route and unmodified Python binding; 1.316.0 adds native disc audio/subtitle selection and mute; 1.317.0 adds isolated LibVLC core preflight before disc launch. Installed optical playback, BD-J, Wayland, gapless physical continuity, enhanced teletext, full module audit and actual distribution compliance remain open. Read [VLC completion register](VLC_COMPLETION_REGISTER.md) for the authoritative remaining work. Existing source commits are not local installations or tagged releases. This header supersedes stale version references below; historical UI details remain retained.
 
 ---
 

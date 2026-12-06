@@ -107,6 +107,41 @@ def reply(ok, result=None, error=None):
     OUT.write(json.dumps({"ok": ok, "result": result, "error": error},
                          separators=(",", ":"))+"\n")
 
+def load_vlc():
+    # The isolated worker imports only the pinned binding.
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor" / "python-vlc"))
+    import vlc
+    version = vlc.libvlc_get_version().decode("utf-8", errors="replace")[:120]
+    if not version.startswith("3."):
+        raise RuntimeError("LibVLC 3.x runtime required")
+    return vlc, version
+
+def create_instance(vlc):
+    instance = vlc.Instance("--ignore-config", "--no-video-title-show",
+                            "--no-metadata-network-access", "--no-interact")
+    if not instance:
+        raise RuntimeError("Cannot initialize LibVLC; check system plugins")
+    return instance
+
+def probe():
+    instance = player = None
+    try:
+        vlc, version = load_vlc()
+        instance = create_instance(vlc)
+        player = instance.media_player_new()
+        if not player:
+            raise RuntimeError("Cannot create LibVLC player")
+        # This is a core initialization check, not proof of optical plugins,
+        # protected disc playback, Java/BD-J, or an X11 video surface.
+        reply(True, {"version": version, "binding": vlc.__version__})
+    except (Exception, SystemExit) as error:
+        reply(False, error=str(error)[:240] or "Cannot load LibVLC")
+    finally:
+        if player:
+            player.release()
+        if instance:
+            instance.release()
+
 def main():
     surface = instance = player = media = None
     try:
@@ -114,16 +149,8 @@ def main():
         if kind not in ("dvdnav", "bluray") or not os.path.isabs(source):
             raise RuntimeError("Invalid optical source")
         surface = Surface(int(xid))
-        # -I deliberately removes script directory from sys.path. Add only
-        # the shipped upstream binding directory, never a disc or cwd path.
-        sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor" / "python-vlc"))
-        import vlc
-        if not vlc.libvlc_get_version().startswith(b"3."):
-            raise RuntimeError("LibVLC 3.x runtime required")
-        instance = vlc.Instance("--ignore-config", "--no-video-title-show",
-                                "--no-metadata-network-access", "--no-interact")
-        if not instance:
-            raise RuntimeError("Cannot initialize LibVLC")
+        vlc, _ = load_vlc()
+        instance = create_instance(vlc)
         player = instance.media_player_new()
         if not player:
             raise RuntimeError("Cannot create LibVLC player")
@@ -219,4 +246,7 @@ def main():
             surface.close()
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--probe"]:
+        probe()
+    else:
+        main()

@@ -1,3 +1,7 @@
+# DK Media Window 1.317.0 — Optical runtime preflight
+
+- Check system LibVLC 3.x core initialization and X11 session eligibility before enabling continuous disc playback. Report detected version or fallback reason, guard asynchronous results and leave existing playback available. Reuse pinned binding and sanitized runtime environment. No new dependencies or system installation. Installed playback and BD-J remain unverified.
+
 # DK Media Window 1.316.0 — Native optical track controls
 
 - Add LibVLC audio track selection, subtitle track selection including disabled when offered by the engine, and mute. Track options are engine-enumerated and validated. Update the current handoff to retain the owner-approved upstream-first and LGPL policy. No new dependencies; installed optical verification pending.
