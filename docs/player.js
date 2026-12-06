@@ -218,8 +218,11 @@
     if(nextCountdown){clearInterval(nextCountdown.timer);nextCountdown=null;}
     const overlay=byId("dkNextCountdown");if(overlay)overlay.hidden=true;
   };
+  // Classify historical audio consistently for folder ingest and continuous queue playback.
+  // Ambiguous containers still require MIME/native probe evidence; native video overrides this hint.
+  const localAudioExtension=/\.(?:mp3|mp2|mp1|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|aifc|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|snd|caf|amr|awb|qcp|mmf|gsm|voc|oma|aa3|at3|at9|shn|dsf|dff|dss|spx|ra|loas|m4r)$/i;
   function continuousAudioPair(from,to,format){
-  const localAudio=item=>Boolean(item?.kind==="file"&&item.audio&&item.file&&!item.file.dvdToken&&/\.(mp3|mp2|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|caf|amr)$/i.test(item.name||""));
+  const localAudio=item=>Boolean(item?.kind==="file"&&item.audio&&item.file&&!item.file.dvdToken&&item.sourceVideoExpected!==true&&(localAudioExtension.test(item.name||"")||item.sourceAudioResolved===true));
   return Boolean(from!==to&&localAudio(from)&&localAudio(to)&&["auto","original"].includes(format));
 }
   // A resumed track or a different effective audio route cannot use the
@@ -699,11 +702,11 @@
     return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
   };
   const fileIsMedia = file => !!file && (
-    (typeof file.type === "string" && /^(video|audio)\//.test(file.type)) ||
+    (typeof file.type === "string" && /^(video|audio)\//.test(file.type)) || localAudioExtension.test(file.name||"") ||
     /\.(mp4|m4v|mov|qt|mkv|avi|webm|ogg|ogv|mp3|m4a|aac|wav|flac|opus|ts|mts|m2ts|mpeg|mpg|m2v|mxf|vob|wmv|asf|flv|f4v|3gp|3g2|dv|divx|rm|rmvb|mpv|nut|fli|flc|r3d|roq|flx|cdxl|anm|smk|bik|bk2|mve|vmd|str|viv|vivo|nsv|nuv|ivf|h263|h264|264|hevc|h265|265|vvc|h266|266|vc1|mjpeg|mjpg|m1v|pva|gxf|y4m|cpk|thp|wtv|dxa|xmv|4xm|amv|drc|dirac|vqa|ser|apng|gif|fits|fit|fts|h261|obu|av1|ogm|m2t|trp|tod|dvr-ms|mj2|mjp2|cine|mlv|dav|dhav|mvi|bfi|c93|rl2|rpl|sga|siff|yop|pmp|jv|mtv|cavs|vc2|mod|mxg|bmv|gdv|hnm|tmv|ipu|paf|pdv|dfa|imx|cdg|swf|g2m|evc|cin|vid|seq|mm|mv|avs2|avs3|mka|mp2|aiff?|ape|alac|wma|m4b|caf|dsf|dff|amr|ac3|dts)$/i.test(file.name)
   );
   const fileIsAudio = file => !!file && (
-    file.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|flac|opus)$/i.test(file.name)
+    (typeof file.type==="string"&&file.type.startsWith("audio/")) || (!(typeof file.type==="string"&&file.type.startsWith("video/"))&&localAudioExtension.test(file.name||""))
   );
   // FileSystemFileHandle.getFile() may produce a File without an Electron
   // native path. Recover only an unambiguous existing native catalog match;
@@ -7028,7 +7031,7 @@
       const externalLabel=document.createElement("p");externalLabel.className="helper";
       externalLabel.setAttribute("role","status");
       const fileInput=document.createElement("input");
-      fileInput.type="file";fileInput.accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mka,.wma,.aiff,.ape,.wv,.tta,.tak,.alac,.au,.caf,.amr,.m4b";
+      fileInput.type="file";fileInput.accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mka,.wma,.aiff,.ape,.wv,.tta,.tak,.alac,.au,.caf,.amr,.m4b,.awb,.qcp,.mmf,.gsm,.voc,.oma,.aa3,.at3,.at9,.shn,.dsf,.dff,.dss,.spx,.ra,.loas,.m4r";
       fileInput.hidden=true;fileInput.setAttribute("aria-label","Choose external audio track");
       const updateExternal=()=>{
         const selected=Boolean(externalAudioControl?.active());

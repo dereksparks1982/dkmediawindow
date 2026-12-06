@@ -39,3 +39,5 @@ FFmpeg 8.0 generation includes native ProRes RAW, APV and RealVideo 6 decoders: 
 - [Open Sound Control](https://opensoundcontrol.stanford.edu/), [liblo](https://github.com/radarsat1/liblo), [Open Lighting Architecture](https://github.com/OpenLightingProject/ola): equipment control, lighting and synchronization.
 
 These are research candidates, not new linked or distributed dependencies. Pin versions, validate platform support and test real devices before marking any implementation complete.
+
+VLC 3.0.21 source inventory is now pinned by upstream blob in [VLC_MODULE_BASELINE.json](VLC_MODULE_BASELINE.json). Use its module IDs for coverage accounting. Direct source reuse must include the applicable notices and corresponding-source obligations; prefer native library integration when it can keep the existing DK interface and actual playback state synchronized.

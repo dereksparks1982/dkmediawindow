@@ -2364,3 +2364,8 @@ Add 79 decoder names and 50 demuxer names to the cumulative required native bund
 ### 1.294.0 · VLC received teletext navigation and full professional studio programme
 
 Add previous/next received page and subpage controls to the existing live teletext cache. Browse actual received pages in sorted cyclic order, preserve automatic subpage selection when changing pages, clear held graphics on manual navigation, and reset received-page controls on source token changes. No new decoder or installed verification. The studio roadmap now includes advanced DAW, film sound, immersive audio, professional equipment and legacy hardware compatibility, creator and enterprise production, plus upstream reuse and a separate VLC completion register. Continuous disc playback, full teletext conformance and sample-accurate gapless audio remain open.
+
+
+### 1.295.0 · VLC source inventory and historical audio routing
+
+Import an additive, identifier-only VLC 3.0.21 module baseline (496 unique IDs parsed from VideoLAN modules/MODULES_LIST; upstream blob 994dd37b46330cf99c59d2d4717e87ebfa9f4a57). Add a maintainer report comparing assessed IDs against the baseline, preserving unknown targets and requiring evidence for verified status. Consolidate historical audio file classification across folder ingest and continuous playback, including AMR-WB, QCP, SMAF, ATRAC, speech and DSD suffixes; extend external audio picker hints. Native probe video classification takes precedence. Existing decoder routes, UI and output modes are retained. This is source routing and an upstream audit baseline, not an imported libVLC binary or verified new codec playback. Continuous optical navigation, BD-J, sample-accurate gapless audio and full teletext remain open; installed tests deferred.
