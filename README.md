@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.272.0  
+**Current version:** 1.273.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -59,7 +59,7 @@ Hardware radio requires a compatible receiver and its system tools. Native FM us
 
 - Metro Obsidian styling with customisable dashboard and sidebar tiles, named layouts, resizing and layout locks.
 - Live media previews, keyboard shortcuts and configurable player controls.
-- One-click series, film and radio Favourites from Now Playing; queue stars remain episode-specific.
+- One-click episode, film, TV channel and radio station Favourites from Now Playing; queue stars are also episode-specific. Series-wide Favourites remain available in the Library.
 - Live TV tile opens the guide and locates the selected channel.
 - Optional Jellyfin integration and a home-network companion viewer.
 - Offline household profiles with independent viewing history, Favourites, Watchlist and ratings, a horizontal startup chooser and optional default profile.
@@ -396,3 +396,7 @@ Add normalized click/touch selection through bd_mouse_select followed by native 
 ### 1.272.0 · VLC HDMV audiovisual excerpts and hover navigation
 
 Add explicit Play menu excerpt using the active HDMV navigation session, at most 3 MiB of native transport data and a bounded four-second VP9/Opus WebM conversion. Keep graphical navigation separate from the video excerpt because overlay presentation times are not yet synchronized. Pause main playback, respect current mute/volume, release clip URLs on return, navigation, error and dialog close; preserve the interactive preview. Add throttled native mouse hover selection without activation and queue a click behind a pending hover. Validate the bounded clip payload and preserve native source authorization and session limits. JavaScript syntax and isolated payload/command tests passed; a real system FFmpeg test generated an MPEG-2/AC-3 M2TS fixture and converted it with the same options to verified 640x360 VP9 and Opus. Python worker execution, actual authored menu decoding, bundled codec and hardware testing remain pending. BD-J, continuous playback and synchronized graphics remain incomplete. References: https://videolan.videolan.me/libbluray/bluray_8h.html .
+
+### 1.273.0 · Episode-specific Player Favourites
+
+The Now Playing star reads and toggles the same individual episode identity as the queue star, rather than the parent series. Its accessible label identifies an episode. Existing series-wide Favourites remain untouched and separately manageable in the Library. Movie, live channel and radio station favourite behavior and the approved bare-star appearance are preserved. JavaScript syntax and isolated production favourite storage/player-handler regression checks passed. Installed visual and playback acceptance remain pending. No unrelated player or layout changes.

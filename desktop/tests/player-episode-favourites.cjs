@@ -1,0 +1,37 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+function test(player,collections){
+ const begin=player.indexOf("// Now Playing and queue stars both target");
+ const end=player.indexOf("window.DKLibraryBridge?.onLibrarySelection",begin);
+ assert.ok(begin>=0&&end>begin);
+ const block=player.slice(begin,end);
+ assert.ok(block.includes('api.has(row,"episode")'));
+ assert.ok(block.includes('api.toggle(selection.row,"episode")'));
+ assert.ok(block.includes('row.kind==="tv"?"episode":"film"'));
+ assert.ok(!block.includes('api.has(row,"series")')&&!block.includes('api.toggle(selection.row,"series")'));
+ assert.ok(block.includes('channel?tvSaved(channel):radio?api.radioHas(radio):'));
+ assert.ok(block.includes('selection.channel?toggleTV(selection.channel):selection.radio?api.radioToggle(selection.radio):'));
+ const storage=new Map(),localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))};
+ const window={DKLibraryBridge:{internalPages:true},DKProfile:{key:k=>k},addEventListener(){},dispatchEvent(){}};
+ new Function("window","localStorage","Event",collections)(window,localStorage,class{});
+ const api=window.DKCollections,one={kind:"tv",series:"South Park",id:"episode-7"},two={kind:"tv",series:"South Park",id:"episode-8"},film={kind:"movie",title:"Example",id:"film-1"};
+ assert.equal(api.toggle(one,"series"),true);
+ assert.equal(api.has(one,"episode"),false);
+ assert.equal(api.toggle(one,"episode"),true);
+ assert.equal(api.has(one,"episode"),true);
+ assert.equal(api.has(two,"episode"),false);
+ assert.equal(api.has(two,"series"),true);
+ assert.equal(api.toggle(one,"episode"),true);
+ assert.equal(api.has(one,"episode"),false);
+ assert.equal(api.has(one,"series"),true);
+ assert.equal(api.toggle(film,"episode"),true);
+ assert.equal(api.has(film),true);
+ assert.equal(api.toggle(one,"series"),true);
+ assert.equal(api.toggle(two,"episode"),true);
+ assert.equal(api.has(two,"episode"),true);
+ assert.equal(api.has(one,"episode"),false);
+ assert.equal(api.has(two,"series"),false);
+ console.log("Episode favourite regression checks passed");
+}
+if(typeof module!=="undefined")module.exports=test;
+if(typeof require!=="undefined"&&require.main===module)test(fs.readFileSync(path.join(__dirname,"../../docs/player.js"),"utf8"),fs.readFileSync(path.join(__dirname,"../../docs/library-collections.js"),"utf8"));

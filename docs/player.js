@@ -10895,7 +10895,7 @@
     };
     window.DKMetroStopPlaying=()=>{if(!current()||state.stopped)return false;stopCurrent();return true;};
   }
-  // Series-wide favourite for Now Playing; queue stars remain episode-specific.
+  // Now Playing and queue stars both target the individual episode; series favourites are managed in the Library.
   const nowFavourite=byId("dkNowFavourite");
   if(nowFavourite&&window.DKCollections&&window.DKLibraryStore){
     let selection=null,identity=null,serial=0,retryAt=0;
@@ -10928,8 +10928,8 @@
       miniFavourite.hidden=!channel;
       nowFavourite.hidden=!row&&!radio&&!channel;if(nowFavourite.hidden)return;
       api.reloadFavorites?.();
-      const saved=channel?tvSaved(channel):radio?api.radioHas(radio):api.has(row,"series");
-      const subject=channel?"TV channel":radio?"radio station":row.kind==="tv"?"series":"film";
+      const saved=channel?tvSaved(channel):radio?api.radioHas(radio):api.has(row,"episode");
+      const subject=channel?"TV channel":radio?"radio station":row.kind==="tv"?"episode":"film";
       for(const star of channel?[nowFavourite,miniFavourite]:[nowFavourite]){
         star.textContent=saved?"★":"☆";star.setAttribute("aria-pressed",String(!!saved));
         star.title=(saved?"Remove ":"Add ")+subject+(saved?" from Favourites":" to Favourites");star.setAttribute("aria-label",star.title);
@@ -10950,7 +10950,7 @@
     const toggleNow=event=>{
       event.preventDefault();event.stopPropagation();if(!selection||!same(selection,target())){void refresh();return;}
       const api=window.DKCollections;
-      if(!(selection.channel?toggleTV(selection.channel):selection.radio?api.radioToggle(selection.radio):api.toggle(selection.row,"series")))status("Could not save favourite.");
+      if(!(selection.channel?toggleTV(selection.channel):selection.radio?api.radioToggle(selection.radio):api.toggle(selection.row,"episode")))status("Could not save favourite.");
       paint();revealControls();
     };
     for(const star of [nowFavourite,miniFavourite]){star.addEventListener("click",toggleNow);star.addEventListener("pointerdown",e=>e.stopPropagation());star.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();});}
