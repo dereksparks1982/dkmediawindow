@@ -18,4 +18,27 @@ const pes=Buffer.concat([Buffer.from([0,0,1,0xbd,0,50,0x80,0,0,0x10,2,44]),unit]
 const ts=Buffer.alloc(188,255);ts.set([0x47,0x41,0,0x10]);pes.copy(ts,4);
 feedBroadcastTeletext(c,ts.subarray(0,59));feedBroadcastTeletext(c,ts.subarray(59));
 assert(broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("PAGE"));
-console.log("PASS broadcast page/subpage cache");
+// Explicit adaptation-only discontinuity invalidates active page associations,
+ // but keeps complete cached pages available for browsing.
+const packet=(cc,unit)=>{
+ const payload=Buffer.concat([Buffer.from([0,0,1,0xbd,0,50,0x80,0,0,0x10,2,44]),unit]);
+ const b=Buffer.alloc(188,255);b.set([0x47,0x41,0,0x10|cc]);payload.copy(b,4);return b;
+};
+const reset=Buffer.alloc(188,255);reset.set([0x47,0x01,0,0x20,183,0x80]);
+feedBroadcastTeletext(c,reset);
+feedBroadcastTeletext(c,packet(1,line(2,1,[],"ORPHAN")));
+assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("ORPHAN"));
+feedBroadcastTeletext(c,packet(2,line(2,0,[3,0,0,0,0,0,0,0],"PAGE")));
+feedBroadcastTeletext(c,packet(3,line(2,1,[],"RECOVERED")));
+assert(broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("RECOVERED"));
+feedBroadcastTeletext(c,packet(3,line(2,1,[],"DUPLICATE")));
+assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("DUPLICATE"));
+feedBroadcastTeletext(c,packet(5,line(2,1,[],"GAP")));
+assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("GAP"));
+// A malformed adaptation field must not leave an active page association.
+feedBroadcastTeletext(c,packet(6,line(2,0,[3,0,0,0,0,0,0,0],"PAGE")));
+const malformed=Buffer.alloc(188,255);malformed.set([0x47,0x41,0,0x37,184]);
+feedBroadcastTeletext(c,malformed);
+feedBroadcastTeletext(c,packet(8,line(2,1,[],"MALFORMED")));
+assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("MALFORMED"));
+console.log("PASS broadcast page/subpage cache and transport recovery");

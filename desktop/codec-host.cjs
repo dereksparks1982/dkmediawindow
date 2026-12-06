@@ -1593,23 +1593,36 @@ function ttPES(cache,pes){
  let i=9+pes[8];if(i>=end||pes[i]<0x10||pes[i]>0x1f)return;i++;
  while(i+2<=end){const kind=pes[i++],size=pes[i++];if(i+size>end)break;if((kind===2||kind===3)&&size===44)ttLine(cache,pes.subarray(i,i+size));i+=size;}
 }
+function ttTransportReset(cache){
+ cache.pes=Buffer.alloc(0);cache.cc=null;cache.mag.fill(null);cache.serial=false;
+}
 function feedBroadcastTeletext(cache,chunk){
  if(!Buffer.isBuffer(chunk)||!chunk.length)return;
  const data=Buffer.concat([cache.tail,chunk]);let i=0;
  for(;i+188<=data.length;){
-  if(data[i]!==0x47||(i+376<=data.length&&data[i+188]!==0x47)){i++;cache.pes=Buffer.alloc(0);cache.cc=null;cache.mag.fill(null);continue;}
+  if(data[i]!==0x47||(i+376<=data.length&&data[i+188]!==0x47)){i++;ttTransportReset(cache);continue;}
   const p=data.subarray(i,i+188);i+=188;
   if(((p[1]&31)<<8|p[2])!==256)continue;
-  if(p[1]&128||p[3]&192){cache.pes=Buffer.alloc(0);cache.cc=null;cache.mag.fill(null);continue;}
-  const flags=(p[3]>>>4)&3;if(!(flags&1))continue;
+  if(p[1]&128||p[3]&192){ttTransportReset(cache);continue;}
+  const flags=(p[3]>>>4)&3;if(!flags){ttTransportReset(cache);continue;}
+  let offset=4;
+  if(flags&2){
+   const length=p[4];offset=5+length;
+   if(offset>188||((flags&1)&&offset>=188)||(!(flags&1)&&offset!==188)){ttTransportReset(cache);continue;}
+   if(length>0&&(p[5]&128))ttTransportReset(cache);
+  }
+  if(!(flags&1))continue;
   const cc=p[3]&15,start=!!(p[1]&64);
   if(cache.cc!==null&&cc===cache.cc)continue;
-  if(cache.cc!==null&&cc!==((cache.cc+1)&15)){cache.pes=Buffer.alloc(0);cache.mag.fill(null);}
+  if(cache.cc!==null&&cc!==((cache.cc+1)&15))ttTransportReset(cache);
   cache.cc=cc;
-  let offset=4;if(flags&2)offset+=1+p[4];if(offset>=188)continue;
-  if(start)cache.pes=Buffer.alloc(0);else if(!cache.pes.length)continue;
+  if(start){
+   // A new PES cannot complete a truncated predecessor. Forget its page association.
+   if(cache.pes.length){cache.mag.fill(null);cache.serial=false;}
+   cache.pes=Buffer.alloc(0);
+  }else if(!cache.pes.length)continue;
   cache.pes=Buffer.concat([cache.pes,p.subarray(offset)]);
-  if(cache.pes.length>65542){cache.pes=Buffer.alloc(0);cache.mag.fill(null);continue;}
+  if(cache.pes.length>65542){ttTransportReset(cache);continue;}
   if(cache.pes.length>=6){const n=cache.pes.readUInt16BE(4);if(n&&cache.pes.length>=6+n){ttPES(cache,cache.pes.subarray(0,6+n));cache.pes=Buffer.alloc(0);}}
  }
  cache.tail=Buffer.from(data.subarray(i));

@@ -34,3 +34,8 @@ Add an explicit local audio-only queue mode in Player playback settings. One pri
 ### VLC-C03 queue transport extension (1.307.0)
 
 Add validated direct track selection and track/queue repeat commands through the existing native audio IPC; serialize renderer requests and skip redundant polls while commands are queued. No new upstream dependency. Physical-output continuity, encoded gapless fixtures and full Player integration remain open.
+
+
+### VLC-C04 transport recovery (1.308.0)
+
+Invalidate active magazine/page associations on transport errors and explicit discontinuities, validate adaptation fields before reading payloads, and abandon incomplete PES data at a new boundary. Retain cached pages and resume on valid headers. Add regression fixtures for recovery, duplicate and missing packets. No new imported code; enhancements and installed broadcast verification remain open.

@@ -1,3 +1,7 @@
+# DK Media Window 1.308.0 — Live teletext transport recovery
+
+- Handle MPEG-TS adaptation-only discontinuities, invalid adaptation lengths, continuity gaps, duplicate payloads and interrupted PES boundaries without associating orphan rows with earlier pages. Preserve cached pages for browsing and recover on a valid page header. Add regression fixtures. No new third-party dependencies; installed broadcast verification pending.
+
 # DK Media Window 1.307.0 — Native audio queue controls
 
 - Direct track selection and repeat-one/repeat-queue modes; serialize native queue commands so periodic status polls do not discard user transport commands. Existing ordinary playback unchanged. No new third-party code or runtime dependencies. Installed verification pending.
