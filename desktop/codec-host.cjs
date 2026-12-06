@@ -2226,7 +2226,7 @@ function reserveBroadcast(destination,except=null){
 function newBroadcast(destination,extra={}){return {destination,phase:"starting",seconds:0,duration:null,speed:null,error:null,child:null,...extra};}
 function broadcastDestination(options){
  const protocol=options?.protocol,host=String(options?.host||"").trim(),port=Number(options?.port);
- if(!["udp","rtp","http","rtsp","srt"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
+ if(!["udp","rtp","http","rtsp","srt","rist"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
  if(protocol==="http"){
   const interfaces=Object.values(os.networkInterfaces()).flat().filter(x=>x&&(x.family==="IPv4"||x.family===4)&&!x.internal);
   const bind=host&&host!=="auto"?host:interfaces.find(x=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||interfaces[0]?.address;
@@ -2239,6 +2239,12 @@ function broadcastDestination(options){
   const first=Number(host.split(".")[0]);if(first===0||first>=224)throw Error("Choose a unicast SRT receiver");
   const url="srt://"+host+":"+port+"?mode=caller&transtype=live&latency=200000&connect_timeout=3000&timeout=10000000";
   return {protocol,host,port,url,receiver:"srt://0.0.0.0:"+port+"?mode=listener&transtype=live&latency=200000",muxer:"mpegts"};
+ }
+ if(protocol==="rist"){
+  const first=Number(host.split(".")[0]);if(first===0||first>=224)throw Error("Choose a unicast RIST receiver");
+  // Existing FFmpeg/librist main-profile defaults; no secret or encryption.
+  const url="rist://"+host+":"+port;
+  return {protocol,host,port,url,receiver:"rist://@0.0.0.0:"+port,muxer:"mpegts"};
  }
  if(protocol==="rtsp"){
   const route=String(options?.route||"/kinehall").trim();

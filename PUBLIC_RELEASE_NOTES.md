@@ -1,3 +1,8 @@
+## 1.329.0: RIST broadcast output and platform module assessment
+
+- Add unencrypted unicast IPv4 RIST MPEG-TS broadcast output through the existing FFmpeg/librist route, for direct local-file streams and scheduled/continuous playlists. Main-profile runtime defaults, compatible listener address, saved profiles and shared output-side preflight; no new dependency. The receiver must be started separately. FFmpeg protocol reference: https://ffmpeg.org/ffmpeg-protocols.html#rist. Source regression fixture added, not executed. Installed interoperability, packet-loss recovery and encrypted output remain open.
+- 210/496 assessed (151 partial, 26 research, 33 platform-specific); 286 unassessed; 0 verified. 33 platform-only classifications are not implemented features.
+
 ## 1.328.0: SRT broadcast output and sender capability detection
 
 - Add SRT caller-mode MPEG-TS stream output using the existing FFmpeg runtime, for direct local-file streaming and scheduled/continuous playlist channels. Validate unicast IPv4 and port, use a fixed 200 ms requested latency and bounded connection/I/O timeouts, display the receiver-side listener URL and retain saved profiles. This initial route is unencrypted; use a trusted network. Add shared output-side muxer/protocol capability checks to single-file and continuous broadcast routes, instead of accepting an input-only protocol. FFmpeg SRT options documented at https://ffmpeg.org/ffmpeg-protocols.html#srt. No new dependency or installed package. Source regression fixture added but not executed; actual SRT receiver interoperability, encrypted SRT, RIST output and installed acceptance remain open.

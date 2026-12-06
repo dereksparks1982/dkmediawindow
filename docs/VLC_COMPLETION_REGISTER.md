@@ -159,3 +159,10 @@ External soundtrack fallback now intersects the configured single-file demuxer a
 Add SRT caller-mode MPEG-TS stream output using the existing FFmpeg runtime, for direct local-file streaming and scheduled/continuous playlist channels. Validate unicast IPv4 and port, use a fixed 200 ms requested latency and bounded connection/I/O timeouts, display the receiver-side listener URL and retain saved profiles. This initial route is unencrypted; use a trusted network. Add shared output-side muxer/protocol capability checks to single-file and continuous broadcast routes, instead of accepting an input-only protocol. FFmpeg SRT options documented at https://ffmpeg.org/ffmpeg-protocols.html#srt. No new dependency or installed package. Source regression fixture added but not executed; actual SRT receiver interoperability, encrypted SRT, RIST output and installed acceptance remain open.
 
 3 additional partial assessments; 176/496 assessed (150 partial, 26 research), 320 remaining, 0 verified. The new test is source-only; add real local SRT listener capture and playlist boundary verification before claiming runtime compatibility.
+
+
+### VLC-C05 RIST broadcast output (1.329.0)
+
+Add unencrypted unicast IPv4 RIST MPEG-TS broadcast output through the existing FFmpeg/librist route, for direct local-file streams and scheduled/continuous playlists. Main-profile runtime defaults, compatible listener address, saved profiles and shared output-side preflight; no new dependency. The receiver must be started separately. FFmpeg protocol reference: https://ffmpeg.org/ffmpeg-protocols.html#rist. Source regression fixture added, not executed. Installed interoperability, packet-loss recovery and encrypted output remain open.
+
+210/496 assessed (151 partial, 26 research, 33 platform-specific); 286 unassessed; 0 verified. 33 platform-only classifications are not implemented features.

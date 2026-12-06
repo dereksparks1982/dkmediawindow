@@ -22,6 +22,14 @@
     ],
     "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
+  "access_output_rist": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-rist-output.cjs"
+    ],
+    "notes": "Native FFmpeg/librist main-profile MPEG-TS sender, single-file and playlist output with runtime output inventory validation. Unencrypted unicast only; receiver interoperability, recovery and encryption unverified."
+  },
   "access_output_srt": {
     "status": "partial",
     "evidence": [
@@ -94,6 +102,38 @@
     ],
     "notes": "spatialPlan provides bounded stereo3d red/cyan anaglyph conversion; native rendering and other anaglyph modes unverified."
   },
+  "android_audiotrack": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "android_display": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "android_logger": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "android_window": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "araw": {
     "status": "research",
     "evidence": [
@@ -138,6 +178,22 @@
     ],
     "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
   },
+  "audiounit_ios": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "auhal": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "avcodec": {
     "status": "partial",
     "evidence": [
@@ -175,6 +231,14 @@
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
+  "caopengllayer": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "cc": {
     "status": "partial",
     "evidence": [
@@ -209,6 +273,14 @@
       "desktop/tests/vlc-continuous-disc-picture.cjs"
     ],
     "notes": "Native optical crop ratio presets and existing oriented Player clipping; arbitrary pixel crop and padding behavior not established."
+  },
+  "d3d11va": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "dca": {
     "status": "partial",
@@ -247,6 +319,46 @@
     ],
     "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
   },
+  "direct3d11": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "direct3d11_filters": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "direct3d9": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "direct3d9_filters": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "directdraw": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "directory_demux": {
     "status": "partial",
     "evidence": [
@@ -254,12 +366,28 @@
     ],
     "notes": "Existing localPlaylistPaths and library file discovery offer partial navigation outcome; directory demux access and playback semantics not established."
   },
+  "directsound": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "drawable": {
     "status": "partial",
     "evidence": [
       "docs/continuous-disc-vlc.py"
     ],
     "notes": "Existing X11 child drawable passed to LibVLC set_xwindow; installed embedding and Wayland not verified."
+  },
+  "dshow": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "dvb": {
     "status": "partial",
@@ -297,12 +425,36 @@
     ],
     "notes": "First-play, angle and menu/pointer handoff; continuous DVD virtual machine playback remains open. Optional continuous system LibVLC route and direct title/chapter selection now implemented at source level; actual installed playback and menu behavior unverified. Native optical synchronization delay controls added; actual runtime readback and timing unverified. Native optical rate and paused forward frame-step source route added; actual disc cadence and step behavior unverified. Native optical picture preset source route added; applied output and menu behavior unverified."
   },
+  "dxva2": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "edgedetection": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-picture-gradient.cjs"
     ],
     "notes": "Display-only edge/gradient effect; VLC pixel-level equivalence and transcode route not verified."
+  },
+  "egl_android": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "egl_win32": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "equalizer": {
     "status": "partial",
@@ -382,6 +534,14 @@
       "desktop/tests/audio-visualizers.cjs"
     ],
     "notes": "Local signal-level and spectrum visualization; VLC-specific output, metadata or remote bargraph interfaces are not established."
+  },
+  "glwin32": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "gradient": {
     "status": "partial",
@@ -492,6 +652,14 @@
     ],
     "notes": "Restricted Lua package integration; full VLC extension API not established."
   },
+  "macosx": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "magnify": {
     "status": "partial",
     "evidence": [
@@ -506,6 +674,14 @@
       "desktop/tests/vlc-video-marquee.cjs"
     ],
     "notes": "Static text display overlay; full marquee parameters and export coverage unverified."
+  },
+  "minimal_macosx": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "mirror": {
     "status": "partial",
@@ -527,6 +703,14 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "Matroska admitted by network and external audio input routes; complete demux, attachment, chapter and seeking compatibility not established."
+  },
+  "mmdevice": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "mono": {
     "status": "partial",
@@ -627,12 +811,28 @@
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
   },
+  "opensles_android": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "opus": {
     "status": "partial",
     "evidence": [
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "osx_notifications": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "packetizer_a52": {
     "status": "research",
@@ -821,9 +1021,11 @@
   "rist": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/library-host.cjs",
+      "desktop/tests/vlc-rist-output.cjs"
     ],
-    "notes": "networkFeatures probes RIST protocol availability; full profile, recovery and installed transport operation unverified."
+    "notes": "networkFeatures probes RIST protocol availability; full profile, recovery and installed transport operation unverified. Existing RIST receive relay and new sender share the installed FFmpeg/librist engine; no full profile or loopback verification."
   },
   "rotate": {
     "status": "partial",
@@ -1196,12 +1398,36 @@
     ],
     "notes": "Existing libvorbis CD rip profile; decoder and full encoder capability unverified."
   },
+  "vout_ios": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "vout_macosx": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "vpx": {
     "status": "partial",
     "evidence": [
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "wasapi": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "wav": {
     "status": "partial",
@@ -1217,12 +1443,60 @@
     ],
     "notes": "Optional display distortion; exact effect and export coverage unverified."
   },
+  "waveout": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
   "webvtt": {
     "status": "partial",
     "evidence": [
       "desktop/tests/vlc-caption-compatibility.cjs"
     ],
     "notes": "External captions and timed-text compatibility routes; exact decoder/demux feature set and installed behavior remain open."
+  },
+  "wgl": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "win_hotkeys": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "win_msg": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "wingdi": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "winstore": {
+    "status": "platform-specific",
+    "evidence": [
+      "README.md",
+      "docs/VLC_MODULE_BASELINE.json"
+    ],
+    "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
   "wma_fixed": {
     "status": "research",
