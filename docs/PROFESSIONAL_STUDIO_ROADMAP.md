@@ -44,3 +44,17 @@ Shared source/project infrastructure and universal decode first; dailies/QC, rev
 | ST-21 | Feature production | Shot/sequence/scene management, asset versioning, render scheduling, recovery, collaborative interchange and final delivery |
 
 These are engineering targets, not current features. Assess [Blender](https://projects.blender.org/blender/blender), [OpenUSD](https://github.com/PixarAnimationStudios/OpenUSD), [MaterialX](https://github.com/AcademySoftwareFoundation/MaterialX), [OpenImageIO](https://github.com/AcademySoftwareFoundation/OpenImageIO), [OpenVDB](https://github.com/AcademySoftwareFoundation/openvdb) and existing media-engine work for reuse before implementation. Follow the [commercial and creative strategy](COMMERCIAL_AND_CREATIVE_STRATEGY.md).
+
+## Live FX and performance capture expansion (planned)
+
+| ID | Workflow | Acceptance target |
+|---|---|---|
+| ST-22 | Live and offline keying | Green/blue screen and luma key; despill, edge recovery, garbage/holdout mattes, transparent hair, shadows, motion blur, multilayer EXR and clean plates; known foreground/background fixtures |
+| ST-23 | Virtual production | Camera tracking and lens calibration, live compositing, virtual sets, SDI/NDI and timecode/genlock, LED wall preview and tracked perspective; measured latency and calibration error |
+| ST-24 | Creator workspace | Webcam/phone and screen capture, simple background replacement, captions, audio mixer, scene presets, landscape and portrait output; same project/engine as professional workspace |
+| ST-25 | Performance capture | Optical markers, inertial sensors, markerless single/multi-camera body tracking, hand tracking and facial capture; calibration, synchronized capture, confidence and occlusion reporting |
+| ST-26 | Motion processing | BVH/C3D/FBX/USD/glTF interchange, skeleton mapping, retargeting, foot contact, IK/FK, smoothing, gap filling, facial blendshapes, take editing and synchronized audio; source-preserving round trips |
+| ST-27 | Procedural character animation | Physics-driven balance, contacts, falls, reactive movement and animation blending; repeatable simulations and measured contact errors |
+| ST-28 | Capture-to-final workflow | Direct recording, preview, cleanup, rig application, virtual camera, live composite and final render; timestamp continuity and independent export |
+
+Competitive research: ASSIMILATE Live FX (virtual production and compositing), Rockstar's in-house performance capture, Dynamixyz and Faceware facial capture, NaturalMotion Euphoria procedural character motion, Autodesk MotionBuilder and Maya, Vicon and OptiTrack optical capture, inertial and camera-only capture. These are benchmarks and interoperability research targets, not claims of current integration or specific unconfirmed Rockstar hardware. Prioritize documented interfaces and independently developed functionality. Support home creators and professional stages through one integrated engine; no separate feature licences. All capture and format targets remain cumulative.

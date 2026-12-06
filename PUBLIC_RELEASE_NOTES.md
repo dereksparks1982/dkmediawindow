@@ -844,3 +844,8 @@ Extend native decoder routing and expanded candidate requirements to Apple ProRe
 ### 1.292.0 · Cumulative universal format discovery
 
 Expand the curated universal registry from 378 to 531 targets, including obsolete mobile phone media, historical storage/recovery, still images, animation, creative project interchange and unknown/future format intake. Import 4566 distinct source identifiers from pinned FFmpeg 8.0 and PRONOM/DROID V125 sources; PRONOM contains non-media entries and requires triage. Preserve separate namespaces and cumulative merge script; source identifiers are not verified playback or distinct media formats. Fix inventory parsing for spaced demuxer/muxer flags. Backward compatibility is cumulative; retain regression evidence and do not silently drop historical support. No new decoder binaries or installed playback tests.
+
+
+### 1.293.0 · Historical audio and image codec inventory; performance-capture programme
+
+Add 79 decoder names and 50 demuxer names to the cumulative required native bundle inventory, including AMR, QCELP, EVRC, ATRAC, RealAudio, WMA, legacy speech, lossless audio, DSD and historical raster formats. Expand explicit local broadcast/media inspection allowlist for single-file legacy audio and cinematics while retaining the file-only protocol restriction. The existing library and player routes remain unchanged; no new decoder binary or verified installed playback is supplied. Extend the professional studio roadmap with live keying, virtual production, creator workflows, motion capture and physics-driven animation.

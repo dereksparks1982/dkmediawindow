@@ -46,6 +46,21 @@ REQUIRED_DECODERS=(
     "qdmc","qdm2","mace3","mace6","adpcm_ima_qt","pcm_s16be","alac",
     "aac","ac3","eac3","dca","truehd","mlp","flac","mp3","opus","vorbis",
 )
+# Historical voice, mobile, lossless audio and image decoder inventory.
+REQUIRED_DECODERS += (
+    "amrnb","amrwb","qcelp","evrc","gsm","gsm_ms","g723_1",
+    "g729","g726","g726le","adpcm_ima_wav","adpcm_ms","adpcm_yamaha","pcm_alaw",
+    "pcm_mulaw","pcm_u8","pcm_s8","pcm_s32le","pcm_f32le","pcm_f64le","atrac1",
+    "atrac3","atrac3plus","atrac3al","atrac3plusal","atrac9","cook","sipr",
+    "real_144","real_288","wmav1","wmav2","wmapro","wmalossless","wmavoice",
+    "ape","wavpack","tta","tak","shorten","dss_sp","ilbc",
+    "speex","nellymoser","truespeech","metasound","mp1","mp2","als",
+    "ralf","dsd_lsbf","dsd_msbf","dsd_lsbf_planar","dsd_msbf_planar","dst","bmp",
+    "pcx","targa","sunrast","sgi","qoi","pbm","pgm",
+    "ppm","pam","xbm","xpm","xwd","dds","psd",
+    "webp","png","wbmp","jpegls","alias_pix","brender_pix","gem",
+    "pictor","ptx",
+)
 # VP9/Opus is the license-compatible baseline; MP4/H.264 is optional.
 # libx264 must never be required by an LGPL-oriented build.
 REQUIRED_ENCODERS=("libvpx-vp9","libopus","aac","webvtt")
@@ -56,6 +71,18 @@ REQUIRED_DEMUXERS=("matroska","mov","avi","mpegts","asf","flv","flic","mxf","r3d
     "av1","obu","ogg","cine","mlv","dhav","mvi","bethsoftvid","bfi","c93","dsicin","idcin","jv",
     "mm","rl2","rpl","sga","siff","tiertexseq","yop","pmp","mtv","mjpeg_2000","smjpeg","mv","mxg","mpeg","avs2","avs3","evc",
     "avs","bmv","cdg","dfa","gdv","hnm","ipu","paf","pdv","simbiosis_imx","swf")
+
+# Historical single-file audio and raster-image demuxer inventory.
+REQUIRED_DEMUXERS += (
+    "amr","mmf","qcp","gsm","g726","g726le","g723_1",
+    "g729","oma","ape","wv","tta","tak","shn",
+    "voc","au","aiff","caf","dss","ac3","eac3",
+    "dts","dtshd","loas","aac","flac","wav","mp3",
+    "mlp","truehd","dsf","bmp_pipe","pcx_pipe","png_pipe","webp_pipe",
+    "qoi_pipe","jpegls_pipe","sgi_pipe","dds_pipe","psd_pipe","sunrast_pipe","tiff_pipe",
+    "pbm_pipe","pgm_pipe","ppm_pipe","pam_pipe","xbm_pipe","xpm_pipe","xwd_pipe",
+    "ico",
+)
 
 def codec_lines(text,video_audio=True):
     result=set()
