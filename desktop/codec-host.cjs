@@ -684,6 +684,11 @@ async function previewDVDMenu(win,id,menu,language){
 }
 
 function validDVDStill(r){return typeof r.still==="boolean"&&(r.stillRemainingMs===null||(r.still&&Number.isInteger(r.stillRemainingMs)&&r.stillRemainingMs>=0&&r.stillRemainingMs<=254000));}
+function validDVDHighlight(r){
+ const h=r.highlight;
+ if(h===null)return r.still===true;
+ return !!h&&Number.isInteger(h.button)&&h.button>=1&&h.button<=36&&[h.x,h.y,h.width,h.height].every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&h.width>0&&h.height>0&&h.x+h.width<=1.00001&&h.y+h.height<=1.00001;
+}
 function validDVDMotion(r){return (r.displayAspect===null||r.displayAspect==="4:3"||r.displayAspect==="16:9")&&(r.clip===undefined||typeof r.clip==="string"&&r.clip.length<=1266668&&(r.clip===""||r.clip.length%4===0&&/^GkXfo[A-Za-z0-9+/]*={0,2}$/.test(r.clip)));}
 function validBDPreview(r){
  const optional=(n,max,min=0)=>n===null||Number.isInteger(n)&&n>=min&&n<=max;
@@ -719,7 +724,7 @@ function nativeDVDVM(source,owner){
    if(s.source.bluray){if(!r||!validBDPreview(r))throw Error("Invalid Blu-ray preview result");if(r.stillRemainingMs!==null)idleMs=Math.max(idleMs,r.stillRemainingMs+30000);pending.resolve(r);s.idle=setTimeout(fail,idleMs);return;}
    if(!r||!["menu","title","end"].includes(r.kind))throw Error("Invalid DVD menu result");
    if(r.kind==="menu"){
-    const h=r.highlight;if(!h||!Number.isInteger(h.button)||h.button<1||h.button>36||![h.x,h.y,h.width,h.height].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||h.x+h.width>1.00001||h.y+h.height>1.00001||!validDVDStill(r)||!validDVDMotion(r)||typeof r.image!=="string"||r.image.length>670000||!/^[A-Za-z0-9+/=]*$/.test(r.image))throw Error("Invalid DVD menu snapshot");
+    if(!validDVDHighlight(r)||!validDVDStill(r)||!validDVDMotion(r)||typeof r.image!=="string"||r.image.length>670000||!/^[A-Za-z0-9+/=]*$/.test(r.image))throw Error("Invalid DVD menu snapshot");
    }
    if(r.kind==="title"&&(!Number.isInteger(r.title)||r.title<1||r.title>99||!Number.isInteger(r.chapter)||r.chapter<1||r.chapter>999||r.angle!==undefined&&(!Number.isInteger(r.angle)||r.angle<1||r.angle>9)))throw Error("Invalid DVD title");
    if(r.kind==="menu"&&r.stillRemainingMs!==null)idleMs=Math.max(idleMs,r.stillRemainingMs+30000);
@@ -729,7 +734,7 @@ function nativeDVDVM(source,owner){
  });
  return s;
 }
-const bdVMCommands=new Set(["bd-start","bd-top","bd-popup","bd-up","bd-down","bd-left","bd-right","bd-enter","bd-red","bd-green","bd-yellow","bd-blue","bd-refresh","bd-continue","bd-still-tick","bd-click","bd-hover","bd-motion"]);
+const bdVMCommands=new Set(["bd-start","bd-top","bd-popup","bd-up","bd-down","bd-left","bd-right","bd-enter","bd-red","bd-green","bd-yellow","bd-blue","bd-refresh","bd-continue","bd-still-tick","bd-click","bd-hover","bd-motion",...Array.from({length:10},(_,n)=>"bd-digit-"+n)]);
 const dvdVMMenuActions=new Set(["first-play","root","title-menu","subtitle-menu","audio-menu","angle-menu","chapter-menu"]);
 async function dvdVMCommand(event,id,command){
  if(!onlyWindow(event))throw Error("Rejected DVD menu request");

@@ -17,6 +17,7 @@ B, W = C.c_uint8, C.c_uint16
 MAX_PIXELS = 1920 * 1080
 MAX_READ = 3 * 1024 * 1024
 MAX_CLIP_OUTPUT = 900000
+NUMERIC_KEYS = {"bd-digit-"+str(n): n for n in range(10)}
 KEYS = {"bd-popup": 11, "bd-up": 12, "bd-down": 13, "bd-left": 14,
         "bd-right": 15, "bd-enter": 16, "bd-red": 403, "bd-green": 404,
         "bd-yellow": 405, "bd-blue": 406}
@@ -252,6 +253,11 @@ class Navigator:
             self.picture = ""
             self.still = self.releasable = False
             self.deadline = None
+            if code in (10,22):
+                # End/stop invalidates the previous interactive plane. Keep
+                # native callbacks registered for the next authored playlist.
+                self.menu_visible = False
+                self.graphics.__init__()
         elif code == 8:
             self.chapter = param if 1<=param<=999 else None
         elif code == 4:
@@ -282,11 +288,12 @@ class Navigator:
         remaining = None
         if self.releasable and self.deadline is not None:
             remaining = max(0,min(300000,math.ceil((self.deadline-time.monotonic())*1000)))
-        pointer = self.graphics.visible is not None and 0<self.graphics.width<=1920 and 0<self.graphics.height<=1080
+        overlay = self.graphics.png()
+        pointer = bool(overlay) and 0<self.graphics.width<=1920 and 0<self.graphics.height<=1080
         return {"kind":"bd-preview","playlist":self.playlist,"chapter":self.chapter,"angle":self.angle,
                 "still":self.still,"releasable":self.releasable,"stillRemainingMs":remaining,
                 "menuVisible":self.menu_visible or self.graphics.visible is not None,
-                "pointer":pointer,"image":self.picture,"overlay":self.graphics.png(),"partial":self.graphics.partial}
+                "pointer":pointer,"image":self.picture,"overlay":overlay,"partial":self.graphics.partial}
 
     def advance(self, probe_held=False, motion=False):
         data = bytearray()
@@ -359,14 +366,15 @@ class Navigator:
                 return self.result()
             if self.input(self.handle,-1,17)<0:
                 raise RuntimeError("Blu-ray rejected mouse activation")
-        elif action in KEYS:
-            if self.input(self.handle,-1,KEYS[action])<0:
+        elif action in KEYS or action in NUMERIC_KEYS:
+            key = KEYS[action] if action in KEYS else NUMERIC_KEYS[action]
+            if self.input(self.handle,-1,key)<0:
                 raise RuntimeError("Blu-ray rejected the key")
             # Native events, not a directional key, determine whether the hold ended.
         elif action!="bd-refresh":
             raise RuntimeError("Unsupported Blu-ray navigation command")
         self.drain_events()
-        return self.advance(probe_held=action in KEYS or action in ("bd-click","bd-top"),motion=action=="bd-motion")
+        return self.advance(probe_held=action in KEYS or action in NUMERIC_KEYS or action in ("bd-click","bd-top"),motion=action=="bd-motion")
 
 def main():
     out = os.fdopen(os.dup(1),"w",encoding="utf-8",buffering=1)

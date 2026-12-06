@@ -4463,7 +4463,7 @@
     let vmBusy=false,vmEpoch=0,vmResult=null,vmItem=null;
     const vmButtons=[],vmMenuActions=new Set(["first-play","root","title-menu","subtitle-menu","audio-menu","angle-menu","chapter-menu"]);
     let vmHoverAt=0,vmHoverBusy=false,vmQueuedClick=null;
-    const vmActionDisabled=(action,result)=>!vmMenuActions.has(action)&&(result?.kind!=="menu"||((action==="refresh"||action==="motion")&&result.still)||(action==="skip-still"&&!result.still));
+    const vmActionDisabled=(action,result)=>vmMenuActions.has(action)?false:action==="resume-menu"?!(result?.kind==="menu"||result?.kind==="title"):result?.kind!=="menu"||((action==="refresh"||action==="motion")&&result.still)||((action==="skip-still"||action==="still-tick")&&!result.still)||(["up","down","left","right","activate","mouse","mouse-select"].includes(action)&&!result.highlight);
     let vmStillTimer=null;
     const clearVMStill=()=>{clearTimeout(vmStillTimer);vmStillTimer=null;};
     function vmStillDelay(result){
@@ -4476,7 +4476,7 @@
       const tick=()=>{
         vmStillTimer=null;
         if(epoch!==vmEpoch||!dvdDialog.open||current()!==item)return;
-        if(vmBusy||choosing){vmStillTimer=setTimeout(tick,250);return;}
+        if(vmBusy||choosing||vmClipURL){vmStillTimer=setTimeout(tick,250);return;}
         void runVM("still-tick");
       };
       vmStillTimer=setTimeout(tick,delay);
@@ -4485,13 +4485,12 @@
       vmResult=result;vmFrame.hidden=result?.kind!=="menu"||!result.image;vmHighlight.hidden=true;
       vmPlay.hidden=result?.kind!=="title";
       if(result?.kind==="menu"){
-        vmStatus.textContent="DVD button "+result.highlight.button+" selected. "+(result.still?(result.stillRemainingMs===null?"Still frame: use arrows, Activate or Continue still.":"Timed still: "+Math.ceil(result.stillRemainingMs/1000)+" seconds remaining."):"Use arrows, Activate or Refresh frame.");
+        vmStatus.textContent=(result.highlight?"DVD button "+result.highlight.button+" selected. ":"DVD still without interactive buttons. ")+(result.still?(result.stillRemainingMs===null?(result.highlight?"Still frame: use arrows, Activate or Continue still.":"Still frame: Continue still to proceed."):"Timed still: "+Math.ceil(result.stillRemainingMs/1000)+" seconds remaining."):"Use arrows, Activate or Refresh frame.");
         if(result.image){
           vmImage.src="data:image/jpeg;base64,"+result.image;
           vmFrame.style.aspectRatio=result.displayAspect==="16:9"?"16 / 9":result.displayAspect==="4:3"?"4 / 3":"5 / 4";vmImage.style.height="100%";vmImage.style.objectFit="fill";
           const h=result.highlight;
-          Object.assign(vmHighlight.style,{left:h.x*100+"%",top:h.y*100+"%",width:h.width*100+"%",height:h.height*100+"%"});
-          vmHighlight.hidden=false;
+          if(h){Object.assign(vmHighlight.style,{left:h.x*100+"%",top:h.y*100+"%",width:h.width*100+"%",height:h.height*100+"%"});vmHighlight.hidden=false;}
         }
       }else if(result?.kind==="title")vmStatus.textContent="DVD selected title "+result.title+", chapter "+result.chapter+(result.angle?", angle "+result.angle:"")+".";
       else vmStatus.textContent="DVD navigation ended.";
@@ -4520,7 +4519,7 @@
       finally{vmBusy=false;choosing=false;vmPlay.disabled=false;}
     };
     const vmPointer=event=>{
-      if(vmResult?.kind!=="menu"||vmFrame.hidden||vmClipURL)return null;
+      if(vmResult?.kind!=="menu"||!vmResult.highlight||vmFrame.hidden||vmClipURL)return null;
       const r=vmImage.getBoundingClientRect();if(!r.width||!r.height)return null;
       const x=(event.clientX-r.left)/r.width,y=(event.clientY-r.top)/r.height;
       return x>=0&&x<1&&y>=0&&y<1?{x,y}:null;
@@ -4792,7 +4791,7 @@
     const scheduleBDStill=()=>{
       clearBDStill();const delay=bdStillDelay(bdVMResult),epoch=bdVMEpoch,item=bdVMItem;
       if(delay===null||!dvdDialog.open||current()!==item)return;
-      const tick=()=>{bdStillTimer=null;if(epoch!==bdVMEpoch||!dvdDialog.open||current()!==item)return;if(bdVMBusy||choosing){bdStillTimer=setTimeout(tick,250);return;}void runBDVM("bd-still-tick");};
+      const tick=()=>{bdStillTimer=null;if(epoch!==bdVMEpoch||!dvdDialog.open||current()!==item)return;if(bdVMBusy||choosing||bdClipURL){bdStillTimer=setTimeout(tick,250);return;}void runBDVM("bd-still-tick");};
       bdStillTimer=setTimeout(tick,delay);
     };
     const bdVMButtons=[];
@@ -4854,10 +4853,10 @@
     };
     bdVMPanel.tabIndex=0;bdVMPanel.addEventListener("keydown",event=>{
       if(event.target.closest("input,select,button,video")||event.ctrlKey||event.altKey||event.metaKey)return;
-      const action={ArrowUp:"bd-up",ArrowDown:"bd-down",ArrowLeft:"bd-left",ArrowRight:"bd-right",Enter:"bd-enter"}[event.key];
+      const action={ArrowUp:"bd-up",ArrowDown:"bd-down",ArrowLeft:"bd-left",ArrowRight:"bd-right",Enter:"bd-enter"}[event.key]||(/^[0-9]$/.test(event.key)?"bd-digit-"+event.key:null);
       if(action){event.preventDefault();event.stopPropagation();void runBDVM(action);}
     });
-    bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdVMControls,bdVMPlay,bdVMStatus);section.append(bdVMPanel);
+    const bdKeyHint=document.createElement("p");bdKeyHint.className="helper";bdKeyHint.textContent="Focus this panel to use arrow keys, Enter and authored numeric keys 0–9.";bdVMPanel.append(bdVMHeading,bdVMFrame,bdClip,bdClipReturn,bdVMControls,bdVMPlay,bdVMStatus,bdKeyHint);section.append(bdVMPanel);
     const translateBD=()=>{
       const say=(en,ru)=>window.DKLocale?.pair(en,ru)||(window.DKLocale?.get()==="ru"?ru:en);
       bdLabel.textContent=say("Blu-ray playlist (blank = automatic)","Список Блю-рей (пусто = автоматически)");

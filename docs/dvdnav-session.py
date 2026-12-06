@@ -167,7 +167,8 @@ class Navigator:
             if code == STOP:
                 return {"kind": "end"}
             if code == WAIT:
-                self.wait_skip(self.handle)
+                if self.wait_skip(self.handle) != OK:
+                    raise RuntimeError("DVD wait release failed")
                 continue
             if code == NAV:
                 # New VOBU: clear obsolete picture data. Keep its exact native PCI.
@@ -192,15 +193,13 @@ class Navigator:
                         return finish()
             elif code == STILL:
                 self.pci = self.nav(self.handle)
-                if self.highlight_area():
-                    self.still = True
-                    self.picture = self.snapshot(video) or self.picture
-                    # dvdnav_still_event_t contains a native int length in seconds.
-                    # 255 is an indefinite hold; invalid events also remain held.
-                    seconds = I.from_buffer_copy(buf.raw[:C.sizeof(I)]).value if length.value >= C.sizeof(I) else -1
-                    self.still_deadline = time.monotonic() + seconds if 0 <= seconds < 255 else None
-                    return finish()
-                self.still_skip(self.handle)
+                # A still is authored playback state, even without buttons.
+                # Never skip warnings, title cards or other buttonless holds.
+                self.still = True
+                self.picture = self.snapshot(video) or self.picture
+                seconds = I.from_buffer_copy(buf.raw[:C.sizeof(I)]).value if length.value >= C.sizeof(I) else -1
+                self.still_deadline = time.monotonic() + seconds if 0 <= seconds < 255 else None
+                return finish()
         if motion and self.pci and self.highlight_area():
             self.picture = self.snapshot(video) or self.picture
             return finish()
@@ -208,8 +207,10 @@ class Navigator:
 
     def state(self):
         area = self.highlight_area()
-        if not area or not self.pci:
+        if not self.still and (not area or not self.pci):
             raise RuntimeError("DVD has no currently highlighted interactive button")
+        if not self.pci:
+            area = None
         remaining = None
         if self.still and self.still_deadline is not None:
             remaining = max(0, min(254000, math.ceil((self.still_deadline - time.monotonic()) * 1000)))
@@ -222,7 +223,7 @@ class Navigator:
                 raise RuntimeError("Select a moving DVD menu first")
             return self.advance(motion=True)
         if action in ("refresh", "skip-still", "still-tick"):
-            if not self.pci or not self.highlight_area():
+            if not self.still and (not self.pci or not self.highlight_area()):
                 raise RuntimeError("Select an interactive DVD menu first")
             if action == "refresh" and self.still:
                 return self.state()

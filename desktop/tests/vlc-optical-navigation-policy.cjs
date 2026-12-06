@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"../..",p),"utf8");
+const host=read("desktop/codec-host.cjs"),ui=read("docs/player.js");
+const valid=new Function(host.slice(host.indexOf("function validDVDHighlight("),host.indexOf("function validDVDMotion("))+"return validDVDHighlight")();
+const disabled=new Function("vmMenuActions","return "+ui.match(/const vmActionDisabled=(.*?);\n/)[1])(new Set(["root","first-play"]));
+const held={kind:"menu",still:true,highlight:null};
+const selected={kind:"menu",still:false,highlight:{button:1,x:0,y:0,width:.5,height:.5}};
+for(const [r,expected] of [[held,true],[selected,true],[{...held,still:false},false],[{...held,highlight:undefined},false],[{...selected,highlight:{...selected.highlight,width:0}},false],[{...selected,highlight:{...selected.highlight,x:.9}},false]])assert.equal(valid(r),expected);
+for(const [action,r,expected] of [["skip-still",held,false],["still-tick",held,false],["activate",held,true],["mouse",held,true],["up",held,true],["motion",held,true],["refresh",held,true],["activate",selected,false],["resume-menu",{kind:"title"},false],["resume-menu",null,true],["root",null,false]])assert.equal(disabled(action,r),expected);
+const commands=new Function(host.match(/const bdVMCommands=new Set\([^\n]+/)[0]+"return bdVMCommands")();
+for(let n=0;n<10;n++)assert(commands.has("bd-digit-"+n));
+assert(!commands.has("bd-digit-10"));
+console.log("PASS optical host and control policy");
