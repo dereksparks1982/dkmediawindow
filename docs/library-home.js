@@ -105,7 +105,9 @@ function mountedCatalogueRow(row,sources,connectivity,mounts){
 }
 function connectedLibraryItem(row){return !nativeBridge||mountedCatalogueRow(row,assignedSources,sourceConnectivity,sourceMounts);}
 function visibleLibraryItem(row){return connectedLibraryItem(row)&&(!nativeBridge||row.source!=="native"||!row.missing&&!row.unavailable);}
-window.DKLibraryMediaAvailable=item=>!item?.selection?.local||visibleLibraryItem(item.selection.local);
+const latestTileRow=item=>{const row=item?.selection?.local;return row?(catalogueItem(row.id)||row):null;};
+window.DKLibraryMediaAvailable=(item,tileId)=>{const row=latestTileRow(item);return !row?tileId!=="resume"&&tileId!=="next":visibleLibraryItem(row)&&(tileId==="resume"?needsContinue(row):tileId==="next"?!row.completed:true);};
+window.DKLibraryTileWatched=(item,tileId)=>{const row=latestTileRow(item);if(!row||item?.selection?.radio)return false;if(row.kind==="tv"&&["tabTV","discover"].includes(tileId)){const rows=seriesRows(row);return rows.length>0&&rows.every(r=>r.completed===true);}return row.completed===true;};
 let scanning=false,controller=null,repaintTimer=null;
 let maintaining=false,refreshCancelled=false,maintenanceCatalogueDirty=false,metadataRepairActive=false;
 function flushMaintenanceCatalogue(){if(maintenanceCatalogueDirty){maintenanceCatalogueDirty=false;invalidateCatalogue();}}
@@ -1967,7 +1969,7 @@ async function markHistory(rows,watched){
       const ids=new Set(rows.map(row=>row.id));
       const latest=new Map((await store.entries()).filter(row=>ids.has(row.id)).map(row=>[row.id,row]));
       all=all.map(row=>latest.get(row.id)||row);
-      paintContinueWatching();refreshWatchedCards();
+      metroPools=null;window.dispatchEvent(new Event("dk-library-history-changed"));paintContinueWatching();refreshWatchedCards();
     }
     status(watched?"Marked as watched.":"Marked as unwatched.",watched?"Отмечено просмотренным.":"Отмечено непросмотренным.");return true;
   }catch(_){status("Could not save watched status.","Не удалось сохранить состояние просмотра.",true);return false;}
@@ -2292,6 +2294,7 @@ function scheduleHistoryRefresh(id=null,ids=null,force=false){
    if(full){lastHistoryFull=Date.now();const rows=(await store.entries()).filter(row=>!nativeBridge||!store.excludedDiscovery?.(row));if(revision!==historyRevision){historyFull=true;return;}const latest=new Map(rows.map(row=>[row.id,row]));all=all.map(row=>latest.get(row.id)||row);const known=new Set(all.map(row=>row.id));for(const row of rows)if(!known.has(row.id)&&needsContinue(row))all.push(row);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);}
    else{for(let i=0;i<keys.length;i+=64){const rows=await Promise.all(keys.slice(i,i+64).map(key=>store.item(key)));for(const row of rows)if(row)updateCatalogueRow(row);if(i)await uiYield();}}
    try{legacyResume=JSON.parse(localStorage.getItem((window.DKProfile?.key("dkmedia.web.resume.v1")||"dkmedia.web.resume.v1"))||"{}")||{};}catch(_){legacyResume={};}
+   metroPools=null;window.dispatchEvent(new Event("dk-library-history-changed"));
    if(!document.hidden&&!cinema?.main.classList.contains("dk-live-active")&&!cinema?.main.classList.contains("dk-dvr-active")){paintContinueWatching();refreshWatchedCards();}
   }catch(_){}finally{if(historyFull||historyDirtyIds.size)scheduleHistoryRefresh();}
  },250);
@@ -5080,14 +5083,15 @@ async function readMetroFace(id,exclude){
   if(!c?.key||!c.selection?.name||exclude.includes(c.key)||Date.now()-c.at>7*86400000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.art)||c.art.length>150000)return null;
   const row=c.localId?await store.item(c.localId):null;
   if(c.localId&&(!row||row.missing||row.unavailable||row.userHidden||!connectedLibraryItem(row)))return null;
-  if(id==="resume"&&(!row||row.completed||row.continueHidden||!Number(row.position)))return null;
+  if(id==="resume"&&(!row||!needsContinue(row)))return null;
+  if(id==="next"&&row?.completed)return null;
   const blob=new Blob([Uint8Array.from(atob(c.art.split(",")[1]),x=>x.charCodeAt(0))],{type:"image/jpeg"});
   return {key:c.key,selection:{...c.selection,local:row||null},blob,cached:true};
  }catch(_){return null;}
 }
 async function metroMedia(id,exclude=[],previous){
- if(!metroStartupSeen.has(id)){metroStartupSeen.add(id);const cached=await readMetroFace(id,exclude);if(cached&&window.DKLibraryMediaAvailable(cached))return cached;}
- const result=await resolveMetroMedia(id,exclude,previous);if(!window.DKLibraryMediaAvailable(result))return null;rememberMetroFace(id,result);return result;
+ if(!metroStartupSeen.has(id)){metroStartupSeen.add(id);const cached=await readMetroFace(id,exclude);if(cached&&window.DKLibraryMediaAvailable(cached,id))return cached;}
+ const result=await resolveMetroMedia(id,exclude,previous);if(!window.DKLibraryMediaAvailable(result,id))return null;rememberMetroFace(id,result);return result;
 }
 async function resolveMetroMedia(id,exclude=[],previous){
  if(id==="showPlayer"){try{const p=await nativeBridge?.metroNowPlaying?.();if(!p?.name)return null;let blob=null;const dataBlob=src=>{const m=/^data:(image\/(?:jpeg|png|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(src||"");return m&&src.length<400000?new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]}):null;};blob=dataBlob(p.radio?p.art:p.frame)||dataBlob(p.art);const row=p.id&&catalogueItem(p.id);if(!blob&&row){for(const k of [backdropKey(row,row.kind==="tv"?"series":"item"),artId(row,row.kind==="tv"),row.id]){try{const a=await store.artwork(k);if(a?.blob){blob=a.blob;break;}}catch(_){}}}return {key:"player:"+p.key,selection:{name:p.name,radio:p.radio,music:p.music||null,player:true,local:row||null},blob};}catch(_){return null;}}
@@ -5115,7 +5119,7 @@ async function resolveMetroMedia(id,exclude=[],previous){
   }catch(_){}
  }
  const key=r=>id==="resume"||id==="next"||id==="dkNavLibrary"&&r.kind==="tv"?"episode-item:"+r.id:r.kind==="tv"?"tv:"+seriesIdentity(r):"movie:"+(window.DKCollections?.movieIdentity(r)||r.id);
- const pool=id==="resume"?orderedContinueRows().filter(r=>!r.missing&&!r.unavailable):metroPools[id]||[],excluded=new Set(exclude),fresh=[],available=[];
+ const pool=id==="resume"?orderedContinueRows().filter(r=>!r.missing&&!r.unavailable):id==="next"?(metroPools[id]||[]).filter(r=>!r.completed):metroPools[id]||[],excluded=new Set(exclude),fresh=[],available=[];
  for(const row of pool){const k=key(row);if(excluded.has(k))continue;available.push(row);if(k!==previous)fresh.push(row);}
  const candidates=fresh.length?fresh:available.length?available:["tabMovies","dkNavLibrary"].includes(id)?pool.filter(r=>key(r)!==previous):[];if(!candidates.length&&["tabMovies","dkNavLibrary"].includes(id)&&pool.length)candidates.push(pool[0]);if(!candidates.length)return null;
  const previousIndex=pool.findIndex(r=>key(r)===previous);const ordered=id==="resume"||id==="next";if(ordered&&previousIndex>=0){const sequence=[...pool.slice(previousIndex+1),...pool.slice(0,previousIndex+1)],order=new Map(sequence.map((r,i)=>[r.id,i]));candidates.sort((a,b)=>order.get(a.id)-order.get(b.id));}const start=ordered?0:Math.floor(Math.random()*candidates.length);

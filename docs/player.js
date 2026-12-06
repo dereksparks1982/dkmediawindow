@@ -954,7 +954,7 @@
     if(!window.DKLibraryBridge?.internalPages&&(!Number.isFinite(duration)||duration<=0))return;
     if(window.DKLibraryBridge?.internalPages){
       // Never overwrite saved progress with an initializing decoder clock.
-      if(!item.historyReady||media.readyState<2||media.seeking||
+      if(item.historyEnded||!item.historyReady||media.readyState<2||media.seeking||
          !Number.isFinite(position)||position<0||item.deinterlacePending)return;
       if(item.historyResumeTarget>0&&position+0.5<item.historyResumeTarget)return;
       item.historyResumeTarget=0;
@@ -2014,7 +2014,7 @@
         const star=document.createElement("button");star.type="button";star.className="dk-queue-favorite";star.textContent="☆";star.disabled=true;star.title="Finding library entry";star.setAttribute("aria-label",star.title);li.append(star);
         const catalog=window.DKLibraryStore,entryId=item.programme?.id||item.libraryId||item.file?.nativeId;
         void (async()=>{let row=entryId?await catalog.item(entryId):null;if(!row&&item.file)row=await catalog.resolvePlaybackEntry?.(item.file,entryId);if(!li.isConnected||!row||!["movie","tv"].includes(row.kind)){if(li.isConnected)star.title="Scan or add this video to the library first";return;}
-          star.dkFavoriteRow=row;star.disabled=false;paintQueueFavorite(star);
+          star.dkFavoriteRow=row;star.disabled=false;paintQueueFavorite(star);li.classList.toggle("dk-queue-watched",row.completed===true);
           star.onclick=e=>{e.stopPropagation();if(!window.DKCollections.toggle(row,"episode"))status("Could not save favourite.");};
         })().catch(()=>{star.title="Library entry unavailable";});
       }
@@ -2332,12 +2332,12 @@
     updateSubtitleDelayControls();
     rememberSelectedMedia(item);
     item.autoplayRequested = autoplay;
-    item.historyReady=false;
+    item.historyReady=false;item.historyEnded=false;
     if(Number.isFinite(item.libraryResumeOverride)){
       state.resume[item.key]=item.libraryResumeOverride;delete item.libraryResumeOverride;write(store.resume,state.resume);
     }
     item.historyResumeTarget=Math.max(0,Number(state.resume[item.key])||0);
-    item.historyLoadStartedAt=Date.now();
+    item.historyEnded=false;item.historyLoadStartedAt=Date.now();
     item.lastHistorySave=0;watchSample=null;
     // Reset stale conversion attempts when revisiting a file or selecting a
     // different format. An old asynchronous remux may not replace a new load.
@@ -6322,12 +6322,17 @@
       if(state.stopped||!completed.historyReady)return;
       const position=playbackSeconds(),duration=historyDuration(completed);
       const confirmedDuration=codecPlayback?.isActive(completed)?codecPlayback.sourceDuration(completed):Number(media.duration);
-      if(!media.ended||media.seeking||!Number.isFinite(confirmedDuration)||confirmedDuration<=0||!Number.isFinite(position)||duration<=0||position<duration||media.error){
+      // A real EOF may land slightly before the container clock because of frame/sample rounding.
+      // Never apply this allowance to a seek or an ordinary progress update.
+      const endTolerance=Math.min(1,confirmedDuration*.01);
+      if(!media.ended||media.seeking||!Number.isFinite(confirmedDuration)||confirmedDuration<=0||!Number.isFinite(position)||duration<=0||position+endTolerance<confirmedDuration||position+endTolerance<duration||media.error){
         rememberPosition(true);
         status(streamSay("Playback ended early. Your progress was kept.","Воспроизведение прервано. Позиция просмотра сохранена."),false,true);
         updateButtons();renderQueue();return;
       }
+      completed.historyEnded=true;
       saveLibraryProgress(completed,position,duration,true);
+      void completed.historyWrites?.then(()=>{if(current()===completed||state.queue.includes(completed))renderQueue();});
     }else{
       rememberPosition();
       saveLibraryProgress(completed,playbackDuration(),playbackDuration(),true);

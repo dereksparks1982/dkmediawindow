@@ -228,3 +228,6 @@
 #dkExperimental.dk-metro .dk-metro-tile>.dk-tile-favorite:not([hidden]){z-index:9;pointer-events:auto!important;width:min(36px,48%);height:min(36px,48%);font-size:23px;place-items:start;align-content:start;justify-content:start;padding:2px;box-sizing:border-box;touch-action:manipulation}
 #dkExperimental.dk-metro .dk-metro-tile[data-compact="true"]>.dk-tile-favorite:not([hidden]){font-size:17px}
 @media(any-pointer:coarse){#dkExperimental.dk-metro .dk-metro-tile>.dk-tile-favorite:not([hidden]){width:min(44px,48%);height:min(44px,48%)}}
+
+/* Watched status is independent of favourites, with a top-right fold. */
+.dk-tile-watched::after{content:"";position:absolute;top:0;right:0;width:30px;height:30px;background:#ffdf00;clip-path:polygon(0 0,100% 0,100% 100%);z-index:10;pointer-events:none;}

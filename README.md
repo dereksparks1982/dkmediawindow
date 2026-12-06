@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.296.0  
+**Current version:** 1.297.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -460,3 +460,8 @@ Import an additive, identifier-only VLC 3.0.21 module baseline (496 unique IDs p
 ### 1.296.0 · Native mpv gapless audio candidate and PCM boundary evidence
 
 Add a maintainer-only executable harness that uses the existing private mpv runtime's upstream gapless-audio implementation with a single audio output and a fixed lossless PCM format. Generate distinct deterministic adjacent WAV fixtures, render through mpv's PCM output, and compare every output byte to the expected concatenation, reporting sample counts and the first differing sample. Exercise both gapless and disabled modes separately. No external audio devices, source files, user configuration or network are needed. Pin upstream mpv v0.40.0 documentation/code references. This harness is not wired to the ordinary Player queue; the private mpv payload is unavailable in the authoring environment and execution/installed acceptance remain outstanding. VLC continuous optical navigation, BD-J, full teletext and normal-player sample-accurate gapless playback remain open.
+
+
+### 1.297.0 · Completed playback history and watched corners
+
+Allow up to one second of clock rounding (at most one percent for short clips) only on confirmed source EOF, not ordinary progress or seeks. Preserve incomplete/early decoder ends and prevent late progress from restoring the local resume clock after completion. Clear completed resume/sequence-selection state, refresh watched library cards and live-tile pools on catalog changes, invalidate completed Continue Watching and Up Next faces and rotation history, and paint separate top-right yellow watched folds on Windows tiles, sidebar faces and queue cards. Series overview indicators require all catalogued episodes complete; individual episode indicators use the exact episode. Retain favourite stars and existing layout. Source changes only; installed playback and visual acceptance pending. No complete VLC parity claim; VLC register remains open.

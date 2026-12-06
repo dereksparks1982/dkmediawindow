@@ -954,14 +954,15 @@ async function updateProgress(id,position,duration,completed=false,playedDelta=0
       if(standalone&&(!Number.isFinite(seconds)||seconds<0)){saved=true;return;}
       const finishWindow=Math.min(12,total*0.05);
       // A completion request cannot override the recorded source duration.
-      // No percentage threshold or final-seconds allowance in standalone.
-      const done=standalone?(!!row.completed||(completed===true&&Number.isFinite(length)&&length>0&&total>0&&seconds>=total)):
+      // Only a genuine EOF completion request may use a bounded frame-clock rounding allowance.
+      const endTolerance=Math.min(1,total*.01);
+      const done=standalone?(!!row.completed||(completed===true&&Number.isFinite(length)&&length>0&&total>0&&seconds+endTolerance>=total)):
         Boolean(completed)||(total>0&&progress>0&&progress>=Math.max(1,total-finishWindow));
       const delta=Math.max(0,Math.min(120,Number(playedDelta)||0));
       // Old records have only a saved position, not measured watch time.
       // Preserve their existing eligibility when transitioning to the new clock.
       const prior=Number.isFinite(row.watchedSeconds)?row.watchedSeconds:Math.min(10,Math.max(0,Number(row.position)||0));
-      object.put(historyWrite(raw,{position:done?0:progress,duration:total,
+      object.put(historyWrite(raw,{position:done?0:progress,duration:total,...(done?{continueSelectedAt:0,sequenceStartedAt:0}:{}),
         lastPlayed:standalone?Math.max(Number(row.lastPlayed)||0,Number(row.sequenceStartedAt)||0,Number(observedAt)||0):Date.now(),completed:done,
         ...(standalone?{watchedSeconds:Math.min(10,prior+delta),watchedChangedAt:done&&!row.completed?Date.now():row.watchedChangedAt}: {})}));
       saved=true;
