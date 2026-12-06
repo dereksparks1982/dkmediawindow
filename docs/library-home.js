@@ -1221,6 +1221,7 @@ async function saveMovieResult(row,result){
 }
 async function jellyfinArtwork(row,id,series,force){
   if(!nativeBridge?.metadataRequest||!row.nativePath||!row.id)return null;
+  if(row.kind==="movie"&&(await store.item(row.id))?.manualMatch?.source==="Cinemeta")return null;
   const url="dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",series:series?"1":"0",force:force?"1":"0"});
   try{
     const response=await nativeBridge.metadataRequest(url,"json");
@@ -3571,6 +3572,70 @@ function openMetadataAudit(){
  }catch(_){if(!closed)msg.textContent="Could not inspect cached metadata.";}})();
 }
 
+// Explicit movie matching does not depend on the private Jellyfin index.
+function directMovieCandidates(metas,year,pick){
+ const seen=new Set(),choices=[];
+ for(const row of Array.isArray(metas)?metas:[]){
+  const id=String(row?.id||""),title=typeof row?.name==="string"?row.name.trim().slice(0,180):"";
+  const date=Number(String(row?.year||row?.releaseInfo||row?.released||"").match(/(?:18|19|20)\d{2}/)?.[0])||null;
+  if(!/^tt\d{6,11}$/.test(id)||!title||seen.has(id)||(year&&date!==Number(year)))continue;
+  const item=pick({title:row.name,year:date},[row]);
+  if(!item||item.imdbId!==id)continue;
+  seen.add(id);choices.push({...item,title,year:date,providerIds:{Imdb:id}});
+  if(choices.length>=20)break;
+ }
+ return choices;
+}
+async function directMovieSearch(title,year){
+ const query=String(title||"").trim(),encoded=encodeURIComponent(query);
+ if(!query||encoded.length>180)throw Error("Enter a shorter movie title.");
+ const base="https://v3-cinemeta.strem.io",exact=/^tt\d{6,11}$/.test(query);
+ const response=await nativeBridge.metadataRequest(exact?base+"/meta/movie/"+query+".json":base+"/catalog/movie/top/search="+encoded+".json","json");
+ if(!response.ok)throw Error(response.status===429?"Metadata providers are busy. Try again shortly.":"Cinemeta is unavailable.");
+ const data=JSON.parse(response.text);
+ if(exact?(!data.meta||data.meta.id!==query):!Array.isArray(data.metas))throw Error("Cinemeta returned an unexpected response.");
+ return directMovieCandidates(exact?[data.meta]:data.metas,year,window.DKMediaMetadata.pickCinemetaMovie);
+}
+async function applyDirectMovieMatch(row,choice){
+ const id=choice.providerIds.Imdb;
+ let selected=choice;
+ try{
+  const response=await nativeBridge.metadataRequest("https://v3-cinemeta.strem.io/meta/movie/"+id+".json","json");
+  if(response.ok){
+   const meta=JSON.parse(response.text).meta;
+   if(meta?.id===id){
+    const extra=directMovieCandidates([meta],null,window.DKMediaMetadata.pickCinemetaMovie)[0];
+    if(extra)selected={...choice,...extra,details:{...choice.details,...Object.fromEntries(Object.entries(extra.details||{}).filter(([,v])=>Array.isArray(v)?v.length:!!v))}};
+   }
+  }
+ }catch(_){}
+ let poster=null;
+ if(selected.still)try{
+  const response=await nativeBridge.metadataRequest(selected.still,"image");
+  if(response.ok&&/^image\/(jpeg|png|webp)$/.test(response.mime)){
+   const blob=new Blob([response.bytes],{type:response.mime});
+   if(blob.size>0&&blob.size<=3*1024*1024){
+    if(typeof createImageBitmap==="function"){const decoded=await createImageBitmap(blob);decoded.close();}
+    poster=blob;
+   }
+  }
+ }catch(_){}
+ const latest=await store.item(row.id);
+ if(!latest||latest.kind!=="movie"||latest.userHidden||latest.scopeExcluded||latest.resetArchived||latest.missing||latest.unavailable||latest.nativePath!==row.nativePath)throw Error("Movie is no longer available in the local library.");
+ const manualMatch={source:"Cinemeta",providerIds:{Imdb:id},title:selected.title,year:selected.year};
+ await store.updateMetadata(row.id,{manualMatch,movieTitle:selected.title,movieYear:selected.year,movieDetails:{...selected.details,imdbId:id},movieProvider:"Cinemeta"});
+ const saved=await store.item(row.id);
+ if(saved?.manualMatch?.source!=="Cinemeta"||saved.manualMatch.providerIds?.Imdb!==id)throw Error("Movie match could not be saved.");
+ const key=artId(saved),prior=await store.artwork(key);
+ let posterSaved=false;
+ if(poster&&(!prior?.manual||prior.credit==="Cinemeta manual match")){
+  try{posterSaved=await store.saveArtwork(key,poster,"Cinemeta manual match",true);}catch(_){}
+ }
+ forgetMemoryArtwork(key);
+ if(posterSaved)rememberArtwork(key,poster);
+ artAttempted.delete(key);titleAttempted.delete(row.id);
+ return {posterSaved,protectedPoster:!!prior?.manual&&prior.credit!=="Cinemeta manual match"};
+}
 async function showFixMatch(row=contextRow){
   hideContextMenu();if(!row||!nativeBridge?.metadataRequest)return;
   const dialog=document.createElement("dialog");dialog.className="dk-movie-details dk-fix-match";
@@ -3580,20 +3645,39 @@ async function showFixMatch(row=contextRow){
   year.type="number";year.min="1800";year.max="2100";year.placeholder=say("Year (optional)","Год (необязательно)");const knownYear=row.kind==="movie"?row.year:seriesEdition(row).year;if(knownYear)year.value=knownYear;
   name.setAttribute("aria-label",say("Title","Название"));year.setAttribute("aria-label",say("Year","Год"));
   const search=create("button","btn",say("Search","Поиск"));search.type="submit";
+  const jellyfinSearch=create("button","btn","Search Jellyfin");jellyfinSearch.type="submit";jellyfinSearch.hidden=row.kind!=="movie";
   const close=create("button","btn",say("Close","Закрыть"));close.type="button";
   const message=create("p","helper",say("Search the metadata engine and choose the correct title. For TV, this changes the entire series.","Найдите правильное название. Для телесериала изменяется весь сериал."));
   message.setAttribute("role","status");
   const results=create("div","dk-fix-match-results");let busy=false;
+  async function directMovieChoices(){
+   const choices=await directMovieSearch(name.value,year.value);
+   for(const choice of choices){
+    const button=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · Cinemeta · "+choice.providerIds.Imdb);button.type="button";
+    button.onclick=async()=>{if(busy)return;setBusy(true);message.textContent="Applying local match…";
+     try{const result=await applyDirectMovieMatch(row,choice);dialog.close();await render();status(result.posterSaved?"Movie match and poster saved locally.":result.protectedPoster?"Movie match saved locally; your custom poster was preserved.":"Movie match saved locally; no new poster available.");}
+     catch(e){message.textContent=String(e.message||e);setBusy(false);}
+    };
+    results.append(button);
+   }
+   return choices.length;
+  }
   async function directSeriesChoices(){if(row.kind!=="tv"||!artworkFinder?.searchSeries)return;const choices=await artworkFinder.searchSeries(name.value.trim(),year.value);for(const choice of choices){const b=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · TVmaze");b.type="button";b.onclick=async()=>{if(busy)return;setBusy(true);try{const entries=metadataMatchScope(row,await store.entries());if(!entries.length)throw Error("Series no longer indexed");for(const entry of entries)await store.updateMetadata(entry.id,{manualMatch:{providerIds:choice.providerIds,title:choice.title,year:choice.year}});await store.saveHierarchyMetadata(artId(row,true),choice,true);dialog.close();await refreshSingleMetadata(row,true);}catch(e){message.textContent="Could not save match: "+String(e.message||e);setBusy(false);}};results.append(b);}}
   const params={id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Series"};
-  const setBusy=value=>{busy=value;search.disabled=value;close.disabled=value;name.disabled=value;year.disabled=value;for(const button of results.querySelectorAll("button"))button.disabled=value;};
+  const setBusy=value=>{busy=value;search.disabled=jellyfinSearch.disabled=value;close.disabled=value;name.disabled=value;year.disabled=value;for(const button of results.querySelectorAll("button"))button.disabled=value;};
   close.addEventListener("click",()=>{if(!busy)dialog.close();});
   dialog.addEventListener("cancel",event=>{if(busy)event.preventDefault();});
   dialog.addEventListener("close",()=>dialog.remove());
-  form.append(name,year,search,close);dialog.append(title,form,message,results);document.body.append(dialog);dialog.showModal();
+  form.append(name,year,search,jellyfinSearch,close);dialog.append(title,form,message,results);document.body.append(dialog);dialog.showModal();
   form.addEventListener("submit",async event=>{
     event.preventDefault();if(busy)return;results.replaceChildren();setBusy(true);message.textContent=say("Searching…","Поиск…");
     try{
+      if(row.kind==="movie"&&event.submitter!==jellyfinSearch){
+       let directError=null;
+       try{if(await directMovieChoices()){message.textContent="Select the correct movie. Saves directly to your library.";return;}}catch(e){directError=e;}
+       if(directError){message.textContent=String(directError.message||directError)+" You can also try Search Jellyfin.";return;}
+       message.textContent="No Cinemeta matches found. Try another title, remove the year, enter an IMDb ID, or search Jellyfin.";return;
+      }
       if(row.kind==="tv"){await directSeriesChoices();}
       let data={choices:[]};try{data=await jfCall("search",{...params,name:name.value.trim(),year:year.value});}catch(e){if(!results.children.length)throw e;}
       for(const choice of data.choices||[]){
@@ -3615,7 +3699,7 @@ async function showFixMatch(row=contextRow){
         results.append(button);
       }
       message.textContent=results.children.length?say("Select the correct match.","Выберите правильное совпадение."):say("No matches found.","Совпадений не найдено.");
-    }catch(_){message.textContent=say("Private metadata engine is not ready or the item is not indexed yet.","Служба метаданных не готова или запись ещё не проиндексирована.");}
+    }catch(_){message.textContent=row.kind==="movie"?"Jellyfin search is unavailable or this file is not indexed there. Use Search for an independent movie lookup.":say("Private metadata engine is not ready or the item is not indexed yet.","Служба метаданных не готова или запись ещё не проиндексирована.");}
     finally{setBusy(false);}
   });
 }

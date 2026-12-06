@@ -180,3 +180,10 @@ Continuous system LibVLC optical playback adds audio channel mode selection (ste
 Continuous system LibVLC optical playback adds native audio output device enumeration, explicit refresh, selection restricted to a fresh enumerated device list, and reported-versus-requested device status. The upstream list is released after enumeration; the current device getter uses the pinned binding's free-on-return wrapper and is throttled to two seconds after enumeration. Collapsed controls avoid clutter. No new dependencies. Device switching is a request, not proof of output; hardware support and installed disc acceptance remain open. Regression fixture added, not executed.
 
 234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Two partial assessments for PulseAudio routing/listing; no native module equivalence or verification claimed.
+
+
+### VLC-C01/C02 optical equalizer (1.332.0)
+
+Continuous optical playback adds native LibVLC equalizer preset enumeration, selection and Off, through the existing binding. Preset enumeration is on demand, handles are freed after applying, selection is validated at the native worker and IPC, and controls are collapsed. No new dependency. Audible effect and installed hardware acceptance remain open; source fixture added, not executed.
+
+234/496 assessed (154 partial, 27 research, 53 platform-specific); 262 unassessed; 0 verified. Existing equalizer evidence updated; no new module assessment claimed.

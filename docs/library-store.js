@@ -1020,7 +1020,10 @@ async function updateMetadata(id,{episodeTitle,episodeDetails,movieTitle,movieYe
       const row=request.result;
       if(!row||row.userHidden)return;
       if(row.manualMatch&&!jellyfinIdentity&&!manualMatch)return;
-      const identity=jellyfinIdentity||row.jellyfinIdentity||null,lockedMatch=manualMatch||row.manualMatch||null;
+      if(row.kind==="movie"&&row.manualMatch?.source==="Cinemeta"&&!manualMatch)return;
+      const directMovie= row.kind==="movie"&&manualMatch?.source==="Cinemeta";
+      if(directMovie&&(row.missing||row.unavailable||row.scopeExcluded||row.resetArchived))return;
+      const identity=directMovie?null:jellyfinIdentity||row.jellyfinIdentity||null,lockedMatch=manualMatch||row.manualMatch||null;
       const locks=row.manualFields||{};
       const identityChanged=JSON.stringify(identity)!==JSON.stringify(row.jellyfinIdentity||null)||JSON.stringify(lockedMatch)!==JSON.stringify(row.manualMatch||null);
       if(!title&&!film&&identityChanged){s.put({...row,jellyfinIdentity:identity,manualMatch:lockedMatch});changedRow=true;return;}
@@ -1033,8 +1036,9 @@ async function updateMetadata(id,{episodeTitle,episodeDetails,movieTitle,movieYe
       }else if(row.kind==="movie"&&film){
         // Reject a stale provider result which would reintroduce the bad title.
         if(!locks.title&&!lockedMatch&&goldenGunIdentity(row)&&(film.toLowerCase()!=="the man with the golden gun"||(year&&year!==1974)))return;
-        const nextTitle=locks.title?row.title:film,nextYear=locks.year?row.year:(year||row.year);
+        const nextTitle=locks.title?row.title:film,nextYear=locks.year?row.year:(directMovie?year:year||row.year);
         let details=movieDetails&&typeof movieDetails==="object"?mergeLockedDetails(row.movieDetails,movieDetails,locks):row.movieDetails;
+        if(directMovie&&movieDetails){details={...movieDetails};for(const key of editableDetailKeys)if(locks[key])details[key]=row.movieDetails?.[key]??(editableListKeys.has(key)?[]:"");}
         const provider=typeof movieProvider==="string"?movieProvider:row.movieProvider;
         if(row.title===nextTitle&&row.movieMetadataVerified&&row.year===nextYear&&
            JSON.stringify(row.movieDetails)===JSON.stringify(details)&&row.movieProvider===provider&&!identityChanged)return;

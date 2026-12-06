@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const home=read("docs/library-home.js"),store=read("docs/library-store.js");
+new vm.Script(home);new vm.Script(store);
+const a=home.indexOf("function directMovieCandidates("),b=home.indexOf("async function directMovieSearch(",a);
+assert(a>=0&&b>a);
+const candidates=new Function(home.slice(a,b)+"return directMovieCandidates")();
+const pick=require(path.join(root,"docs/episode-metadata.js")).pickCinemetaMovie;
+const rows=[{id:"tt1234567",name:"Example",year:1987},{id:"tt1234568",name:"Example",releaseInfo:"2001"},{id:"bad",name:"Example",year:1987},{id:"tt1234567",name:"Duplicate",year:1987}];
+assert.deepEqual(candidates(rows,null,pick).map(x=>x.providerIds.Imdb),["tt1234567","tt1234568"]);
+assert.deepEqual(candidates(rows,1987,pick).map(x=>x.providerIds.Imdb),["tt1234567"]);
+assert.equal(candidates(rows,1990,pick).length,0);
+assert(home.includes('event.submitter!==jellyfinSearch'));
+assert(store.includes('row.manualMatch?.source==="Cinemeta"&&!manualMatch'));
+assert(home.includes('providerIds:{Imdb:id}'));
+console.log("PASS independent movie search candidates and source wiring");

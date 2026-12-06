@@ -510,9 +510,11 @@
   "equalizer": {
     "status": "partial",
     "evidence": [
-      "docs/player.js"
+      "docs/player.js",
+      "desktop/tests/vlc-continuous-disc-equalizer.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established."
+    "notes": "Existing createAudioEffects peaking and shelf filters; full VLC equalizer preset, native and export equivalence not established. Continuous optical playback now exposes upstream LibVLC equalizer presets; actual filter output and arbitrary parametric equalization are not verified."
   },
   "export": {
     "status": "partial",
@@ -1060,9 +1062,11 @@
   "param_eq": {
     "status": "partial",
     "evidence": [
-      "docs/player.js"
+      "docs/player.js",
+      "desktop/tests/vlc-continuous-disc-equalizer.cjs",
+      "docs/continuous-disc-vlc.py"
     ],
-    "notes": "Existing Web Audio peaking filters with frequency and Q configuration; full independently editable parametric equalizer parity not established."
+    "notes": "Existing Web Audio peaking filters with frequency and Q configuration; full independently editable parametric equalizer parity not established. Continuous optical playback now exposes upstream LibVLC equalizer presets; actual filter output and arbitrary parametric equalization are not verified."
   },
   "playlist": {
     "status": "partial",

@@ -137,6 +137,16 @@ def disc_audio_devices(vlc, player):
             vlc.libvlc_audio_output_device_list_release(head)
     return rows
 
+def disc_equalizer_presets(vlc):
+    rows = []
+    for index in range(min(64, vlc.libvlc_audio_equalizer_get_preset_count())):
+        name = vlc.libvlc_audio_equalizer_get_preset_name(index)
+        if name:
+            label = " ".join(name.decode("utf-8", errors="replace").split())[:100]
+            if label:
+                rows.append({"id": index, "label": label})
+    return rows
+
 def disc_audio_channel(player):
     # libVLC 3 reports -1 when unavailable; do not guess a default.
     value = player.audio_get_channel()
@@ -207,6 +217,8 @@ def main():
         current_device = None
         device_requested = None
         device_checked_at = 0.0
+        eq_presets = []
+        eq_selected = -1
         picture = {"aspect": "default", "crop": "default", "scale": "fit", "deinterlace": "off"}
         ratios = ("default", "4:3", "16:9", "16:10", "1:1", "2.21:1", "2.35:1")
         # Use integer ratio strings accepted by VLC's aspect/crop parsers.
@@ -284,6 +296,25 @@ def main():
                     setter = player.audio_set_track if audio else player.video_set_spu
                     if setter(value) != 0:
                         raise RuntimeError("Disc rejected the track change")
+                elif action == "equalizer-presets":
+                    eq_presets = disc_equalizer_presets(vlc)
+                elif action == "equalizer":
+                    value = cmd.get("value")
+                    if type(value) is not int or (value != -1 and not any(row["id"] == value for row in eq_presets)):
+                        raise RuntimeError("Invalid optical equalizer preset")
+                    if value == -1:
+                        if player.set_equalizer(None) != 0:
+                            raise RuntimeError("Disc equalizer could not be disabled")
+                    else:
+                        eq = vlc.libvlc_audio_equalizer_new_from_preset(value)
+                        if not eq:
+                            raise RuntimeError("Cannot create equalizer preset")
+                        try:
+                            if player.set_equalizer(eq) != 0:
+                                raise RuntimeError("Disc output rejected equalizer")
+                        finally:
+                            vlc.libvlc_audio_equalizer_release(eq)
+                    eq_selected = value
                 elif action == "audio-devices":
                     devices = disc_audio_devices(vlc, player)
                     current_device = device_id(player.audio_output_device_get())
@@ -357,6 +388,7 @@ def main():
                              "audioChannel": disc_audio_channel(player),
                              "audioDevices": devices, "audioDevice": current_device,
                              "audioDeviceRequested": device_requested,
+                             "equalizerPresets": eq_presets, "equalizerSelected": eq_selected,
                              "muted": player.audio_get_mute() == 1,
                              "audioDelay": player.audio_get_delay()/1000,
                              "subtitleDelay": player.video_get_spu_delay()/1000,

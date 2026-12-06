@@ -862,6 +862,7 @@ async function continuousDiscStart(event,id,rect){
    const validTracks=rows=>Array.isArray(rows)&&rows.length<=48&&rows.every(row=>row&&Number.isInteger(row.id)&&row.id>=-1&&row.id<=2147483647&&typeof row.label==="string"&&row.label.length<=200)&&new Set(rows.map(row=>row.id)).size===rows.length;
    if(!validTracks(result.audioTracks)||!validTracks(result.subtitleTracks)||!Number.isInteger(result.audioTrack)||!Number.isInteger(result.subtitleTrack)||typeof result.muted!=="boolean")throw Error("Invalid optical track state");
    if(!Array.isArray(result.audioDevices)||result.audioDevices.length>32||!result.audioDevices.every(row=>row&&opticalDeviceId(row.id)&&typeof row.label==="string"&&row.label.length<=240)||new Set(result.audioDevices.map(row=>row.id)).size!==result.audioDevices.length||![result.audioDevice,result.audioDeviceRequested].every(id=>id===null||opticalDeviceId(id)))throw Error("Invalid optical audio devices");
+   if(!Array.isArray(result.equalizerPresets)||result.equalizerPresets.length>64||!result.equalizerPresets.every(row=>row&&Number.isInteger(row.id)&&row.id>=0&&row.id<64&&typeof row.label==="string"&&row.label.length<=200)||new Set(result.equalizerPresets.map(row=>row.id)).size!==result.equalizerPresets.length||!(result.equalizerSelected===-1||Number.isInteger(result.equalizerSelected)&&result.equalizerSelected>=0&&result.equalizerSelected<64))throw Error("Invalid optical equalizer state");
    if(result.audioChannel!==null&&![1,2,3,4,5].includes(result.audioChannel))throw Error("Invalid optical audio channel state");
    if(typeof result.pausable!=="boolean"||!Number.isFinite(result.rate)||Math.abs(result.rate)>100)throw Error("Invalid optical transport state");
    if(!result.pictureRequested||!Object.keys(opticalPicturePresets).every(k=>opticalPictureValue(k,result.pictureRequested[k])))throw Error("Invalid optical picture state");
@@ -896,6 +897,8 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});
  if(action==="audio-channel"&&[1,2,3,4,5].includes(value))return discRPC(s,{action,value});
+ if(action==="equalizer-presets")return discRPC(s,{action});
+ if(action==="equalizer"&&Number.isInteger(value)&&value>=-1&&value<64)return discRPC(s,{action,value});
  if(action==="audio-devices")return discRPC(s,{action});
  if(action==="audio-device"&&opticalDeviceId(value))return discRPC(s,{action,value});
  if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
