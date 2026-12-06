@@ -85,9 +85,10 @@
   "adpcm": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: adpcm_ima_wav, adpcm_ms and adpcm_yamaha. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+    "notes": "Alternate FFmpeg packaging target: adpcm_ima_wav, adpcm_ms and adpcm_yamaha. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native IMA WAV, MS WAV, Yamaha WAV, QuickTime IMA and G.722 exports added. System FFmpeg fixture only; installed acceptance pending."
   },
   "aes3": {
     "status": "partial",
@@ -1039,6 +1040,16 @@
     ],
     "notes": "Three-frame weighted temporal blending via tmix; approximates motion trails, not motion-vector blur or exact VLC behavior. Runtime availability checked before use; packaged playback unverified."
   },
+  "motiondetect": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs",
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-large-native-batch.cjs"
+    ],
+    "notes": "Native successive-frame difference visualization using FFmpeg tblend; highlights changing pixels but does not reproduce VLC's object-region motion detector. Synthetic system FFmpeg graph smoke test passed."
+  },
   "mp4": {
     "status": "partial",
     "evidence": [
@@ -1177,9 +1188,10 @@
   "opus": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/codec-policy.cjs"
+      "desktop/tests/codec-policy.cjs",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified. Native Ogg Opus export added. System FFmpeg fixture only; installed acceptance pending."
   },
   "os2drive": {
     "status": "platform-specific",
@@ -1314,9 +1326,10 @@
   "png": {
     "status": "partial",
     "evidence": [
-      "docs/player.js"
+      "docs/player.js",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Existing canvas PNG encoding in Player; full PNG input decoder, image metadata and VLC encoder equivalence not established."
+    "notes": "Existing canvas PNG encoding in Player; full PNG input decoder, image metadata and VLC encoder equivalence not established. Native RGB PNG-in-MOV export added. System FFmpeg fixture only; installed acceptance pending."
   },
   "posterize": {
     "status": "partial",
@@ -1395,9 +1408,10 @@
   "rawvideo": {
     "status": "partial",
     "evidence": [
-      "maintenance/tests/smoke_legacy_formats.py"
+      "maintenance/tests/smoke_legacy_formats.py",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified. Native 4:4:4, 10-bit 4:2:2 and planar RGB export added. System FFmpeg fixture only; installed acceptance pending."
   },
   "real": {
     "status": "partial",
@@ -1607,9 +1621,10 @@
   "speex": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: speex. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+    "notes": "Alternate FFmpeg packaging target: speex. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native 16 kHz mono Speex export added. System FFmpeg fixture only; installed acceptance pending."
   },
   "spudec": {
     "status": "partial",
@@ -1757,9 +1772,10 @@
   "theora": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: theora. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+    "notes": "Alternate FFmpeg packaging target: theora. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native Theora/Vorbis Ogg video export and full decode/readback gate added. System FFmpeg fixture only; installed acceptance pending."
   },
   "timecode": {
     "status": "partial",
@@ -1912,9 +1928,10 @@
   "vorbis": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Existing libvorbis CD rip profile; decoder and full encoder capability unverified."
+    "notes": "Existing libvorbis CD rip profile; decoder and full encoder capability unverified. Native Ogg Vorbis audio extraction added. System FFmpeg fixture only; installed acceptance pending."
   },
   "vout_ios": {
     "status": "platform-specific",
@@ -2042,9 +2059,20 @@
   "x264": {
     "status": "partial",
     "evidence": [
-      "desktop/library-host.cjs"
+      "desktop/library-host.cjs",
+      "desktop/tests/vlc-large-native-batch.cjs"
     ],
-    "notes": "Existing libx264 conversion/MP4 export argument routes; installed encoder availability and full parameters unverified."
+    "notes": "Existing libx264 conversion/MP4 export argument routes; installed encoder availability and full parameters unverified. Native 10-bit H.264 and RGB-lossless profiles added. System FFmpeg fixture only; installed acceptance pending."
+  },
+  "x26410b": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs",
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-large-native-batch.cjs"
+    ],
+    "notes": "Native libx264 10-bit H.264 MKV export with strict codec and yuv420p10le readback; synthetic system FFmpeg fixture passed. Not packaged-runtime verified."
   },
   "x265": {
     "status": "partial",

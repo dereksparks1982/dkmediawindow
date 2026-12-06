@@ -2180,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2201,7 +2201,14 @@ const restorationFilters={
  "vintage-film":[["hue","hue=s=0"],["noise","noise=alls=8:allf=t+u"]],
  "analog-vhs":[["chromashift","chromashift=cbh=2:crh=-2"],["noise","noise=alls=6:allf=t+u"]],
  "canvas-169":[["pad","pad=aspect=16/9:x=-1:y=-1:color=black"]],
- "psychedelic-hue":[["hue","hue=H=2*PI*t/8:s=1.5"]]
+ "psychedelic-hue":[["hue","hue=H=2*PI*t/8:s=1.5"]],
+ "motion-difference":[["tblend","tblend=all_mode=difference"]],
+ "edge-map":[["edgedetect","edgedetect=low=0.05:high=0.15"]],
+ "negative-image":[["negate","negate"]],
+ "pixel-blocks":[["pixelize","pixelize=w=12:h=12"]],
+ "light-trails":[["lagfun","lagfun=decay=0.95"]],
+ "vibrance":[["vibrance","vibrance=intensity=0.5"]],
+ "soft-focus":[["unsharp","unsharp=5:5:-1:5:5:0"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){
