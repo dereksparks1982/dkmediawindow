@@ -145,6 +145,16 @@
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
+  "antiflicker": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Native five-frame luminance deflicker through FFmpeg; different algorithm from VLC, no installed acceptance. Runtime availability checked before use; packaged playback unverified."
+  },
   "araw": {
     "status": "research",
     "evidence": [
@@ -298,6 +308,16 @@
       "README.md"
     ],
     "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "colorthres": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "FFmpeg colorhold preserves selected red/green/blue colour range and desaturates other pixels; fixed tolerance, not exact VLC implementation. Runtime availability checked before use; packaged playback unverified."
   },
   "compressor": {
     "status": "partial",
@@ -532,6 +552,16 @@
     ],
     "notes": "Existing conversion and recording export workflow; full VLC module-specific behavior not established."
   },
+  "extract": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "RGB component extraction to grayscale through format/extractplanes; fixed red/green/blue presets. Runtime availability checked before use; packaged playback unverified."
+  },
   "faad": {
     "status": "research",
     "evidence": [
@@ -590,6 +620,16 @@
     ],
     "notes": "ReplayGain metadata, peak limiting and volume multiplier; standalone native gain filter and export behavior unverified. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
   },
+  "gaussianblur": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Native FFmpeg Gaussian blur with fixed sigma and two steps; interactive VLC parameter parity not established. Runtime availability checked before use; packaged playback unverified."
+  },
   "glconv_android": {
     "status": "platform-specific",
     "evidence": [
@@ -621,6 +661,16 @@
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
   },
+  "gradfun": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Native FFmpeg gradfun gradient smoothing with fixed strength and radius; runtime-listed filter required. Runtime availability checked before use; packaged playback unverified."
+  },
   "gradient": {
     "status": "partial",
     "evidence": [
@@ -634,6 +684,16 @@
       "desktop/tests/vlc-picture-grain.cjs"
     ],
     "notes": "Display film grain effect; not a claim of native or export parity."
+  },
+  "grey_yuv": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Native hue saturation-zero monochrome filter; equivalent grayscale presentation goal, not VLC module ABI. Runtime availability checked before use; packaged playback unverified."
   },
   "h26x": {
     "status": "partial",
@@ -833,6 +893,16 @@
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
+  "motionblur": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Three-frame weighted temporal blending via tmix; approximates motion trails, not motion-vector blur or exact VLC behavior. Runtime availability checked before use; packaged playback unverified."
+  },
   "mp4": {
     "status": "partial",
     "evidence": [
@@ -940,6 +1010,16 @@
       "desktop/tests/vlc-legacy-external-audio.cjs"
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
+  "oldmovie": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Monochrome plus temporal grain vintage-film preset; does not implement VLC scratches, flicker or all aging effects. Runtime availability checked before use; packaged playback unverified."
   },
   "opensles_android": {
     "status": "platform-specific",
@@ -1282,6 +1362,16 @@
     ],
     "notes": "transferInputArgs selects FTP, SFTP or SMB input with timeout and verification options; protocol dialects, authentication and installed server interoperability unverified."
   },
+  "sharpen": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Native FFmpeg unsharp mask with fixed luma settings, in addition to existing display sharpness. Runtime availability checked before use; packaged playback unverified."
+  },
   "simple_channel_mixer": {
     "status": "partial",
     "evidence": [
@@ -1574,6 +1664,16 @@
       "maintenance/prepare_desktop_codecs.py"
     ],
     "notes": "Alternate FFmpeg packaging target: vc1 and vc1image. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+  },
+  "vhs": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/codec-preload.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-restoration-batch.cjs"
+    ],
+    "notes": "Chroma offset and temporal noise analog-look preset; does not implement full VLC tracking or tape distortion algorithm. Runtime availability checked before use; packaged playback unverified."
   },
   "videotoolbox": {
     "status": "platform-specific",

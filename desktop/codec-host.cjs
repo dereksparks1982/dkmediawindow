@@ -2170,12 +2170,26 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
  "deband":[["deband","deband=1thr=0.015:2thr=0.015:3thr=0.015:range=12"]],
- "archive":[["hqdn3d","hqdn3d=2:1.5:4:3"],["deband","deband=1thr=0.012:2thr=0.012:3thr=0.012:range=12"]]
+ "archive":[["hqdn3d","hqdn3d=2:1.5:4:3"],["deband","deband=1thr=0.012:2thr=0.012:3thr=0.012:range=12"]],
+ "deflicker":[["deflicker","deflicker=size=5:mode=am"]],
+ "gaussian-blur":[["gblur","gblur=sigma=1.5:steps=2"]],
+ "native-sharpen":[["unsharp","unsharp=5:5:0.8:5:5:0"]],
+ "motion-blend":[["tmix","tmix=frames=3:weights=1 2 3"]],
+ "gradient-smooth":[["gradfun","gradfun=strength=1.2:radius=16"]],
+ "native-monochrome":[["hue","hue=s=0"]],
+ "extract-red":[["format","format=gbrp"],["extractplanes","extractplanes=r"],["format","format=yuv420p"]],
+ "extract-green":[["format","format=gbrp"],["extractplanes","extractplanes=g"],["format","format=yuv420p"]],
+ "extract-blue":[["format","format=gbrp"],["extractplanes","extractplanes=b"],["format","format=yuv420p"]],
+ "hold-red":[["colorhold","colorhold=color=red:similarity=0.18:blend=0.1"],["format","format=yuv420p"]],
+ "hold-green":[["colorhold","colorhold=color=green:similarity=0.18:blend=0.1"],["format","format=yuv420p"]],
+ "hold-blue":[["colorhold","colorhold=color=blue:similarity=0.18:blend=0.1"],["format","format=yuv420p"]],
+ "vintage-film":[["hue","hue=s=0"],["noise","noise=alls=8:allf=t+u"]],
+ "analog-vhs":[["chromashift","chromashift=cbh=2:crh=-2"],["noise","noise=alls=6:allf=t+u"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){
@@ -2185,7 +2199,7 @@ function restorationPlan(info,mode,available){
  return {mode,filters:plan.map(([,expression])=>expression)};
 }
 async function restorationAvailable(){
- if(!restorationCapability)restorationCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>["hqdn3d","deband"].filter(name=>new RegExp("\\b"+name+"\\s+V->V\\b").test(list))).catch(()=>[]);
+ if(!restorationCapability)restorationCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>[...new Set(Object.values(restorationFilters).flatMap(plan=>plan.map(([name])=>name)))].filter(name=>new RegExp("(?:^|\\n)\\s*[A-Z.]{3}\\s+"+name+"\\s+V->V\\b").test(list))).catch(()=>[]);
  return restorationCapability;
 }
 const spatialModes=["off","360","sbs-left","sbs-right","sbs-anaglyph","tb-left","tb-right","tb-anaglyph"];

@@ -7,7 +7,7 @@
 
 DK Media Window is a free, offline-first desktop media player, personal cinema library and entertainment centre from **DK Softworks**. Watch films and television, listen to music and radio, build your own channels and manage your media from one application.
 
-**Current version:** 1.340.0  
+**Current version:** 1.341.0  
 **Platform:** Linux desktop
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
@@ -554,3 +554,8 @@ Native gapless local audio queue now requests safe system-preferred, mono or ste
 ### Broadcast teletext Fastext navigation (1.340.0)
 
 Live broadcast teletext adds X/27 designation 0 editorial/Fastext page links. Decode Hamming-protected decimal page and relative magazine addresses, retain explicit subpage targets or the all-subpages wildcard, and show red/green/yellow/cyan/index shortcuts only from valid broadcast packets advertising the navigation row. Links are held with the displayed page, cleared on erase or navigation, and can request pages not yet received. No new dependency or upstream source import; original implementation checked against ZVBI packet and navigation behavior. TOP, X/28/M/29 enhancements and installed broadcast verification remain open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
+
+
+### Native video restoration and effects batch (1.341.0)
+
+Add 14 native FFmpeg restoration/effect presets: deflicker, Gaussian blur, sharpening, weighted temporal blend, gradfun, monochrome, RGB plane extraction, selective red/green/blue colour, vintage film grain and analog VHS chroma/noise. Reuse the existing local compatibility pipeline, fixed host/preload/renderer allowlists and runtime filter inventory; no arbitrary filter strings or new dependencies. Original mode and existing settings remain. Local system FFmpeg accepted every individual effect expression in a synthetic short-video smoke check; installed DK runtime and combined playback paths remain unverified. Vintage-film and VHS looks are explicitly approximate, not full upstream algorithm ports. 10 newly assessed modules with partial source evidence: 245/496 assessed (165 partial, 27 research, 53 platform-specific), 251 unassessed, 0 verified. No canvas padding added.

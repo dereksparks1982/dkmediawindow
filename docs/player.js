@@ -91,7 +91,7 @@
   const hdrKey="dk-kinehall.hdr-tonemap.v1",hdrModes=["off","auto","hable","mobius","reinhard","gamma","linear","clip","hdr-full","sdr709-limited","sdr709-full"];
   const savedHdr=standaloneDeinterlace?read(hdrKey,"off"):"off";
   let hdrPreference=hdrModes.includes(savedHdr)?savedHdr:"off";
-  const restorationKey="dk-kinehall.video-restoration.v1",restorationModes=["off","denoise-light","denoise-strong","deband","archive"];
+  const restorationKey="dk-kinehall.video-restoration.v1",restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs"];
   const savedRestoration=standaloneDeinterlace?read(restorationKey,"off"):"off";
   let restorationPreference=restorationModes.includes(savedRestoration)?savedRestoration:"off";
   const spatialKey="dk-kinehall.spatial-video.v1",spatialModes=["off","360","360-live","sbs-left","sbs-right","sbs-anaglyph","tb-left","tb-right","tb-anaglyph"];
@@ -4291,14 +4291,14 @@
   }
   if(standaloneDeinterlace&&settingsDetails){
     const section=document.createElement("section");section.className="player-settings-section dk-picture-settings";
-    const title=document.createElement("strong");title.textContent="Advanced video restoration";
+    const title=document.createElement("strong");title.textContent="Advanced video restoration and native effects";
     const label=document.createElement("label");label.htmlFor="videoRestoration";label.textContent="Restoration filter";
     const select=document.createElement("select");select.id="videoRestoration";
-    for(const [value,text] of [["off","Off"],["denoise-light","Light temporal noise reduction"],["denoise-strong","Strong temporal noise reduction"],["deband","Gradient debanding"],["archive","Archive restoration"]]){
+    for(const [value,text] of [["off","Off"],["denoise-light","Light temporal noise reduction"],["denoise-strong","Strong temporal noise reduction"],["deband","Gradient debanding"],["archive","Archive restoration"],["deflicker","Temporal deflicker"],["gaussian-blur","Gaussian blur"],["native-sharpen","Native sharpening"],["motion-blend","Temporal motion blur"],["gradient-smooth","Gradient smoothing"],["native-monochrome","Native monochrome"],["extract-red","Extract red channel"],["extract-green","Extract green channel"],["extract-blue","Extract blue channel"],["hold-red","Keep red colour"],["hold-green","Keep green colour"],["hold-blue","Keep blue colour"],["vintage-film","Vintage film (monochrome + grain)"],["analog-vhs","Analog VHS look (chroma offset + noise)"]]){
       const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);
     }
     select.value=restorationPreference;select.addEventListener("change",()=>{restorationPreference=select.value;write(restorationKey,restorationPreference);status("Video restoration applies the next time a video opens.",true);});
-    const note=document.createElement("p");note.className="helper";note.textContent="Temporal noise reduction smooths noise across frames. Debanding reduces visible steps in gradients. Strong filters may remove fine detail and increase CPU use. Original playback bypasses these filters.";
+    const note=document.createElement("p");note.className="helper";note.textContent="Choose one native FFmpeg effect or restoration preset. Temporal effects may buffer frames; strong processing can increase CPU use or remove detail. Vintage film and VHS are stylistic approximations. Original playback bypasses native effects.";
     section.append(title,label,select,note);byId("playerSettingsPanel").append(section);window.DKLocale?.apply();
   }
   if(standaloneDeinterlace&&settingsDetails){

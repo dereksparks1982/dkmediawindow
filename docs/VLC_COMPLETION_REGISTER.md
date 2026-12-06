@@ -239,3 +239,10 @@ Upstream: https://github.com/mpv-player/mpv/blob/v0.41.0/DOCS/man/options.rst an
 Live broadcast teletext adds X/27 designation 0 editorial/Fastext page links. Decode Hamming-protected decimal page and relative magazine addresses, retain explicit subpage targets or the all-subpages wildcard, and show red/green/yellow/cyan/index shortcuts only from valid broadcast packets advertising the navigation row. Links are held with the displayed page, cleared on erase or navigation, and can request pages not yet received. No new dependency or upstream source import; original implementation checked against ZVBI packet and navigation behavior. TOP, X/28/M/29 enhancements and installed broadcast verification remain open. VLC audit: 235/496 assessed, 261 remaining, 0 verified.
 
 Behavior references: https://github.com/zapping-vbi/zvbi/blob/main/src/packet.c and https://github.com/zapping-vbi/zvbi/blob/main/src/teletext.c
+
+
+### VLC-C05 native video restoration and effects batch (1.341.0)
+
+Add 14 native FFmpeg restoration/effect presets: deflicker, Gaussian blur, sharpening, weighted temporal blend, gradfun, monochrome, RGB plane extraction, selective red/green/blue colour, vintage film grain and analog VHS chroma/noise. Reuse the existing local compatibility pipeline, fixed host/preload/renderer allowlists and runtime filter inventory; no arbitrary filter strings or new dependencies. Original mode and existing settings remain. Local system FFmpeg accepted every individual effect expression in a synthetic short-video smoke check; installed DK runtime and combined playback paths remain unverified. Vintage-film and VHS looks are explicitly approximate, not full upstream algorithm ports. 10 newly assessed modules with partial source evidence: 245/496 assessed (165 partial, 27 research, 53 platform-specific), 251 unassessed, 0 verified. No canvas padding added.
+
+Continue prioritizing unassessed modules in related batches rather than repeatedly expanding already assessed modules. Assessment coverage is not verified parity.
