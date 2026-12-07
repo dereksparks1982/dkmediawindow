@@ -5398,7 +5398,7 @@ async function resolveMetroMedia(id,exclude=[],previous,direction=1){
  for(let i=0;i<Math.min(12,candidates.length);i++){
   const r=candidates[(start+i)%candidates.length],isTV=r.kind==="tv",d=cinemaDetails(r);
   let art=null;for(const artKey of [backdropKey(r,isTV?"series":"item"),artId(r,isTV),r.id]){try{art=await metroTileArtwork(artKey);if(art?.blob)break;}catch(_){}}
-  if(!art?.blob&&previous&&!scanning&&!maintaining&&nativeBridge?.metadataRequest&&i===0){try{
+  if(!art?.blob&&id!=="next"&&previous&&!scanning&&!maintaining&&nativeBridge?.metadataRequest&&i===0){try{
    const response=await nativeBridge.metadataRequest("dk-jellyfin://catalog/item?"+new URLSearchParams({id:r.id,path:r.nativePath,type:isTV?"Episode":"Movie",scope:isTV?"series":"item",image:"Backdrop"}),"image");
    if(response.ok&&/^image\/(jpeg|png|webp)$/.test(response.mime)){const blob=new Blob([response.bytes],{type:response.mime});await store.saveArtwork(backdropKey(r,isTV?"series":"item"),blob,"Jellyfin");art={blob};}
   }catch(_){}}
