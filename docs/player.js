@@ -983,16 +983,17 @@
   }
   async function startLiveCaptions(translate){
     const item=current(),bridge=window.DKLibraryBridge;
-    if(!item||state.stopped||!bridge?.liveSpeechChunk)return;
+    if(!item||state.stopped)return;
+    if(!bridge?.liveSpeechChunk||!bridge?.speechStatus){status("Live captions require the updated desktop runtime. Run the DK Media Window updater.",false,true);return;}
     stopLiveCaptions();const request=liveCaptionRequest;
     try{
-      if(!await bridge.speechStatus()){status("Install the offline speech runtime to generate live subtitles.");return;}
+      if(!await bridge.speechStatus()){status("Live captions require the offline speech runtime. Run maintenance/install_live_captions_linux.sh.",false,true);return;}
       if(current()!==item||state.stopped||request!==liveCaptionRequest)return;
       await switchSubtitles(-1);
       if(current()!==item||state.stopped)return;
       if(!ensureVolumeBoost())throw Error("Playback audio capture unavailable");
-      const graph=volumeAudioGraph,ctx=graph.context,source=graph.source;
-      await ctx.resume();if(current()!==item||state.stopped)return;
+      const graph=volumeAudioGraph,ctx=graph.context,source=graph.source,captionRequest=liveCaptionRequest;
+      await ctx.resume();if(current()!==item||state.stopped||captionRequest!==liveCaptionRequest)return;
       // Existing decoded playback audio only; the silent tap cannot alter output volume.
       const processor=ctx.createScriptProcessor(4096,1,1),silent=ctx.createGain();silent.gain.value=0;
       const track=liveCaptionTrack||(liveCaptionTrack=media.addTextTrack("captions","Generated live subtitles",""));
@@ -9414,7 +9415,7 @@
           "No embedded subtitle tracks found", () => {}, {disabled: true});
       }
     }
-    if(item&&window.DKLibraryBridge?.liveSpeechChunk){
+    if(item){
       addMenuSubheading("Offline live speech captions");
       addMenuItem("Generate live subtitles",()=>void startLiveCaptions(false),{checked:!!liveCaption&&!liveCaption.translate});
       addMenuItem("Translate live speech into English",()=>void startLiveCaptions(true),{checked:!!liveCaption&&liveCaption.translate});

@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Live caption commands now remain visible for media even when the native bridge is outdated; selecting them reports missing bridge/runtime instead of silently hiding the feature. Added explicit Linux local-only pinned Whisper.cpp/model installer reusing existing build/staging scripts. No automatic downloads or redistribution approval. Installed verification pending.
+
 Owner-confirmed Discover regression fix: Discover joins the same mandatory information-card click routing and regression tests as Movies, TV Shows and the other media tiles. No automatic playback on Discover clicks; explicit Play only. Continue Watching and other existing behaviour unchanged. Installed UI verification pending.
 
 Full-player Previous/Next now use the shared All Channels guide order for Live TV (IPTV, antenna, tuners, My TV), wrap and skip known unavailable channels, with up to three tune attempts, preserving player view and replacing prior live queue entry. Existing radio and file/episode controls retained. Reuses current tuner, no new dependency; installed testing pending. Engine reuse policy remains authoritative.
