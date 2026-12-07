@@ -3334,13 +3334,22 @@ function jfWrite(file,data){
 // One desktop power switch controls both the private metadata engine and
 // the detached account-free home-network streaming service.
 const profileFile=()=>path.join(app.getPath("userData"),"dk-profiles-v1.json");
-let activeProfile=null,profileChanging=false,profileLeaving=false,profileDeferredExternal=[];
+let activeProfile=null,profileChooserPrevious=null,profileChanging=false,profileLeaving=false,profileDeferredExternal=[];
 const profileColors=["#20558a","#765682","#326b58","#955329","#52618f","#844d58"];
 function profileName(value){if(typeof value!=="string")throw Error("Enter a profile name");const name=value.trim().normalize("NFC");if(!name||name.length>40||/[\x00-\x1f\x7f]/.test(name))throw Error("Enter a valid profile name");return name;}
+const profileAvatarPresets=new Set(["mountain","cat","fox","space","ocean","retro"]);
+function validProfileAvatar(value){return value===undefined||value===null||typeof value==="string"&&(value.startsWith("preset:")&&profileAvatarPresets.has(value.slice(7))||value.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));}
+function normalizeProfileAvatar(value){
+ if(!validProfileAvatar(value))throw Error("Invalid profile picture");
+ if(value==null||value.startsWith("preset:"))return value||null;
+ const img=nativeImage.createFromBuffer(Buffer.from(value.split(",")[1],"base64"));if(img.isEmpty())throw Error("Unreadable profile picture");
+ const size=img.getSize();if(size.width<1||size.height<1||size.width>512||size.height>512)throw Error("Profile picture must be resized before saving");
+ const picture="data:image/jpeg;base64,"+img.resize({width:256,height:256}).toJPEG(85).toString("base64");if(!validProfileAvatar(picture))throw Error("Profile picture is too large");return picture;
+}
 function validateProfiles(saved){
  if(saved?.version!==1||!Array.isArray(saved.profiles)||!saved.profiles.length||saved.profiles.length>24||saved.profiles[0]?.id!=="owner")throw Error("Invalid profile file");
  const ids=new Set(),names=new Set();
- for(const row of saved.profiles){if(!row||!(row.id==="owner"||/^[a-f0-9]{32}$/.test(row.id))||ids.has(row.id)||profileName(row.name)!==row.name||names.has(row.name.toLocaleLowerCase())||!/^#[0-9a-f]{6}$/i.test(row.color))throw Error("Invalid profile record");ids.add(row.id);names.add(row.name.toLocaleLowerCase());}
+ for(const row of saved.profiles){if(!row||!(row.id==="owner"||/^[a-f0-9]{32}$/.test(row.id))||ids.has(row.id)||profileName(row.name)!==row.name||names.has(row.name.toLocaleLowerCase())||!/^#[0-9a-f]{6}$/i.test(row.color)||!validProfileAvatar(row.avatar))throw Error("Invalid profile record");ids.add(row.id);names.add(row.name.toLocaleLowerCase());}
  if(saved.defaultId!==null&&!ids.has(saved.defaultId))throw Error("Invalid default profile");
  return saved;
 }
@@ -3371,7 +3380,7 @@ function readProfiles(){
 function saveProfiles(value){const file=profileFile();jfWrite(file+".bak",fs.readFileSync(file,"utf8"));jfWrite(file,JSON.stringify(value));}
 function startupPage(library){try{activeProfile=readProfiles().defaultId;return activeProfile?library:"profiles.html";}catch(_){activeProfile=null;return "profiles.html";}}
 function profilePageAllowed(event){return home&&!home.isDestroyed()&&event.sender===home.webContents&&event.senderFrame?.url?.startsWith("file://")&&event.senderFrame.url.split("?")[0].endsWith("/profiles.html");}
-function profileSnapshot(){return {...readProfiles(),activeId:activeProfile};}
+function profileSnapshot(){return {...readProfiles(),activeId:activeProfile||profileChooserPrevious};}
 async function profileAction(event,action,data){
  const chooser=profilePageAllowed(event),library=allowed(event);
  if(!chooser&&!library)throw Error("Profile request rejected");
@@ -3391,8 +3400,8 @@ async function profileAction(event,action,data){
    stopMetroPreview();stopTVBackground();for(const token of metroTileGrants.keys())closeMetroTile(token);
    if(installedWindow())disposeFailedPlayer(player);
    setLibraryWatch(false);guidePlayerBounds=null;guidePlayerCompact=false;navHistory=[];navIndex=-1;lastNavigationInput=null;activePage="library";
-   activeProfile=null;
-   await home.loadFile(path.join(path.dirname(playerFile),"profiles.html"));
+   profileChooserPrevious=activeProfile;activeProfile=null;
+   try{await home.loadFile(path.join(path.dirname(playerFile),"profiles.html"));}catch(error){activeProfile=profileChooserPrevious;profileChooserPrevious=null;throw error;}
    return true;
   }finally{profileChanging=false;profileLeaving=false;}
  }
@@ -3403,18 +3412,26 @@ async function profileAction(event,action,data){
   profileChanging=true;
   try{activeProfile=id;await home.loadFile(path.join(path.dirname(playerFile),"library.html"));}
   catch(error){activeProfile=null;throw error;}finally{profileChanging=false;}
-  for(const args of profileDeferredExternal.splice(0))enqueueExternal(...args);return true;
+  profileChooserPrevious=null;for(const args of profileDeferredExternal.splice(0))enqueueExternal(...args);return true;
  }
  if(action==="default"){
   if(id!==null&&!value.profiles.some(row=>row.id===id))throw Error("Unknown profile");
   value.defaultId=id;
+ }else if(action==="delete"){
+  if(data?.confirmed!==true)throw Error("Confirm profile deletion first");
+  if(id==="owner")throw Error("The original owner profile cannot be deleted because it owns legacy viewing data.");
+  if(!value.profiles.some(row=>row.id===id))throw Error("Unknown profile");
+  value.profiles=value.profiles.filter(row=>row.id!==id);if(value.defaultId===id)value.defaultId=null;if(profileChooserPrevious===id)profileChooserPrevious=null;
+  // Never reuse a deleted profile ID or delete shared media; retain orphaned history for recovery.
  }else if(action==="create"||action==="rename"){
   const name=profileName(data?.name);
   if(value.profiles.some(row=>row.id!==id&&row.name.toLocaleLowerCase()===name.toLocaleLowerCase()))throw Error("That profile name already exists");
-  if(action==="create"){if(value.profiles.length>=24)throw Error("Maximum 24 local profiles");value.profiles.push({id:randomBytes(16).toString("hex"),name,color:profileColors[value.profiles.length%profileColors.length]});}
-  else{const row=value.profiles.find(row=>row.id===id);if(!row)throw Error("Unknown profile");row.name=name;if(data?.color!==undefined){if(!/^#[0-9a-f]{6}$/i.test(data.color))throw Error("Invalid profile colour");row.color=data.color;}}
+  const avatar=data?.avatar===undefined?undefined:normalizeProfileAvatar(data.avatar);
+  if(data?.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(data.color))throw Error("Invalid profile colour");
+  if(action==="create"){if(value.profiles.length>=24)throw Error("Maximum 24 local profiles");const row={id:randomBytes(16).toString("hex"),name,color:data?.color||profileColors[value.profiles.length%profileColors.length]};if(avatar!==undefined)row.avatar=avatar;value.profiles.push(row);}
+  else{const row=value.profiles.find(row=>row.id===id);if(!row)throw Error("Unknown profile");row.name=name;if(data?.color!==undefined){if(!/^#[0-9a-f]{6}$/i.test(data.color))throw Error("Invalid profile colour");row.color=data.color;}if(avatar!==undefined)row.avatar=avatar;}
  }else throw Error("Unknown profile action");
- saveProfiles(value);return profileSnapshot();
+ validateProfiles(value);saveProfiles(value);return profileSnapshot();
 }
 const viewerRemoteFile=()=>path.join(app.getPath("userData"),"viewer-remote-v1.json");
 function viewerRemoteMode(){try{return JSON.parse(fs.readFileSync(viewerRemoteFile(),"utf8")).mode==="open"?"open":"private";}catch(_){return "private";}}

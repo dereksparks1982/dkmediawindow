@@ -5171,7 +5171,7 @@ function setupCinema(){
   if(destination&&destination.id!=="dkNavStudio")$("dkStudio")?.close();
  },true);
  const player=adopt($("showPlayer"),"▶","Player","Проигрыватель");if(player){const separator=create("div","dk-nav-divider");separator.setAttribute("role","separator");nav.append(separator,player);}
- if(nativeBridge?.openMediaTool){const separator=create("div","dk-nav-divider");separator.setAttribute("role","separator");nav.append(separator,navButton("dkNavAddons","◇","Add-ons","Дополнения",()=>{window.DKOpenForeignAddons?.((url,name)=>nativeBridge.luaExtension("addons-play",{url,name}));requestAnimationFrame(syncCinema);}),navButton("dkNavSkins","◈","Skins","Оформление",openStudioSkins));}
+ // Add-ons and Skins now live in Settings, not the navigation tiles.
 
  const settings=adopt($("librarySettings"),"⚙","Settings","Настройки");if(settings)bottom.append(settings);
  document.addEventListener("close",event=>{if(event.target?.matches?.("dialog.dk-foreign-addons-dialog"))requestAnimationFrame(syncCinema);},true);
@@ -5448,7 +5448,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void nativeBridge?.profiles?.("choose").catch(error=>status(String(error?.message||error),String(error?.message||error),true)):id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
@@ -5977,10 +5977,10 @@ function connect(){
     header.append(title,profiles,close);dlg.append(header,feedback,body);document.querySelector(".library-shell > main").prepend(dlg);
     dlg.id="dkInlineLibrarySettings";button.setAttribute("aria-controls",dlg.id);button.setAttribute("aria-expanded","false");
     let epoch=0,busy=false,selectedCategory=null;
-    const categories=[["appearance","Appearance","Appearance"],["playback","Playback","Воспроизведение"],["picture","Picture Settings","Настройки изображения"],["audio","Audio","Звук"],["subtitles","Subtitles","Субтитры"],["general","General","Общие"],["library-hotkeys","Library Hotkeys","Library Hotkeys"],["tools","Tools","Инструменты"]];
-    const toolCategories=[["server","Server","Сервер"],["network","Network","Сеть"],["disc","DVD & Disc","DVD и диски"],["conversion","Media Conversion","Преобразование медиа"],["editing","Media Editing","Обработка медиа"],["recording","Recording","Запись"],["broadcast","Broadcast Tools","Инструменты вещания"],["extensions","Add-ons & Extensions","Дополнения и расширения"]];
+    const categories=[["appearance","Appearance","Appearance"],["extensions","Add-ons & Skins","Дополнения и оформление"],["playback","Playback","Воспроизведение"],["picture","Picture Settings","Настройки изображения"],["audio","Audio","Звук"],["subtitles","Subtitles","Субтитры"],["general","General","Общие"],["library-hotkeys","Library Hotkeys","Library Hotkeys"],["tools","Tools","Инструменты"]];
+    const toolCategories=[["server","Server","Сервер"],["network","Network","Сеть"],["disc","DVD & Disc","DVD и диски"],["conversion","Media Conversion","Преобразование медиа"],["editing","Media Editing","Обработка медиа"],["recording","Recording","Запись"],["broadcast","Broadcast Tools","Инструменты вещания"]];
     const nestedCategories=[["maintenance","Maintenance","Обслуживание"],["diagnostics","Diagnostic Centre","Центр диагностики"],["network-diagnostics","Network Diagnostics","Диагностика сети"]];
-    const parents={server:"tools",network:"tools",disc:"tools",conversion:"tools",editing:"tools",recording:"tools",broadcast:"tools",extensions:"tools",maintenance:"server",diagnostics:"server","network-diagnostics":"network"};
+    const parents={server:"tools",network:"tools",disc:"tools",conversion:"tools",editing:"tools",recording:"tools",broadcast:"tools",maintenance:"server",diagnostics:"server","network-diagnostics":"network"};
     const categoryTitle=id=>{const entry=[...categories,...toolCategories,...nestedCategories].find(row=>row[0]===id);return entry?say(entry[1],entry[2]):say("Settings","Настройки");};
     const nav=create("div","dk-settings-category-nav");dlg.insertBefore(nav,body);
     const back=create("button","btn small","Back to settings");back.type="button";nav.append(back);
@@ -6160,6 +6160,7 @@ function connect(){
         toolButton(say("Extract Audio","Извлечение звука"),launch("audio-extraction"));
       }
       if(id==="recording"&&nativeBridge.screenRecordSources)toolButton(say("Media Recording","Запись медиа"),launch("screen-recording"));
+      if(id==="extensions"){body.hidden=true;toolButton("Skins",()=>{dlg.close();openStudioSkins();});}
       if(id==="extensions"&&nativeBridge.luaExtension)toolButton(say("Add-ons Manager","Менеджер дополнений"),()=>{dlg.close();window.DKOpenForeignAddons?.((url,name)=>nativeBridge.luaExtension("addons-play",{url,name}));});
       if(id==="maintenance"){
         toolButton("Duplicate Manager",()=>{dlg.close();void showMediaDuplicates(true);});
