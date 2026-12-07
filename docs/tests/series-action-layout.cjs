@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),html=read("library.html"),css=read("library-home.css"),js=read("library-home.js");
+const section=html.slice(html.indexOf('id="seriesDetail"'),html.indexOf('id="libraryCollection"'));
+for(const id of ["backToSeries","seriesTitle","seriesMetadataSummary","tvMetadataActions","seriesDetails","editSeriesDetails","seriesBackground","seasonDetails","editSeasonDetails","seasonArtwork","removeSeriesLibrary","deleteSeriesDisk"])assert.equal((section.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.match(section,/dk-series-heading[^>]*>.*id="backToSeries".*id="seriesTitle"/);
+assert.match(section,/dk-series-file-actions[^>]*>.*id="removeSeriesLibrary".*id="deleteSeriesDisk"/);
+assert(css.includes("#seriesDetail .dk-series-actions[hidden]{display:none}"));
+assert(js.includes('[["removeSeriesLibrary",false],["deleteSeriesDisk",true]]'));
+assert(js.includes("nativeBridge.deleteVideos(entries.map"));
+console.log("PASS series action layout and existing deletion wiring");

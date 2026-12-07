@@ -2030,3 +2030,17 @@ html body .dk-inline-favorite:focus-visible{outline:2px solid currentColor!impor
 .dk-cinema .dk-cinema-overlay-card .library-card-title:has(.dk-inline-favorite){pointer-events:none;z-index:13;overflow:visible;-webkit-line-clamp:unset}
 html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-episode-card .library-card-title{display:flex!important;white-space:normal!important;overflow:visible!important;grid-row:1 / span 2!important;align-self:center}
 html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-episode-card .library-card-title .library-card-detail{width:auto!important;display:inline!important;overflow:visible!important;white-space:normal!important}
+
+
+/* Series details only: retain all commands, group by scope and keep disk deletion distinct. */
+#seriesDetail .dk-series-heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:0 0 8px}
+#seriesDetail .dk-series-heading h2{margin:0;min-width:0;overflow-wrap:anywhere}
+#seriesDetail #backToSeries{flex:0 0 auto}
+#seriesDetail .dk-series-actions{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 12px}
+#seriesDetail .dk-series-actions[hidden]{display:none}
+#seriesDetail .dk-series-action-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#seriesDetail .dk-series-action-group .btn{min-height:34px;white-space:normal}
+#seriesDetail .dk-series-file-actions{flex-basis:100%;padding-top:9px;border-top:1px solid #ffffff26}
+#seriesDetail #deleteSeriesDisk:not(:disabled){border-color:#d66a70;color:#ffe1e1}
+#seriesDetail #deleteSeriesDisk:not(:disabled):hover{background:#702e39;border-color:#f3959a}
+#seriesDetail .library-season-row{margin:10px 0 16px}

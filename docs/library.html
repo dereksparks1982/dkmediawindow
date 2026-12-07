@@ -86,10 +86,13 @@
         <select id="watchedFilter" class="select" aria-label="Watched status" hidden><option value="">All viewing statuses</option><option value="watched">Watched</option><option value="unwatched">Unwatched</option><option value="progress">In progress</option></select>
       </div>
       <div id="seriesDetail" class="library-series-detail" hidden>
-        <button type="button" class="btn ghost" id="backToSeries">Back to TV Shows</button>
-        <h2 id="seriesTitle"></h2>
+        <div class="dk-series-heading"><button type="button" class="btn ghost" id="backToSeries">Back to TV Shows</button><h2 id="seriesTitle"></h2></div>
         <p id="seriesMetadataSummary" class="dk-tv-summary"></p>
-        <div id="tvMetadataActions" class="dk-art-options" hidden><button type="button" class="btn ghost" id="seriesDetails">Series Details</button><button type="button" class="btn ghost" id="editSeriesDetails">Edit Series Metadata</button><button type="button" class="btn ghost" id="seasonDetails">Season Details</button><button type="button" class="btn ghost" id="editSeasonDetails">Edit Season Metadata</button><button type="button" class="btn ghost" id="seasonArtwork">Season Artwork</button><button type="button" class="btn ghost" id="seriesBackground">Series Background</button><button type="button" class="btn ghost" id="removeSeriesLibrary">Remove Series from Library</button><button type="button" class="btn ghost" id="deleteSeriesDisk">Delete Series from Disk…</button></div>
+        <div id="tvMetadataActions" class="dk-series-actions" hidden>
+          <div class="dk-series-action-group" role="group" aria-label="Series and artwork"><button type="button" class="btn ghost" id="seriesDetails">Series Details</button><button type="button" class="btn ghost" id="editSeriesDetails">Edit Series Metadata</button><button type="button" class="btn ghost" id="seriesBackground">Series Background</button></div>
+          <div class="dk-series-action-group" role="group" aria-label="Season and artwork"><button type="button" class="btn ghost" id="seasonDetails">Season Details</button><button type="button" class="btn ghost" id="editSeasonDetails">Edit Season Metadata</button><button type="button" class="btn ghost" id="seasonArtwork">Season Artwork</button></div>
+          <div class="dk-series-action-group dk-series-file-actions" role="group" aria-label="Series file management"><button type="button" class="btn ghost" id="removeSeriesLibrary">Remove Series from Library</button><button type="button" class="btn ghost" id="deleteSeriesDisk">Delete Series from Disk…</button></div>
+        </div>
         <div class="library-season-row"><label for="seasonSelect">Season</label><select id="seasonSelect" class="select"></select><span id="seasonWatchedCount" hidden></span><button type="button" id="markSeasonWatched" class="btn ghost" hidden>Mark Season as Watched</button><button type="button" id="markSeasonUnwatched" class="btn ghost" hidden>Mark Season as Unwatched</button></div>
         <p id="seasonMetadataSummary" class="dk-tv-summary"></p>
       </div>
