@@ -8,7 +8,7 @@ This is a standing owner requirement. It supersedes earlier instructions that tr
 - Sort eligible individual items by actual last viewing time descending: the last item watched first (far left), then the next most recently watched, and so on. Do not sort by episode number, release date, scan time or library order. Do not replace an eligible episode with another episode from its series.
 - Opening an item resumes that exact movie or episode at its saved position. The Continue Watching live tile must begin with the most recently viewed eligible item and stay pinned to it indefinitely by default. Never automatically rotate, cycle or advance the displayed item on a timer. Only an explicit user arrow action may browse older eligible items in recency order. Returning to the Windows screen or a new most-recent actual playback selects the newest eligible item again. Cached artwork or tile history must never override the initial selection.
 - Never include an unstarted episode, including a suggested next episode, in Continue Watching. Completed items leave Continue Watching; completion must not insert the following unstarted episode there.
-- Up Next is the separate live tile/function for suggested next episodes, including the next unstarted episode in normal chronological series order. Keep its selection logic separate from Continue Watching.
+- Up Next is the separate live tile/function for suggested next episodes, including the next unstarted episode in normal chronological series order. The Up Next live tile automatically cycles through the next unstarted recommendations from the active profile's actual viewing history, most recently watched series or collection first, wrapping at the end. Other tiles showing the same title must not suppress its recommendations. Arrows browse the same current recommendation list. Never rotate Continue Watching. Keep its selection logic separate from Continue Watching.
 - Keep profile histories separate. Scans, restarts, metadata refreshes and newly indexed episodes must not change playback recency or create viewing history.
 - Do not change layouts, normal player Next/Previous controls or unrelated behaviour to implement these requirements.
 
@@ -23,3 +23,7 @@ Before declaring a related change complete, add or retain automated tests exerci
 6. The live tile starts at the most recently viewed eligible item, remains there across timer ticks, and navigates older items only through explicit arrows, in viewing recency order. Returning to Windows or new actual playback selects the newest item. A stale cached face must not override it.
 
 Treat any recurrence as a regression. Do not report the playback bug fixed until relevant regression tests pass. These are permanent instructions for future development sessions.
+
+## Layout protection (mandatory)
+
+Do not change menus, button arrangements, layout geometry or saved layouts without explicit owner approval. Purple is a colour palette on the existing Metro layout, not a separate layout mode. VLC work and metadata/trailer changes must preserve this distinction.
