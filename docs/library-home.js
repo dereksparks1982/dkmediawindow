@@ -2024,6 +2024,21 @@ async function hideContinueRow(row){
 async function removeContinueWatching(){const row=contextRow;hideContextMenu();return hideContinueRow(row);}
 async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:null;visibleCount=72;await render();recordNavigation();return true;}
 window.DKGoToShow=goToShow;
+// A title hit is consumed before the tile's playback or drag handler.
+window.DKHandleLiveShowClick=(event,selection)=>{
+ const link=event.target?.closest?.("[data-dk-show-link]");
+ if(!link)return false;
+ event.preventDefault();event.stopImmediatePropagation();
+ const row=selection?.local;
+ if(row?.kind==="tv"&&String(row.id)===link.dataset.dkShowLink)void goToShow(row,false).catch(()=>status("Could not open the show in the Library.",null,true));
+ return true;
+};
+function openLiveTileMedia(selection,tileId){
+ if(selection?.radioStationId)return window.DKLiveTV?.playMetroRadio(selection);
+ const row=selection?.local&&catalogueItem(selection.local.id);
+ if(row&&(tileId==="resume"||row.kind==="tv"))return openVideo(row);
+ return openDiscoverDetails(selection,tileId);
+}
 async function metroMediaAction(command,selection){
  if(command==="stop-player")return await nativeBridge?.metroStopPlaying?.()===true;
  const row=selection?.local&&catalogueItem(selection.local.id);if(!row)return false;
@@ -5077,7 +5092,7 @@ function setupCinema(){
   server.replaceChildren(lamp,label);server.setAttribute("aria-haspopup","dialog");server.setAttribute("aria-label",say("Server Settings","Настройки сервера"));bottom.append(server);
   if(jfLast)paintJellyfinState(jfLast);
  }
- window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):openDiscoverDetails(selection,tileId)});
+ window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:openLiveTileMedia});
  tabs.hidden=true;
  // No application-wide footer; the workspace uses the full height.
  for(const id of ["addLibraryFolder","scanLibrary","libraryEmptyTrash","libraryRefreshMetadata"])$(id)?.classList.add("dk-management-only");
@@ -5328,7 +5343,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:(selection,tileId)=>selection?.radioStationId?void window.DKLiveTV?.playMetroRadio(selection):tileId==="resume"&&selection?.local?void openVideo(catalogueItem(selection.local.id)||selection.local):openDiscoverDetails(selection,tileId),mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
