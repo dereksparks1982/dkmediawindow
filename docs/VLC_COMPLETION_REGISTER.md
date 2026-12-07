@@ -328,3 +328,7 @@ Expanded external soundtrack decoding to 36 additional candidate extensions and 
 ### VLC-C05 additional legacy soundtrack formats (post-1.359.0)
 
 Expanded the existing external soundtrack route by 35 candidate extensions and 34 demuxers, including legacy console/game containers, speech and digital audio transport. System FFmpeg 7.1.5 generated KVAG (SSI ADPCM), S/PDIF-wrapped AC-3, aptX, aptX HD and G.722 samples; all five passed automatic probe with the expanded whitelist and strict conversion to stereo 48 kHz Opus. Other candidates require real source fixtures; both bundled decoder inventories gate availability. No hardware S/PDIF passthrough, DRM support, primary-player format certification or new dependency claimed. No menu or layout changes. Installed runtime verification pending.
+
+### Additional legacy audio conversion outputs
+
+Added five capability-gated audio conversion output profiles through the existing selector: aptX, aptX HD (.aptxhd), G.722, KVAG and IEC 61937 S/PDIF-wrapped AC-3. Local FFmpeg 7.1.5 synthetic encode, automatic probe (codec, sample rate and channels), and strict decode checks passed for all five. Raw aptX HD uses .aptxhd because .aptx_hd was not reliably autodetected for a short fixture. Existing output verification and decoder/encoder/demuxer/muxer inventory gating retained. No hardware passthrough, licensed third-party component, new VLC module completion or installed-runtime verification claimed.
