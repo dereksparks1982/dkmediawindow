@@ -1,22 +1,25 @@
 # DK Media Window — permanent development requirements
 
-## Continue Watching: last actually watched episode first (mandatory)
+## Continue Watching and Up Next: separate functions (mandatory)
 
-This is a standing owner requirement, not an optional UI preference. It takes precedence over generic episode sorting and must survive every build, refactor, metadata refresh, library scan and playback-engine integration.
+This is a standing owner requirement. It supersedes earlier instructions that treated Continue Watching as a series-level recommendation or sequential episode queue. Preserve it in every build, refactor, scan, metadata refresh and playback-engine integration.
 
-- Use the active profile's actual playback history and most recent playback activity to select the episode shown for a television series in Continue Watching. Never select an episode merely because it has the highest season/episode number, newest air date, newest library entry or last position in a sorted episode array.
-- Opening Continue Watching must start with the actual last watched/started episode and restore its saved playback position when unfinished. If it is completed, preserve the existing completed-item eligibility rules; do not jump to the final available episode.
-- The playback queue must begin at that episode, with subsequent episodes following in ascending season/episode order. Next advances to the immediate following episode; Previous navigates to the immediate preceding episode when available. Do not wrap to the series finale or require repeated Next presses to return to the user's actual last episode.
-- Continue Watching cards are ordered by actual playback recency, newest first (far left), not by episode number, air date, scan date or library sort.
-- Apply this consistently across the Windows screen/live tile, library, Continue Watching card, and player entry points that resume a series. Preserve separate profile histories and resume positions.
-- Do not change layouts or unrelated behaviour to implement this requirement.
+- Continue Watching, including the Windows screen live tile, contains ONLY individual movies or episodes the active profile has actually started watching and not completed, with recorded playback progress. It is not a list of series recommendations.
+- Sort eligible individual items by actual last viewing time descending: the last item watched first (far left), then the next most recently watched, and so on. Do not sort by episode number, release date, scan time or library order. Do not replace an eligible episode with another episode from its series.
+- Opening an item resumes that exact movie or episode at its saved position. The Continue Watching live tile must begin with the most recently viewed eligible item and cycle through the remaining eligible items in recency order. Any navigation through Continue Watching items must preserve this order.
+- Never include an unstarted episode, including a suggested next episode, in Continue Watching. Completed items leave Continue Watching; completion must not insert the following unstarted episode there.
+- Up Next is the separate live tile/function for suggested next episodes, including the next unstarted episode in normal chronological series order. Keep its selection logic separate from Continue Watching.
+- Keep profile histories separate. Scans, restarts, metadata refreshes and newly indexed episodes must not change playback recency or create viewing history.
+- Do not change layouts, normal player Next/Previous controls or unrelated behaviour to implement these requirements.
 
 ### Required regression coverage
 
-Before declaring a related change complete, add or retain automated tests that exercise the actual selection and queue-building logic:
-1. A series contains S05E01–S05E20. The profile most recently played S05E03 (partially watched), even if it previously played a higher-numbered episode. Continue Watching must select S05E03, restore its saved position, and Next must select S05E04.
-2. A library rescan, metadata refresh, restart, or addition of S05E21 does not change that resume target.
-3. A later playback event for another series moves that series to the far left. Another profile's activity does not alter the active profile's resume target.
-4. Normal sequential navigation crosses season boundaries correctly; completed-item eligibility remains intact.
+Before declaring a related change complete, add or retain automated tests exercising actual eligibility, ordering and live-tile selection:
+1. S05E03 is partially watched; S05E04 and S05E20 are unstarted. Continue Watching shows S05E03 at its saved position, not S05E04 or S05E20. Up Next can suggest S05E04.
+2. S05E03 and S02E07 are both unfinished, with S02E07 watched most recently. Continue Watching starts at S02E07 and then S05E03, irrespective of episode numbering; both remain individually eligible.
+3. Completing S05E03 removes it from Continue Watching without inserting S05E04 there. Up Next remains independent.
+4. An unfinished movie participates in the same recency order as unfinished episodes.
+5. A rescan, restart, metadata refresh, new episode or another profile's activity cannot reorder or contaminate the active profile's Continue Watching list.
+6. The live tile's initial selection and cycling order match the Continue Watching recency order, not a series episode queue.
 
-Treat any recurrence of the finale-selection bug as a regression. Do not report it fixed until the relevant regression tests pass. This document is a permanent instruction for future development sessions.
+Treat any recurrence as a regression. Do not report the playback bug fixed until relevant regression tests pass. These are permanent instructions for future development sessions.
