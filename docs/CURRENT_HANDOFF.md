@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved final artwork polish: replace Library books and Discover compass with brighter purple/cyan neon assets, preserving 352×160 and 360×336 canvases respectively. Cache-busted both assets. No other tile artwork, layout, or behaviour changed. Local visual verification pending.
+
 Owner approved final TV Shows vintage TV and Collections media folder artwork. Both added as 192×176 WebP with matching visual scale; all 15 default Windows tiles now have DK Neon art. Live media remains preferred when enabled. No layout or playback changes. Local installed visual verification pending; future selectable icon packs remain roadmap work.
 
 Owner-approved Movies film-reel fallback installed in repository (240×220 WebP, generous margins). Live media artwork takes priority. TV Shows and Collections remain pending separate approval. No layout or playback changes; installed verification pending.

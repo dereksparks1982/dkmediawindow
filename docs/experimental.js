@@ -461,7 +461,7 @@
      const art=el("img","dk-utility-tile-art");art.alt="";art.draggable=false;art.hidden=true;
      art.addEventListener("load",()=>{art.hidden=false;node.classList.add("dk-utility-art-ready");},{once:true});
      art.addEventListener("error",()=>{art.remove();node.classList.remove("dk-utility-art-ready");},{once:true});
-     node.prepend(art);art.src="./assets/local-utility-art/"+utilityArtwork+".webp"+(utilityArtwork==="studio"?"?v=smallstudio3":(["dvr","settings","server"].includes(utilityArtwork)?"?v=neon2":""));
+     node.prepend(art);art.src="./assets/local-utility-art/"+utilityArtwork+".webp"+(utilityArtwork==="studio"?"?v=smallstudio3":(["library","discover"].includes(utilityArtwork)?"?v=neon3":(["dvr","settings","server"].includes(utilityArtwork)?"?v=neon2":"")));
     }
     if(tile.id==="dkNavProfiles"){const avatarApi=window.DKProfileAvatars;if(avatarApi)void avatarApi.current().then(row=>{if(!row||disposed||nodes.get(tile.id)!==node)return;copy.querySelector(".dk-exp-live").textContent=row.name;node.title="Profiles · "+row.name;node.setAttribute("aria-label",node.title);if(!isLive(tile))return;const src=avatarApi.src(row);if(src===avatarApi.catSrc)return;const img=el("img","dk-profile-tile-avatar");img.alt="";img.draggable=false;img.addEventListener("load",()=>{if(disposed||nodes.get(tile.id)!==node||!isLive(tile))return;icon.replaceChildren(img);node.classList.add("dk-profile-custom-avatar");},{once:true});img.src=src;});}
     if(tile.id==="dkNavLibrary"&&isLive(tile)){
