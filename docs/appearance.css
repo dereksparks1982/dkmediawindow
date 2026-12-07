@@ -706,3 +706,14 @@ html.dk-standalone[data-dk-appearance="metro"] body #dkExperimental.dk-metro[dat
 .dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box}
 :is(.dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu) button:not(.dk-menu-close){min-height:32px!important;padding:5px 9px!important;white-space:normal;overflow-wrap:anywhere}
 @media(pointer:coarse){:is(.dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu) button:not(.dk-menu-close){min-height:40px!important}}
+
+/* Artwork-backed sidebar tiles are semantic image surfaces, not flat theme buttons.
+   Preserve live media, selection/resize borders and the server status lamp. */
+@layer dk-semantic-controls {
+ html.dk-standalone body :is(#dkCinemaSidebar.dk-sidebar-tiles-active button.dk-sidebar-neon-ready,button.dk-sidebar-floating.dk-sidebar-neon-ready):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video)){
+  background:#10051b!important;background-image:none!important;color:#fff!important;
+ }
+ html.dk-standalone body :is(#dkCinemaSidebar.dk-sidebar-tiles-active button.dk-sidebar-neon-ready,button.dk-sidebar-floating.dk-sidebar-neon-ready)>.dk-cinema-nav-label{
+  color:#fff!important;text-shadow:0 1px 3px #000!important;
+ }
+}
