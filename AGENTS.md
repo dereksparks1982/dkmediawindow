@@ -6,7 +6,7 @@ This is a standing owner requirement. It supersedes earlier instructions that tr
 
 - Continue Watching, including the Windows screen live tile, contains ONLY individual movies or episodes the active profile has actually started watching and not completed, with recorded playback progress. It is not a list of series recommendations.
 - Sort eligible individual items by actual last viewing time descending: the last item watched first (far left), then the next most recently watched, and so on. Do not sort by episode number, release date, scan time or library order. Do not replace an eligible episode with another episode from its series.
-- Opening an item resumes that exact movie or episode at its saved position. The Continue Watching live tile must begin with the most recently viewed eligible item and cycle through the remaining eligible items in recency order. Any navigation through Continue Watching items must preserve this order.
+- Opening an item resumes that exact movie or episode at its saved position. The Continue Watching live tile must begin with the most recently viewed eligible item and stay pinned to it indefinitely by default. Never automatically rotate, cycle or advance the displayed item on a timer. Only an explicit user arrow action may browse older eligible items in recency order. Returning to the Windows screen or a new most-recent actual playback selects the newest eligible item again. Cached artwork or tile history must never override the initial selection.
 - Never include an unstarted episode, including a suggested next episode, in Continue Watching. Completed items leave Continue Watching; completion must not insert the following unstarted episode there.
 - Up Next is the separate live tile/function for suggested next episodes, including the next unstarted episode in normal chronological series order. Keep its selection logic separate from Continue Watching.
 - Keep profile histories separate. Scans, restarts, metadata refreshes and newly indexed episodes must not change playback recency or create viewing history.
@@ -20,6 +20,6 @@ Before declaring a related change complete, add or retain automated tests exerci
 3. Completing S05E03 removes it from Continue Watching without inserting S05E04 there. Up Next remains independent.
 4. An unfinished movie participates in the same recency order as unfinished episodes.
 5. A rescan, restart, metadata refresh, new episode or another profile's activity cannot reorder or contaminate the active profile's Continue Watching list.
-6. The live tile's initial selection and cycling order match the Continue Watching recency order, not a series episode queue.
+6. The live tile starts at the most recently viewed eligible item, remains there across timer ticks, and navigates older items only through explicit arrows, in viewing recency order. Returning to Windows or new actual playback selects the newest item. A stale cached face must not override it.
 
 Treat any recurrence as a regression. Do not report the playback bug fixed until relevant regression tests pass. These are permanent instructions for future development sessions.
