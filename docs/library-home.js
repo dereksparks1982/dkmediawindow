@@ -5351,7 +5351,18 @@ function selectContinueTileRows(pool,previous,direction=1){
 }
 window.DKContinueTileHead=()=>{const row=continueTileRows()[0];return row?JSON.stringify([row.id,continueStartStamp(row)]):"";};
 window.DKContinueTileHasPrevious=key=>continueTileRows().findIndex(r=>"episode-item:"+r.id===key)>0;
-function nextTileRows(){return nextRecommendations(all,window.DKCollections?.groups()||[],seriesKey,r=>window.DKCollections?.movieIdentity(r)||r.id,currentProgress).filter(x=>!dismissedNext[x.reason]&&!hasStartedMedia(x.row)&&visibleLibraryItem(x.row)).map(x=>x.row);}
+// Keep the most recent sequence in the rotation, but never start there
+// when another eligible sequence is available.
+function nextTileOrder(rows,currentId){
+ if(rows.length<2)return rows;
+ const current=rows.findIndex(x=>x.reason.split("|")[0]===currentId);
+ const index=current<0?0:current;
+ return [...rows.slice(index+1),...rows.slice(0,index+1)];
+}
+function nextTileRows(){
+ const rows=nextRecommendations(all,window.DKCollections?.groups()||[],seriesKey,r=>window.DKCollections?.movieIdentity(r)||r.id,currentProgress).filter(x=>!dismissedNext[x.reason]&&!hasStartedMedia(x.row)&&visibleLibraryItem(x.row));
+ return nextTileOrder(rows,continueTileRows()[0]?.id).map(x=>x.row);
+}
 window.DKNextTileHasPrevious=key=>nextTileRows().findIndex(r=>"episode-item:"+r.id===key)>0;
 async function resolveMetroMedia(id,exclude=[],previous,direction=1){
  if(id==="showPlayer"){try{const p=await nativeBridge?.metroNowPlaying?.();if(!p?.name)return null;let blob=null;const dataBlob=src=>{const m=/^data:(image\/(?:jpeg|png|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(src||"");return m&&src.length<400000?new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]}):null;};blob=dataBlob(p.radio?p.art:p.frame)||dataBlob(p.art);const row=p.id&&catalogueItem(p.id);if(!blob&&row){for(const k of [backdropKey(row,row.kind==="tv"?"series":"item"),artId(row,row.kind==="tv"),row.id]){try{const a=await store.artwork(k);if(a?.blob){blob=a.blob;break;}}catch(_){}}}return {key:"player:"+p.key,selection:{name:p.name,radio:p.radio,music:p.music||null,player:true,local:row||null},blob};}catch(_){return null;}}
