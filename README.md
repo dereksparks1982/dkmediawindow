@@ -12,6 +12,8 @@ DK Media Window is a free, offline-first desktop media player, personal cinema l
 
 Local playback does not require an account, a subscription or an internet connection. Online metadata, streaming and discovery services require connectivity.
 
+See the [VLC completion register](docs/VLC_COMPLETION_REGISTER.md) for current codec coverage, candidate formats and verification limits.
+
 ## Company identity and integrated studio
 
 DK Softworks (Russian identity) and Culture House Softworks (Western identity) are the same development organization. DK Media Window and all technical identifiers remain unchanged. See the [Professional Studio roadmap](docs/PROFESSIONAL_STUDIO_ROADMAP.md) and [upstream research](docs/UPSTREAM_MEDIA_ENGINE_RESEARCH.md).

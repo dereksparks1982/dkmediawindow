@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+External soundtrack source expansion: Amiga IFF 8SVX (.8svx, .svx, .iff), plus capability-gated Sierra SOL, Maxis XA and Ensoniq PARIS (.sol, .xa, .epaf) candidates. System FFmpeg 7.1.5: the same synthetic 22.05 kHz mono signed PCM 8SVX content under all three extensions automatically probed as IFF and passed strict stereo 48 kHz Opus conversion and decode. SOL/XA/EPAF need real fixtures; Westwood AUD is deliberately not added because a generated ADPCM sample probed but strict demux failed at EOF. Existing local-file protocols, duration limits, inventory gating, UI layout and controls unchanged. No new module certification or installed verification.
+
 Expanded owner-approved gold accents in the purple palette: TV/radio settings and channel-management/scanner title banners, selected non-playing guide/radio items and DVR selection outlines. Reinstated existing transparent white shelf-heading requirement inside the purple cascade layer. Existing purple controls/progress, semantic colours and layouts retained. Cache tags updated; source-only validation, local appearance pending.
 
 Owner-approved gold title banner: the shared Discover/media-details dialog header is now #d4af37 instead of blue, with dark text for contrast and outlined favourite glyphs preserving their existing states. Only that banner is changed; no other dialogue, shelf heading, tile, button or layout is restyled. Stylesheet cache tag updated. Source checks passed; local appearance pending.

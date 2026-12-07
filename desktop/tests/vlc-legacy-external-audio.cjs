@@ -16,3 +16,8 @@ console.log("PASS legacy external soundtrack source policy and picker alignment"
 for(const fmt of ["acm","ads","aea","afc","aix","bfstm","boa","bonk","brstm","fsb","hca","hcom","iss","kvag","mca","msf","mtaf","musx","nsp","rsd","sds","sdx","svag","vag","vpk","wady","wsd","xmd","xvag","xwma","spdif","g722","aptx","aptx_hd"]){assert(api.externalAudioAllowed("track."+fmt.toUpperCase()),fmt);assert(api.externalAudioDemuxers.split(",").includes(fmt),fmt);}
 assert(api.externalAudioAllowed("track.aptxhd"));
 console.log("PASS console, speech and digital audio extension policy");
+
+for(const ext of ["8svx","svx","iff","sol","xa","epaf"])assert(api.externalAudioAllowed("track."+ext.toUpperCase()),ext);
+for(const fmt of ["iff","sol","xa","epaf"])assert(api.externalAudioDemuxers.split(",").includes(fmt),fmt);
+assert(!api.externalAudioAllowed("track.aud")); // Westwood AUD strict demux failure remains unresolved.
+console.log("PASS Amiga and legacy soundtrack candidate policy");
