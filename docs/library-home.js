@@ -989,7 +989,7 @@ function cinemaPreviewMedia(parent,trailer,{hover=false,valid=()=>true}={}){
  const dispose=()=>{dead=true;cleanup();};
  const frame=()=>{
   cleanup();if(dead||!valid())return;
-  const fallback=()=>{cleanup();if(dead||!valid())return;if(hover){queueMicrotask(()=>{if(!dead&&valid())stopCinemaPreview();});return;}const hint=create("p","helper",trailer.youtube?"Embedded playback unavailable. Use Watch on YouTube below.":"Trailer playback unavailable.");parent.append(hint);node=hint;};
+  const fallback=()=>{cleanup();if(dead||!valid())return;if(hover){queueMicrotask(()=>{if(!dead&&valid())stopCinemaPreview();});return;}if(previewYouTubeID(trailer.youtube)&&nativeBridge?.internalPages){const direct=document.createElement("iframe");node=direct;direct.title="Trailer player";direct.className="dk-cinema-trailer-frame dk-youtube-trailer-frame";direct.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");direct.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture");direct.setAttribute("referrerpolicy","strict-origin-when-cross-origin");direct.src="https://www.youtube-nocookie.com/embed/"+trailer.youtube+"?autoplay=1&controls=1&playsinline=1&rel=0";parent.classList.add("dk-youtube-trailer","dk-trailer-playing");parent.append(direct);return;}const hint=create("p","helper","No playable trailer source is currently available.");parent.append(hint);node=hint;};
   if(!previewYouTubeID(trailer.youtube)||!nativeBridge?.internalPages||hover&&!trailerVisible(parent)){fallback();return;}
   const f=document.createElement("iframe");node=f;f.title="YouTube trailer";f.className="dk-cinema-trailer-frame dk-youtube-trailer-frame";
   f.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");f.setAttribute("allow","autoplay; encrypted-media; fullscreen; picture-in-picture");f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
@@ -1052,10 +1052,9 @@ function showCinemaTrailer(info){
  let dispose=()=>{};dialog.addEventListener("close",()=>{dispose();dialog.remove();},{once:true});
  void cinemaTrailer(info).then(trailer=>{
   if(!dialog.open)return;
-  if(!trailer){message.textContent="No verified trailer is available.";const search=create("a","btn","Search YouTube for trailer");if(cinemaExternal(search,"https://www.youtube.com/results?search_query="+encodeURIComponent([info.title,info.year,"official trailer"].filter(Boolean).join(" "))))message.after(search);return;}
+  if(!trailer){message.textContent="No verified in-program trailer is available for this title.";return;}
   dispose=cinemaPreviewMedia(body,trailer,{valid:()=>dialog.open});
-  message.textContent=trailer.local?"Local trailer · no internet required":trailer.direct?"Trailer preview from Apple; availability may vary.":"YouTube trailer · external link available if embedding is restricted.";
-  if(trailer.youtube){const link=create("a","btn","Watch on YouTube");if(cinemaExternal(link,"https://www.youtube.com/watch?v="+trailer.youtube))message.after(link);}
+  message.textContent=trailer.local?"Local trailer · no internet required":"Playing in DK Media Window · source availability may vary.";
  });
 }
 function watchHubOffers(data){
@@ -1732,10 +1731,9 @@ function personCreditsPanel(dialog,row,scope,people=[]){
       images.push({person,img});
     }
     more.hidden=shown>=credits.length;
-    void (async()=>{for(const {person,img} of images){
-      if(closed||!dialog.open||!panel.isConnected||epoch!==revision)break;
+    let cursor=0;const load=async()=>{while(cursor<images.length){const {person,img}=images[cursor++];if(closed||!dialog.open||!panel.isConnected||epoch!==revision)return;
       try{const blob=await creditImage(row,scope,person);if(!blob||closed||!dialog.open||!panel.isConnected||epoch!==revision)continue;const u=URL.createObjectURL(blob);urls.push(u);img.src=u;img.hidden=false;}catch(_){}
-    }})();
+    }};void Promise.all(Array.from({length:Math.min(4,images.length)},load));
   }
   function show(values){
     clear();credits=Array.isArray(values)?values.filter(x=>x?.id&&x.name):[];
@@ -1751,7 +1749,7 @@ function personCreditsPanel(dialog,row,scope,people=[]){
   more.addEventListener("click",append);
   panel.append(heading,refresh,status,grid,more);
   // Start only after the caller attaches the panel and opens its dialog.
-  queueMicrotask(()=>{if(panel.isConnected&&dialog.open)show(people);});
+  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(people);if(!credits.length&&nativeBridge)refresh.click();});
   panel.dispose=cleanup;return panel;
 }
 
