@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+VLC effects extension: 24 new fixed presets (12 audio, 12 picture) through existing native paths; all 24 system FFmpeg synthetic smoke tests passed. Native queue audio only; installed mpv/FFmpeg and real-time performance pending. Inventory unchanged at 306/496 assessed. No Windows screen changes.
+
 VLC archival audio batch: 11 additional conversion profiles, system FFmpeg encode/probe/strict-decode smoke tests passed; output whitelist repair for G.723.1, LOAS, KVAG and S/PDIF. 306/496 baseline modules assessed (222 partial, 31 research, 53 platform-specific); none certified. See VLC_COMPLETION_REGISTER.md. Local acceptance pending. No Windows layout changes.
 
 Owner-approved final artwork polish: replace Library books and Discover compass with brighter purple/cyan neon assets, preserving 352×160 and 360×336 canvases respectively. Cache-busted both assets. No other tile artwork, layout, or behaviour changed. Local visual verification pending.

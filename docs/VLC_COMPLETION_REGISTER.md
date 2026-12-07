@@ -340,3 +340,7 @@ External soundtrack source expansion: Amiga IFF 8SVX (.8svx, .svx, .iff), plus c
 ### Archival and speech audio export batch (2026-12-07)
 
 Added 11 capability-gated output profiles: AIFF-C float 32/64-bit, WAV integer 64-bit, Sun AU float 32/64-bit, CAF A-law/mu-law/IMA ADPCM, G.723.1 speech, DFPWM WAV and AAC LOAS/LATM. System FFmpeg 7.1.5 synthetic encode, automatic probe and strict decode passed for each. Three other tested variants already had related presets and were not added. Added missing G.723.1/LOAS and existing KVAG/S/PDIF demuxers to conversion verification whitelist. Fixed rates/channel counts and reported layouts validated; no hardware transport claim. Regression fixture added; installed runtime/UI and full parity certification pending. No new module IDs or dependencies.
+
+### Additional native effects batch (2026-12-07)
+
+Added 12 fixed native queue audio effects and 12 native picture restoration/effect presets. All 24 FFmpeg 7.1.5 synthetic filter smoke tests passed with strict non-empty output checks; video fixtures used three seconds of 320×240 test video encoded to MPEG-4. Added regression fixture for menu mappings and filter availability. Audio is native mpv queue only, with existing rollback on unsupported filters; picture filters use the existing FFmpeg inventory and transcode path. CPU-intensive denoise may be unsuitable for real-time playback on older hardware. No new dependencies, layout changes or verified VLC module classifications. Installed player and bundled engine verification remain pending.
