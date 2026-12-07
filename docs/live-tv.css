@@ -368,3 +368,8 @@ html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poste
 html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-playing .dk-live-watch{background:#6b21a8!important;color:#fff!important;font-weight:800;}
 html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-onair{display:inline-block;margin-inline-start:.6em;color:#e9d5ff!important;font-weight:800;}
 html.dk-standalone #liveTvPanel.dk-radio-page .dk-radio-poster-state{font-weight:800;color:#fff;background:#6b21a8;}
+
+/* Radio mini-player only: complete station text, with its own favourite. */
+#liveTvPanel .dk-radio-mini-left .dk-radio-mini-info{flex:0 1 auto;min-width:0}
+#liveTvPanel .dk-radio-mini-left .dk-radio-mini-info>*{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#liveTvPanel .dk-radio-mini-left>.dk-live-save{flex:0 0 28px}
