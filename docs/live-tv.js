@@ -1374,5 +1374,21 @@ function bindPreviewAudio(tile,video,token){
  const untrack=api.liveTracker(video,()=>bridge.metroTVPreview("programme",{token}),null,()=>owner.isAuditioning?.()===true);
  return ()=>{unhover();untrack();};
 }
-window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+// Read the existing profile's saved stations; no second favourites store.
+function favoriteTVRows(){
+ const entries=read(keys.saved,[]),seen=new Set(),rows=[];
+ for(const row of Array.isArray(entries)?entries:[]){if(!row||row.radio||!row.name)continue;const key=entryKey(row);if(seen.has(key))continue;seen.add(key);
+  const target=row.kind==="virtual"?{kind:"virtual",value:row.id}:row.kind==="atsc"?{kind:"atsc",value:row.device&&row.number?row.device+"|"+row.number:""}:row.kind==="tuner"?{kind:"tuner",value:row.id}:{kind:"url",value:validURL(row.url),headers:row.httpHeaders||null};
+  rows.push({id:key,name:row.name,detail:row.country||row.language||"",target:target.value?{...target,name:row.name}:null,offAir:!!row.offAir});
+ }return rows.sort((a,b)=>a.name.localeCompare(b.name));
+}
+async function favoriteRadioRows(){
+ const api=window.DKCollections,initial=api?.radioIds?.()||new Set();
+ if(!initial.size)return [];
+ const localIds=[...initial].some(id=>!id.startsWith("rb:")),worldIds=[...initial].some(id=>id.startsWith("rb:"));
+ const [state]=await Promise.all([localIds?Promise.resolve().then(()=>bridge.virtualTV("status","radio")).catch(()=>null):null,worldIds?loadWorldRadio().catch(()=>{}):null]);
+ const candidates=new Map();for(const row of [...recent,...allRadioRows(),...(Array.isArray(state?.rows)?state.rows:[])])if(row?.radio&&row.id&&row.name)candidates.set(row.id,row);
+ return [...(api?.radioIds?.()||new Set())].map(id=>{const row=candidates.get(id);return {id,name:row?.name||"Unavailable station ("+id+")",detail:row?.country||row?.language||row?.network||"",offAir:!!row?.offAir,selection:row?{radio:true,radioStationId:id,internetRadio:id.startsWith("rb:"),name:row.name}:null};}).sort((a,b)=>a.name.localeCompare(b.name));
+}
+window.DKLiveTV={favoriteTVRows,favoriteRadioRows,open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();

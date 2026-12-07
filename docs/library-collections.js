@@ -277,5 +277,5 @@ function smartCollectionNameTaken(name){
  try{return smartCollections().some(g=>norm(g.name)===norm(name));}catch(_){return true;}
 }
 
-window.DKCollections=Object.freeze({smartCollections,saveSmartCollection,deleteSmartCollection,smartCollectionMembers,smartCollectionGroups,smartFilters,saveSmartFilter,deleteSmartFilter,personalRating,setPersonalRating,relatedMovies,setVersionGroups,radioHas,radioToggle,has,toggle,reloadFavorites,options,filter,edition,groups,groupNames,setMembership,editableCollection,saveCustomCollection,deleteCustomCollection,setEdition,editionOverride,preferredVersion,setPreferredVersion,choosePreferredVersion,relatedEditions,movieIdentity,setAutomatic,rebuildLocal,displayName,reload});
+window.DKCollections=Object.freeze({smartCollections,saveSmartCollection,deleteSmartCollection,smartCollectionMembers,smartCollectionGroups,smartFilters,saveSmartFilter,deleteSmartFilter,personalRating,setPersonalRating,relatedMovies,setVersionGroups,radioIds,radioHas,radioToggle,has,toggle,reloadFavorites,options,filter,edition,groups,groupNames,setMembership,editableCollection,saveCustomCollection,deleteCustomCollection,setEdition,editionOverride,preferredVersion,setPreferredVersion,choosePreferredVersion,relatedEditions,movieIdentity,setAutomatic,rebuildLocal,displayName,reload});
 })();

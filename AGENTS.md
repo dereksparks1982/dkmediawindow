@@ -66,3 +66,7 @@ The Up Next tile's existing right-click menu must offer Remove from Up Next for 
 ## Purple and gold design direction (owner-approved)
 
 Purple remains the default for controls and live tiles. Use metallic gold (#d4af37) for actual media-information and TV/radio settings dialogue title banners, with dark legible title text, and for selected (not tuned or playing) TV/radio items and selected DVR row outlines. Preserve existing favourite/watched semantic colours, purple seek/progress bars, artwork and custom control colours. Section headings (Discover, Continue Watching, Up Next, and other shelf headings) are text, never coloured banners: transparent backgrounds, white text and arrows. Never let broad palette rules override this exception. No geometry or behaviour changes are authorised by this colour direction.
+
+## Aggregate Favorites live tile (owner-approved)
+
+The new Favorites tile is distinct from the existing Favourites rotating title tile. It opens the existing profile's Favorites page, with separate Movies, TV Shows, TV Episodes, Live TV Channels and Radio Stations, using the original starred stores and playback paths. Its face rotates category counts only; it never starts playback. Preserve every existing tile, position, layout, favourites rule and guide behaviour. The one-time install adds only the new tile to an empty existing Favorites group if present, otherwise after existing tiles in the last group. Unpinning remains supported; other saved layouts are not rewritten.
