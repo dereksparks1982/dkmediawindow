@@ -1219,27 +1219,29 @@ async function saveMovieResult(row,result){
     movieDetails:result.details,movieProvider:result.provider,jellyfinIdentity:result.identity});
   return true;
 }
-async function jellyfinArtwork(row,id,series,force){
+async function jellyfinArtwork(row,id,series,force,isCancelled=()=>false){
+  if(isCancelled())return null;
   if(!nativeBridge?.metadataRequest||!row.nativePath||!row.id)return null;
   if(row.kind==="movie"&&(await store.item(row.id))?.manualMatch?.source==="Cinemeta")return null;
   const url="dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",series:series?"1":"0",force:force?"1":"0"});
   try{
     const response=await nativeBridge.metadataRequest(url,"json");
-    if(!response.ok)return null;
+    if(isCancelled()||!response.ok)return null;
     const result=JSON.parse(response.text);
     if(!result?.title||staleSequenceResult(row,result))return null;
     if(row.kind==="movie")await saveMovieResult(row,result);
     else if(!series)await store.updateMetadata(row.id,{episodeTitle:result.title,episodeDetails:result.details,jellyfinIdentity:result.identity});
     else await store.saveHierarchyMetadata(artId(row,true),result);
+    if(isCancelled())return null;
     const image=await nativeBridge.metadataRequest(url,"image");
-    if(!image.ok)return null;
+    if(isCancelled()||!image.ok)return null;
     const blob=new Blob([image.bytes],{type:image.mime});
     if(!/^image\/(jpeg|png|webp)$/.test(blob.type)||blob.size>3*1024*1024)return null;
     if(!await store.saveArtwork(id,blob,"Jellyfin"))return (await store.artwork(id))?.blob||null;return blob;
   }catch(_){return null;}
 }
-async function verifyMediaCategory(row){
- if(!nativeBridge||row.manualClassification||row.manualMatch||row.manualFields||row.missing)return row;
+async function verifyMediaCategory(row,isCancelled=()=>false){
+ if(isCancelled()||!nativeBridge||row.manualClassification||row.manualMatch||row.manualFields||row.missing)return row;
  const parsed=window.DKMediaMetadata?.parseFilename(row.filename);
  const known=window.DKMediaMetadata?.knownSeriesEpisode?.(row.filename,row.relative);
  if(known&&(row.kind!=="tv"||row.series!==known.series||row.episode!==known.episode||row.season!==known.season||row.year!==known.year)){const match={kind:"tv",title:known.series,series:known.series,season:known.season,episode:known.episode,year:known.year,episodeTitle:row.episodeTitle||"",provider:"TVmaze"};if(await store.applyVerifiedClassification(row,match))return await store.item(row.id)||row;}
@@ -1253,14 +1255,18 @@ async function verifyMediaCategory(row){
    result=await jfCall("classification",params);
   }catch(_){}
  }
+ if(isCancelled())return row;
  if((!result||result.ambiguous)&&navigator.onLine&&artworkFinder?.classifyMedia){const alternative=await artworkFinder.classifyMedia(row.filename,{seriesHint:row.kind==="tv"?row.series:""});if(alternative&&!alternative.ambiguous&&alternative.exactArchive===true){const {exactArchive,...verified}=alternative;result=verified;}else if(!result)result=alternative;}
+ if(isCancelled())return row;
  if(result&&staleSequenceResult(row,result))result=null;
  if(result&&await store.applyVerifiedClassification(row,result))return await store.item(row.id)||row;
  return row;
 }
-async function findArtwork(row,id,series=false,force=false){
+async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false){
+  if(isCancelled())return null;
   const cache=await store.artwork(id);
-  if(cache?.manual){if(force)await jellyfinArtwork(row,id,series,force);return cache.blob;}
+  if(isCancelled())return cache?.blob||null;
+  if(cache?.manual){if(force)await jellyfinArtwork(row,id,series,force,isCancelled);return cache.blob;}
   // A stored poster is usable immediately; missing details cannot invalidate it.
   if(cache?.blob&&!force)return cache.blob;
   if(!force&&nativeBridge&&row.source==="native"&&row.nativePath){
@@ -1293,8 +1299,8 @@ async function findArtwork(row,id,series=false,force=false){
   if(networkArtworkCount>=ARTWORK_LIMIT&&Date.now()-artworkBudgetAt>600000){networkArtworkCount=0;networkTitleCount=0;artworkBudgetAt=Date.now();}
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
-  const jellyfin=await jellyfinArtwork(row,id,series,force);
-  if(jellyfin)return jellyfin;
+  const jellyfin=await jellyfinArtwork(row,id,series,force,isCancelled);
+  if(jellyfin||isCancelled())return jellyfin||cache?.blob||null;
   const latest=await store.item(row.id);if(latest?.manualMatch&&!(series&&row.kind==="tv"&&latest.manualMatch.providerIds?.Tvmaze))return cache?.blob||null;
   let movieResult=null;
   // Native movie metadata is fetched independently of local and cached art.
@@ -1305,13 +1311,16 @@ async function findArtwork(row,id,series=false,force=false){
     networkTitleCount++;
     try{
       movieResult=await artworkFinder.find(metadataFilename(row),{details:true});
+      if(isCancelled())return cache?.blob||null;
       if(!movieResult?.title||!movieResult?.details?.description){const canonical=String(row.title||"").replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv";if(row.title&&canonical!==metadataFilename(row)){const alternative=await artworkFinder.find(canonical,{details:true});if(alternative?.title&&(!row.year||!alternative.year||Number(row.year)===Number(alternative.year)))movieResult=alternative;}}
+      if(isCancelled())return cache?.blob||null;
       await saveMovieResult(row,movieResult);
     }catch(_){}
   }
   // Episode titles and stills are independent. A cached local poster must
   // not suppress title retrieval. Only visible episodes are requested,
   // and successful titles are persisted to IndexedDB once.
+  if(isCancelled())return cache?.blob||null;
   if(row.kind==="tv"&&!series&&(force||!row.metadataVerified)&&
      artworkFinder?.episodeTitle&&navigator.onLine&&
      (force||networkTitleCount<TITLE_LOOKUP_LIMIT)&&(force||!titleAttempted.has(row.id))){
@@ -1319,6 +1328,7 @@ async function findArtwork(row,id,series=false,force=false){
     networkTitleCount++;
     try{
       const verified=await artworkFinder.episodeTitle(metadataFilename(row));
+      if(isCancelled())return cache?.blob||null;
       if(verified)await store.updateMetadata(row.id,{episodeTitle:verified});
     }catch(_){}
   }
@@ -1328,8 +1338,9 @@ async function findArtwork(row,id,series=false,force=false){
   networkArtworkCount++;
   try{
     const excluded=[];
-    for(let attempt=0;attempt<(row.kind==="movie"?4:1);attempt++){
+    for(let attempt=0;attempt<(row.kind==="movie"?4:1)&&!isCancelled();attempt++){
     const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,year:seriesEdition(row).year||undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
+    if(isCancelled())return cache?.blob||null;
     if(series&&row.kind==="tv"&&result?.title)await store.saveHierarchyMetadata(id,{title:result.title,year:result.year,details:result.details,provider:result.provider,providerIds:result.providerIds});
     if(result?.provider)excluded.push(result.provider);
     else if(!result)break;
@@ -1344,6 +1355,7 @@ async function findArtwork(row,id,series=false,force=false){
     }
     if(row.kind==="movie"&&result?.title&&(!movieResult||!movieResult.details?.description))await saveMovieResult(row,result);
     if(!url||!/^https:\/\//.test(url)){if(result?.provider&&row.kind==="movie")continue;return cache?.blob||null;}
+    if(isCancelled())return cache?.blob||null;
     let blob;
     if(nativeBridge?.metadataRequest){
       try{const image=await nativeBridge.metadataRequest(url,"image");
@@ -1354,9 +1366,11 @@ async function findArtwork(row,id,series=false,force=false){
       if(!response.ok)continue;
       blob=await response.blob();}catch(_){continue;}
     }
+    if(isCancelled())return cache?.blob||null;
     if(!/^image\/(jpeg|png|webp)$/.test(blob.type)||
        !blob.size||blob.size>3*1024*1024)continue;
     if(typeof createImageBitmap==="function"){try{const decoded=await createImageBitmap(blob);decoded.close();}catch(_){continue;}}
+    if(isCancelled())return cache?.blob||null;
     if(await store.saveArtwork(id,blob,result.provider||""))return blob;
     return (await store.artwork(id))?.blob||null;
     }
@@ -3122,10 +3136,10 @@ async function runMetadataJournal(key,tasks,isCancelled,onProgress,{verify=false
   const current=await store.item(task.id);
   if(isCancelled())break;
   if(sameJournalFile(task,current)&&connectedLibraryItem(current)&&!store.excludedDiscovery(current)){
-   const row=verify&&!task.series?await verifyMediaCategory(current):current;
+   const row=verify&&!task.series?await verifyMediaCategory(current,isCancelled):current;
    if(isCancelled())break;
    if(!task.series||row.kind==="tv"){
-    await findArtwork(row,artId(row,task.series),task.series,true);
+    await findArtwork(row,artId(row,task.series),task.series,true,isCancelled);
     if(isCancelled())break;
     await store.recordScanAttempt(row,task.field,Date.now());
    }
@@ -3141,13 +3155,13 @@ async function runMetadataJournal(key,tasks,isCancelled,onProgress,{verify=false
 
 // Serialize preview writes. Coalesce small progress packets and publish
 // at most once per interval, avoiding a renderer rebuild per video.
-function createScanPreview({save,publish,scopeRoots,interval=2500,batchSize=256,publishInterval=8000}){
+function createScanPreview({save,publish,scopeRoots,interval=2500,batchSize=256,publishInterval=8000,isCancelled=()=>false}){
  const pending=new Map(),committed=new Set(),inFlight=new Set();
  const totals={added:0,updated:0};let timer=null,running=null,closed=false,failed=false,lastPublish=0;
- function schedule(){if(closed||failed||timer!==null||running||!pending.size)return;timer=setTimeout(()=>{timer=null;void drain(false);},interval);}
+ function schedule(){if(isCancelled()||closed||failed||timer!==null||running||!pending.size)return;timer=setTimeout(()=>{timer=null;void drain(false);},interval);}
  async function drain(final){
   if(running)await running;
-  if(failed||(!final&&closed)||!pending.size)return;
+  if(isCancelled()||failed||(!final&&closed)||!pending.size)return;
   running=(async()=>{
    let dirty=false;
    do{
@@ -3159,15 +3173,15 @@ function createScanPreview({save,publish,scopeRoots,interval=2500,batchSize=256,
      totals.added+=result.added||0;totals.updated+=result.updated||0;
      dirty=dirty||!!(result.added||result.updated);
     }catch(_){failed=true;pending.clear();inFlight.clear();break;}
-   }while(final&&pending.size);
-   if(dirty&&(!closed||final)&&Date.now()-lastPublish>=publishInterval){
+   }while(final&&pending.size&&!isCancelled());
+   if(!isCancelled()&&dirty&&(!closed||final)&&Date.now()-lastPublish>=publishInterval){
     lastPublish=Date.now();try{await publish();}catch(_){}
    }
   })();
   try{await running;}finally{running=null;schedule();}
  }
  return {
-  add(items){if(closed||failed||!Array.isArray(items))return;for(const file of items)if(file?.id&&!committed.has(file.id)&&!inFlight.has(file.id))pending.set(file.id,file);schedule();},
+  add(items){if(isCancelled()||closed||failed||!Array.isArray(items))return;for(const file of items)if(file?.id&&!committed.has(file.id)&&!inFlight.has(file.id))pending.set(file.id,file);schedule();},
   async finish(cancelled=false){closed=true;if(timer!==null){clearTimeout(timer);timer=null;}if(cancelled){pending.clear();if(running)await running;}else await drain(true);return {...totals,committed,failed};},
  };
 }
@@ -3242,7 +3256,7 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
         return;
       }
       if(controller.signal.aborted){status("Scan stopped.");return;}
-      preview=createScanPreview({save:batch=>store.ingestNative(batch),scopeRoots:selectedSources.map(source=>source.path),publish:async()=>{flushMaintenanceCatalogue();await render();}});
+      preview=createScanPreview({isCancelled:()=>controller.signal.aborted,save:batch=>store.ingestNative(batch),scopeRoots:selectedSources.map(source=>source.path),publish:async()=>{flushMaintenanceCatalogue();await render();}});
       stopListening=nativeBridge.onScanProgress(progress=>{
         if(controller.signal.aborted)return;
         preview.add(progress.preview);
@@ -3288,7 +3302,7 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
         let lastCategoryProgress=0;
         for(let i=0;i<candidates.length&&!controller.signal.aborted&&navigator.onLine;i++){
           if(i===0||i===candidates.length-1||Date.now()-lastCategoryProgress>=500){lastCategoryProgress=Date.now();status("Checking media categories: "+(i+1)+" / "+candidates.length,"Проверка категорий: "+(i+1)+" / "+candidates.length);}
-          try{const checked=await verifyMediaCategory(candidates[i]);if(controller.signal.aborted)break;await store.recordScanAttempt(checked,"categoryScanAt",Date.now());}catch(_){}
+          try{const checked=await verifyMediaCategory(candidates[i],()=>controller.signal.aborted);if(controller.signal.aborted)break;await store.recordScanAttempt(checked,"categoryScanAt",Date.now());}catch(_){}
           await uiYield();
         }
         if(!controller.signal.aborted){
