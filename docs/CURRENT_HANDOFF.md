@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Library live tile click correction: existing menuAt now has navigation-only mode, with Go to Show, Go to Season and Go to Library before any navigation. Body, show name, overlay and keyboard route into it. Displayed live sidebar Library uses its existing menu similarly. Explicit View and all right-click commands remain; no geometry or other tiles changed. Source checks and mocked menu actions passed; installed UI pending.
+
 External soundtrack source expansion: Amiga IFF 8SVX (.8svx, .svx, .iff), plus capability-gated Sierra SOL, Maxis XA and Ensoniq PARIS (.sol, .xa, .epaf) candidates. System FFmpeg 7.1.5: the same synthetic 22.05 kHz mono signed PCM 8SVX content under all three extensions automatically probed as IFF and passed strict stereo 48 kHz Opus conversion and decode. SOL/XA/EPAF need real fixtures; Westwood AUD is deliberately not added because a generated ADPCM sample probed but strict demux failed at EOF. Existing local-file protocols, duration limits, inventory gating, UI layout and controls unchanged. No new module certification or installed verification.
 
 Expanded owner-approved gold accents in the purple palette: TV/radio settings and channel-management/scanner title banners, selected non-playing guide/radio items and DVR selection outlines. Reinstated existing transparent white shelf-heading requirement inside the purple cascade layer. Existing purple controls/progress, semantic colours and layouts retained. Cache tags updated; source-only validation, local appearance pending.

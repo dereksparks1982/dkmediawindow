@@ -59,7 +59,7 @@ Do not change menus, button arrangements, layout geometry or saved layouts witho
 
 ## Windows Library live tile navigation (mandatory)
 
-The Library overlay button and its L keyboard shortcut must use the existing Windows tile context menu (menuAt), with Go to Library (main Library) and, for a displayed television episode, Go to Show (exact displayed series) as the first navigation choices. Never create a separate replacement menu or auto-navigate from that button to the show. Preserve all existing context commands, View, tile-body playback/details, direct show-name links, favourites and layout.
+A normal click on the Windows Library live tile body, displayed show name, Library overlay or L/Enter shortcut must use its existing context-menu implementation in navigation-only mode: Go to Show (exact displayed series), Go to Season (exact displayed season), Go to Library (main Library). Never start playback or navigate until a choice is made. Apply the same rule to a displayed live sidebar Library tile; ordinary non-live Library navigation remains direct. Preserve the explicit View action, full right-click context commands, arrows, favourites, layout and direct show-name links on other tiles. Movies offer details and Library, not show/season actions. No separate menu implementation.
 
 The Up Next tile's existing right-click menu must offer Remove from Up Next for the displayed recommendation, using the same dismissal reason and persistence as the Library Up Next shelf. Refresh the displayed tile after dismissal. Do not mark the item watched, alter playback history or remove files. New actual viewing can produce a new recommendation as before.
 
