@@ -646,3 +646,14 @@ html.dk-standalone[data-dk-palette="purple"] body [data-dk-personal-action]{back
 html.dk-standalone[data-dk-palette="purple"] body #dkCinemaSidebar button#dkNavHome{background:var(--dk-sidebar-tile-color,var(--dk-home-custom,#7935b8))!important;color:#fff!important}
 
 }
+
+/* Purple is a colour-only override of Metro defaults, including the inline
+   tile colour tokens. Keep original artwork, geometry and semantic glyphs. */
+html[data-dk-palette="purple"] #dkExperimental.dk-metro .dk-metro-tile{--tile:var(--dk-tile-custom,#7935b8)!important;--metro-role:var(--dk-tile-custom,#7935b8)!important}
+html[data-dk-palette="purple"] #dkCinemaSidebar .dk-cinema-nav-button{--metro-role:var(--dk-sidebar-tile-color,#7935b8)!important}
+html[data-dk-palette="purple"] [data-dk-personal-action]{--dk-personal-role:#7935b8!important;--metro-top-role:#7935b8!important}
+@layer dk-purple-palette {
+ html[data-dk-palette="purple"] #dkExperimental.dk-metro button.dk-metro-tile{background-color:var(--dk-tile-custom,#7935b8)!important}
+ html[data-dk-palette="purple"] #dkCinemaSidebar button.dk-cinema-nav-button{background-color:var(--dk-sidebar-tile-color,#7935b8)!important}
+ html[data-dk-palette="purple"] body :is(button,a.btn,summary[role="button"],input[type="button"],input[type="submit"]):not(:is(.library-card,.library-card *,.item-play,.queue li button,.icon-btn,.dk-live-save,.dk-radio-poster-star,.dk-favorite-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.dk-metro-tile,.dk-cinema-nav-button,.dk-chapter-marker,.screen .controls *,#dkNowFavourite,#dkEpisodeFavourite,#dkMiniTVFavourite,.dk-shelf-scroll-arrow,.dk-player-resize,.dk-player-reset,.dk-radio-mini-action)){background-color:var(--dk-personal-custom,var(--dk-secondary-colour,#7935b8))!important}
+}
