@@ -5,7 +5,7 @@ const artwork=Object.freeze({dkNavHome:"windows",tabTV:"tv",dkNavCollections:"co
 const rotating=Object.freeze(["tabMovies","tabTV","dkNavWatch","dkNavCollections","discover","resume","next","libraryRadio","dkNavLibrary"]);
 const interval=id=>id==="showPlayer"?4000:id==="resume"?90000:60000;
 const enabled=(layout,tile)=>layout?.liveTiles!==false&&!!tile&&tile.live!==false;
-const artURL=id=>{if(id==="dkNavHome")return "./icons/dk-media-player-512.png?v=threepane1";const name=artwork[id];return name?"./assets/local-utility-art/"+name+".webp"+(name==="studio"?"?v=smallstudio3":(["library","discover"].includes(name)?"?v=neon3":(["dvr","settings","server"].includes(name)?"?v=neon2":"?v=neon1"))):"";};
+const artURL=id=>{if(id==="dkNavHome")return "./icons/dk-media-player-512.png?v=smokedglass1";const name=artwork[id];return name?"./assets/local-utility-art/"+name+".webp"+(name==="studio"?"?v=smallstudio3":(["library","discover"].includes(name)?"?v=neon3":(["dvr","settings","server"].includes(name)?"?v=neon2":"?v=neon1"))):"";};
 function remember(h,item,limit=5,key=x=>x.key){h=h||{items:[],index:-1};if(h.index>=0&&key(h.items[h.index])===key(item))h.items[h.index]=item;else{h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>limit)h.items.shift();h.index=h.items.length-1;}return h;}
 function step(h,dir,valid=()=>true){if(!h)return null;for(let i=h.index+dir;i>=0&&i<h.items.length;i+=dir){if(valid(h.items[i])){h.index=i;return h.items[i];}}return null;}
 function canRotate(id,hasFace,blocked,hovered){return !(id==="resume"&&hasFace)&&!blocked&&!(hasFace&&id!=="next"&&id!=="showPlayer"&&hovered);}
