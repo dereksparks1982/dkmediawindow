@@ -189,15 +189,16 @@
     else{line.append(el("span","dk-tile-show-name",selection.name));appendStar("episode");}
    }else{if(line.classList.contains("dk-inline-tile-favourites")){line.classList.remove("dk-inline-tile-favourites");line.textContent=selection?.name||"";}paintTileFavorite(star,selection,id,api);}
   }
-  function updateArrows(id){const n=nodes.get(id),h=tileHistory.get(id),prev=n?.querySelector(".dk-tile-prev"),next=n?.querySelector(".dk-tile-next");if(prev){const available=id==="libraryLiveTV"?tvCursor>0:!!h&&h.index>0;prev.setAttribute("aria-disabled",String(!available));}if(next)next.setAttribute("aria-disabled",String(pending.has(id)||id==="libraryLiveTV"&&tvStarting));}
+  function updateArrows(id){const n=nodes.get(id),h=tileHistory.get(id),prev=n?.querySelector(".dk-tile-prev"),next=n?.querySelector(".dk-tile-next");if(prev){const available=id==="libraryLiveTV"?tvCursor>0:id==="resume"?!!window.DKContinueTileHasPrevious?.(media.get(id)?.key):!!h&&h.index>0;prev.setAttribute("aria-disabled",String(!available));}if(next)next.setAttribute("aria-disabled",String(pending.has(id)||id==="libraryLiveTV"&&tvStarting));}
   function publishMedia(id,item,remember=true){
    if(window.DKLibraryMediaAvailable?.(item,id)===false)return;
-   if(remember&&rotatingTiles.has(id)){let h=tileHistory.get(id);if(!h)h={items:[],index:-1};if(h.items[h.index]?.key!==item.key){h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>5)h.items.shift();h.index=h.items.length-1;}else h.items[h.index]=item;tileHistory.set(id,h);}
+   if(remember&&rotatingTiles.has(id)&&id!=="resume"){let h=tileHistory.get(id);if(!h)h={items:[],index:-1};if(h.items[h.index]?.key!==item.key){h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>5)h.items.shift();h.index=h.items.length-1;}else h.items[h.index]=item;tileHistory.set(id,h);}
    clearArt(id);if(item.blob instanceof Blob)urls.set(id,URL.createObjectURL(item.blob));media.set(id,item);drawMedia(id);updateArrows(id);
   }
   function stepTile(tile,dir){
    const id=tile.id;if(!tile.live||pending.has(id))return;
    if(id==="libraryLiveTV"){if(tvStarting)return;if(dir<0&&tvCursor<=0)return;const position=tvCursor+dir,known=tvHistory[position];stopTVPreview();void startTVPreview(known||null,known?position:null);return;}
+   if(id==="resume"){if(dir>0||window.DKContinueTileHasPrevious?.(media.get(id)?.key))void refreshOne(tile,true,dir);return;}
    const h=tileHistory.get(id),i=(h?.index??-1)+dir;if(h&&i>=0&&i<h.items.length){h.index=i;publishMedia(id,h.items[i],false);arm(id);return;}
    if(dir>0)void refreshOne(tile,true);
   }let editing=false,disposed=false,drag=null,suppress=0,cols=6,groupCount=1,cell=60,columnStep=66,gap=6,priority=layout.priority||null,menu=null,mediaTimer=null,menuCleanup=null,rotating=false;
@@ -301,11 +302,11 @@
    }catch(_){status.textContent="Could not update Continue Watching.";}
   }
   function drawMedia(id){const n=nodes.get(id),item=media.get(id);if(!n)return;window.DKMetroMediaPreview?.attach(n,id,item);const l=n.querySelector(".dk-exp-live");if(item){n.classList.toggle("dk-metro-art",urls.has(id));n.classList.toggle("dk-metro-radio-art",(id==="libraryRadio"||id==="showPlayer"&&item.selection.radio)&&urls.has(id));n.style.removeProperty("--art");if(urls.has(id))n.style.setProperty("--art",'url("'+urls.get(id)+'")');const music=item.selection.music;const title=music&&music.artist&&music.title?[item.selection.name,music.artist+" · "+music.title].join(" — "):item.selection.name;l.textContent=title;n.title=title+" · "+byId.get(id).label;n.setAttribute("aria-label",n.title);}else{n.classList.remove("dk-metro-art","dk-metro-radio-art");n.style.removeProperty("--art");l.textContent="";n.title=byId.get(id).label;n.setAttribute("aria-label",n.title);}syncTileStar(id);const actions=n.querySelector(".dk-library-tile-actions");if(actions)actions.hidden=!item?.selection;}
-  async function refreshOne(tile,force=false){
+  async function refreshOne(tile,force=false,direction=1){
    const id=tile.id,n=nodes.get(id);if(!force&&id==="resume"&&n?.classList.contains("dk-resume-preview-playing"))return;if(!tile.live||!n||pending.has(id)||(!force&&(menu||drag||document.hidden||document.querySelector("dialog[open]:not(#dkExperimental)")||(id!=="showPlayer"&&media.has(id)&&controlsVisible(n)))))return;
    if(!rotatingTiles.has(id)&&id!=="showPlayer")return;
    pending.add(id);updateArrows(id);const token=(tokens.get(id)||0)+1;tokens.set(id,token);
-   try{const exclude=[...media.entries()].filter(([k])=>k!==id).map(([,v])=>v.key);const item=await getMedia(id,exclude,media.get(id)?.key);if(disposed||tokens.get(id)!==token||!tiles().some(t=>t.id===id&&t.live)||(!force&&(menu||drag||document.hidden||(id!=="showPlayer"&&media.has(id)&&controlsVisible(nodes.get(id))||document.querySelector("dialog[open]:not(#dkExperimental)")))))return;
+   try{const exclude=[...media.entries()].filter(([k])=>k!==id).map(([,v])=>v.key);const item=await getMedia(id,exclude,media.get(id)?.key,direction);if(disposed||tokens.get(id)!==token||!tiles().some(t=>t.id===id&&t.live)||(!force&&(menu||drag||document.hidden||(id!=="showPlayer"&&media.has(id)&&controlsVisible(nodes.get(id))||document.querySelector("dialog[open]:not(#dkExperimental)")))))return;
     if(!item?.selection){if(id==="resume"||id==="next"||id==="libraryRadio"||id==="showPlayer"){window.DKMetroMediaPreview?.clear(n);media.delete(id);tileHistory.delete(id);clearArt(id);drawMedia(id);}return;}publishMedia(id,item);
    }catch(_){}finally{if(tokens.get(id)===token){pending.delete(id);if(rotatingTiles.has(id)){if(!media.has(id))tileDue.set(id,Date.now()+1500);else arm(id);}updateArrows(id);}}
   }
@@ -439,7 +440,8 @@
     tokens.set(id,(tokens.get(id)||0)+1);pending.delete(id);void window.DKMetroMediaPreview?.clear(nodes.get(id));media.delete(id);clearArt(id);drawMedia(id);updateArrows(id);tileDue.set(id,Date.now());
    }
   };window.addEventListener("dk-library-availability-changed",refreshAvailability);
-  const refreshHistory=()=>{refreshAvailability();for(const id of nodes.keys())syncTileStar(id);for(const id of ["resume","next"]){const t=tiles().find(x=>x.id===id&&x.live);if(t&&!media.has(id))void refreshOne(t,true);}};window.addEventListener("dk-library-history-changed",refreshHistory);
+  let resumeHead=window.DKContinueTileHead?.()||"";
+  const refreshHistory=()=>{refreshAvailability();const head=window.DKContinueTileHead?.()||"";if(head!==resumeHead){resumeHead=head;const id="resume";tokens.set(id,(tokens.get(id)||0)+1);pending.delete(id);void window.DKMetroMediaPreview?.clear(nodes.get(id));media.delete(id);tileHistory.delete(id);clearArt(id);drawMedia(id);updateArrows(id);}for(const id of nodes.keys())syncTileStar(id);for(const id of ["resume","next"]){const t=tiles().find(x=>x.id===id&&x.live);if(t&&!media.has(id))void refreshOne(t,true);}};window.addEventListener("dk-library-history-changed",refreshHistory);
   document.addEventListener("keydown",keyboard);const observer=new ResizeObserver(()=>{if(!drag)reflow();});observer.observe(dlg);observer.observe(grid);
   setEditing(false);const timer=setInterval(live,1000);const playerTimer=setInterval(()=>{const t=tiles().find(x=>x.id==="showPlayer");if(t)void refreshOne(t);},4000);mediaTimer=setInterval(rotate,500);
   dlg.dkDispose=()=>{if(disposed)return;if(drag)endPointer(null,true);disposed=true;for(const n of nodes.values())void window.DKMetroMediaPreview?.clear(n);stopTVPreview();document.removeEventListener("visibilitychange",tvVisibility);document.removeEventListener("pointerdown",hideOutsideControls,true);document.removeEventListener("pointermove",trackTilePointer,true);window.removeEventListener("blur",hideAllControls);clearInterval(timer);clearInterval(playerTimer);clearInterval(mediaTimer);observer.disconnect();window.removeEventListener("blur",cancelDragOnBlur);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);document.removeEventListener("keydown",keyboard);closeMenu();for(const id of urls.keys())clearArt(id);dlg.remove();onClose();};
