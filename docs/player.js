@@ -6395,6 +6395,11 @@
     trackLabel.append("Track ",track);repeatLabel.append("Repeat ",repeat);
     const shuffle=document.createElement("input"),shuffleLabel=document.createElement("label"),jumpRow=document.createElement("div");shuffle.type="checkbox";shuffle.setAttribute("aria-label","Shuffle native audio queue");shuffleLabel.append(shuffle," Shuffle");jumpRow.className="inline-buttons";
     const jumpButtons=[-60,-10,10,60].map(n=>button((n>0?"+":"")+n+" s",()=>void request("jump",n)));jumpRow.append(...jumpButtons);
+    const loopPanel=document.createElement("details"),loopSummary=document.createElement("summary"),loopRow=document.createElement("div"),loopStatus=document.createElement("p");
+    loopSummary.textContent="A–B repeat";loopRow.className="inline-buttons";
+    const markA=button("Mark A",()=>void request("loop-a")),markB=button("Mark B",()=>void request("loop-b")),clearLoop=button("Clear repeat",()=>void request("loop-clear"));
+    loopRow.append(markA,markB,clearLoop);loopPanel.append(loopSummary,loopRow,loopStatus);
+    const showLoop=r=>{const a=r?.repeatRange?.a,b=r?.repeatRange?.b,fmt=n=>Number.isFinite(n)?Math.floor(n/60)+":"+String((n%60).toFixed(1)).padStart(4,"0"):"Not set";loopStatus.textContent="A: "+fmt(a)+" · B: "+fmt(b);markA.disabled=!Number.isFinite(r?.position);markB.disabled=!Number.isFinite(a)||!Number.isFinite(r?.position)||r.position-a<0.25;clearLoop.disabled=!Number.isFinite(a)&&!Number.isFinite(b);};
     const paintOrder=order=>{if(!Array.isArray(order)||order.length!==rows.length||new Set(order).size!==rows.length||!order.every(i=>Number.isInteger(i)&&i>=0&&i<rows.length))return;const signature=order.join(",");if(track.dataset.order===signature)return;track.dataset.order=signature;track.replaceChildren();order.forEach((i,n)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(n+1)+". "+rows[i].name;track.append(option);});};
     const device=document.createElement("select"),speed=document.createElement("select"),mute=document.createElement("input"),deviceLabel=document.createElement("label"),speedLabel=document.createElement("label"),muteLabel=document.createElement("label");
     device.setAttribute("aria-label","Audio output device");speed.setAttribute("aria-label","Playback speed");mute.type="checkbox";mute.setAttribute("aria-label","Mute native audio");
@@ -6435,7 +6440,7 @@
     const paint=r=>{
       if(!r)return;
       const i=r.index;
-      showAudioInfo(r);showChapters(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
+      showAudioInfo(r);showChapters(r);showLoop(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
       paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=(r.shuffle===true||r.orderUncertain===true)&&!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
       message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(Number.isInteger(r.playlistPosition)?r.playlistPosition+1:i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
       pause.textContent=r.paused===true?"Play":"Pause";
@@ -6456,7 +6461,7 @@
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();}};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);}};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
@@ -6470,7 +6475,7 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","jump","shuffle","volume","repeat","select","replaygain","pitch-correction","audio-layout","audio-info","audio-effect","chapters","chapter-select"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
+        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","jump","shuffle","volume","repeat","select","replaygain","pitch-correction","audio-layout","audio-info","audio-effect","chapters","chapter-select","loop-a","loop-b","loop-clear"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
@@ -6480,7 +6485,7 @@
     track.onchange=()=>{if(track.value!=="")void request("select",Number(track.value));};repeat.onchange=()=>void request("repeat",repeat.value);shuffle.onchange=()=>void request("shuffle",shuffle.checked);
     device.onchange=()=>void request("device",device.value);speed.onchange=()=>void request("speed",Number(speed.value));mute.onchange=()=>void request("mute",mute.checked);
     nativeGain.onchange=()=>void request("replaygain",nativeGain.value);nativePitch.onchange=()=>void request("pitch-correction",nativePitch.checked);audioLayout.onchange=()=>void request("audio-layout",audioLayout.value);audioEffect.onchange=()=>{if(audioEffect.value)void request("audio-effect",audioEffect.value);};
-    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,shuffleLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,nativeGainLabel,nativePitchLabel,audioInfoPanel,chapterPanel,effectPanel,seekLabel,jumpRow,volLabel,buttons);document.body.append(dialog);controls();
+    buttons.append(previous,pause,next,close);dialog.append(heading,message,trackLabel,repeatLabel,shuffleLabel,deviceLabel,refreshDevices,speedLabel,muteLabel,nativeGainLabel,nativePitchLabel,audioInfoPanel,chapterPanel,effectPanel,seekLabel,jumpRow,loopPanel,volLabel,buttons);document.body.append(dialog);controls();
     dialog.addEventListener("close",()=>{if(id||starting)end();});
     dialog.addEventListener("cancel",()=>end());
     window.addEventListener("pagehide",()=>{if(id||starting)end();});
@@ -6492,7 +6497,7 @@
       }
       const startIndex=Number.isInteger(state.current)&&state.current>=0&&state.current<items.length?state.current:0;
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;clearChapters();chapterPanel.open=false;shuffle.checked=false;effectPanel.open=false;audioEffect.value="off";audioInfoPanel.open=false;audioLayout.value="auto-safe";audioInfoIndex=null;audioInfoText.textContent="Refresh to read the current native audio output.";delete track.dataset.order;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
+      rows=items;showLoop(null);loopPanel.open=false;clearChapters();chapterPanel.open=false;shuffle.checked=false;effectPanel.open=false;audioEffect.value="off";audioInfoPanel.open=false;audioLayout.value="auto-safe";audioInfoIndex=null;audioInfoText.textContent="Refresh to read the current native audio output.";delete track.dataset.order;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value),startIndex);

@@ -359,3 +359,8 @@ Extend the existing native audio output selector with 5.1/stereo and 7.1/5.1/ste
 ### VLC-C03 native queue chapter navigation (2026-12-07)
 
 Add embedded chapter enumeration and direct chapter selection for native audio-only queues (including chaptered audiobooks and podcasts). Use the existing mpv chapter-list/chapter properties, bounded labels/timestamps, current inherited file identity validation, and a collapsible chapter panel. Reject stale or malformed chapter selections and leave existing queue transport unchanged. Eight extracted mock-control assertions passed; repository fixture added. Actual chaptered M4B/Matroska playback and physical audio continuity remain unverified. No new dependencies or main-window layout change.
+
+
+### VLC-C03 native A–B repeat (2026-12-07)
+
+Add Mark A, Mark B and Clear Repeat to native audio-only queues using mpv file-local-options/ab-loop-a and ab-loop-b, inherited source validation, track transition epoch checks and minimum marker spacing. The upstream file-local option mechanism restores previous values at file end (https://mpv.io/manual/stable/#properties). Native status reads actual marker values only after explicit use. Nine extracted mock checks and host/renderer syntax compilation passed. Repository fixture added; actual mpv looping, track transitions and sample continuity remain unverified. Existing main Player and layouts unchanged.

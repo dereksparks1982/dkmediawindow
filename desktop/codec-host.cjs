@@ -1321,6 +1321,7 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
     const line=incoming.slice(0,end);incoming=incoming.slice(end+1);
     let msg;try{msg=JSON.parse(line);}catch(_){continue;}
     if(msg.event==="shutdown"||msg.event==="end-file"&&msg.reason==="error"){fail();return;}
+    if(msg.event==="start-file"||msg.event==="end-file"){s.loopEpoch=(s.loopEpoch||0)+1;s.loopTouched=false;}
     const p=s.pending.get(msg.request_id);if(!p)continue;
     clearTimeout(p.timer);s.pending.delete(msg.request_id);
     if(msg.error==="success")p.resolve(msg.data);else p.reject(Error("Native queue property unavailable"));
@@ -1413,6 +1414,22 @@ async function nativeQueueControl(event,id,action,value){
    catch(_){try{await apply(old===null?"off":old);s.audioEffect=old===null?"off":old;}catch(_){s.audioEffect=null;}throw Error("Native audio effect unavailable; check the selected runtime or choose Off");}
   }
  }
+ else if(["loop-a","loop-b","loop-clear"].includes(action)){
+  const epoch=s.loopEpoch||0,current=await queueGet(s,"path").catch(()=>null);
+  const valid=typeof current==="string"&&Array.from({length:s.size},(_,i)=>"/proc/self/fd/"+(i+4)).includes(current);
+  const same=async()=>nativeQueue===s&&(s.loopEpoch||0)===epoch&&await queueGet(s,"path").catch(()=>null)===current&&(s.loopEpoch||0)===epoch;
+  if(!valid||!await same())throw Error("Current audio track unavailable");
+  const set=async(key,v)=>{if(!await same())throw Error("Audio track changed");await queueRPC(s,["set_property","file-local-options/ab-loop-"+key,v]);};
+  if(action==="loop-clear"){await set("b","no");await set("a","no");}
+  else {
+   const [now,duration,a]=await Promise.all(["time-pos","duration","ab-loop-a"].map(k=>queueGet(s,k).catch(()=>null)));
+   if(!Number.isFinite(now)||!Number.isFinite(duration)||now<0||now>=Math.min(duration,86400))throw Error("Repeat requires a finite audio track");
+   if(action==="loop-a"){await set("b","no");await set("a",now);}
+   else{if(!Number.isFinite(a)||a<0||now-a<0.25||now>=duration-0.1)throw Error("Mark B at least a quarter second after A, before the track ends");await set("b",now);}
+  }
+  if(!await same())throw Error("Audio track changed");
+  s.loopTouched=true;
+ }
  else if(action==="chapters"||action==="chapter-select"){
   // Revalidate the current inherited source identity, not merely a playlist position.
   const current=await queueGet(s,"path").catch(()=>null);
@@ -1456,10 +1473,12 @@ async function nativeQueueControl(event,id,action,value){
   const selected=Array.isArray(tracks)?tracks.slice(0,128).find(t=>t?.type==="audio"&&t.selected===true):null;
   audioInfo={decoded:format(decoded),output:format(output),bitrate:bounded(bitrate,0,1000000000),driver:safeText(driver),codec:safeText(selected?.codec)};
  }
+ let repeatRange={a:null,b:null};
+ if(s.loopTouched){const epoch=s.loopEpoch||0;const [a,b]=await Promise.all(["ab-loop-a","ab-loop-b"].map(k=>queueGet(s,k).catch(()=>null)));if((s.loopEpoch||0)===epoch){repeatRange={a:Number.isFinite(a)&&a>=0?a:null,b:Number.isFinite(b)&&b>=0?b:null};}}
  if(nativeQueue!==s)return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,chapterInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,chapterInfo,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){
