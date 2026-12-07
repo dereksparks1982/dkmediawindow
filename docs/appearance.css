@@ -717,3 +717,13 @@ html.dk-standalone[data-dk-appearance="metro"] body #dkExperimental.dk-metro[dat
   color:#fff!important;text-shadow:0 1px 3px #000!important;
  }
 }
+
+/* Keep black glass idle surfaces independent of the legacy purple palette. */
+@layer dk-semantic-controls {
+ html.dk-standalone body :is(#dkCinemaSidebar.dk-sidebar-tiles-active button.dk-sidebar-neon-ready,button.dk-sidebar-floating.dk-sidebar-neon-ready):has(>.dk-sidebar-neon-surface>.dk-sidebar-neon-art[src*="smokedglass"]):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video)){
+  background:#000!important;background-image:none!important;color:#fff!important;
+ }
+ html.dk-standalone body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:has(>.dk-utility-tile-art[src*="smokedglass"]):not(.dk-metro-art,.dk-metro-tv-preview){
+  background:#000!important;background-image:none!important;
+ }
+}

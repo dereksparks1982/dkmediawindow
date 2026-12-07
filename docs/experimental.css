@@ -277,6 +277,9 @@
 html body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627 url("./assets/local-utility-art/purple-palms.webp") center center / cover no-repeat!important;}
 
 /* Keep the approved compact Continue Watching fallback at the same visual scale as utility art. */
-#dkExperimental.dk-metro button.dk-metro-tile[data-tile="resume"]>.dk-utility-tile-art{object-fit:contain;background:#160626}
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="resume"]>.dk-utility-tile-art{object-fit:contain;background:#000}
 
 #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"].dk-profile-custom-avatar>.dk-utility-tile-art,#dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"].dk-profile-custom-avatar::after{display:none!important}
+
+/* Smoked Glass artwork uses a black canvas at every tile aspect ratio. */
+#dkExperimental.dk-metro button.dk-metro-tile>.dk-utility-tile-art[src*="smokedglass"]{object-fit:contain;background:#000!important}

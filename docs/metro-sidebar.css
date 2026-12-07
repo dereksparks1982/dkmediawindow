@@ -128,3 +128,6 @@ html.dk-standalone[data-dk-appearance="metro"] body:has(.library-shell) .dk-cine
 #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-neon-ready>.dk-cinema-nav-label{z-index:2;color:#fff!important;text-shadow:0 1px 3px #000}
 #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServerLight{z-index:3}
 button.dk-sidebar-floating.dk-sidebar-neon-ready>.dk-sidebar-metro-glyph{display:none!important}
+
+/* Glass icons must blend into black, never the legacy neon surface. */
+:is(#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-neon-ready,button.dk-sidebar-floating.dk-sidebar-neon-ready)>.dk-sidebar-neon-surface:has(>.dk-sidebar-neon-art[src*="smokedglass"]){background:#000!important}
