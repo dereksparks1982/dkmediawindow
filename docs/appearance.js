@@ -6,7 +6,7 @@ const migration="dk-kinehall.metro-default.v1";if(read(migration,"")!=="yes"){wr
 const theme=()=>Object.hasOwn(themes,read(key,"purple"))?read(key,"purple"):"purple";
 const windowsMigration="dk-kinehall.windows-purple.v3";if(read(windowsMigration,"")!=="yes"){let old={};try{old=JSON.parse(read(navKey,"{}"))||{};}catch(_){}write(navKey,JSON.stringify({...old,color:"#7935b8"}));write(windowsMigration,"yes");}
 // One-time program-wide palette migration. Only colour fields change.
-const purpleResetKey="dk-media-window.purple-default.v1";
+const purpleResetKey="dk-media-window.purple-default.v2";
 function resetPurpleColours(storage){
  if(storage.getItem(purpleResetKey)==="yes")return false;
  const roots=["dk-kinehall.home.metro.v3","dk-kinehall.home.metro.v2","dk-kinehall.experimental.tiles.v1","dk-kinehall.sidebar.metro.v1","dk-kinehall.home-button.v1","dk-media-window.personalisation.player.v1","dk-media-window.personalisation.secondary.v1","dk-media-window.appearance.tokens.v1"];
