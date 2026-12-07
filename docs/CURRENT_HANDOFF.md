@@ -1,4 +1,6 @@
-# Current continuation priority (1.352.0, 2026-12-07)
+# Current continuation priority (1.353.0, 2026-12-07)
+
+Seven surround export profiles: DTS 5.1, MLP 5.1 at 48/96 kHz, TrueHD 5.1 at 48/96 kHz, AC-3 5.1 and E-AC-3 5.1. MLP uses rear channels; other profiles use side channels. Fixed output channel layouts may remix the source and do not create discrete surround information from stereo. Added exact rate/layout/stream verification; repaired the conversion probe whitelist for raw MJPEG, DTS, MLP, TrueHD, aptX and aptX HD from the preceding builds. All seven system FFmpeg synthetic six-channel tone exports passed strict decoding and whitelisted ffprobe codec/rate/layout checks. Packaged runtime and UI tests remain pending. DTS/MLP/TrueHD encoders remain upstream experimental. No new VLC module classification.
 
 Six elementary audio conversion profiles: DTS, MLP, TrueHD, native MP2, aptX and aptX HD, fixed stereo 48 kHz. DTS/MLP/TrueHD use explicitly experimental FFmpeg encoders. Encoder, decoder, muxer and demuxer availability checks and full output decoding, codec, sample rate and channel checks are required before publication. Six synthetic one-second stereo 48 kHz exports with system FFmpeg passed automatic input detection, strict decoding and ffprobe codec/rate/channel checks. Packaged application tests and multi-channel output remain pending.
 

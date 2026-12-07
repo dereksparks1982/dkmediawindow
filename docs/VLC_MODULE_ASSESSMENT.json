@@ -3,9 +3,12 @@
     "status": "partial",
     "evidence": [
       "desktop/codec-host.cjs",
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "AC3 external audio input route; full A52 codec profiles and installed decode not established."
+    "notes": "AC3 external audio input route; full A52 codec profiles and installed decode not established. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "access_mms": {
     "status": "partial",
@@ -431,9 +434,12 @@
     "status": "partial",
     "evidence": [
       "desktop/codec-host.cjs",
-      "desktop/tests/vlc-legacy-external-audio.cjs"
+      "desktop/tests/vlc-legacy-external-audio.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "DTS external audio input route; full DTS profiles and installed decode not established."
+    "notes": "DTS external audio input route; full DTS profiles and installed decode not established. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "deinterlace": {
     "status": "partial",
@@ -638,9 +644,10 @@
       "desktop/codec-host.cjs",
       "desktop/library-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-native-elementary-audio.cjs"
+      "desktop/tests/vlc-native-elementary-audio.cjs",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "Existing external soundtrack route authorizes raw MP2, DTS, TrueHD and MLP demuxers; native elementary audio conversion now includes these formats. System synthetic encode/detect/decode evidence; installed playback, VLC demux semantics, stream timing and seeking remain unverified."
+    "notes": "Existing external soundtrack route authorizes raw MP2, DTS, TrueHD and MLP demuxers; native elementary audio conversion now includes these formats. System synthetic encode/detect/decode evidence; installed playback, VLC demux semantics, stream timing and seeking remain unverified. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "export": {
     "status": "partial",
@@ -1261,9 +1268,12 @@
   "packetizer_a52": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: ac3/eac3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: ac3/eac3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "packetizer_av1": {
     "status": "research",
@@ -1292,9 +1302,10 @@
       "maintenance/prepare_desktop_codecs.py",
       "desktop/library-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-native-elementary-audio.cjs"
+      "desktop/tests/vlc-native-elementary-audio.cjs",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: dca. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
+    "notes": "Alternate FFmpeg packaging target: dca. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "packetizer_flac": {
     "status": "research",
@@ -1329,9 +1340,10 @@
       "maintenance/prepare_desktop_codecs.py",
       "desktop/library-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-native-elementary-audio.cjs"
+      "desktop/tests/vlc-native-elementary-audio.cjs",
+      "desktop/tests/vlc-native-surround-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: mlp/truehd. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
+    "notes": "Alternate FFmpeg packaging target: mlp/truehd. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "packetizer_mpeg4audio": {
     "status": "research",
