@@ -114,7 +114,7 @@ function mountedCatalogueRow(row,sources,connectivity,mounts){
 function connectedLibraryItem(row){return !nativeBridge||mountedCatalogueRow(row,assignedSources,sourceConnectivity,sourceMounts);}
 function visibleLibraryItem(row){return connectedLibraryItem(row)&&(!nativeBridge||row.source!=="native"||!row.missing&&!row.unavailable);}
 const latestTileRow=item=>{const row=item?.selection?.local;return row?(catalogueItem(row.id)||row):null;};
-window.DKLibraryMediaAvailable=(item,tileId)=>{const row=latestTileRow(item);return !row?tileId!=="resume"&&tileId!=="next":visibleLibraryItem(row)&&(tileId==="resume"?needsContinue(row):tileId==="next"?!row.completed:true);};
+window.DKLibraryMediaAvailable=(item,tileId)=>{const row=latestTileRow(item);return !row?tileId!=="resume"&&tileId!=="next":visibleLibraryItem(row)&&(tileId==="resume"?needsContinue(row):tileId==="next"?!hasStartedMedia(row):true);};
 window.DKLibraryTileWatched=(item,tileId)=>{const row=latestTileRow(item);if(!row||item?.selection?.radio)return false;if(row.kind==="tv"&&["tabTV","discover"].includes(tileId)){const rows=seriesRows(row);return rows.length>0&&rows.every(r=>r.completed===true);}return row.completed===true;};
 let scanning=false,controller=null,repaintTimer=null;
 let maintaining=false,refreshCancelled=false,maintenanceCatalogueDirty=false,metadataRepairActive=false;
@@ -2159,8 +2159,9 @@ function recordNavigation(){
 // The actual playback start controls shelf order. A late position save
 // from the previous video must never move it ahead of the newly opened one.
 function continueStartStamp(row){
-  const start=Number(row.sequenceStartedAt)||0,selected=Number(row.continueSelectedAt)||0;
-  if(start>0||selected>0)return Math.max(start,selected);
+  const start=Number(row.sequenceStartedAt)||0;
+  // A player launch/selection is not a viewing event.
+  if(start>0)return start;
   const n=Number(row.lastPlayed);
   if(Number.isFinite(n)&&n>0)return n;
   const date=Date.parse(row.lastPlayed||"");
@@ -2191,8 +2192,8 @@ function orderedShelf(kind,rows,key,stamp,promoteChanges){
 function orderedContinueRows(){
  // Reconcile all categories together so switching Movies/TV never makes
  // old hidden-by-filter cards look like newly played entries.
- const eligible=all.filter(r=>visibleLibraryItem(r)&&needsContinue(r)&&!(nativeBridge&&/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"")));
- return orderedShelf("continue",eligible,r=>r.id,continueStartStamp,true);
+ const eligible=all.filter(r=>!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&visibleLibraryItem(r)&&needsContinue(r)&&!(nativeBridge&&/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"")));
+ return eligible.sort(compareContinueRecency);
 }
 function shelfArrowTarget(scroll,max,starts,direction){
  const tolerance=2;
@@ -2249,10 +2250,11 @@ function revealNewestContinue(list,previousFirst){
 const nextDismissKey="dk-kinehall.library.up-next.dismissed.v1";
 let dismissedNext={};try{const x=JSON.parse(localStorage.getItem(nextDismissKey)||"{}");if(x&&typeof x==="object"&&!Array.isArray(x))dismissedNext=x;}catch(_){}
 let nextReasons=new Map();
+function hasStartedMedia(row,progress=currentProgress){return !!row.completed||Number(row.sequenceStartedAt)>Number(row.watchResetAt||0)||progress(row)>0||Number(row.watchedSeconds)>0;}
 function nextRecommendations(rows,groups,normalize,identity,progress){
  const available=r=>!r.missing&&!r.unavailable&&!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&!/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"");
  const seenAt=r=>Math.max(Number(r.sequenceStartedAt)||0,Number(r.lastPlayed)||0,r.completed?Number(r.watchedChangedAt)||0:0);
- const started=r=>r.completed||Number(r.sequenceStartedAt)>Number(r.watchResetAt||0)||progress(r)>0||Number(r.watchedSeconds)>0;
+ const started=r=>hasStartedMedia(r,progress);
  const tv=new Map(),byId=new Map(rows.map(r=>[r.id,r])),result=new Map();
  const eligible=rows.filter(r=>!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&!/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||""));
  const eligibleIds=new Set(eligible.map(r=>r.id));
@@ -5261,11 +5263,21 @@ async function readMetroFace(id,exclude){
   return {key:c.key,selection:{...c.selection,local:row||null},blob,cached:true};
  }catch(_){return null;}
 }
-async function metroMedia(id,exclude=[],previous){
- if(!previous&&(!metroStartupSeen.has(id)||metroFaceReads.has(id))){metroStartupSeen.add(id);let pending=metroFaceReads.get(id);if(!pending){pending=readMetroFace(id,[]);metroFaceReads.set(id,pending);setTimeout(()=>{if(metroFaceReads.get(id)===pending)metroFaceReads.delete(id);},5000);}const cached=await pending;if(cached&&!exclude.includes(cached.key)&&window.DKLibraryMediaAvailable(cached,id))return cached;}
- const result=await resolveMetroMedia(id,exclude,previous);if(!window.DKLibraryMediaAvailable(result,id))return null;rememberMetroFace(id,result);return result;
+async function metroMedia(id,exclude=[],previous,direction=1){
+ // History tiles must resolve current profile history, never a cached face.
+ if(id!=="resume"&&id!=="next"&&!previous&&(!metroStartupSeen.has(id)||metroFaceReads.has(id))){metroStartupSeen.add(id);let pending=metroFaceReads.get(id);if(!pending){pending=readMetroFace(id,[]);metroFaceReads.set(id,pending);setTimeout(()=>{if(metroFaceReads.get(id)===pending)metroFaceReads.delete(id);},5000);}const cached=await pending;if(cached&&!exclude.includes(cached.key)&&window.DKLibraryMediaAvailable(cached,id))return cached;}
+ const result=await resolveMetroMedia(id,exclude,previous,direction);if(!window.DKLibraryMediaAvailable(result,id))return null;if(id!=="resume"&&id!=="next")rememberMetroFace(id,result);return result;
 }
-async function resolveMetroMedia(id,exclude=[],previous){
+function continueTileRows(){return orderedContinueRows().filter(r=>!r.missing&&!r.unavailable&&!r.userHidden);}
+function selectContinueTileRows(pool,previous,direction=1){
+ if(!pool.length)return [];
+ const index=pool.findIndex(r=>"episode-item:"+r.id===previous);
+ const next=index<0?0:(index+(direction<0?-1:1)+pool.length)%pool.length;
+ return [pool[next]];
+}
+window.DKContinueTileHead=()=>{const row=continueTileRows()[0];return row?"episode-item:"+row.id:"";};
+window.DKContinueTileHasPrevious=key=>continueTileRows().findIndex(r=>"episode-item:"+r.id===key)>0;
+async function resolveMetroMedia(id,exclude=[],previous,direction=1){
  if(id==="showPlayer"){try{const p=await nativeBridge?.metroNowPlaying?.();if(!p?.name)return null;let blob=null;const dataBlob=src=>{const m=/^data:(image\/(?:jpeg|png|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(src||"");return m&&src.length<400000?new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]}):null;};blob=dataBlob(p.radio?p.art:p.frame)||dataBlob(p.art);const row=p.id&&catalogueItem(p.id);if(!blob&&row){for(const k of [backdropKey(row,row.kind==="tv"?"series":"item"),artId(row,row.kind==="tv"),row.id]){try{const a=await store.artwork(k);if(a?.blob){blob=a.blob;break;}}catch(_){}}}return {key:"player:"+p.key,selection:{name:p.name,radio:p.radio,music:p.music||null,player:true,local:row||null},blob};}catch(_){return null;}}
  if(id==="libraryRadio")return await window.DKLiveTV?.metroRadioTile(previous,exclude);
  if(!metroPools||metroPoolSource!==all||Date.now()-metroPoolTime>60000){
@@ -5291,7 +5303,7 @@ async function resolveMetroMedia(id,exclude=[],previous){
   }catch(_){}
  }
  const key=r=>id==="resume"||id==="next"||id==="dkNavLibrary"&&r.kind==="tv"?"episode-item:"+r.id:r.kind==="tv"?"tv:"+seriesIdentity(r):"movie:"+(window.DKCollections?.movieIdentity(r)||r.id);
- const pool=id==="resume"?orderedContinueRows().filter(r=>!r.missing&&!r.unavailable):id==="next"?(metroPools[id]||[]).filter(r=>!r.completed):metroPools[id]||[],excluded=new Set(exclude),fresh=[],available=[];
+ const pool=id==="resume"?selectContinueTileRows(continueTileRows(),previous,direction):id==="next"?(metroPools[id]||[]).filter(r=>!hasStartedMedia(r)):metroPools[id]||[],excluded=new Set(id==="resume"?[]:exclude),fresh=[],available=[];
  for(const row of pool){const k=key(row);if(excluded.has(k))continue;available.push(row);if(k!==previous)fresh.push(row);}
  const candidates=fresh.length?fresh:available.length?available:["tabMovies","dkNavLibrary"].includes(id)?pool.filter(r=>key(r)!==previous):[];if(!candidates.length&&["tabMovies","dkNavLibrary"].includes(id)&&pool.length)candidates.push(pool[0]);if(!candidates.length)return null;
  const previousIndex=pool.findIndex(r=>key(r)===previous);const ordered=id==="resume"||id==="next";if(ordered&&previousIndex>=0){const sequence=[...pool.slice(previousIndex+1),...pool.slice(0,previousIndex+1)],order=new Map(sequence.map((r,i)=>[r.id,i]));candidates.sort((a,b)=>order.get(a.id)-order.get(b.id));}const start=ordered?0:Math.floor(Math.random()*candidates.length);
