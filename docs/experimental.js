@@ -246,6 +246,22 @@
   }
   function newGroup(){if(layout.groups.length>=24)return;sectionName("Add section","",name=>{snapshot();layout.groups.push({id:crypto.randomUUID(),name,tiles:[]});save();paint();});}
   function removeGroup(g){if(layout.groups.length<=1)return;if(!confirm("Remove "+g.name+"? Its tiles will move to another section."))return;snapshot();const target=layout.groups.find(x=>x!==g);for(const t of g.tiles){delete t.x;delete t.y;target.tiles.push(t);}layout.groups=layout.groups.filter(x=>x!==g);priority=null;seedMissing();save();paint();}
+  // Library overlay is a navigation choice, not an implicit show or playback action.
+  function openLibraryTileChoice(e){
+   const shown=displayedSelection("dkNavLibrary");
+   closeMenu();menu=el("div","dk-metro-menu");menu.setAttribute("role","menu");document.body.append(menu);
+   const action=(label,fn)=>{const b=btn(menu,label,()=>{closeMenu();fn();});b.setAttribute("role","menuitem");return b;};
+   const first=action("Go to Library",()=>launchTile("dkNavLibrary",false));
+   if(shown?.local?.kind==="tv")action("Go to Show",()=>void mediaAction("show",shown));
+   else if(shown?.local?.kind==="movie")action("Go to Movie",()=>void mediaAction("details",shown));
+   const anchor=e.target?.closest?.(".dk-library-tile-action")||nodes.get("dkNavLibrary"),a=anchor?.getBoundingClientRect(),rect=menu.getBoundingClientRect();
+   menu.style.left=Math.max(4,Math.min(a?.left??e.clientX??4,innerWidth-rect.width-5))+"px";
+   menu.style.top=Math.max(4,Math.min(a?.bottom??e.clientY??4,innerHeight-rect.height-5))+"px";
+   const outside=event=>{if(!menu?.contains(event.target))closeMenu();};
+   const keys=event=>{if(event.key==="Escape"){event.preventDefault();closeMenu();nodes.get("dkNavLibrary")?.focus();}};
+   document.addEventListener("pointerdown",outside,true);document.addEventListener("keydown",keys,true);
+   menuCleanup=()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("keydown",keys,true);};first.focus();
+  }
   function menuAt(e,tile){
    closeMenu();menu=el("div","dk-metro-menu");menu.setAttribute("role","menu");document.body.append(menu);
    const action=(label,fn,disabled=false)=>{const b=btn(menu,label,()=>{closeMenu();fn();});b.disabled=disabled;return b;};
@@ -412,8 +428,8 @@
     const copy=el("span","dk-metro-copy");copy.append(el("span","dk-exp-label",spec.label),el("span","dk-exp-live"));node.append(icon,copy);
     if(tile.id==="dkNavLibrary"&&tile.live){
      const actions=el("span","dk-library-tile-actions");actions.hidden=true;
-     for(const [label,title,displayed] of [["Library","Open the media library (L)",false],["View","Open the displayed suggestion (Enter)",true]]){const action=el("span","dk-library-tile-action",label);action.title=title;action.setAttribute("aria-hidden","true");action.addEventListener("pointerdown",e=>e.stopPropagation());action.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(!editing)launchTile(tile.id,displayed);});actions.append(action);}node.append(actions);
-     node.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="l"&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!editing){e.preventDefault();e.stopPropagation();launchTile(tile.id,false);}});
+     for(const [label,title,displayed] of [["Library","Choose Library or displayed title (L)",false],["View","Open the displayed suggestion (Enter)",true]]){const action=el("span","dk-library-tile-action",label);action.title=title;action.setAttribute("aria-hidden","true");action.addEventListener("pointerdown",e=>e.stopPropagation());action.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(!editing){if(displayed)launchTile(tile.id,true);else openLibraryTileChoice(e);}});actions.append(action);}node.append(actions);
+     node.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="l"&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!editing){e.preventDefault();e.stopPropagation();openLibraryTileChoice(e);}});
     }
     const star=el("span","dk-tile-favorite");star.hidden=true;star.setAttribute("aria-hidden","true");star.addEventListener("pointerdown",e=>e.stopPropagation());star.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const selected=displayedSelection(tile.id);if(!toggleTileFavorite(selected,tile.id,window.DKCollections))status.textContent="Could not save favourite.";syncTileStar(tile.id);});node.append(star);node.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="f"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&favoriteLabel(displayedSelection(tile.id),tile.id,window.DKCollections)){e.preventDefault();e.stopPropagation();toggleTileFavorite(displayedSelection(tile.id),tile.id,window.DKCollections);syncTileStar(tile.id);}});node.addEventListener("keydown",e=>{const row=displayedSelection(tile.id)?.local;if(e.key.toLowerCase()==="e"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&row?.kind==="tv"&&window.DKCollections){e.preventDefault();e.stopPropagation();window.DKCollections.toggle(row,"episode");syncTileStar(tile.id);}});node.setAttribute("aria-keyshortcuts",tile.id==="dkNavLibrary"?"F E L Enter":"F E");
     if(tile.live&&(rotatingTiles.has(tile.id)||tile.id==="libraryLiveTV")){const controls=el("span","dk-tile-arrows");for(const [dir,cls,label,glyph] of [[-1,"dk-tile-prev","Previous title or channel","‹"],[1,"dk-tile-next","Next title or channel","›"]]){const arrow=el("span","dk-tile-arrow "+cls,glyph);arrow.title=label;arrow.setAttribute("aria-hidden","true");arrow.addEventListener("pointerdown",e=>e.stopPropagation());arrow.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(arrow.getAttribute("aria-disabled")!=="true")stepTile(tile,dir);});controls.append(arrow);}node.append(controls);node.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();stepTile(tile,e.key==="ArrowLeft"?-1:1);}});}

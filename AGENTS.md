@@ -56,3 +56,7 @@ Do not change menus, button arrangements, layout geometry or saved layouts witho
 ## Up Next rotation (supersedes earlier initial-order instructions)
 
 - Windows and sidebar Up Next tiles start on a different eligible recommendation when available, not the next episode of the item currently/most recently watched. Rotate through all eligible unstarted recommendations every 60 seconds, including the current show's successor later in the cycle. A single eligible item may remain. Never reset the deadline merely because of hover. Defer only for active dialogs, layout dragging or hidden Windows view; keep arrows independent. Continue Watching stays pinned to the most recently actually started unfinished item; never auto-rotate, including sidebar. Do not alter layout.
+
+## Windows Library live tile navigation (mandatory)
+
+The Library overlay button and its L keyboard shortcut open a choice menu. For a displayed television episode, the choices are Go to Library (main Library) and Go to Show (exact displayed series). Never auto-navigate from that button to the show. For displayed movies, offer Go to Library and Go to Movie. Preserve the existing View button, tile-body playback/details behaviour, direct show-name links, favourites, layout and right-click commands. Do not substitute direct navigation for the choice menu in later builds.

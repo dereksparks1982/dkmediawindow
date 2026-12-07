@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Restored the Windows Library live tile overlay's navigation choice: Go to Library or Go to Show (Go to Movie for films). L shortcut opens the same menu. Existing View, show-name links and tile playback unchanged. Permanent owner requirement in AGENTS.md; source syntax and targeted menu wiring checked, installed UI verification pending.
+
 TV series details action bar: align Back to TV Shows with the title; group existing series/season actions and artwork controls; place existing library removal and confirmed disk deletion on their own separated row. Delete keeps its existing exact-series identity, native confirmation and scan/maintenance protections. No duplicate delete action, no other page layout change. Source checks passed; installed appearance pending.
 
 Radio Player tile artwork: both sidebar and Windows Player tile use current playback artwork first, then exact station-ID lookup via the existing radio artwork and World Radio logo routes. Accept JPEG, GIF and AVIF as well as existing image formats; recheck playback identity after async lookup to avoid painting an old station after tuning. Existing tile layout, click behaviour and separate rotating Radio tile unchanged. Source regression added; installed visual verification pending. No new VLC assessment.
