@@ -4346,7 +4346,8 @@ function openDiscoverDetails(chosen,tileId="discover"){
    actions.append(cinemaButton("Go to Show","Go to Show",()=>{dialog.close();void goToShow(chosen.local,false);}),cinemaButton("Go to Season","Go to Season",()=>{dialog.close();void goToShow(chosen.local,true);}));
   }
  }
- if(tileId==="dkNavCollections"&&chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
+ if(tileId==="dkNavWatch")actions.append(cinemaButton("Go to Favourites","Go to Favourites",()=>{dialog.close();navigateCinema("watch");}));
+  if(tileId==="dkNavCollections"&&chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
  else {const label=historyCard?"Go to Library":"Library";actions.append(cinemaButton(label,label,()=>{dialog.close();navigateCinema("home");}));}
  info.append(actions);
  info.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer({title:chosen.name,year:chosen.year,kind:chosen.kind,id:previewID(chosen.imdbId)})),

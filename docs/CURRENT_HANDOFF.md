@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Favourites live-tile information cards now offer Go to Favourites as well as Go to Library, reusing the existing filtered watch route. Profiles avatar now fills its existing Windows tile with a readable name overlay. No layout changes. Original utility artwork not installed because the exact reference assets are unavailable. Installed UI verification pending.
+
 Fixed Profiles blocked by ordinary scan/metadata work: native chooser asks renderer to quiesce cancellation and resumable journals, waits for completion and acknowledged status, then flushes playback and changes view. Short automatic scan delay, no permanent disable; destructive operations and timeout still protected. Removed duplicate Settings header profile button. Source and mocked switching checks passed; local running scan/switch testing pending.
 
 Owner-approved profile selector and Settings consolidation: one active-profile picture tile, six original premade avatars plus local photo upload, add/edit/default/delete non-owner, return to active profile. Existing flush and profile isolation retained; active scan/maintenance may block switching, owner protected, deleted history retained orphaned. Add-ons/Skins moved to Settings. Balanced default v2 utility row reflow with previous layout backup. User measured 26s until all tiles live (other tiles about 10s, TV last); startup performance follow-up not changed in this build. Source and mocked checks only; installed profile switch and avatar upload pending.

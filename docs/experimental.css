@@ -254,3 +254,10 @@
 #dkExperimental.dk-metro .dk-metro-tile[data-one-row="true"] .dk-tile-inline-star{font-size:1em!important;width:1.1em!important;height:1.1em!important;min-width:1.1em!important}
 
 #dkExperimental.dk-metro .dk-profile-tile-avatar{display:block;max-width:100%;max-height:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;pointer-events:none}#dkExperimental.dk-metro [data-tile="dkNavProfiles"] .dk-exp-icon{min-height:0;overflow:hidden}#dkExperimental.dk-metro [data-tile="dkNavProfiles"] .dk-exp-live{font-weight:600}
+
+
+/* Profiles: active avatar fills the existing tile; text stays readable above it. */
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]:has(.dk-profile-tile-avatar)>.dk-exp-icon{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden;pointer-events:none;opacity:1!important;z-index:0}
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"] .dk-profile-tile-avatar{width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]:has(.dk-profile-tile-avatar)>.dk-exp-icon::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.84),rgba(0,0,0,.32) 32%,transparent 66%);pointer-events:none}
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]:has(.dk-profile-tile-avatar)>.dk-metro-copy{position:relative;z-index:1;margin-top:auto;color:#fff;text-shadow:0 1px 3px #000}
