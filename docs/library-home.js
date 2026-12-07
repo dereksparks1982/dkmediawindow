@@ -2059,10 +2059,11 @@ window.DKHandleLiveShowClick=(event,selection)=>{
  if(row?.kind==="tv"&&String(row.id)===link.dataset.dkShowLink)void goToShow(row,false).catch(()=>status("Could not open the show in the Library.",null,true));
  return true;
 };
+window.DKLiveTileUsesInformationCard=tileId=>["dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"].includes(tileId);
 function openLiveTileMedia(selection,tileId){
  if(selection?.radioStationId)return window.DKLiveTV?.playMetroRadio(selection);
  const row=selection?.local&&catalogueItem(selection.local.id);
- if(tileId==="dkNavLibrary"||tileId==="next"){if(!row&&selection?.local)return;return openDiscoverDetails(row?{...selection,local:row}:selection,tileId);}
+ if(window.DKLiveTileUsesInformationCard(tileId)){if(!row&&selection?.local)return;return openDiscoverDetails(row?{...selection,local:row}:selection,tileId);}
  if(row&&(tileId==="resume"||row.kind==="tv"))return openVideo(row);
  return openDiscoverDetails(selection,tileId);
 }
@@ -4299,7 +4300,7 @@ function appendCollectionNavigation(actions,dialog,row){
   window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage="collections";collectionBrowseId=seriesKey(group.name);selectedSeries=null;selectedSeason=null;visibleCount=72;collectionFilter={kind:"",value:"",query:"",saved:false};void render();
  };
  for(const group of matches)actions.append(cinemaButton("Open "+api.displayName(group.name),"Open "+api.displayName(group.name),()=>go("collections",group)));
- actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Library","Library",()=>go("home")));
+ actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Go to Library","Go to Library",()=>go("home")));
 }
 function openDiscoverDetails(chosen,tileId="discover"){
  if(!chosen||!Array.isArray(chosen.genres)){if(!cinema||homePage!=="home"||discoverMinimized||!discoverSelection)return;chosen=discoverSelection;}
@@ -4313,7 +4314,7 @@ function openDiscoverDetails(chosen,tileId="discover"){
  const info=create("div","dk-discover-details-body");
  info.append(create("p","dk-discover-details-meta",[chosen.kind==="series"?"TV Series":"Movie",chosen.year,...chosen.genres.slice(0,4)].filter(Boolean).join(" · ")));
  if(chosen.description)info.append(create("p","dk-discover-details-description",chosen.description));
- const actions=create("div","dk-discover-details-actions"),historyCard=tileId==="dkNavLibrary"||tileId==="next";
+ const actions=create("div","dk-discover-details-actions"),historyCard=window.DKLiveTileUsesInformationCard(tileId);
  if(chosen.local){
   const detailsLabel=chosen.local.kind==="tv"?"Episode Details":"Movie Details";
   const playLabel=historyCard?(chosen.local.kind==="tv"?"▶ Play Episode":"▶ Play Movie"):"▶ Play";

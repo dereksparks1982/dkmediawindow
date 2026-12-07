@@ -134,13 +134,13 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  }
  // Capture before the existing navigation callbacks, even on a cancelled drag.
  side.addEventListener("click",e=>{
-  const titleTile=e.target.closest("button");if(e.target.closest("[data-dk-show-link]")){if(["dkNavLibrary","next"].includes(titleTile?.id)&&liveActive()&&tile(titleTile.id)?.live!==false&&faces.get(titleTile.id)?.item?.selection){e.preventDefault();e.stopImmediatePropagation();if(Date.now()>=suppress)openMedia(faces.get(titleTile.id).item.selection,titleTile.id);return;}window.DKHandleLiveShowClick?.(e,faces.get(titleTile?.id)?.item?.selection);return;}
+  const titleTile=e.target.closest("button");if(e.target.closest("[data-dk-show-link]")){if(window.DKLiveTileUsesInformationCard?.(titleTile?.id)&&liveActive()&&tile(titleTile.id)?.live!==false&&faces.get(titleTile.id)?.item?.selection){e.preventDefault();e.stopImmediatePropagation();if(Date.now()>=suppress)openMedia(faces.get(titleTile.id).item.selection,titleTile.id);return;}window.DKHandleLiveShowClick?.(e,faces.get(titleTile?.id)?.item?.selection);return;}
   if(e.target.closest(".dk-sidebar-live-favorite:not([hidden])"))return;
   if(Date.now()<suppress||e.target.closest(".dk-sidebar-tile-grip")){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.isTrusted||!liveActive()||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite"))return;
   const b=e.target.closest("button"),id=b?.id;if(tile(id)?.live===false||id==="showPlayer")return;
   if(id!=="libraryRadio"&&b&&arrows.has(id)&&!arrows.get(id).wrap.hidden&&b.dataset.dkTilePointer==="touch"&&e.detail!==0&&!b.classList.contains("dk-tile-controls-visible")){showSidebarControls(b);e.preventDefault();e.stopImmediatePropagation();return;}
-   if(id==="dkNavLibrary"){if(faces.get(id)?.item?.selection){e.preventDefault();e.stopImmediatePropagation();openMedia(faces.get(id).item.selection,id);}return;}
+   if(window.DKLiveTileUsesInformationCard?.(id)){if(faces.get(id)?.item?.selection){e.preventDefault();e.stopImmediatePropagation();openMedia(faces.get(id).item.selection,id);}return;}
   if(id==="libraryLiveTV"){if(preview?.ready){const row=preview.row;e.preventDefault();e.stopImmediatePropagation();stopPreview();void window.DKLiveTV?.playMetroTV(row);}else stopPreview();return;}
   const item=faces.get(id)?.item;if(item?.selection&&typeof openMedia==="function"){e.preventDefault();e.stopImmediatePropagation();if(id==="libraryRadio"){if(window.DKLiveTV?.playMetroRadio)void window.DKLiveTV.playMetroRadio(item.selection,()=>window.DKMetroMediaPreview?.clear(b));else b.click();}else if(id==="resume")void window.DKMetroMediaPreview.open(b,()=>openMedia(item.selection,id));else openMedia(item.selection,id);}
  },true);

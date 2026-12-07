@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved scope extension: the existing information card is now shared by Library, Up Next, Movies, TV Shows, Favourites/Watch and Collections live tiles on Windows and left sidebar. Shared routing covers body and show-name clicks. Collections retains named collection and All Collections buttons plus Go to Library. Continue Watching immediate resume and Live TV/Radio/Player unchanged. No layout or colour changes. Source and isolated regression checks; installed verification pending.
+
 Owner-authorised correction: Library and Up Next open the existing information card, with explicit Play Movie/Episode, details, Go to Show/Season where applicable, and Go to Library. Continue Watching still resumes immediately, arrows unchanged. Shared navigation helper puts Go to Film or Go to Show/Season/Episode first in every existing Windows/sidebar media live-tile right-click menu. Exact film/episode details, no automatic playback. Other commands retained including Remove from Up Next. No CSS/layout changes. Source and isolated route/card/menu tests; installed verification pending.
 
 Library live tile click correction: existing menuAt now has navigation-only mode, with Go to Show, Go to Season and Go to Library before any navigation. Body, show name, overlay and keyboard route into it. Displayed live sidebar Library uses its existing menu similarly. Explicit View and all right-click commands remain; no geometry or other tiles changed. Source checks and mocked menu actions passed; installed UI pending.
