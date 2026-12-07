@@ -4019,10 +4019,10 @@ async function jfPerson(cfg,info,catalog,url,kind){
   if(!credit)return missing;
   const user=cfg.userId?{UserId:cfg.userId}:{};
   if(url.pathname==="/person-image"&&kind==="image"){
-    const cached=await jellyfinGet(cfg,"/Items/"+personId+"/Images/Primary",{maxWidth:280,maxHeight:420,quality:85},true);if(cached?.ok)return cached;
+    const cached=await jellyfinGet(cfg,"/Items/"+personId+"/Images/Primary",{maxWidth:280,maxHeight:420,quality:85},true).catch(()=>null);if(cached?.ok)return cached;
     // Query the provider only for an authenticated credit on this exact item.
     const remote=await jellyfinGet(cfg,"/Items/"+personId+"/RemoteImages",{type:"Primary",startIndex:0,limit:6,includeAllLanguages:true},false,12000);
-    for(const image of (Array.isArray(remote?.Images)?remote.Images:[]).slice(0,3)){if(image.Type!=="Primary")continue;const target=jfGallerySize(image.ThumbnailUrl||image.Url,"w342");if(!target)continue;const result=await jfGalleryImage(target);if(result.ok)return result;}
+    for(const image of (Array.isArray(remote?.Images)?remote.Images:[]).slice(0,3)){if(image.Type!=="Primary")continue;const targets=[image.ThumbnailUrl,image.Url].map(raw=>jfGallerySize(raw,"w342")).filter(Boolean);for(const target of new Map(targets.map(u=>[u.href,u])).values()){const result=await jfGalleryImage(target);if(result.ok)return result;}}
     return missing;
   }
   if(url.pathname!=="/person"||kind!=="json")return missing;
@@ -4220,6 +4220,10 @@ async function jellyfinMetadata(raw,kind){
       info=Array.isArray(response?.Items)?response.Items.find(x=>x.Id===target&&x.Type===(scope==="series"?"Series":"Season")):null;
       if(!info)return missing;
       if(scope==="season"&&info.SeriesId&&info.SeriesId!==item.SeriesId)return missing;
+    }
+    if(scope==="item"&&(!Array.isArray(info.People)||!info.People.length||url.searchParams.get("force")==="1"||(["/person","/person-image"].includes(url.pathname)&&!jfCreditList(info.People).some(p=>p.id===url.searchParams.get("person"))))){
+      const fresh=await jellyfinGet(cfg,"/Items/"+target,cfg.userId?{UserId:cfg.userId}:{}).catch(()=>null);
+      if(fresh?.Id===target&&fresh.Type===type&&Array.isArray(fresh.People)&&fresh.People.length)info={...info,...fresh};
     }
     if(["/person","/person-image"].includes(url.pathname))return await jfPerson(cfg,info,catalog,url,kind);
     const clip=(value,n)=>typeof value==="string"?value.slice(0,n):"";
