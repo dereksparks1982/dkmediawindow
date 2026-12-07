@@ -4,3 +4,18 @@ const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(roo
 const appearance=read("docs/appearance.js"),css=read("docs/appearance.css"),tiles=read("docs/experimental.js"),sidebar=read("docs/metro-sidebar.js");
 for(const src of [appearance,tiles,sidebar])new vm.Script(src);
 assert(appearance.includes('purple:"DK Purple (program-wide)"'));assert(css.includes('var(--dk-tile-custom,#7935b8)'));assert(css.includes('var(--dk-sidebar-tile-color,#7935b8)'));assert(css.includes('var(--dk-personal-custom,#7935b8)'));assert(tiles.includes('fixedWhiteInk:true,current:tile.color'));assert(sidebar.includes('fixedWhiteInk:true,current:t.color'));console.log("PASS purple theme and independent tile colour source contracts");
+
+const data=new Map([["dk-kinehall.appearance.v1","metro"],["dk-kinehall.metro-default.v1","yes"],["dk-kinehall.windows-purple.v3","yes"],["dk-media-window.personalisation.player.v1",JSON.stringify({version:2,order:["windows","picture","audio","more","queue","library","open","record","guide"],liveTop:4,locked:true,appearance:{picture:{color:"#123456"}}})]]);
+const localStorage={get length(){return data.size},key:i=>[...data.keys()][i],getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v))};
+const document={documentElement:{dataset:{},style:{setProperty(){},removeProperty(){}}}};
+const window={addEventListener(){}};
+vm.runInNewContext(appearance,{localStorage,document,window,location:{pathname:"/index.html"}});
+assert.equal(window.DKAppearance.theme(),"purple");
+assert.equal(document.documentElement.dataset.dkAppearance,"metro","Purple must preserve the Metro player and menu geometry");
+assert.equal(document.documentElement.dataset.dkPalette,"purple");
+const saved=JSON.parse(data.get("dk-media-window.personalisation.player.v1"));
+assert.equal(saved.locked,true);assert.equal(saved.liveTop,4);assert.equal(saved.order.join(","),"windows,picture,audio,more,queue,library,open,record,guide");
+window.DKAppearance.setTheme("metro");assert.equal(document.documentElement.dataset.dkAppearance,"metro");assert.equal(document.documentElement.dataset.dkPalette,undefined);
+window.DKAppearance.setTheme("purple");assert.equal(document.documentElement.dataset.dkAppearance,"metro");
+assert(css.includes('@layer dk-semantic-controls, dk-purple-palette, dk-metro-controls;'));
+console.log("PASS purple palette preserves Metro layout mode and saved control order");
