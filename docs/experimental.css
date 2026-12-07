@@ -272,3 +272,6 @@
 /* Idle pictures must never cover a real player frame, station logo or live TV video. */
 #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:is(.dk-metro-art,.dk-metro-tv-preview)>.dk-utility-tile-art{display:none!important}
 #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:is(.dk-metro-art,.dk-metro-tv-preview)::after{display:none!important}
+
+/* Owner-approved selectable Windows wallpaper; do not alter tile geometry. */
+html body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627 url("./assets/local-utility-art/purple-palms.webp") center center / cover no-repeat!important;}

@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Studio clapperboard and Purple Palms wallpaper from the first combined artwork, separated without regenerating. Studio uses a wide fitted WebP (only surrounding background cropped/extended) to keep the glyph approximately 130px high on the reference 195px-high double-width tile. Purple Palms is a selectable Windows background via empty-space right-click; existing choices and defaults remain unchanged, and selection persists through the existing layout theme property. No layout or other artwork changes. Installed visual test pending.
+
 Approved utility artwork replacement: Studio uses the approved neon clapperboard, DVR Centre the approved cassette, Settings and Server use the SECOND approved matching 3D wrench and server tower designs. All four are compressed 800px WebP derivatives of the exact approved images, installed at their existing default paths. Player, Live TV and Radio art, tile positions and behaviour are unchanged. Installed visual verification pending.
 
 Owner-approved replacement artwork: Studio clapperboard, DVR Centre cassette, Settings wrench and Server tower now use the exact approved simple neon magenta/cyan designs, resized to 800px WebP without redesign. Use the first approved server and wrench set, not the later unrequested variants. Existing paths, layout and behaviour unchanged. Player, Live TV and Radio art unchanged.
