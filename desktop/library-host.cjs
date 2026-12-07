@@ -4625,6 +4625,7 @@ function conversionTrackOptions(selection,profile,video,format,options,copy=fals
 }
 // Historical/professional export profiles: identifiers are distinct from file suffixes.
 const expandedAudioConversionProfiles={
+ "es_dts":{"ext":"dts","muxer":"dts","encoder":"dca","codec":"dts","demuxer":"dts","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_mlp":{"ext":"mlp","muxer":"mlp","encoder":"mlp","codec":"mlp","demuxer":"mlp","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_truehd":{"ext":"thd","muxer":"truehd","encoder":"truehd","codec":"truehd","demuxer":"truehd","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_mp2":{"ext":"mp2","muxer":"mp2","encoder":"mp2","codec":"mp2","demuxer":"mp3","extra":["-ac","2","-ar","48000","-b:a","192k"],"verifyStereo48":true},"es_aptx":{"ext":"aptx","muxer":"aptx","encoder":"aptx","codec":"aptx","demuxer":"aptx","extra":["-ac","2","-ar","48000"],"verifyStereo48":true},"es_aptxhd":{"ext":"aptxhd","muxer":"aptx_hd","encoder":"aptx_hd","codec":"aptx_hd","demuxer":"aptx_hd","extra":["-ac","2","-ar","48000"],"verifyStereo48":true},
  "alaw":{"ext":"wav","muxer":"wav","encoder":"pcm_alaw","codec":"pcm_alaw","extra":[]},
  "mulaw":{"ext":"wav","muxer":"wav","encoder":"pcm_mulaw","codec":"pcm_mulaw","extra":[]},
  "imaadpcm":{"ext":"wav","muxer":"wav","encoder":"adpcm_ima_wav","codec":"adpcm_ima_wav","extra":[]},
@@ -5187,7 +5188,7 @@ async function historicalConversionAvailability(){
  const [enc,mux,dec,demux]=await Promise.all(["-encoders","-muxers","-decoders","-demuxers"].map(flag=>castExec(tvDecoder(),["-hide_banner",flag])));
  const codecNames=txt=>new Set(txt.split(/\r?\n/).map(line=>/^\s*[VAS][A-Z.]{5}\s+([\w-]+)\s/.exec(line)?.[1]).filter(Boolean));
  const encoders=codecNames(enc),decoders=codecNames(dec),muxers=new Set(mux.split(/\r?\n/).flatMap(line=>(/^\s*(?:DE|E)\s+(\S+)\s/.exec(line)?.[1]||"").split(",")));
- const decoderAliases={flv1:["flv"],msmpeg4v3:["msmpeg4"],adpcm_g722:["g722"],codec2:["libcodec2"],av1:["libdav1d","libaom-av1"],vp8:["libvpx"],vp9:["libvpx-vp9"],gsm:["libgsm"],gsm_ms:["libgsm_ms"],speex:["libspeex"],vorbis:["libvorbis"],opus:["libopus"]};
+ const decoderAliases={dts:["dca"],mp2:["mp2float"],flv1:["flv"],msmpeg4v3:["msmpeg4"],adpcm_g722:["g722"],codec2:["libcodec2"],av1:["libdav1d","libaom-av1"],vp8:["libvpx"],vp9:["libvpx-vp9"],gsm:["libgsm"],gsm_ms:["libgsm_ms"],speex:["libspeex"],vorbis:["libvorbis"],opus:["libopus"]};
  const decodeAvailable=codec=>decoders.has(codec)||(decoderAliases[codec]||[]).some(name=>decoders.has(name));
  const demuxers=new Set(demux.split(/\r?\n/).flatMap(line=>(/^\s*D\s+(\S+)\s/.exec(line)?.[1]||"").split(",")));
  const canReopen=p=>demuxers.has(p.demuxer||(p.muxer==="ipod"?"mov":p.muxer));
@@ -5301,6 +5302,7 @@ async function extractAudio(event,format,profile={},id){
     if(historical?.videoOnly&&outputProbe?.streams?.some(st=>st.codec_type!=="video"))throw Error("Unexpected non-video stream in elementary export");
     if(historical?.verifyPixel){const stream=outputProbe?.streams?.find(st=>st.codec_type==="video");if(stream?.codec_name!==historical.codec||stream.pix_fmt!==(historical.expectedPixel||historical.pixel))throw Error("Output pixel format or codec differs from the selected preset");}
     if(expandedAudio&&outputProbe?.streams?.find(st=>st.codec_type==="audio")?.codec_name!==expandedAudio.codec)throw Error("Output audio codec differs from the selected preset");
+    if(expandedAudio?.verifyStereo48){const stream=outputProbe?.streams?.find(st=>st.codec_type==="audio");if(Number(stream?.sample_rate)!==48000||stream?.channels!==2||outputProbe.streams.some(st=>st.codec_type!=="audio"))throw Error("Elementary audio output differs from the selected stereo 48 kHz preset");}
     const verifiedTimecode=timecodePlan?verifyStartTimecode(outputProbe,timecodePlan):null;
     const verifiedAudio=audioPlan?verifyProfessionalAudio(outputProbe,audioPlan):null;conversionCheck();
     fs.linkSync(output,dest);results.push({name:path.basename(dest),bytes,ok:true,timecode:verifiedTimecode,audio:verifiedAudio});

@@ -1,0 +1,8 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8"),host=read("desktop/library-host.cjs"),player=read("docs/player.js");
+for(const src of [host,player])new vm.Script(src);
+const p=new Function(host.slice(host.indexOf("const expandedAudioConversionProfiles="),host.indexOf("// Original DK FLIC writer:"))+"return expandedAudioConversionProfiles")();
+for(const [id,expected] of Object.entries({"es_dts":{"ext":"dts","muxer":"dts","encoder":"dca","codec":"dts","demuxer":"dts","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_mlp":{"ext":"mlp","muxer":"mlp","encoder":"mlp","codec":"mlp","demuxer":"mlp","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_truehd":{"ext":"thd","muxer":"truehd","encoder":"truehd","codec":"truehd","demuxer":"truehd","extra":["-ac","2","-ar","48000","-strict","-2"],"verifyStereo48":true},"es_mp2":{"ext":"mp2","muxer":"mp2","encoder":"mp2","codec":"mp2","demuxer":"mp3","extra":["-ac","2","-ar","48000","-b:a","192k"],"verifyStereo48":true},"es_aptx":{"ext":"aptx","muxer":"aptx","encoder":"aptx","codec":"aptx","demuxer":"aptx","extra":["-ac","2","-ar","48000"],"verifyStereo48":true},"es_aptxhd":{"ext":"aptxhd","muxer":"aptx_hd","encoder":"aptx_hd","codec":"aptx_hd","demuxer":"aptx_hd","extra":["-ac","2","-ar","48000"],"verifyStereo48":true}})){assert.deepEqual(p[id],expected);assert(player.includes(JSON.stringify(id)));}
+assert(host.includes("Elementary audio output differs from the selected stereo 48 kHz preset"));
+console.log("PASS elementary audio profiles");

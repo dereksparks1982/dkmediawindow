@@ -632,6 +632,16 @@
     ],
     "notes": "FFmpeg delogo dimension-bounded fixed top-left and top-right regions; no arbitrary image masks or interactive region editor. Installed runtime unverified."
   },
+  "es": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-audio.cjs"
+    ],
+    "notes": "Existing external soundtrack route authorizes raw MP2, DTS, TrueHD and MLP demuxers; native elementary audio conversion now includes these formats. System synthetic encode/detect/decode evidence; installed playback, VLC demux semantics, stream timing and seeking remain unverified."
+  },
   "export": {
     "status": "partial",
     "evidence": [
@@ -1279,9 +1289,12 @@
   "packetizer_dts": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-audio.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: dca. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: dca. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
   },
   "packetizer_flac": {
     "status": "research",
@@ -1313,9 +1326,12 @@
   "packetizer_mlp": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-audio.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: mlp/truehd. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: mlp/truehd. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
   },
   "packetizer_mpeg4audio": {
     "status": "research",
@@ -1334,9 +1350,12 @@
   "packetizer_mpegaudio": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-audio.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: mp1/mp2/mp3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: mp1/mp2/mp3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
   },
   "packetizer_mpegvideo": {
     "status": "partial",
@@ -1757,9 +1776,10 @@
       "desktop/codec-host.cjs",
       "desktop/library-host.cjs",
       "docs/player.js",
-      "desktop/tests/vlc-native-elementary-export.cjs"
+      "desktop/tests/vlc-native-elementary-export.cjs",
+      "desktop/tests/vlc-native-elementary-audio.cjs"
     ],
-    "notes": "Existing runBroadcast maps selected audio and video stream identifiers separately before muxing. Independent per-elementary-stream destinations and VLC ES module equivalence not implemented. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
+    "notes": "Existing runBroadcast maps selected audio and video stream identifiers separately before muxing. Independent per-elementary-stream destinations and VLC ES module equivalence not implemented. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified. Elementary audio conversion with full decode and codec/rate/channel output validation added; VLC packetizer semantics and packaged runtime remain unverified."
   },
   "stream_out_gather": {
     "status": "partial",

@@ -289,3 +289,8 @@ Four native video presets: blue- and green-screen greyscale key matte previews, 
 Five video-only elementary export profiles (raw MJPEG, MPEG-1, MPEG-2, H.264 and HEVC), with encoder/decoder/muxer/demuxer capability checks, no audio or subtitle streams, and full decode/codec/pixel verification before publication. Synthetic encode/decode/probe checks for these formats passed with development system FFmpeg; packaged converter tests and installed verification remain pending. Multipart MJPEG was investigated but not enabled: FFmpeg mpjpeg output ends with a boundary that triggers strict demux EOF failure, including after a closing-boundary experiment.
 
 Reproduction: `ffmpeg -f lavfi -i testsrc2=size=128x96:rate=25 -t 0.24 -an -pix_fmt yuvj420p -c:v mjpeg -threads 1 -f mpjpeg out.mpjpeg`; `ffmpeg -xerror -i out.mpjpeg -map 0:V:0 -f null -` fails strict EOF validation with the development FFmpeg. Resolve before enabling the profile. This is research, not implemented mux parity.
+
+
+### VLC-C05 elementary audio exports (1.352.0)
+
+Six elementary audio conversion profiles: DTS, MLP, TrueHD, native MP2, aptX and aptX HD, fixed stereo 48 kHz. DTS/MLP/TrueHD use explicitly experimental FFmpeg encoders. Encoder, decoder, muxer and demuxer availability checks and full output decoding, codec, sample rate and channel checks are required before publication. Six synthetic one-second stereo 48 kHz exports with system FFmpeg passed automatic input detection, strict decoding and ffprobe codec/rate/channel checks. Packaged application tests and multi-channel output remain pending.
