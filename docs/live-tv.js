@@ -302,13 +302,48 @@ function radioPoster(row){
  const badge=el("span","dk-radio-poster-state");badge.hidden=true;
  card.append(face,title,detail,badge);return card;
 }
+function allTVGuideRows(){return [...tuner,...localChannels,...virtualRows.filter(r=>!r.radio),...(builtin?.merge?.([...builtinRows.worldwide,...builtinRows.free,...builtinRows.us,...builtinRows.state,...imported,...directory])||[])].map(enriched);}
+function adjacentTVRows(rows,target,direction,limit=3){
+ const sorted=[...new Map(rows.filter(r=>r&&!r.radio&&!r.offAir).map(r=>[entryKey(r),r])).values()].sort(stationSort);
+ const current=sorted.findIndex(r=>matchesMetroGuide(r,target));
+ if(current<0)return [];
+ const candidates=[];
+ for(let i=1;i<sorted.length&&candidates.length<limit;i++){
+  const r=sorted[(current+direction*i+sorted.length)%sorted.length];
+  if(r.guidePending)continue;
+  const value=r.kind==="atsc"?r.device&&r.number?r.device+"|"+r.number:"":r.kind==="url"?validURL(r.url):r.id;
+  if(!value||!["atsc","url","virtual","tuner"].includes(r.kind))continue;
+  if(r.kind==="url"&&["offline","denied","unknown"].includes(checks.get(r.url)?.state)&&Date.now()-(checks.get(r.url)?.at||0)<180000)continue;
+  const next={kind:r.kind,value,name:r.name,headers:r.httpHeaders||null};
+  if(Date.now()-(metroTVFailed.get(builtin.rotationKey(next))||0)<180000)continue;
+  candidates.push(next);
+ }
+ return candidates;
+}
+async function guideTVNeighbours(target,direction){
+ if(!target||![1,-1].includes(direction))return [];
+ // Existing all-channel guide ordering, not tile rotation or current page.
+ if(!builtinRows.worldwide.length)await warmMetroSources();
+ const raw=allTVGuideRows();
+ // The Home tile has already collected native channels even if the guide was never opened.
+ for(const c of metroTVCache){
+  if(raw.some(r=>matchesMetroGuide(r,c)))continue;
+  const row=tileChannelRow(c);
+  if(row)raw.push(row);
+  else if(c.kind==="tuner")raw.push({kind:"tuner",id:c.value,name:c.name,host:c.value,number:""});
+ }
+ if(!raw.some(r=>matchesMetroGuide(r,target))){
+  const row=tileChannelRow(target);if(row)raw.push(row);
+ }
+ return adjacentTVRows(raw,target,direction);
+}
 function render(){
  if(!grid)return;
  if(guideMode!=="cards"&&guideMode!=="list")guideMode=mode==="radio"?radioView():tvView();
  if(tvSettingsButton)tvSettingsButton.hidden=mode==="radio";if(tvManageButton)tvManageButton.hidden=mode!=="virtual";
  const oldScroll=grid.querySelector(".dk-classic-rows")?.scrollTop??grid.scrollTop;
  if(active&&mode!=="radio")write("dk-kinehall.live.last-local.v1",mode==="virtual"?"virtual":mode==="all"?"all":"us");
- const query=normalize(search?.value),all=["all","world"].includes(mode)?[...tuner,...localChannels,...virtualRows.filter(r=>!r.radio),...(builtin?.merge?.([...builtinRows.worldwide,...builtinRows.free,...builtinRows.us,...builtinRows.state,...imported,...directory])||[])].map(enriched):[];
+ const query=normalize(search?.value),all=["all","world"].includes(mode)?allTVGuideRows():[];
  let rows=mode==="recent"?recent.filter(r=>!r.radio).map(enriched):mode==="saved"?saved.map(enriched):
  mode==="us"?[...builtinRows.us,...builtinRows.state,...builtinRows.free.filter(x=>enriched(x).country==="US")].map(enriched):
  mode==="free"?[...builtinRows.free,...builtinRows.us,...builtinRows.state].map(enriched):
@@ -1426,5 +1461,5 @@ async function favoriteRadioRows(){
  const candidates=new Map();for(const row of [...recent,...allRadioRows(),...(Array.isArray(state?.rows)?state.rows:[])])if(row?.radio&&row.id&&row.name)candidates.set(row.id,row);
  return [...(api?.radioIds?.()||new Set())].map(id=>{const row=candidates.get(id);return {id,name:row?.name||"Unavailable station ("+id+")",detail:row?.country||row?.language||row?.network||"",offAir:!!row?.offAir,selection:row?{radio:true,radioStationId:id,internetRadio:id.startsWith("rb:"),name:row.name}:null};}).sort((a,b)=>a.name.localeCompare(b.name));
 }
-window.DKLiveTV={playLastChannel,favoriteTVRows,favoriteRadioRows,open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+window.DKLiveTV={guideTVNeighbours,rememberMetroTV,playLastChannel,favoriteTVRows,favoriteRadioRows,open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();

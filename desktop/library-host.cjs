@@ -7293,7 +7293,7 @@ function install(originalWindow,originalPlayer){
     return matchTvCatalog(rows);
   });
   ipcMain.handle("dk-live-tv:resource",(event,url,kind,guideNames=[])=>{
-    if(!allowed(event)||activePage!=="library")throw Error("TV resource request rejected");
+    if(!allowed(event)||!(activePage==="library"||activePage==="player"&&kind==="playlist"))throw Error("TV resource request rejected");
     if(kind==="playlist"&&(url===worldRadioEndpoint||url===worldRadioEndpoint+"&refresh=1"))return worldRadioDirectory(url.endsWith("&refresh=1")).then(rows=>({text:JSON.stringify(rows),url:worldRadioEndpoint,stale:worldRadioStale,scannedAt:worldRadioAt}));
     if(kind==="catalog")throw Error("Use channel catalog lookup");return liveResource(url,kind,kind==="guide"&&Array.isArray(guideNames)?guideNames:[]);
   });
@@ -7355,6 +7355,24 @@ function install(originalWindow,originalPlayer){
       try{player.webContents.send("dk-live-tv:play-channel",{grant,name:row.name,artwork:"",surf:true});}catch(error){dropTVGrant(nextToken);throw error;}
       return {number:row.number,name:row.name};
     }
+    const target=entry?.guideChannel||(entry?.atsc?{kind:"atsc",value:entry.atsc.device+"|"+entry.atsc.number}:null);
+    if(target&&activePage==="player"){
+      const candidates=await home.webContents.executeJavaScript("window.DKLiveTV?.guideTVNeighbours("+JSON.stringify(target)+","+direction+") || []");
+      let failure=null;
+      for(const row of (Array.isArray(candidates)?candidates:[]).slice(0,3)){
+        try{
+          await tuneLiveChannel(event,row.kind,row.value,row.name,"",[],row.headers||null,false,token);
+          void home.webContents.executeJavaScript("window.DKLiveTV?.rememberMetroTV("+JSON.stringify(row)+")").catch(()=>{});
+          return {name:row.name};
+        }catch(error){
+          failure=error;
+          if(activePage!=="player"||!networkGrants.has(token))throw error;
+          void home.webContents.executeJavaScript("window.DKLiveTV?.metroTVFail("+JSON.stringify(row)+")").catch(()=>{});
+        }
+      }
+      if(failure)throw failure;
+      throw Error("No adjacent available channel in the full guide");
+    }
     const current=entry?.atsc;
     if(!current)throw Error("No active antenna or radio channel");
     const device=current.device,stored=await runAtsc("cached",device,event.sender);
@@ -7382,8 +7400,11 @@ function install(originalWindow,originalPlayer){
     catch(error){dropTVGrant(grant.token);throw error;}
     return {number:selected.number,name:selected.name};
   });
-  ipcMain.handle("dk-live-tv:play",async(event,kind,value,name,artwork,alternates=[],httpHeaders=null,stayInGuide=false)=>{
-    if(!allowed(event)||activePage!=="library"||!["tuner","url","atsc","virtual","radio"].includes(kind)||
+  const tuneLiveChannel=async(event,kind,value,name,artwork,alternates=[],httpHeaders=null,stayInGuide=false,surfToken=null)=>{
+    const surf=surfToken!==null;
+    const stillSurfing=async()=>surf&&onlyPlayer(event)&&activePage==="player"&&networkGrants.has(surfToken)&&
+      (await player.webContents.executeJavaScript("window.DKMetroNowPlaying?.(true)?.networkToken || ''"))===surfToken;
+    if((surf?!await stillSurfing():!allowed(event)||activePage!=="library")||!["tuner","url","atsc","virtual","radio"].includes(kind)||
        typeof value!=="string"||typeof name!=="string"||name.length>250)throw Error("Live TV request rejected");
     let grant=null;
     try{
@@ -7413,16 +7434,16 @@ function install(originalWindow,originalPlayer){
       if(entry){entry.guideChannel={kind,value,name};entry.radioBufferEligible=grant.radio===true;if(station){entry.internetRadio=true;entry.radioProgramme=grant.programme;}}
       if(kind==="url"&&entry?.url&&!grant.radio){entry.iptvCompatibleSource=grant.src;grant.iptvCompatibleSrc="http://127.0.0.1:"+(new URL(grant.src)).port+"/iptv-compatible/"+grant.token;}
       if(kind==="url"&&entry&&!entry.lan)entry.alternates=[...new Set(candidates.slice(selected+1).filter(x=>typeof x==="string"&&x.length<=4096))].slice(0,2);
-      await openPlayer(null,false,true);
-      if(!installedWindow()||activePage!=="library")throw Error("Player unavailable");
-      if(stayInGuide!==true&&!grant.radio)showPage("player");
+      if(surf){if(!await stillSurfing())throw Error("Channel changed");}
+      else{await openPlayer(null,false,true);if(!installedWindow()||activePage!=="library")throw Error("Player unavailable");if(stayInGuide!==true&&!grant.radio)showPage("player");}
       const art=typeof artwork==="string"&&artwork.length<=400000&&(/^(?:data:image\/(?:png|jpeg|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/=]+|\.\/assets\/channel_logos\/builtin\/[A-Za-z0-9_.%()-]+\.bmp)$/.test(artwork))?artwork:"";
       const channel=kind==="url"?{kind,url:value,name,httpHeaders:sanitizeTVHeaders(httpHeaders)}:kind==="virtual"?{kind,id:value,name}:kind==="atsc"?{kind,device:value.split("|")[0],number:value.split("|")[1],name}:kind==="tuner"&&liveLineup.has(value)?{kind,id:value,host:new URL(liveLineup.get(value).url).hostname,number:liveLineup.get(value).number,name}:null;
-      player.webContents.send("dk-live-tv:play-channel",{grant,name,artwork:art,surf:stayInGuide===true||grant.radio===true,channel});
+      player.webContents.send("dk-live-tv:play-channel",{grant,name,artwork:art,surf:surf||stayInGuide===true||grant.radio===true,channel});
       grant=null;
       return true;
     }finally{if(grant)dropTVGrant(grant.token);}
-  });
+  };
+  ipcMain.handle("dk-live-tv:play",(event,kind,value,name,artwork,alternates,headers,stay)=>tuneLiveChannel(event,kind,value,name,artwork,alternates,headers,stay));
   ipcMain.handle("dk-network:diagnostics",(event,action)=>{
     if(!allowed(event)||activePage!=="library"||!["status","sample"].includes(action))throw Error("Network diagnostics request rejected");
     return action==="sample"?networkDiagCapture():networkDiagSample();

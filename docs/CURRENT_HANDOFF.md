@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Full-player Previous/Next now use the shared All Channels guide order for Live TV (IPTV, antenna, tuners, My TV), wrap and skip known unavailable channels, with up to three tune attempts, preserving player view and replacing prior live queue entry. Existing radio and file/episode controls retained. Reuses current tuner, no new dependency; installed testing pending. Engine reuse policy remains authoritative.
+
 Owner supplied exact four approved retro artwork files. Windows utility tiles now load optional local assets from docs/assets/local-utility-art/{studio,dvr,settings,server}.webp; fallback glyphs remain when assets absent. Preserve geometry, custom colours, server status, profile and media behaviour. Artwork bytes are local-only pending redistribution licence verification; separate local installer supplies originals. Installed visual verification pending.
 
 Added opt-in generated live subtitles and live English speech translation in existing player subtitle menu. Uses bounded playback PCM and the existing offline Whisper.cpp runtime; no microphone, no network transcription, no layout change. Existing broadcast handling preserved. Runtime installation, live testing, expanded broadcast captions and other languages remain pending.

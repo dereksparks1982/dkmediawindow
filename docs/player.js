@@ -1554,7 +1554,7 @@
     byId("playPause").setAttribute("aria-label", isPlaying ? "Pause" : "Play");
     byId("playPause").title = isPlaying ? "Pause" : "Play";
     ["playPause", "stop"].forEach(id => { byId(id).disabled = !item; });
-    const radio=isLiveRadio(item),antennaNavigation=item?.kind==="network"&&(item.networkTransport==="atsc"||radio);
+    const radio=isLiveRadio(item),antennaNavigation=item?.kind==="network"&&(item.liveChannel||item.networkTransport==="atsc"||radio);
     byId("rate").disabled=radio;if(radio&&media.playbackRate!==1){media.playbackRate=1;byId("rate").value="1";}
     if(radio){if(modernTransport)setTransportGlyph("playPause","play");byId("playPause").title="Start radio";byId("playPause").setAttribute("aria-label","Start radio");byId("playPause").disabled=!state.stopped&&!media.paused;byId("stop").disabled=state.stopped;byId("stop").title="Stop radio";byId("stop").setAttribute("aria-label","Stop radio");}else{byId("stop").title="Stop";byId("stop").setAttribute("aria-label","Stop");}
     byId("previous").disabled = !antennaNavigation&&(state.current < 0 ||
@@ -1567,7 +1567,7 @@
     // The explicit Up Next queue remains independently selectable.
     for(const [id,row] of [["previous",nav?.previous],["next",nav?.next]]){
       const b=byId(id);if(nav&&!antennaNavigation)b.disabled=!row||collectionNavigationBusy;
-      const title=id==="previous"?"Previous":"Next";b.title=row?title+": "+(row.title||row.filename):title;b.setAttribute("aria-label",b.title);
+      const title=(id==="previous"?"Previous":"Next")+(antennaNavigation?(radio?" station":" channel"):"");b.title=row&&!antennaNavigation?title+": "+(row.title||row.filename):title;b.setAttribute("aria-label",b.title);
     }
     byId("clearQueue").disabled = state.current >= 0 ? state.current >= state.queue.length - 1 : state.queue.length === 0;
     byId("addSubtitles").disabled = !item;
@@ -6490,9 +6490,9 @@
   let antennaStepBusy=false;
   const surfAntenna=direction=>{
     const item=current();
-    if(item?.networkTransport!=="atsc"&&!isLiveRadio(item))return false;
+    if(!item?.liveChannel&&item?.networkTransport!=="atsc"&&!isLiveRadio(item))return false;
     if(antennaStepBusy)return true;
-    if(!window.DKLibraryBridge?.liveTvChannelStep){status("Antenna channel controls unavailable. Update Kinehall.");return true;}
+    if(!window.DKLibraryBridge?.liveTvChannelStep){status("Channel controls unavailable. Update DK Media Window.");return true;}
     antennaStepBusy=true;
     void window.DKLibraryBridge.liveTvChannelStep(item.tvOriginal?.token||item.networkToken,direction).catch(error=>{
       status(streamSay("Cannot change channel: "+String(error?.message||"Unavailable").slice(0,140),"Не удалось переключить канал. Проверьте антенну или повторите поиск."),false,true);
