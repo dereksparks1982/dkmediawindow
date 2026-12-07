@@ -509,7 +509,7 @@ function historyBucket(row){return row.completed?"watched":currentProgress(row)>
 function paintWatchedCard(card,row,series=false){
   const box=card.querySelector(".library-poster");
   if(!box)return;
-  const rows=series?seriesRows(row):[row],count=rows.filter(x=>x.completed).length;
+  const rows=series?seriesRows(row):[row],count=rows.filter(x=>x.completed===true).length;
   const done=rows.length>0&&count===rows.length;
   box.classList.toggle("dk-completed-corner",done);
   let mark=box.querySelector(".dk-watched-mark");
@@ -522,7 +522,7 @@ function paintWatchedCard(card,row,series=false){
       if(!latest)return;
       const targets=card.dataset.displayRole==="series"?seriesRows(latest):[latest];
       if(!targets.length)return;
-      const watched=!targets.every(item=>item.completed);
+      const watched=!targets.every(item=>item.completed===true);
       mark.disabled=true;
       try{await markHistory(targets,watched);}
       finally{mark.disabled=false;}
