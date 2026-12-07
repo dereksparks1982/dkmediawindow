@@ -1211,8 +1211,9 @@ async function metroRadioTile(previous,exclude=[]){
  else{const cacheKey=[row.id,row.name,row.artworkRevision||""].join(":"),cached=radioArtCache.get(cacheKey);src=cached&&Date.now()-cached.at<cached.ttl?cached.src:await bridge.virtualTV("radio-artwork",row.id);if(validRadioArt(src)){radioArtCache.set(cacheKey,{src,at:Date.now(),ttl:60000});while(radioArtCache.size>128)radioArtCache.delete(radioArtCache.keys().next().value);}}
  const m=/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml|avif));base64,(.+)$/.exec(src);if(m)blob=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]});
  }catch(_){}
+ const fallbackArtwork=!blob;
  if(!blob&&row.internetRadio){const canvas=document.createElement("canvas");canvas.width=canvas.height=256;const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#252329";ctx.fillRect(0,0,256,256);ctx.fillStyle="#a855f7";ctx.font="bold 64px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("♫",128,90);ctx.fillStyle="#fff";ctx.font="bold 19px sans-serif";ctx.fillText(String(row.name).slice(0,23),128,160,230);blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));}}
- return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,radioArtwork:validRadioArt(src)?src:""},blob};
+ return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,fallbackArtwork,radioArtwork:validRadioArt(src)?src:""},blob};
 }
 // Record explicitly tuned stations in the existing active-profile recent history.
 function rememberMetroChannel(row){

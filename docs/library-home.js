@@ -5389,7 +5389,7 @@ async function metroTileArtwork(key){
  const work=Promise.resolve().then(()=>store.artwork(key)).then(a=>{if(!a?.blob){if(metroArtMiss.size>=512)metroArtMiss.delete(metroArtMiss.keys().next().value);metroArtMiss.set(key,Date.now()+15000);}else metroArtMiss.delete(key);return a;}).catch(()=>null).finally(()=>metroArtPending.delete(key));
  metroArtPending.set(key,work);return work;
 }
-const metroStartupSeen=new Set(),metroFaceReads=new Map(),metroFaceWrites=new Map(),metroFaceSaved=new Map(),metroCacheKey=id=>"dk.mediawindow.tile-face.v1."+id;
+const metroStartupSeen=new Set(),metroFaceReads=new Map(),metroFaceWrites=new Map(),metroFaceSaved=new Map(),metroCacheKey=id=>"dk.mediawindow.tile-face."+(id==="libraryRadio"?"v2":"v1")+"."+id;
 function cachedTileData(blob){
  if(!(blob instanceof Blob))return Promise.resolve("");
  return (async()=>{let image;try{image=await createImageBitmap(blob);const c=document.createElement("canvas"),ratio=Math.min(1,480/image.width,300/image.height);c.width=Math.max(1,Math.round(image.width*ratio));c.height=Math.max(1,Math.round(image.height*ratio));c.getContext("2d").drawImage(image,0,0,c.width,c.height);const data=c.toDataURL("image/jpeg",.65);return data.length<=150000?data:"";}catch(_){return "";}finally{image?.close?.();}})();

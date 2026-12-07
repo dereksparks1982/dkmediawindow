@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved idle art: Player, Live TV and Radio use the three exact approved generated neon retro designs (800px WebP derivatives, no redesign). Live TV video, player frames and genuine station artwork override the fallback. Radio generic note placeholder remains available to the sidebar but not the Windows tile. No layout or navigation changes. Required archive resources include all seven artworks. Installed display testing pending.
+
 Live caption commands now remain visible for media even when the native bridge is outdated; selecting them reports missing bridge/runtime instead of silently hiding the feature. Added explicit Linux local-only pinned Whisper.cpp/model installer reusing existing build/staging scripts. No automatic downloads or redistribution approval. Installed verification pending.
 
 Owner-confirmed Discover regression fix: Discover joins the same mandatory information-card click routing and regression tests as Movies, TV Shows and the other media tiles. No automatic playback on Discover clicks; explicit Play only. Continue Watching and other existing behaviour unchanged. Installed UI verification pending.

@@ -236,7 +236,7 @@
   function publishMedia(id,item,remember=true){
    if(window.DKLibraryMediaAvailable?.(item,id)===false)return;
    if(remember&&rotatingTiles.has(id)&&id!=="resume"&&id!=="next"){let h=tileHistory.get(id);if(!h)h={items:[],index:-1};if(h.items[h.index]?.key!==item.key){h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>5)h.items.shift();h.index=h.items.length-1;}else h.items[h.index]=item;tileHistory.set(id,h);}
-   clearArt(id);if(item.blob instanceof Blob)urls.set(id,URL.createObjectURL(item.blob));media.set(id,item);drawMedia(id);updateArrows(id);
+   clearArt(id);if(item.blob instanceof Blob&&!(id==="libraryRadio"&&item.selection?.fallbackArtwork))urls.set(id,URL.createObjectURL(item.blob));media.set(id,item);drawMedia(id);updateArrows(id);
   }
   function stepTile(tile,dir){
    const id=tile.id;if(!tile.live||pending.has(id))return;
@@ -454,7 +454,7 @@
     const icon=el("span","dk-exp-icon"),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",glyphs[tile.id]||glyphs.showPlayer);path.setAttribute("fill","currentColor");path.setAttribute("fill-rule","evenodd");svg.append(path);icon.append(svg);
     const copy=el("span","dk-metro-copy");copy.append(el("span","dk-exp-label",spec.label),el("span","dk-exp-live"));node.append(icon,copy);
     // Owner-supplied local utility artwork. Keep the standard icon if absent.
-    const utilityArtwork={dkNavStudio:"studio",dkNavRecordings:"dvr",librarySettings:"settings",dkSidebarServer:"server"}[tile.id];
+    const utilityArtwork={dkNavStudio:"studio",dkNavRecordings:"dvr",librarySettings:"settings",dkSidebarServer:"server",showPlayer:"player",libraryLiveTV:"livetv",libraryRadio:"radio"}[tile.id];
     if(utilityArtwork){
      const art=el("img","dk-utility-tile-art");art.alt="";art.draggable=false;art.hidden=true;
      art.addEventListener("load",()=>{art.hidden=false;node.classList.add("dk-utility-art-ready");},{once:true});
