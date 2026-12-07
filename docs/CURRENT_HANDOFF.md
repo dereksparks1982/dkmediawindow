@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Discover fallback: exact purple compass and magnifying glass artwork, fitted with dark margins to match the compact Continue Watching icon (360×336 WebP). Actual media artwork takes priority. No layout or navigation changes. Installed visual verification pending.
+
 Owner-approved Up Next fallback artwork: soft purple double-arrow media frame and filmstrip, fitted to the standard tile aspect with margins (240×220 WebP). Existing live artwork takes priority. No layout, playback or queue changes. Installed visual verification pending.
 
 Owner-approved matte purple stacked-books Library fallback replaces its generic glyph using the existing utility artwork layer. Exact approved art fitted to the wide tile with generous margins (352×160 WebP); actual media artwork supersedes it. No layout or other tile changes. Installed visual verification pending.
