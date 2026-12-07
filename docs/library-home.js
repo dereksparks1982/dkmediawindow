@@ -1514,7 +1514,9 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   const collection=$("manageMovieCollection"),edition=$("manageMovieEdition");
   if(collection){collection.hidden=seriesOnly||row.kind!=="movie"||!window.DKCollections;collection.textContent=say("Manage Collections","Управление коллекциями");}
   if(edition){edition.hidden=seriesOnly||row.kind!=="movie"||!window.DKCollections;edition.textContent=say("Movie Editions","Версии фильма");}
-  $("deleteFromDisk").hidden=seriesOnly;
+  $("deleteFromDisk").hidden=seriesOnly&&!nativeBridge.deleteVideos;
+  $("deleteFromDisk").textContent=seriesOnly?"Delete Series from Disk…":"Delete from Disk…";
+  $("deleteFromDisk").disabled=scanning||maintaining;
   const trailerAction=$("watchMovieTrailer");if(trailerAction)trailerAction.hidden=seriesOnly||row.kind!=="movie";
   $("movieDetailsAction").hidden=false;
   $("movieDetailsAction").textContent=row.kind==="movie"?say("Movie Details","О фильме"):seriesOnly?say("Series Details","О сериале"):say("Episode Details","О серии");
@@ -1530,7 +1532,9 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   $("reclassifyMedia").textContent=row.kind==="tv"?say("Move to Movies","Перенести в фильмы"):say("Move to TV Shows","Перенести в сериалы");
   $("removeContinueWatching").hidden=seriesOnly||!fromContinue;
   const nextAction=$("removeLibraryUpNext");if(nextAction){nextAction.hidden=!fromNext;nextAction.textContent=say("Remove from Up Next","Убрать из очереди просмотра");}
-  $("removeFromLibrary").hidden=seriesOnly;
+  $("removeFromLibrary").hidden=false;
+  $("removeFromLibrary").textContent=seriesOnly?"Remove Series from Library":"Remove from Library";
+  $("removeFromLibrary").disabled=scanning||maintaining;
   $("showInFolder").hidden=seriesOnly||!nativeBridge.showInFolder;
   $("showInFolder").disabled=!!(row.missing||row.unavailable);
   $("locateFile").hidden=seriesOnly||!nativeBridge.locateFile;
@@ -2055,8 +2059,34 @@ async function metroMediaAction(command,selection){
  }
  return false;
 }
+async function removeWholeSeries(row,deleteFiles=false){
+ if(!row||row.kind!=="tv"||!nativeBridge||scanning||maintaining||recoveringFile){status("Stop the current library operation first.",null,true);return;}
+ const identity=seriesIdentity(row),name=displaySeriesName(row);
+ maintaining=true;syncScanButton();
+ try{
+  const entries=(await store.entries()).filter(r=>r.source==="native"&&r.kind==="tv"&&!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&seriesIdentity(r)===identity);
+  if(!entries.length){status("No indexed episodes to remove.");return;}
+  let changed=0,failed=0;
+  if(deleteFiles){
+   if(!nativeBridge.deleteVideos)throw Error("Update the desktop runtime to enable series deletion");
+   const result=await nativeBridge.deleteVideos(entries.map(r=>({id:r.id,nativePath:r.nativePath})));
+   if(result?.cancelled)return;
+   const deleted=new Set(result?.deleted||[]);
+   failed=entries.length-deleted.size;
+   for(const entry of entries)if(deleted.has(entry.id)){try{if(await store.removeEntry(entry.id))changed++;else failed++;}catch(_){failed++;}}
+  }else{
+   if(!window.confirm("Remove "+name+" and all "+entries.length+" indexed episodes from the Library? Files remain on disk and removed entries stay hidden during future scans."))return;
+   for(const entry of entries){try{await store.hideEntry(entry.id);changed++;}catch(_){failed++;}}
+  }
+  if(!failed&&selectedSeries===identity){selectedSeries=null;selectedSeason=null;visibleCount=72;}
+  flushMaintenanceCatalogue();metroPools=null;await render();
+  status(changed+" episode(s) "+(deleteFiles?"deleted from disk and removed from the Library.":"removed from the Library. Files unchanged.")+(failed?" "+failed+" could not be removed; their records remain.":""),null,failed>0);
+ }catch(error){status("Series operation failed: "+String(error.message||error),null,true);}
+ finally{maintaining=false;syncScanButton();}
+}
 async function removeFromLibrary(){
-  const row=contextRow;hideContextMenu();
+  const row=contextRow,series=contextSeries;hideContextMenu();
+  if(series)return removeWholeSeries(row,false);
   if(!row||scanning||maintaining){status("Stop the current library operation first.","Сначала остановите текущую операцию.",true);return;}
   if(!window.confirm(say("Remove this card from the library? The video file will not be deleted, and this path will stay hidden in future scans.","Убрать эту карточку из медиатеки? Видеофайл не будет удалён, а этот путь останется скрытым при следующих проверках.")))return;
   try{
@@ -2071,8 +2101,9 @@ async function showInFolder(){
   catch(_){status("Could not locate this file. Reconnect its drive or scan the library.","Не удалось найти файл. Подключите накопитель или проверьте медиатеку.",true);}
 }
 async function deleteFromDisk(){
-  const row=contextRow;
+  const row=contextRow,series=contextSeries;
   hideContextMenu();
+  if(series)return removeWholeSeries(row,true);
   if(!nativeBridge||!row?.nativePath)return;
   try{
     // The desktop main process performs its own filesystem validation
@@ -3045,7 +3076,7 @@ function syncScanButton(){
  button.classList.toggle("dk-scan-running",scanning&&!stopping);
  button.disabled=stopping||maintaining&&!scanning;
  if(cinema.fullScan)cinema.fullScan.disabled=scanning||maintaining;
- for(const control of [cinema.clearCollection,cinema.forgetFolder,cinema.addFolder])if(control)control.disabled=scanning||maintaining;
+ for(const control of [cinema.clearCollection,cinema.forgetFolder,cinema.addFolder,$("removeSeriesLibrary"),$("deleteSeriesDisk")])if(control)control.disabled=scanning||maintaining||(control.id==="deleteSeriesDisk"&&!nativeBridge?.deleteVideos);
 }
 const SCAN_RETRY_MS=24*60*60*1000,SCAN_STALE_MS=30*SCAN_RETRY_MS;
 function scanFingerprint(row){return {id:row.id,nativePath:row.nativePath,root:row.nativeRoot,size:row.size,modified:row.modified,fileNode:row.fileNode,volumeIdentity:row.volumeIdentity};}
@@ -5690,6 +5721,7 @@ function connect(){
   $("localSidecar").addEventListener("click",()=>void localSidecarDialog());
   $("chooseArtwork").addEventListener("click",()=>void chooseArtworkDialog());
   $("chooseBackground").addEventListener("click",()=>void chooseArtworkDialog(null,null,true));
+  for(const [id,deleteFiles] of [["removeSeriesLibrary",false],["deleteSeriesDisk",true]])$(id)?.addEventListener("click",()=>{const row=catalogueSeries(selectedSeries)[0];if(row)void removeWholeSeries(row,deleteFiles);});
   $("seriesBackground").addEventListener("click",()=>{const row=tvRepresentative("series");if(row)void chooseArtworkDialog(row,"series",true);});
   $("seriesBackground").textContent=say("Series Background","Фон сериала");
   $("reclassifyMedia").addEventListener("click",()=>void reclassifyDialog());
