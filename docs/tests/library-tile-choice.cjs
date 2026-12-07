@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8"),lib=read("library-home.js"),metro=read("experimental.js"),side=read("metro-sidebar.js");
 const route=lib.slice(lib.indexOf("window.DKLiveTileUsesInformationCard="),lib.indexOf("async function metroMediaAction("));
-const cardTiles=["dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"],calls=[],rows={tv:{id:"tv",kind:"tv"},film:{id:"film",kind:"movie"}};
+const cardTiles=["discover","dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"],calls=[],rows={tv:{id:"tv",kind:"tv"},film:{id:"film",kind:"movie"}};
 const cardWindow={};
 const open=new Function("catalogueItem","openVideo","openDiscoverDetails","window",route+"return openLiveTileMedia")(id=>rows[id],r=>calls.push(["play",r.id]),(r,t)=>calls.push(["card",r.local.id,t]),cardWindow);
 for(const tile of cardTiles)for(const id of ["tv","film"])open({local:rows[id]},tile);

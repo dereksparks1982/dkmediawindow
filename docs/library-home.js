@@ -2079,7 +2079,7 @@ window.DKHandleLiveShowClick=(event,selection)=>{
  if(row?.kind==="tv"&&String(row.id)===link.dataset.dkShowLink)void goToShow(row,false).catch(()=>status("Could not open the show in the Library.",null,true));
  return true;
 };
-window.DKLiveTileUsesInformationCard=tileId=>["dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"].includes(tileId);
+window.DKLiveTileUsesInformationCard=tileId=>["discover","dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"].includes(tileId);
 function openLiveTileMedia(selection,tileId){
  if(selection?.radioStationId)return window.DKLiveTV?.playMetroRadio(selection);
  const row=selection?.local&&catalogueItem(selection.local.id);
