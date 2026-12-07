@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Fixed episode favourite turquoise box: `#dkEpisodeFavourite` was missing from the highest-priority semantic star selectors and Metro selected-button exclusions. All shared star rules now include it, with transparent surface and glyph-only focus. No geometry, playback or favourites data changes. Source regression checks passed; installed visual test pending.
+
 Owner-approved idle art: Player, Live TV and Radio use the three exact approved generated neon retro designs (800px WebP derivatives, no redesign). Live TV video, player frames and genuine station artwork override the fallback. Radio generic note placeholder remains available to the sidebar but not the Windows tile. No layout or navigation changes. Required archive resources include all seven artworks. Installed display testing pending.
 
 Live caption commands now remain visible for media even when the native bridge is outdated; selecting them reports missing bridge/runtime instead of silently hiding the feature. Added explicit Linux local-only pinned Whisper.cpp/model installer reusing existing build/staging scripts. No automatic downloads or redistribution approval. Installed verification pending.
