@@ -691,3 +691,6 @@ html[data-dk-palette="purple"]{--dk-royal-gold:#d4af37;--dk-royal-gold-ink:#2118
   color:#f5f7fb!important;background:transparent!important
  }
 }
+
+/* Selected wallpaper overrides the Metro base background, including purple palette. */
+html.dk-standalone[data-dk-appearance="metro"] body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627 url("./assets/local-utility-art/purple-palms.webp") center/cover no-repeat!important;}
