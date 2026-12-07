@@ -112,7 +112,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("aria-hidden","true");glyph.setAttribute("class","dk-sidebar-metro-glyph");
   path.setAttribute("fill","currentColor");path.setAttribute("fill-rule","evenodd");path.setAttribute("d",b.id==="dkNavHome"?"M177 387 563 313 563 606 177 606Z M606 306 1073 213 1073 606 606 606Z M177 643 563 643 563 973 177 903Z M606 643 1073 643 1073 1058 606 980Z M738 695 962 819 738 940Z":window.DKExperimental?.glyphs?.[b.id]||"M5 2l17 10L5 22z");if(b.id==="dkNavHome"){glyph.setAttribute("viewBox","0 0 1248 1248");path.setAttribute("fill","#fff");path.setAttribute("fill-rule","evenodd");}glyph.append(path);b.prepend(glyph);
   const handle=document.createElement("span");handle.className="dk-sidebar-tile-grip";handle.title="Drag to resize";handle.setAttribute("aria-hidden","true");b.append(handle);
-  b.addEventListener("pointerdown",e=>{if(!active()||layout.locked||e.button!==0||drag||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite"))return;const t=tile(b.id),p=rects.get(b.id);if(!p||t.locked)return;drag={b,t,p,id:e.pointerId,x:e.clientX,y:e.clientY,scroll:side.scrollTop,resize:e.target===handle,old:{...t},priority:layout.priority,moved:false,initial:new Map(rects),bounds:b.getBoundingClientRect(),target:null,ghost:null};b.setPointerCapture(e.pointerId);});
+  b.addEventListener("pointerdown",e=>{if(!active()||layout.locked||e.button!==0||drag||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return;const t=tile(b.id),p=rects.get(b.id);if(!p||t.locked)return;drag={b,t,p,id:e.pointerId,x:e.clientX,y:e.clientY,scroll:side.scrollTop,resize:e.target===handle,old:{...t},priority:layout.priority,moved:false,initial:new Map(rects),bounds:b.getBoundingClientRect(),target:null,ghost:null};b.setPointerCapture(e.pointerId);});
   b.addEventListener("pointermove",e=>{
    const d=drag;if(!d||d.id!==e.pointerId||d.b!==b)return;const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,dx=(e.clientX-d.x)/zoom,dy=(e.clientY-d.y)/zoom+side.scrollTop-d.scroll;
    if(!d.moved&&Math.hypot(dx,dy)<(d.resize?5:8))return;
@@ -134,7 +134,8 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  }
  // Capture before the existing navigation callbacks, even on a cancelled drag.
  side.addEventListener("click",e=>{
-  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden]),.dk-sidebar-show-link"))return;
+  const titleTile=e.target.closest("button");if(e.target.closest("[data-dk-show-link]")){window.DKHandleLiveShowClick?.(e,faces.get(titleTile?.id)?.item?.selection);return;}
+  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden])"))return;
   if(Date.now()<suppress||e.target.closest(".dk-sidebar-tile-grip")){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.isTrusted||!liveActive()||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite"))return;
   const b=e.target.closest("button"),id=b?.id;if(tile(id)?.live===false||id==="showPlayer")return;
@@ -162,10 +163,10 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  document.addEventListener("keydown",e=>{if(e.key==="Escape")hideSidebarControls();});
  function syncFavorite(id){byId.get(id)?.classList.toggle("dk-tile-watched",window.DKLibraryTileWatched?.(faces.get(id)?.item,id)===true);const star=stars.get(id),face=faces.get(id),selection=face?.item?.selection,row=selection?.local,api=window.DKCollections,caption=face?.caption;if(!star)return;
   if(row?.id&&["tv","movie"].includes(row.kind)&&api&&caption&&!selection.radio){
-   star.hidden=true;caption.classList.add("dk-sidebar-inline-favourites");caption.replaceChildren();
+   star.hidden=true;const signature=JSON.stringify([row.id,row.kind,row.series,row.title,row.season,row.episode,row.episodeTitle,selection.name,api.has(row,"series"),api.has(row,"episode")]);if(caption.dataset.dkTitleSignature===signature&&caption.querySelector(".dk-sidebar-show-name"))return;caption.dataset.dkTitleSignature=signature;caption.classList.add("dk-sidebar-inline-favourites");caption.replaceChildren();
    const append=(text,cls)=>{const n=document.createElement("span");n.className=cls;n.textContent=text;caption.append(n);return n;};
    const appendStar=scope=>{const on=api.has(row,scope),control=append(on?"★":"☆","dk-sidebar-live-favorite dk-sidebar-inline-star");control.dataset.favorite=String(on);control.title=(on?"Remove ":"Add ")+(scope==="series"?"show":row.kind==="tv"?"episode":"film")+(on?" from Favourites":" to Favourites");control.setAttribute("aria-hidden","true");control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id!==row.id)return;api.toggle(row,scope);syncFavorite(id);});};
-   if(row.kind==="tv"){const show=append(row.series||row.title||selection.name,"dk-sidebar-show-name dk-sidebar-show-link");show.title="Go to Show";show.style.cursor="pointer";show.addEventListener("pointerdown",e=>e.stopPropagation());show.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id===row.id)void window.DKGoToShow?.(row,false);});appendStar("series");append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name");appendStar("episode");}
+   if(row.kind==="tv"){const show=append(row.series||row.title||selection.name,"dk-sidebar-show-name dk-sidebar-show-link");show.title="Go to Show";show.dataset.dkShowLink=String(row.id);show.addEventListener("pointerdown",e=>e.stopPropagation());appendStar("series");append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name");appendStar("episode");}
    else{append(selection.name,"dk-sidebar-show-name");appendStar("episode");}
   }else window.DKExperimental?.paintTileFavorite(star,selection,id,api);
  }
