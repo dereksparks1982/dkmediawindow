@@ -2019,3 +2019,14 @@ html.dk-standalone body:has(.library-shell) .dk-shelf-scroll-wrap > button.dk-sh
 
 /* Long release names must wrap rather than widen the movie dialog. */
 .dk-version-picker{flex-basis:100%;min-width:0;max-width:100%;box-sizing:border-box;font-weight:400}.dk-version-picker>summary{cursor:pointer;font-weight:700}.dk-version-card{min-width:0;max-width:100%;padding:10px 0;border-bottom:1px solid #666}.dk-version-choice{display:flex;align-items:center;gap:8px}.dk-version-filename,.dk-version-picker .helper,.dk-local-media-info dd{overflow-wrap:anywhere;white-space:normal;min-width:0;max-width:100%}.dk-version-card .dk-media-detail-actions{flex-wrap:wrap}.dk-local-media-info dl{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,3fr);gap:6px 12px}.dk-local-media-info dd{margin:0}.dk-local-media-info{box-sizing:border-box;max-width:92vw}
+
+/* Inline show and episode favourites, shared by cards and local details. */
+.dk-dual-favourite-heading{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:2px 5px;min-width:0;overflow:visible!important;white-space:normal!important;-webkit-line-clamp:unset!important}
+.dk-dual-favourite-heading .dk-episode-name{font-weight:750!important;display:inline!important;width:auto!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;text-overflow:clip!important}
+html body .dk-inline-favorite{position:relative!important;inset:auto!important;transform:none!important;z-index:15;display:inline-grid!important;vertical-align:middle;place-items:center;flex:none;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important;padding:0!important;margin:0 2px!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;color:#fff!important;font-size:21px!important;font-weight:900!important;-webkit-text-stroke:.4px currentColor;line-height:1!important;pointer-events:auto!important;cursor:pointer}
+html body .dk-inline-favorite[aria-pressed="true"]{color:#ffda36!important}
+html body .dk-inline-favorite:focus-visible{outline:2px solid currentColor!important;outline-offset:1px}
+.dk-episode-card .library-card-title{position:relative;z-index:13}
+.dk-cinema .dk-cinema-overlay-card .library-card-title:has(.dk-inline-favorite){pointer-events:none;z-index:13;overflow:visible;-webkit-line-clamp:unset}
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-episode-card .library-card-title{display:flex!important;white-space:normal!important;overflow:visible!important;grid-row:1 / span 2!important;align-self:center}
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-episode-card .library-card-title .library-card-detail{width:auto!important;display:inline!important;overflow:visible!important;white-space:normal!important}

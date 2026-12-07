@@ -6,9 +6,9 @@ function test(player,collections){
  assert.ok(begin>=0&&end>begin);
  const block=player.slice(begin,end);
  assert.ok(block.includes('api.has(row,"episode")'));
- assert.ok(block.includes('api.toggle(selection.row,"episode")'));
- assert.ok(block.includes('row.kind==="tv"?"episode":"film"'));
- assert.ok(!block.includes('api.has(row,"series")')&&!block.includes('api.toggle(selection.row,"series")'));
+ assert.ok(block.includes('api.toggle(selection.row,event.currentTarget===episodeFavourite?"episode":selection.row.kind==="tv"?"series":"episode")'));
+ assert.ok(block.includes('row.kind==="tv"?"show":"film"'));
+ assert.ok(block.includes('api.has(row,row.kind==="tv"?"series":"episode")'));
  assert.ok(block.includes('channel?tvSaved(channel):radio?api.radioHas(radio):'));
  assert.ok(block.includes('selection.channel?toggleTV(selection.channel):selection.radio?api.radioToggle(selection.radio):'));
  const storage=new Map(),localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))};

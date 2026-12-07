@@ -880,8 +880,10 @@ function queueVisibleArtwork(task){
 }
 function paintFavoriteStar(star){
  const active=window.DKCollections?.has(star.dkFavoriteRow,star.dkFavoriteScope);
- star.textContent=active?"★":"☆";star.setAttribute("aria-pressed",String(!!active));star.title=(active?"Remove from":"Add to")+" Favourites";star.setAttribute("aria-label",star.title);
+ star.textContent=active?"★":"☆";star.setAttribute("aria-pressed",String(!!active));star.title=(active?"Remove ":"Add ")+(star.dkFavoriteScope==="series"?"show":star.dkFavoriteRow?.kind==="tv"?"episode":"film")+(active?" from Favourites":" to Favourites");star.setAttribute("aria-label",star.title);
 }
+function inlineFavoriteStar(row,scope){const star=create("button","dk-favorite-star dk-inline-favorite");star.type="button";star.dkFavoriteRow=row;star.dkFavoriteScope=scope;paintFavoriteStar(star);star.addEventListener("pointerdown",e=>e.stopPropagation());star.onclick=e=>{e.preventDefault();e.stopPropagation();if(!window.DKCollections.toggle(row,scope))status("Could not save favourite.",null,true);refreshFavoriteStars();};star.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();});return star;}
+function episodeFavoriteHeading(node,row,episodeName){node.replaceChildren(create("span","dk-show-name",displaySeriesName(row)));if(window.DKCollections)node.append(inlineFavoriteStar(row,"series"));node.append(create("span","dk-episode-name",formatCode(row)+(episodeName?" · "+episodeName:"")));if(window.DKCollections)node.append(inlineFavoriteStar(row,"episode"));node.classList.add("dk-dual-favourite-heading");}
 function refreshFavoriteStars(){for(const star of document.querySelectorAll(".dk-favorite-star"))paintFavoriteStar(star);}
 
 /* Cinema previews: on-demand, one hover decoder, no changes to playback history. */
@@ -1108,7 +1110,7 @@ function createCard(row,{resume=false,series=false,next=false}={}){
     card.append(meta);
    }
   }
-  if(cinema&&homePage==="home"&&libraryViews[cardViewKey(row,resume,next,series)]!=="list"&&!resume&&!next){card.classList.add("dk-cinema-overlay-card");box.append(title);}
+  if(cinema&&homePage==="home"&&libraryViews[cardViewKey(row,resume,next,series)]!=="list"&&!resume&&!next&&!(nativeBridge&&row.kind==="tv"&&!series)){card.classList.add("dk-cinema-overlay-card");box.append(title);}
   if(nativeBridge){
     const open=create("button","dk-library-open-card");
     open.type="button";
@@ -1117,9 +1119,8 @@ function createCard(row,{resume=false,series=false,next=false}={}){
     card.append(open);
   }
   if(nativeBridge&&window.DKCollections){
-    const star=create("button","dk-favorite-star");star.type="button";
-    const scope=series?"series":"episode";star.dkFavoriteRow=row;star.dkFavoriteScope=scope;
-    paintFavoriteStar(star);star.addEventListener("pointerdown",event=>event.stopPropagation());star.onclick=event=>{event.preventDefault();event.stopPropagation();if(!window.DKCollections.toggle(row,scope))status("Could not save favourite.","Could not save favourite.",true);else paintFavoriteStar(star);};star.addEventListener("dblclick",event=>{event.preventDefault();event.stopPropagation();});card.append(star);
+    if(row.kind==="tv"&&!series){card.classList.add("dk-episode-card");const episodeText=detail.textContent;title.replaceChildren(create("span","dk-show-name",displaySeriesName(row)),inlineFavoriteStar(row,"series"));detail.textContent=formatCode(row)+(episodeText?" · "+episodeText:"");detail.classList.add("dk-episode-name");title.append(detail,inlineFavoriteStar(row,"episode"));title.classList.add("dk-dual-favourite-heading");}
+    else title.append(inlineFavoriteStar(row,series?"series":"episode"));
   }
   if(nativeBridge)paintWatchedCard(card,row,series);
   else if(resume){
@@ -4008,7 +4009,7 @@ async function showTVDetails(row,scope){
   dialog.addEventListener("close",()=>{if(url)URL.revokeObjectURL(url);});
   const heading=create("h3"),description=create("p"),fields=create("dl");
   message.textContent=say("Loading metadata…","Загрузка метаданных…");
-  heading.textContent=scope==="item"?displaySeriesName(row)+" · "+formatCode(row)+" · "+localized(row,"title",row.episodeTitle||row.filename):displaySeriesName(row);
+  if(scope==="item")episodeFavoriteHeading(heading,row,localized(row,"title",row.episodeTitle||row.filename));else{heading.textContent=displaySeriesName(row);if(scope==="series"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));}
   description.textContent=scope==="item"?localized(row,"description",row.episodeDetails?.description||row.episodeDescription||""):"";
   dialog.append(image,heading);if(scope==="item")dialog.append(mediaDetailActions(dialog,row));else if(scope==="series")dialog.append(watchLaterButton(row,true),cinemaButton("Add series to playlist","Add series to playlist",()=>openMediaPlaylists(row,true)));dialog.append(cinemaButton("Watch Series Trailer","Watch Series Trailer",()=>showCinemaTrailer(previewTitle(row))),description,fields,message,close);dialog.showModal();
   const cached=await store.artwork(scope==="item"?artId(row):hierarchyKey(row,scope));
@@ -4019,7 +4020,7 @@ async function showTVDetails(row,scope){
   if(!dialog.open)return;
   if(blob){url=URL.createObjectURL(blob);image.src=url;image.hidden=false;}
   const data=localizedRecord(await tvRecord(row,scope,false));if(!dialog.open)return;
-  heading.textContent=data.title+(data.year?" ("+data.year+")":"");
+  if(scope==="item")episodeFavoriteHeading(heading,row,data.title||row.episodeTitle||row.filename);else{heading.textContent=data.title+(data.year?" ("+data.year+")":"");if(scope==="series"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));}
   description.textContent=data.details?.description||say("No description available.","Описание недоступно.");
   const add=(label,value)=>{if(value)fields.append(create("dt",null,label),create("dd",null,String(value)));};
   add(say("Genre","Жанр"),data.details?.genres?.join(", "));
@@ -4203,7 +4204,7 @@ function openDiscoverDetails(chosen,tileId="discover"){
  dialog.setAttribute("aria-label","Discover: "+chosen.name);
  const head=create("div","dk-discover-details-head");
  const title=create("h2",null,chosen.name),close=cinemaButton("×","×",()=>dialog.close(),"dk-discover-details-close");
- close.setAttribute("aria-label","Close Discover details");head.append(title,close);
+ close.setAttribute("aria-label","Close Discover details");if(chosen.local?.kind==="tv")episodeFavoriteHeading(title,chosen.local,localized(chosen.local,"title",chosen.local.episodeTitle||""));else if(chosen.local?.kind==="movie"&&window.DKCollections)title.append(inlineFavoriteStar(chosen.local,"episode"));head.append(title,close);
  const info=create("div","dk-discover-details-body");
  info.append(create("p","dk-discover-details-meta",[chosen.kind==="series"?"TV Series":"Movie",chosen.year,...chosen.genres.slice(0,4)].filter(Boolean).join(" · ")));
  if(chosen.description)info.append(create("p","dk-discover-details-description",chosen.description));

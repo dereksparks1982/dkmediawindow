@@ -2411,3 +2411,19 @@ html.dk-guide-mini-player .player-context-menu{max-height:calc(100% - 16px);max-
 .dk-continuous-disc .inline-buttons{display:flex;flex-wrap:wrap;gap:4px;}
 .dk-continuous-disc label{display:flex;gap:8px;align-items:center;}
 .dk-continuous-disc input[type="range"]{flex:1;}
+
+/* Independent inline series and episode favourites. Keep original title sizes. */
+.now-playing .dk-now-copy{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.now-playing .dk-now-source-line{display:flex;align-items:center;gap:5px;min-width:0}
+.now-playing .dk-now-source-line #nowSource{font-weight:750;min-width:0;overflow-wrap:anywhere}
+.now-playing .dk-now-source-line:has(#nowSource[hidden]):has(#dkEpisodeFavourite[hidden]){display:none}
+html body .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite){position:static!important;inset:auto!important;transform:none!important;flex:none!important;align-self:center!important;display:inline-grid!important;place-items:center;width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important;padding:0!important;margin:0!important;font-size:23px!important;font-weight:900!important;-webkit-text-stroke:.45px currentColor;line-height:1!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-radius:0!important;color:white!important}
+html body .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite)[aria-pressed="true"]{color:#ffda36!important}
+html body .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite)[hidden]{display:none!important}
+html body .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite):focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important}
+.queue li[data-queue-episode="1"] .queue-item-labels{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px}
+.queue .item-play .item-meta{font-weight:750}
+.queue .item-play .dk-queue-favorite{display:inline-grid;vertical-align:middle;place-items:center;width:25px;height:25px;min-width:25px;min-height:25px;padding:0!important;margin:0 3px!important;font-size:21px!important;font-weight:900!important;-webkit-text-stroke:.35px currentColor;line-height:1;color:#17243b!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.queue .item-play .dk-queue-favorite[aria-pressed="true"]{color:#b18400!important}
+html.dk-standalone body .queue li>.dk-queue-favorite{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
+.queue .item-play .queue-artwork{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}

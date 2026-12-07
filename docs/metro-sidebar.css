@@ -95,3 +95,8 @@ button.dk-sidebar-floating:has(.dk-sidebar-live-caption) .dk-cinema-nav-label{bo
 
 /* Watched status is independent of favourites, with a top-right fold. */
 .dk-tile-watched::after{content:"";position:absolute;top:0;right:0;width:30px;height:30px;background:#ffdf00;clip-path:polygon(0 0,100% 0,100% 100%);z-index:10;pointer-events:none;}
+
+.dk-sidebar-live-caption.dk-sidebar-inline-favourites{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 3px;white-space:normal!important;overflow:visible!important;pointer-events:auto}
+.dk-sidebar-episode-name{font-weight:800;overflow-wrap:anywhere}
+html body .dk-sidebar-live-caption .dk-sidebar-inline-star{position:static!important;inset:auto!important;transform:none!important;display:inline-grid!important;place-items:center;width:1.3em!important;height:1.3em!important;flex:none;margin:0!important;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;font-size:1.2em!important;line-height:1!important;font-weight:900!important;-webkit-text-stroke:.4px currentColor;color:white!important;pointer-events:auto!important;cursor:pointer}
+html body .dk-sidebar-live-caption .dk-sidebar-inline-star[data-favorite="true"]{color:#ffda36!important}
