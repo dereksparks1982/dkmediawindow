@@ -354,3 +354,8 @@ Implement X/26 column mode 15 for printable default Latin G2 symbols and letters
 ### VLC-C03 explicit surround output preferences (2026-12-07)
 
 Extend the existing native audio output selector with 5.1/stereo and 7.1/5.1/stereo layout preference lists, validated in the host. Default auto-safe unchanged. Requested versus reported output remains distinct; no guarantee of hardware layout, upmix quality, passthrough or sample continuity. Upstream: https://mpv.io/manual/stable/#options-audio-channels . Nine extracted mock-control checks passed; repository fixture extended, installed runtime and HDMI/speaker verification pending. No new dependency or layout redesign.
+
+
+### VLC-C03 native queue chapter navigation (2026-12-07)
+
+Add embedded chapter enumeration and direct chapter selection for native audio-only queues (including chaptered audiobooks and podcasts). Use the existing mpv chapter-list/chapter properties, bounded labels/timestamps, current inherited file identity validation, and a collapsible chapter panel. Reject stale or malformed chapter selections and leave existing queue transport unchanged. Eight extracted mock-control assertions passed; repository fixture added. Actual chaptered M4B/Matroska playback and physical audio continuity remain unverified. No new dependencies or main-window layout change.

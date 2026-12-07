@@ -1370,6 +1370,7 @@ async function nativeQueueControl(event,id,action,value){
   });
   return order.every(i=>Number.isInteger(i)&&i>=0&&i<s.size)&&new Set(order).size===s.size?order:null;
  };
+ let chapterInfo;
  if(action==="stop"){closeNativeQueue();return null;}
  if(action==="pause")await queueRPC(s,["cycle","pause"]);
  else if(action==="next"||action==="previous")await queueRPC(s,[action==="next"?"playlist-next":"playlist-prev","weak"]);
@@ -1412,6 +1413,28 @@ async function nativeQueueControl(event,id,action,value){
    catch(_){try{await apply(old===null?"off":old);s.audioEffect=old===null?"off":old;}catch(_){s.audioEffect=null;}throw Error("Native audio effect unavailable; check the selected runtime or choose Off");}
   }
  }
+ else if(action==="chapters"||action==="chapter-select"){
+  // Revalidate the current inherited source identity, not merely a playlist position.
+  const current=await queueGet(s,"path").catch(()=>null);
+  const match=typeof current==="string"?/^\/proc\/self\/fd\/(\d+)$/.exec(current):null;
+  const sourceIndex=match?Number(match[1])-4:-1;
+  if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=s.size)throw Error("Current audio source unavailable");
+  const list=await queueGet(s,"chapter-list").catch(()=>null);
+  const duration=await queueGet(s,"duration").catch(()=>null);
+  const chapters=[];
+  if(Array.isArray(list))for(let i=0;i<Math.min(list.length,1000);i++){
+   const row=list[i];if(!Number.isFinite(row?.time)||row.time<0||row.time>86400||Number.isFinite(duration)&&row.time>=duration)continue;
+   const title=typeof row.title==="string"?row.title.replace(/[\x00-\x1f\x7f]/g," ").trim().slice(0,160):"";
+   chapters.push({index:i,time:row.time,title:title||"Chapter "+(i+1)});
+  }
+  if(action==="chapter-select"){
+   if(value?.sourceIndex!==sourceIndex||!Number.isInteger(value?.chapter)||!chapters.some(c=>c.index===value.chapter))throw Error("Chapter selection is no longer available");
+   if(nativeQueue!==s||await queueGet(s,"path").catch(()=>null)!==current)throw Error("Audio track changed");
+   await queueRPC(s,["set_property","chapter",value.chapter]);
+  }
+  const selected=await queueGet(s,"chapter").catch(()=>null);
+  if(await queueGet(s,"path").catch(()=>null)===current)chapterInfo={sourceIndex,chapters,selected:Number.isInteger(selected)?selected:null};
+ }
  else if(action==="audio-info"){ /* Read only, below. */ }
  else if(action==="devices")s.devices=nativeQueueDevices(await queueGet(s,"audio-device-list").catch(()=>[]));
  else if(action==="device"&&typeof value==="string"){
@@ -1436,7 +1459,7 @@ async function nativeQueueControl(event,id,action,value){
  if(nativeQueue!==s)return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,chapterInfo,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){
