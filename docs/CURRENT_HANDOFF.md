@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Unified movie/episode information: local Discover and Windows media information clicks open the existing full metadata view directly, with poster, synopsis, rating, credits and Where to Watch. Movie/Episode Details opens technical file info only. Management is collapsed under Movie/Episode Options; compact wrapping buttons, purple title, collection navigation only on the Collections origin. External suggestions retain their separate lightweight information card. No Windows tile layout or playback changes. Installed UI verification pending.
+
 Owner-approved Favourites fallback: purple faceted star, fitted to standard tile aspect (240×220 WebP). Actual media artwork takes priority. No layout, navigation or favourite-state changes. Installed visual verification pending.
 
 Owner-approved Windows icon-pack direction: live tiles ON use media artwork/previews with matching custom fallbacks; OFF must display static custom artwork. Continue individual artwork approvals with consistent compact scale and restrained glow; future selectable local icon packs under Appearance. See PERSONALISATION_ROADMAP.md for acceptance, registry and safe import/export plan. Selector not implemented yet; installed live-off verification pending.

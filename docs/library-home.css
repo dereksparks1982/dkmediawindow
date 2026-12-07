@@ -2045,3 +2045,20 @@ html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-epi
 #seriesDetail #deleteSeriesDisk:not(:disabled){border-color:#d66a70;color:#ffe1e1}
 #seriesDetail #deleteSeriesDisk:not(:disabled):hover{background:#702e39;border-color:#f3959a}
 #seriesDetail .library-season-row{margin:10px 0 16px}
+
+/* Unified local film/episode information: compact primary controls, separate management and technical file dialog. */
+html body dialog.dk-unified-media-info{width:min(820px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:calc(100vh - 40px);box-sizing:border-box}
+html body dialog.dk-unified-media-info h2:first-of-type,html body .dk-discover-details-dialog .dk-discover-details-head{background:#7935b8!important;color:white!important;padding:10px 14px}
+html body .dk-discover-details-dialog .dk-discover-details-head h2{color:white!important}
+html.dk-standalone body:has(.library-shell) dialog.dk-unified-media-info .dk-media-detail-actions{display:flex!important;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+html body dialog.dk-unified-media-info .dk-media-detail-actions>button,html body dialog.dk-unified-media-info .dk-detail-extra-actions>button{width:auto!important;min-width:0!important;flex:0 1 auto!important;padding:7px 12px!important;min-height:36px}
+html body dialog.dk-unified-media-info .dk-detail-extra-actions{flex-basis:100%;min-width:0;margin:2px 0}
+html body dialog.dk-unified-media-info .dk-detail-extra-actions>summary{cursor:pointer;font-weight:600;padding:7px 0}
+html body dialog.dk-unified-media-info .dk-media-detail-actions>.helper{flex-basis:100%;margin:0}
+html body dialog.dk-unified-media-info dl{grid-template-columns:minmax(80px,max-content) minmax(0,1fr);gap:6px 12px;margin:10px 0}
+html body dialog.dk-unified-media-info .dk-facet-links{display:flex;flex-wrap:wrap;gap:5px}
+html body dialog.dk-unified-media-info .dk-facet-links button{width:auto!important;min-width:0!important;padding:4px 9px!important}
+html body dialog.dk-unified-media-info .dk-art-preview{max-width:130px;max-height:190px;object-fit:contain}
+html body dialog.dk-unified-media-info .dk-person-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
+html body dialog.dk-unified-media-info #movieFileSection[hidden]{display:none!important}
+@media(pointer:coarse){html body dialog.dk-unified-media-info .dk-media-detail-actions>button{min-height:44px}}

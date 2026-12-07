@@ -1804,12 +1804,16 @@ function invalidateBackdrop(id){
  backdropAttempts.delete(id);
  for(const node of [$("movieDetailsDialog"),$("seriesDetail")])if(node&&backdropViews.get(node)?.id===id)clearBackdrop(node);
 }
-function mediaDetailActions(dialog,row){
+function mediaDetailActions(dialog,row,tileId=""){
  const actions=create("div","dk-media-detail-actions"),message=create("p","helper");message.setAttribute("role","status");
  const play=cinemaButton(row.kind==="tv"?"Play Episode":"Play Movie",row.kind==="tv"?"Воспроизвести серию":"Воспроизвести фильм",()=>{dialog.close();void openVideo(row);},"btn primary dk-detail-play");
- const back=cinemaButton(row.kind==="tv"?"Back to Episodes":"Back to Movies",row.kind==="tv"?"Назад к сериям":"Назад к фильмам",()=>dialog.close());
+ const management=create("details","dk-detail-extra-actions"),summary=create("summary",null,row.kind==="tv"?"Episode Options":"Movie Options"),buttons=create("div","dk-media-detail-actions");management.append(summary,buttons);
  play.disabled=!!(row.missing||row.unavailable);actions.append(play);
   if(row.kind==="movie")actions.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer(previewTitle(row))));
+ const technical=cinemaButton(row.kind==="tv"?"Episode Details":"Movie Details",row.kind==="tv"?"Episode Details":"Movie Details",()=>void openLocalMediaInfo(row));technical.disabled=!nativeBridge;actions.append(technical);
+ if(row.kind==="tv"){actions.append(cinemaButton("Go to Show","Go to Show",()=>{dialog.close();void goToShow(row,false);}),cinemaButton("Go to Season","Go to Season",()=>{dialog.close();void goToShow(row,true);}));}
+ if(tileId==="dkNavWatch")actions.append(cinemaButton("Go to Favourites","Go to Favourites",()=>{dialog.close();navigateCinema("watch");}));
+ if(cinema){if(row.kind==="movie"&&tileId==="dkNavCollections")appendCollectionNavigation(actions,dialog,row,true);else actions.append(cinemaButton("Go to Library","Go to Library",()=>{dialog.close();navigateCinema("home");}));}
  const copies=versionsFor(row);let chosenVersion=row;
  if(copies.length>1){
   const panel=create("details","dk-version-picker"),summary=create("summary",null,"Available versions ("+copies.length+")");panel.append(summary);
@@ -1825,32 +1829,29 @@ function mediaDetailActions(dialog,row){
    const info=cinemaButton("Media Information","Media Information",()=>void openLocalMediaInfo(copy));const playCopy=cinemaButton("Play this version","Play this version",()=>{dialog.close();void openVideo(copy);});playCopy.disabled=radio.disabled;
    buttons.append(info,playCopy);card.append(label,filename,details,buttons);panel.append(card);
   }
-  update();panel.append(playVersion);actions.append(panel);
+  update();panel.append(playVersion);buttons.append(panel);
  }
  if(nativeBridge?.queueLibraryItem){const queue=cinemaButton("Add to Queue","Добавить в очередь",async()=>{
    queue.disabled=true;try{const result=await nativeBridge.queueLibraryItem(row.id);if(!dialog.open)return;if(!["added","already"].includes(result?.state))throw Error("Queue unavailable");message.textContent=result.state==="already"?say("Already in queue.","Уже в очереди."):say("Added to queue.","Добавлено в очередь.");}
    catch(_){if(dialog.open)message.textContent=say("Could not add to queue.","Не удалось добавить в очередь.");}finally{queue.disabled=!!(row.missing||row.unavailable);}
- });queue.disabled=play.disabled;actions.append(queue);}
- actions.append(watchLaterButton(row,false),cinemaButton("Add to playlist","Add to playlist",()=>openMediaPlaylists(row,false)),back,message);
- if(row.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,row);
- if(row.kind==="movie"&&nativeBridge&&row.nativePath){
-  const panel=create("details","dk-detail-extra-actions"),summary=create("summary",null,say("Movie Options","Настройки фильма")),buttons=create("div","dk-media-detail-actions");
-  panel.open=true;panel.append(summary,buttons);actions.append(panel);
+ });queue.disabled=play.disabled;buttons.append(queue);}
+ buttons.append(watchLaterButton(row,false),cinemaButton("Add to playlist","Add to playlist",()=>openMediaPlaylists(row,false)),message);
+ if(nativeBridge&&row.nativePath){
   const previousRow=contextRow,previousSeries=contextSeries;
-  const menu=configureContextActions(row,false,false,false);
+  const menu=configureContextActions(row,tileId==="resume",false,tileId==="next");
   if(menu)for(const source of menu.querySelectorAll("button[id]")){
-   if(source.hidden||source.id==="movieDetailsAction"||source.id==="watchLaterAction"||source.id==="addToPlaylist")continue;
+   if(source.hidden||["movieDetailsAction","watchLaterAction","addToPlaylist","watchMovieTrailer","dkContextGoShow","dkContextGoSeason"].includes(source.id))continue;
    const b=create("button","btn small",source.textContent);b.type="button";b.disabled=source.disabled;
    b.addEventListener("click",()=>{
     const latest=catalogueItem(row.id)||row;
-    configureContextActions(latest,false,false,false);
+    configureContextActions(latest,tileId==="resume",false,tileId==="next");
     if(source.hidden||source.disabled){hideContextMenu();return;}
     dialog.close();source.click();
    });buttons.append(b);
   }
   contextRow=previousRow;contextSeries=previousSeries;
  }
- return actions;
+ actions.append(management);return actions;
 }
 function showLocalExtra(extra){
  stopCinemaPreview();const dialog=create("dialog","dk-cinema-trailer-dialog"),title=create("h2",null,extra.title),body=create("div","dk-cinema-trailer-screen"),note=create("p","helper",extra.kind+" · Local media"),close=cinemaButton("Close","Close",()=>dialog.close());dialog.append(title,body,note,close);document.body.append(dialog);dialog.showModal();const dispose=cinemaPreviewMedia(body,{direct:extra.url,local:true},{valid:()=>dialog.open});dialog.addEventListener("close",()=>{dispose();dialog.remove();},{once:true});
@@ -1875,17 +1876,18 @@ function relatedMoviePanel(dialog,row){
  for(const entry of rows){const movie=entry.row,button=create("button","btn dk-related-movie"),title=create("strong",null,movie.title+(movie.year?" ("+movie.year+")":"")),reason=create("span","helper",entry.reason);button.type="button";button.append(title,reason);button.onclick=()=>void showMovieDetails(catalogueItem(movie.id)||movie,false);list.append(button);}section.append(list);
  });return section;
 }
-function displayMovieDetails(row){
+function displayMovieDetails(row,tileId){
   const d=$("movieDetailsDialog");
   const data=row.movieDetails||{};
-  const changed=detailMovieId!==row.id;
+  const origin=tileId??(detailMovieId===row.id?d.dataset.detailOrigin:"")??"";
+  const changed=detailMovieId!==row.id||d.dataset.detailOrigin!==origin;d.dataset.detailOrigin=origin;d.classList.add("dk-unified-media-info");
   detailMovieId=row.id;
   if(changed||!d.querySelector(".dk-media-detail-actions")){
-   d.querySelector(".dk-media-detail-actions")?.remove();$("movieDetailsTitle").after(mediaDetailActions(d,row));
+   d.querySelector(".dk-media-detail-actions")?.remove();$("movieDetailsTitle").after(mediaDetailActions(d,row,origin));
    const poster=$("movieDetailsPoster");if(poster){poster.hidden=true;if(poster.dataset.url)URL.revokeObjectURL(poster.dataset.url);delete poster.dataset.url;poster.removeAttribute("src");
    void store.artwork(artId(row)).then(art=>{if(!d.open||detailMovieId!==row.id||!art?.blob)return;const url=URL.createObjectURL(art.blob);poster.dataset.url=url;poster.src=url;poster.hidden=false;}).catch(()=>{});}
   }
-  $("movieDetailsTitle").textContent=localized(row,"title",row.title)+(row.year?" ("+row.year+")":"");
+  $("movieDetailsTitle").textContent=localized(row,"title",row.title)+(row.year?" ("+row.year+")":"");if(window.DKCollections)$("movieDetailsTitle").append(inlineFavoriteStar(row,"episode"));
   $("movieDetailsDescription").textContent=localized(row,"description",data.description)||say("No description available.","Описание недоступно.");
   const list=$("movieDetailsFields");list.replaceChildren();
   if(changed||!d.querySelector(".dk-personal-movie-panel")){d.querySelector(".dk-personal-movie-panel")?.remove();d.querySelector(".dk-related-movies")?.remove();d.querySelector(".dk-local-movie-extras")?.remove();list.after(personalMoviePanel(row),relatedMoviePanel(d,row),localExtrasPanel(d,row));}
@@ -1908,13 +1910,10 @@ function displayMovieDetails(row){
   add(say("Age rating","Возрастной рейтинг"),data.officialRating);
 
   add(say("Source","Источник"),row.movieProvider==="Cinemeta"?say("Cinemeta","Синемета"):row.movieProvider==="Apple"?say("Apple","Эпл"):row.movieProvider||null);
-  d.querySelector(".dk-title-reference-links")?.remove();
+  d.querySelector(":scope > .dk-title-reference-links")?.remove();
   const imdbId=row.manualMatch?.providerIds?.Imdb||row.jellyfinIdentity?.providerIds?.Imdb||
    row.movieDetails?.imdbId||row.jellyfinIdentity?.imdbId||"";
-  list.after(cinemaReferenceLinks(row.movieTitle||row.title,row.movieYear||row.year,"movie",imdbId));
-   d.querySelector(".dk-movie-watch-options")?.remove();
-   const watch=create("details","dk-movie-watch-options"),summary=create("summary",null,"Ways to Watch");
-   watch.append(summary);watch.addEventListener("toggle",()=>{if(watch.open&&!watch.querySelector(".dk-discovery-watch-links"))watch.append(discoverySearchSources(row.movieTitle||row.title,data.genres,row.movieYear||row.year,imdbId,"movie"));});list.after(watch);
+  if(changed||!d.querySelector(".dk-movie-watch-options")){d.querySelector(".dk-movie-watch-options")?.remove();const watch=create("section","dk-movie-watch-options");watch.append(discoverySearchSources(row.movieTitle||row.title,data.genres||[],row.movieYear||row.year,imdbId,"movie"));list.after(watch);}
   $("movieDetailsClose").title=say("Close","Закрыть");
   $("movieDetailsClose").setAttribute("aria-label",say("Close","Закрыть"));
   if(!d.open)d.showModal();
@@ -1926,7 +1925,6 @@ function displayMovieDetails(row){
     const panel=personCreditsPanel(d,row,"item",data.people);panel.dataset.creditKey=key;list.after(panel);
   }
 }
-let fileInfoRevision=0;
 function showFileFields(row,info=null,loading=false,targets=null){
   const list=targets?.list||$("movieFileFields"),section=targets?.section||$("movieFileSection");
   section.hidden=!nativeBridge; if(section.hidden)return;
@@ -1977,21 +1975,13 @@ async function openLocalMediaInfo(row){
  showFileFields(latest,null,!!nativeBridge?.fileInfo,targets);
  if(nativeBridge?.fileInfo&&latest.nativePath)try{const info=await nativeBridge.fileInfo(latest.id,latest.nativePath);if(dlg.open)showFileFields(latest,info,false,targets);}catch(_){if(dlg.open)showFileFields(latest,null,false,targets);}
 }
-async function showMovieDetails(row=contextRow,series=contextSeries){
+async function showMovieDetails(row=contextRow,series=contextSeries,tileId=""){
   hideContextMenu();
   if(!row)return;
-  if(row.kind==="tv"){await showTVDetails(row,series?"series":"item");return;}
+  if(row.kind==="tv"){await showTVDetails(row,series?"series":"item",tileId);return;}
   const latest=await store.item(row.id)||row;
-  displayMovieDetails(latest);
-  const revision=++fileInfoRevision;
-  showFileFields(latest,null,!!nativeBridge?.fileInfo);
-  if(!nativeBridge?.fileInfo)return;
-  try{
-    const info=await nativeBridge.fileInfo(latest.id,latest.nativePath);
-    if(revision===fileInfoRevision&&detailMovieId===latest.id&&$("movieDetailsDialog").open)showFileFields(latest,info);
-  }catch(_){
-    if(revision===fileInfoRevision&&detailMovieId===latest.id&&$("movieDetailsDialog").open)showFileFields(latest);
-  }
+  $("movieFileSection").hidden=true;
+  displayMovieDetails(latest,tileId);
 }
 const manualRefreshes=new Set();
 async function refreshSingleMetadata(row,series=false){
@@ -4147,8 +4137,9 @@ async function tvRecord(row,scope,force=false){
     return {...response,title:saved?.episodeTitle||response.title,localizations:saved?.localizations,details:{...response.details,...saved?.episodeDetails,description:saved?.episodeDescription??response.details?.description}};
   }catch(_){return local;}
 }
-async function showTVDetails(row,scope){
+async function showTVDetails(row,scope,tileId=""){
   const {dialog,message,close}=localEditDialog(scope==="series"?say("Series Details","О сериале"):scope==="season"?say("Season Details","О сезоне"):say("Episode Details","О серии"));
+  dialog.classList.add("dk-unified-media-info");
   const image=create("img","dk-art-preview");image.alt="";image.hidden=true;
   let url=null;
   dialog.addEventListener("close",()=>{if(url)URL.revokeObjectURL(url);});
@@ -4156,7 +4147,7 @@ async function showTVDetails(row,scope){
   message.textContent=say("Loading metadata…","Загрузка метаданных…");
   if(scope==="item")episodeFavoriteHeading(heading,row,localized(row,"title",row.episodeTitle||row.filename));else{heading.textContent=displaySeriesName(row);if(scope==="series"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));}
   description.textContent=scope==="item"?localized(row,"description",row.episodeDetails?.description||row.episodeDescription||""):"";
-  dialog.append(image,heading);if(scope==="item")dialog.append(mediaDetailActions(dialog,row));else if(scope==="series")dialog.append(watchLaterButton(row,true),cinemaButton("Add series to playlist","Add series to playlist",()=>openMediaPlaylists(row,true)));dialog.append(cinemaButton("Watch Series Trailer","Watch Series Trailer",()=>showCinemaTrailer(previewTitle(row))),description,fields,message,close);dialog.showModal();
+  dialog.append(image,heading);if(scope==="item")dialog.append(mediaDetailActions(dialog,row,tileId));else if(scope==="series"){const options=create("details","dk-detail-extra-actions");options.append(create("summary",null,"Series Options"),watchLaterButton(row,true),cinemaButton("Add series to playlist","Add series to playlist",()=>openMediaPlaylists(row,true)));dialog.append(options);}dialog.append(cinemaButton("Watch Series Trailer","Watch Series Trailer",()=>showCinemaTrailer(previewTitle(row))),description,fields,message,close);dialog.showModal();
   const cached=await store.artwork(scope==="item"?artId(row):hierarchyKey(row,scope));
   let blob=cached?.blob;
   if(!blob&&nativeBridge?.metadataRequest){
@@ -4180,10 +4171,11 @@ async function showTVDetails(row,scope){
   add(say("Release date","Дата выпуска"),data.details?.releaseDate);
   add(say("Age rating","Возрастной рейтинг"),data.details?.officialRating);
 
-  if(scope==="item"){add(say("Series","Сериал"),displaySeriesName(row));add(say("Episode","Серия"),formatCode(row));add(say("Format","Формат"),String(row.filename||"").split(".").pop()?.toUpperCase());add(say("Runtime","Продолжительность"),data.details?.runtime?data.details.runtime+say(" min"," мин"):null);if(nativeBridge?.fileInfo)void nativeBridge.fileInfo(row.id,row.nativePath).then(info=>{if(!dialog.open||info?.probeStatus!=="ok")return;const streams=Array.isArray(info.streams)?info.streams:[],v=streams.find(s=>s.codec_type==="video");if(v?.width&&v?.height)add(say("Resolution","Разрешение"),v.width+" × "+v.height);add(say("Audio tracks","Звуковые дорожки"),String(streams.filter(s=>s.codec_type==="audio").length));add(say("Subtitle tracks","Дорожки субтитров"),String(streams.filter(s=>s.codec_type==="subtitle").length));}).catch(()=>{}); }
+  if(scope==="item"){add(say("Series","Сериал"),displaySeriesName(row));add(say("Episode","Серия"),formatCode(row));}
+  add(say("Runtime","Продолжительность"),data.details?.runtime?data.details.runtime+say(" min"," мин"):null);
   const tvTitle=scope==="item"?displaySeriesName(row):data.title;
-  fields.after(cinemaReferenceLinks(tvTitle,data.year||row.year,"series",
-   data.providerIds?.Imdb||row.manualMatch?.providerIds?.Imdb||row.jellyfinIdentity?.providerIds?.Imdb||""));
+  fields.after(discoverySearchSources(tvTitle,data.details?.genres||[],data.year||row.year,
+   data.providerIds?.Imdb||row.manualMatch?.providerIds?.Imdb||row.jellyfinIdentity?.providerIds?.Imdb||"","series"));
   fields.after(personCreditsPanel(dialog,row,scope,data.details?.people));
   message.textContent="";
 }
@@ -4330,7 +4322,7 @@ function decorateDiscover(){
  discoverChevron.textContent=discoverMinimized?"▸":"▾";
 }
 // Both full details and Metro/Discover previews must offer the same collection routes.
-function appendCollectionNavigation(actions,dialog,row){
+function appendCollectionNavigation(actions,dialog,row,includeAll=false){
  const api=window.DKCollections;
  const groups=[...(api?.groups()||[]),...(api?.smartCollectionGroups(catalogueKind("movie").filter(cinemaEligible))||[])];
  const id=preferredId(row.id),seen=new Set();
@@ -4342,12 +4334,13 @@ function appendCollectionNavigation(actions,dialog,row){
   window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage="collections";collectionBrowseId=seriesKey(group.name);selectedSeries=null;selectedSeason=null;visibleCount=72;collectionFilter={kind:"",value:"",query:"",saved:false};void render();
  };
  for(const group of matches)actions.append(cinemaButton("Open "+api.displayName(group.name),"Open "+api.displayName(group.name),()=>go("collections",group)));
- actions.append(cinemaButton("All Collections","All Collections",()=>go("collections")),cinemaButton("Go to Library","Go to Library",()=>go("home")));
+ if(includeAll)actions.append(cinemaButton("Go to Collections","Go to Collections",()=>go("collections")));actions.append(cinemaButton("Go to Library","Go to Library",()=>go("home")));
 }
 function openDiscoverDetails(chosen,tileId="discover"){
  if(!chosen||!Array.isArray(chosen.genres)){if(!cinema||homePage!=="home"||discoverMinimized||!discoverSelection)return;chosen=discoverSelection;}
  document.getElementById("dkDiscoverDetailsDialog")?.close();
  document.getElementById("dkDiscoverDetailsDialog")?.remove();
+ if(chosen.local){void showMovieDetails(chosen.local,false,tileId);return;}
  const dialog=create("dialog","dk-discover-details-dialog");dialog.id="dkDiscoverDetailsDialog";
  dialog.setAttribute("aria-label","Discover: "+chosen.name);
  const head=create("div","dk-discover-details-head");
@@ -4357,18 +4350,7 @@ function openDiscoverDetails(chosen,tileId="discover"){
  info.append(create("p","dk-discover-details-meta",[chosen.kind==="series"?"TV Series":"Movie",chosen.year,...chosen.genres.slice(0,4)].filter(Boolean).join(" · ")));
  if(chosen.description)info.append(create("p","dk-discover-details-description",chosen.description));
  const actions=create("div","dk-discover-details-actions"),historyCard=window.DKLiveTileUsesInformationCard(tileId);
- if(chosen.local){
-  const detailsLabel=chosen.local.kind==="tv"?"Episode Details":"Movie Details";
-  const playLabel=historyCard?(chosen.local.kind==="tv"?"▶ Play Episode":"▶ Play Movie"):"▶ Play";
-  actions.append(cinemaButton(playLabel,playLabel,()=>{dialog.close();void openVideo(chosen.local);}),
-   cinemaButton(detailsLabel,detailsLabel,()=>{dialog.close();contextRow=chosen.local;contextSeries=false;void showMovieDetails();}));
-  if(historyCard&&chosen.local.kind==="tv"){
-   actions.append(cinemaButton("Go to Show","Go to Show",()=>{dialog.close();void goToShow(chosen.local,false);}),cinemaButton("Go to Season","Go to Season",()=>{dialog.close();void goToShow(chosen.local,true);}));
-  }
- }
- if(tileId==="dkNavWatch")actions.append(cinemaButton("Go to Favourites","Go to Favourites",()=>{dialog.close();navigateCinema("watch");}));
-  if(tileId==="dkNavCollections"&&chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
- else {const label=historyCard?"Go to Library":"Library";actions.append(cinemaButton(label,label,()=>{dialog.close();navigateCinema("home");}));}
+ const label=historyCard?"Go to Library":"Library";actions.append(cinemaButton(label,label,()=>{dialog.close();navigateCinema("home");}));
  info.append(actions);
  info.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer({title:chosen.name,year:chosen.year,kind:chosen.kind,id:previewID(chosen.imdbId)})),
   discoverySearchSources(chosen.name,chosen.genres,chosen.year,chosen.imdbId,chosen.kind));
@@ -5837,7 +5819,7 @@ function connect(){
   $("reclassifyMedia").addEventListener("click",()=>void reclassifyDialog());
   if(nativeBridge?.metadataRequest){$("jellyfinPower")?.addEventListener("click",()=>void toggleJellyfinPower());paintJellyfinState({state:"unknown",enabled:false,controllable:false});void pollJellyfin();setInterval(pollJellyfin,2000);}
   $("movieDetailsClose").addEventListener("click",()=>$("movieDetailsDialog").close());
-  $("movieDetailsDialog").addEventListener("close",()=>{detailMovieId=null;const poster=$("movieDetailsPoster");if(poster?.dataset.url){URL.revokeObjectURL(poster.dataset.url);delete poster.dataset.url;poster.removeAttribute("src");poster.hidden=true;}clearBackdrop($("movieDetailsDialog"));const p=$("movieDetailsDialog").querySelector(".dk-person-credits");p?.dispose?.();p?.remove();});
+  $("movieDetailsDialog").addEventListener("close",()=>{detailMovieId=null;discoveryServicePickerCleanup?.();discoveryServicePickerCleanup=null;const poster=$("movieDetailsPoster");if(poster?.dataset.url){URL.revokeObjectURL(poster.dataset.url);delete poster.dataset.url;poster.removeAttribute("src");poster.hidden=true;}clearBackdrop($("movieDetailsDialog"));const p=$("movieDetailsDialog").querySelector(".dk-person-credits");p?.dispose?.();p?.remove();});
   $("markWatched").addEventListener("click",()=>markContext(true));
   $("markUnwatched").addEventListener("click",()=>markContext(false));
   $("watchedFilter").addEventListener("change",event=>{watchedFilter=event.target.value;visibleCount=72;void render();});
