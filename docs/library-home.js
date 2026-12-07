@@ -2043,6 +2043,13 @@ async function hideContinueRow(row){
 async function removeContinueWatching(){const row=contextRow;hideContextMenu();return hideContinueRow(row);}
 async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:null;visibleCount=72;await render();recordNavigation();return true;}
 window.DKGoToShow=goToShow;
+// Shared navigation entries for every existing media live-tile context menu.
+window.DKLiveTileNavigation=(selection,action)=>{
+ const row=selection?.local;if(!row?.id)return;
+ const details=()=>{const latest=catalogueItem(row.id);if(latest)void showMovieDetails(latest,false);};
+ if(row.kind==="movie")action("Go to Film",details);
+ else if(row.kind==="tv"){action("Go to Show",()=>void goToShow(row,false));action("Go to Season",()=>void goToShow(row,true));action("Go to Episode",details);}
+};
 // A title hit is consumed before the tile's playback or drag handler.
 window.DKHandleLiveShowClick=(event,selection)=>{
  const link=event.target?.closest?.("[data-dk-show-link]");
@@ -2055,6 +2062,7 @@ window.DKHandleLiveShowClick=(event,selection)=>{
 function openLiveTileMedia(selection,tileId){
  if(selection?.radioStationId)return window.DKLiveTV?.playMetroRadio(selection);
  const row=selection?.local&&catalogueItem(selection.local.id);
+ if(tileId==="dkNavLibrary"||tileId==="next"){if(!row&&selection?.local)return;return openDiscoverDetails(row?{...selection,local:row}:selection,tileId);}
  if(row&&(tileId==="resume"||row.kind==="tv"))return openVideo(row);
  return openDiscoverDetails(selection,tileId);
 }
@@ -4305,14 +4313,18 @@ function openDiscoverDetails(chosen,tileId="discover"){
  const info=create("div","dk-discover-details-body");
  info.append(create("p","dk-discover-details-meta",[chosen.kind==="series"?"TV Series":"Movie",chosen.year,...chosen.genres.slice(0,4)].filter(Boolean).join(" · ")));
  if(chosen.description)info.append(create("p","dk-discover-details-description",chosen.description));
- const actions=create("div","dk-discover-details-actions");
+ const actions=create("div","dk-discover-details-actions"),historyCard=tileId==="dkNavLibrary"||tileId==="next";
  if(chosen.local){
   const detailsLabel=chosen.local.kind==="tv"?"Episode Details":"Movie Details";
-  actions.append(cinemaButton("▶ Play","▶ Play",()=>{dialog.close();void openVideo(chosen.local);}),
+  const playLabel=historyCard?(chosen.local.kind==="tv"?"▶ Play Episode":"▶ Play Movie"):"▶ Play";
+  actions.append(cinemaButton(playLabel,playLabel,()=>{dialog.close();void openVideo(chosen.local);}),
    cinemaButton(detailsLabel,detailsLabel,()=>{dialog.close();contextRow=chosen.local;contextSeries=false;void showMovieDetails();}));
+  if(historyCard&&chosen.local.kind==="tv"){
+   actions.append(cinemaButton("Go to Show","Go to Show",()=>{dialog.close();void goToShow(chosen.local,false);}),cinemaButton("Go to Season","Go to Season",()=>{dialog.close();void goToShow(chosen.local,true);}));
+  }
  }
  if(tileId==="dkNavCollections"&&chosen.local?.kind==="movie"&&cinema)appendCollectionNavigation(actions,dialog,chosen.local);
- else actions.append(cinemaButton("Library","Library",()=>{dialog.close();navigateCinema("home");}));
+ else {const label=historyCard?"Go to Library":"Library";actions.append(cinemaButton(label,label,()=>{dialog.close();navigateCinema("home");}));}
  info.append(actions);
  info.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer({title:chosen.name,year:chosen.year,kind:chosen.kind,id:previewID(chosen.imdbId)})),
   discoverySearchSources(chosen.name,chosen.genres,chosen.year,chosen.imdbId,chosen.kind));
