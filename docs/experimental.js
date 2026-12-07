@@ -18,12 +18,31 @@
  const byId=new Map(catalog.map(t=>[t.id,t]));
  const colors=["#176f9f","#ad2449","#6942ad","#006eaa","#a64c19","#a92267","#087c79","#236bba","#287c35","#663a9b","#067b85","#9b4e21","#506379","#297543","#18558d","#3d4659"];
  const makeTile=id=>({id,size:byId.get(id).size,color:byId.get(id).color,live:true});
- function defaults(){return {theme:"app",density:"normal",groups:[
-  {id:"media",name:"Media Centre",tiles:["dkNavLibrary","tabMovies","tabTV","dkNavWatch","dkNavCollections"].map(makeTile)},
-  {id:"discover",name:"Discover",tiles:["discover","resume","next"].map(makeTile)},
-  {id:"broadcast",name:"Entertainment",tiles:["showPlayer","libraryLiveTV","libraryRadio","dkNavRecordings"].map(makeTile)},
-  {id:"tools",name:"Tools",tiles:["dkNavStudio","dkNavAddons","dkNavSkins","librarySettings","dkSidebarServer"].map(makeTile)}
- ]};}
+ // Balanced factory layout: two six-column media panels and full-width utility row.
+ function defaults(){
+  const tile=(id,size,x,y,w,h)=>({...makeTile(id),size,x,y,...(w?{w,h}:{})});
+  return {theme:"app",density:"normal",groups:[
+   {id:"media",name:"Media Centre",tiles:[tile("resume","large",0,0),tile("next","medium",4,0),tile("showPlayer","medium",4,2),tile("dkNavLibrary","wide",0,4),tile("dkNavCollections","medium",4,4)]},
+   {id:"discover",name:"Discover",tiles:[tile("discover","large",0,0),tile("dkNavWatch","medium",4,0),tile("libraryLiveTV","medium",4,2),tile("tabMovies","medium",0,4),tile("tabTV","medium",2,4),tile("libraryRadio","medium",4,4)]},
+   {id:"tools",name:"Tools",columns:12,tiles:[tile("dkNavStudio","wide",0,0),tile("dkNavRecordings","wide",4,0),tile("librarySettings","medium",8,0),tile("dkNavAddons","small",10,0),tile("dkNavSkins","small",11,0),tile("dkSidebarServer","small",10,1,2,1)]}
+  ]};
+ }
+ const DEFAULT_LAYOUT_VERSION=1;
+ function activateBalancedDefault(layout,state,hadLayout){
+  if(state.defaultLayoutVersion>=DEFAULT_LAYOUT_VERSION)return {...state,layout};
+  const named={...state.named},profiles={...state.profiles},fit={...state.fit},spacing={...state.spacing};
+  if(hadLayout){
+   if(Object.keys(named).length>=100)return {...state,layout};
+   let id="user-before-balanced-default-v1",n=2;while(Object.hasOwn(named,id))id="user-before-balanced-default-v1-"+n++;
+   let name="Previous Windows Layout",suffix=2;while(Object.values(named).some(x=>x.name.toLowerCase()===name.toLowerCase()))name="Previous Windows Layout "+suffix++;
+   const previousFit=fit[state.active]??named[state.active]?.fit??"fill",previousSpacing=spacing[state.active]??named[state.active]?.spacing??6;
+   const saved=normalize(layout),style=named[state.active]?.style||state.active;
+   named[id]={name,saved,fit:previousFit===true?"proportional":previousFit===false?"manual":previousFit,spacing:previousSpacing,style:Object.hasOwn(presets,style)?style:"custom"};
+   profiles[id]=normalize(saved);fit[id]=named[id].fit;spacing[id]=previousSpacing;
+  }
+  const next=defaults();profiles.classic=normalize(next);fit.classic="fill";spacing.classic=6;
+  return {layout:next,active:"classic",named,profiles,fit,spacing,defaultLayoutVersion:DEFAULT_LAYOUT_VERSION};
+ }
  const presets={"all":"All-in-One","classic":"Classic Metro","media":"Media Dashboard","uniform":"Uniform Grid","list":"Compact List","custom":"Custom Layout"};
  function presetLayout(id){const base=defaults();if(id==="classic"||id==="custom")return base;const order=id==="media"?["showPlayer","resume","next","discover",...catalog.map(t=>t.id).filter(x=>!["showPlayer","resume","next","discover"].includes(x))]:catalog.map(t=>t.id);const tiles=order.map(makeTile);for(const [i,t] of tiles.entries()){if(id==="all"){t.w=1;t.h=1;t.x=i%6;t.y=Math.floor(i/6);}else if(id==="uniform"){t.w=2;t.h=2;t.x=(i%3)*2;t.y=Math.floor(i/3)*2;}else if(id==="list"){t.w=6;t.h=1;t.x=0;t.y=i;}else if(id==="media"){t.w=["showPlayer","resume"].includes(t.id)?4:2;t.h=["showPlayer","resume"].includes(t.id)?3:2;}}return {...base,groups:[{id:"workspace",name:presets[id],tiles}]};}
  function normalize(raw){
@@ -157,13 +176,13 @@
  }
  function open({mount=null,launch=()=>{},onClose=()=>{},getLive=()=>({}),getMedia=async()=>null,openMedia=()=>{},mediaAction=async()=>false}={}){
   if(document.getElementById("dkExperimental"))return;
-  let layout;try{const saved=localStorage.getItem(key),older=localStorage.getItem(previousKey)||localStorage.getItem(legacyKey);layout=saved?normalize(JSON.parse(saved)):older?migrate(JSON.parse(older)):defaults();if(localStorage.getItem("dk-kinehall.metro-utility-size.v1")!=="yes"){upgradeUtilitySizes(layout);localStorage.setItem(key,JSON.stringify(layout));localStorage.setItem("dk-kinehall.metro-utility-size.v1","yes");}}catch(_){layout=defaults();}
-  const presetKey=key+".presets";let activePreset="custom",profiles={},fitOptions={},spacingOptions={},named={},fitSchema=0;
+  let layout,hadLayout=false;try{const saved=localStorage.getItem(key),older=localStorage.getItem(previousKey)||localStorage.getItem(legacyKey);hadLayout=!!(saved||older);layout=saved?normalize(JSON.parse(saved)):older?migrate(JSON.parse(older)):defaults();if(localStorage.getItem("dk-kinehall.metro-utility-size.v1")!=="yes"){upgradeUtilitySizes(layout);localStorage.setItem(key,JSON.stringify(layout));localStorage.setItem("dk-kinehall.metro-utility-size.v1","yes");}}catch(_){layout=defaults();}
+  const presetKey=key+".presets";let activePreset="custom",profiles={},fitOptions={},spacingOptions={},named={},fitSchema=0,defaultLayoutVersion=0;
   const knownPreset=id=>Object.hasOwn(presets,id)||Object.hasOwn(named,id);
   const presetName=id=>named[id]?.name||presets[id]||"Custom Layout";
   const presetStyle=id=>named[id]?.style||id;
   const presetBase=id=>named[id]?normalize(named[id].saved):presetLayout(id);
-  try{const p=JSON.parse(localStorage.getItem(presetKey)||"null");if(p){named=readNamedLayouts(p.named);profiles=p.profiles||{};fitOptions=p.fit||{};fitSchema=p.fitSchema||0;spacingOptions=p.spacing||{};if(knownPreset(p.active)){activePreset=p.active;layout=profiles[activePreset]?normalize(profiles[activePreset]):presetBase(activePreset);}}}catch(_){}
+  try{const p=JSON.parse(localStorage.getItem(presetKey)||"null");if(p){named=readNamedLayouts(p.named);profiles=p.profiles||{};fitOptions=p.fit||{};fitSchema=p.fitSchema||0;defaultLayoutVersion=Number(p.defaultLayoutVersion)||0;hadLayout=true;spacingOptions=p.spacing||{};if(knownPreset(p.active)){activePreset=p.active;layout=profiles[activePreset]?normalize(profiles[activePreset]):presetBase(activePreset);}}}catch(_){}
   // Enable proportional fit once for the currently selected layout, without touching its tiles.
   if(fitSchema<2){fitOptions[activePreset]="fill";fitSchema=2;}
   // Restore the exact pre-Cinema saved layout once, without changing tile properties.
@@ -184,6 +203,8 @@
     }
    }else restoring=true; // User already selected another layout; leave it alone.
   }}catch(_){}
+  const activation=activateBalancedDefault(layout,{active:activePreset,named,profiles,fit:fitOptions,spacing:spacingOptions,defaultLayoutVersion},hadLayout);
+  layout=activation.layout;activePreset=activation.active;named=activation.named;profiles=activation.profiles;fitOptions=activation.fit;spacingOptions=activation.spacing;defaultLayoutVersion=activation.defaultLayoutVersion;
   const el=(tag,cls="",value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
   const btn=(parent,label,fn,cls="")=>{const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);parent.append(b);return b;};
   const dlg=el(mount?"section":"dialog","dk-experimental dk-menu-no-resize dk-metro"+(mount?" dk-home-tiles":""));dlg.id="dkExperimental";dlg.setAttribute("aria-label","Windows tile workspace");
@@ -224,7 +245,7 @@
    const h=tileHistory.get(id),i=(h?.index??-1)+dir;if(h&&i>=0&&i<h.items.length){h.index=i;publishMedia(id,h.items[i],false);arm(id);return;}
    if(dir>0)void refreshOne(tile,true);
   }let metricKey="",editing=false,disposed=false,drag=null,suppress=0,cols=6,groupCount=1,cell=60,columnStep=66,gap=6,priority=layout.priority||null,menu=null,mediaTimer=null,menuCleanup=null,rotating=false;
-  const save=()=>{layout.priority=priority;try{profiles[activePreset]=JSON.parse(JSON.stringify(layout));localStorage.setItem(key,JSON.stringify(layout));localStorage.setItem(presetKey,JSON.stringify({active:activePreset,profiles,fit:fitOptions,fitSchema,spacing:spacingOptions,named}));}catch(_){status.textContent="Layout could not be saved.";}};const snapshot=()=>{undo.push(JSON.stringify(layout));if(undo.length>30)undo.shift();};
+  const save=()=>{layout.priority=priority;try{profiles[activePreset]=JSON.parse(JSON.stringify(layout));localStorage.setItem(key,JSON.stringify(layout));localStorage.setItem(presetKey,JSON.stringify({active:activePreset,profiles,fit:fitOptions,fitSchema,spacing:spacingOptions,named,defaultLayoutVersion}));}catch(_){status.textContent="Layout could not be saved.";}};const snapshot=()=>{undo.push(JSON.stringify(layout));if(undo.length>30)undo.shift();};
   function setEditing(value){value=!!value&&!layout.locked;if(drag)endPointer(null,true);editing=value;dlg.classList.toggle("dk-metro-editing",editing);}
   const fitMode=()=>{const v=fitOptions[activePreset]??named[activePreset]?.fit??"fill";return v===true?"proportional":v===false?"manual":v;};
   const fitEnabled=()=>fitMode()!=="manual";
@@ -471,5 +492,5 @@
   if(!mount)dlg.addEventListener("close",dlg.dkDispose,{once:true});
   seedMissing();paint();save();if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
  }
- return {open,defaults,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
+ return {open,defaults,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
 });

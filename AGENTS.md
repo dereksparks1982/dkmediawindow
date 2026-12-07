@@ -70,3 +70,7 @@ Purple remains the default for controls and live tiles. Use metallic gold (#d4af
 ## Owner-approved Windows layout corrections
 
 Keep only the original Favourites live tile. Remove obsolete favoritesAll from saved layout normalization; do not alter stored favourites or move other tiles. Keep categorised Favourites page including saved TV and radio. Do not extend existing tile playback/rotation without further approval. Hide Media Centre, Discover and Tools section headings without removing groups. Title/episode stars stay adjacent to their text and visible in small tiles; truncate text only as needed. Drag and menu resize share resizePlan/resizeFromDrag on both Windows and sidebar; locked tiles and noncolliding neighbours stay in place, resize preview snaps, changes save once on release, no viewport refit caused by ordinary tile edits. Existing menu functions retained.
+
+## Owner-approved balanced Windows default
+
+Factory Windows layout: two six-column media groups, Continue Watching and Discover large (4×4), Library wide (4×2), Up Next/Player/Collections/Favourites/Live TV/Movies/TV Shows/Radio medium (2×2). Full-width lower utility group: Studio/DVR wide, Settings medium, Add-ons/Skins small, Server 2×1. Keep headings hidden. Versioned one-time activation preserves previous working layout as a named layout, plus all existing named layouts and media data. Never reapply on each launch; no sidebar layout change. If named-layout capacity is full, retain current layout instead of losing a saved layout.
