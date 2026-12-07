@@ -27,3 +27,11 @@ Treat any recurrence as a regression. Do not report the playback bug fixed until
 ## Layout protection (mandatory)
 
 Do not change menus, button arrangements, layout geometry or saved layouts without explicit owner approval. Purple is a colour palette on the existing Metro layout, not a separate layout mode. VLC work and metadata/trailer changes must preserve this distinction.
+
+## Radio and TV live tile navigation (mandatory)
+
+- Clicking a Radio live tile on Windows or the sidebar must open the Radio Guide at the exact displayed station ID, select/highlight that station, move to its actual page and scroll its row into view. It must remain selected through asynchronous directory loading and guide refreshes; never leave the user on a previously browsed page or silently select a different playing station. Home autoplay controls tuning only, not locating. The user must be able to favourite the exact displayed station using its existing star.
+- The Radio mini-player favourite star belongs immediately after the station name and information, on the left, never beside volume or Full Player. Show the full station name and information; wrap long text instead of ellipsising. Keep the remaining controls and their existing arrangement.
+- TV live tiles must likewise open and highlight the exact displayed channel in the guide.
+- The displayed show name is a direct link to that show's Library view, not episode playback or details. Keep the independent show and episode favourite stars. Episode context menus must offer Go to Show and Go to Season, using the exact catalogue identity and season, preserving all existing menu commands. This applies to the Player, Library and live tiles.
+- Regression coverage must exercise a station on a different guide page, asynchronous refresh and stale callbacks, autoplay off, and two shows with the same title but different catalogue identities. Do not redesign the interface to implement these navigation actions.
