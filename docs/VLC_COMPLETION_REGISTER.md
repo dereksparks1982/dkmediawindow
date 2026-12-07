@@ -299,3 +299,8 @@ Six elementary audio conversion profiles: DTS, MLP, TrueHD, native MP2, aptX and
 ### VLC-C05 surround audio exports (1.353.0)
 
 Seven surround export profiles: DTS 5.1, MLP 5.1 at 48/96 kHz, TrueHD 5.1 at 48/96 kHz, AC-3 5.1 and E-AC-3 5.1. MLP uses rear channels; other profiles use side channels. Fixed output channel layouts may remix the source and do not create discrete surround information from stereo. Added exact rate/layout/stream verification; repaired the conversion probe whitelist for raw MJPEG, DTS, MLP, TrueHD, aptX and aptX HD from the preceding builds. All seven system FFmpeg synthetic six-channel tone exports passed strict decoding and whitelisted ffprobe codec/rate/layout checks. Packaged runtime and UI tests remain pending. DTS/MLP/TrueHD encoders remain upstream experimental. No new VLC module classification.
+
+
+### VLC-C05 eight-channel audio exports (1.354.0)
+
+Eight native eight-channel audio export profiles: FLAC 24-bit 7.1 at 48/96/192 kHz, WAV 24-bit PCM 7.1 at 48 kHz, WAV 32-bit float PCM 7.1 at 96 kHz, WavPack 32-bit 7.1 at 96 kHz, Ogg Opus 7.1 at 48 kHz, and ALAC 24-bit 7.1(wide) at 96 kHz. Added output bit-depth validation where applicable and FLAC to the output inspection whitelist. All eight synthetic eight-channel tone exports passed system FFmpeg encoding, strict decoding and ffprobe layout/rate/codec checks; integer bit depths checked where reported. These fixed-layout presets may remix input; ALAC wide layout differs from standard 7.1. The tested FFmpeg MLP/TrueHD encoders support at most six channels, so no eight-channel MLP/TrueHD preset was enabled. Installed runtime tests remain pending; no new VLC module assessment.

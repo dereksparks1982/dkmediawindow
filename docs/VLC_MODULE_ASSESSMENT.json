@@ -683,16 +683,22 @@
   "flac": {
     "status": "partial",
     "evidence": [
-      "maintenance/check_mpv_gapless.py"
+      "maintenance/check_mpv_gapless.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified."
+    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "flacsys": {
     "status": "partial",
     "evidence": [
-      "maintenance/check_mpv_gapless.py"
+      "maintenance/check_mpv_gapless.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified."
+    "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "fps": {
     "status": "partial",
@@ -979,9 +985,12 @@
   "lpcm": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/professional-audio.cjs"
+      "desktop/tests/professional-audio.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified."
+    "notes": "Professional PCM output planning at 48 kHz and 16/24-bit with channel preservation/splitting; full native audio conversion and DVD LPCM decode unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "lua": {
     "status": "partial",
@@ -1172,9 +1181,12 @@
   "mux_wav": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified."
+    "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "normvol": {
     "status": "partial",
@@ -1245,9 +1257,12 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/codec-policy.cjs",
-      "desktop/tests/vlc-large-native-batch.cjs"
+      "desktop/tests/vlc-large-native-batch.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified. Native Ogg Opus export added. System FFmpeg fixture only; installed acceptance pending."
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified. Native Ogg Opus export added. System FFmpeg fixture only; installed acceptance pending. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "os2drive": {
     "status": "platform-specific",
@@ -1310,9 +1325,12 @@
   "packetizer_flac": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: flac. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: flac. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "packetizer_h264": {
     "status": "research",
@@ -2089,9 +2107,12 @@
   "wav": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
-    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+    "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
   },
   "wave": {
     "status": "partial",
