@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Up Next fallback artwork: soft purple double-arrow media frame and filmstrip, fitted to the standard tile aspect with margins (240×220 WebP). Existing live artwork takes priority. No layout, playback or queue changes. Installed visual verification pending.
+
 Owner-approved matte purple stacked-books Library fallback replaces its generic glyph using the existing utility artwork layer. Exact approved art fitted to the wide tile with generous margins (352×160 WebP); actual media artwork supersedes it. No layout or other tile changes. Installed visual verification pending.
 
 Owner-approved Continue Watching fallback replaces the generic play glyph with the exact smaller neon play/progress artwork (480px WebP). It uses the existing utility artwork layer, contained to preserve its compact scale; actual media art supersedes it. No tile layout, arrow, playback, profile, or Continue Watching ordering changes. Installed visual verification pending.
