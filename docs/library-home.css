@@ -1224,12 +1224,13 @@ html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .librar
 .dk-discover-details-dialog::backdrop{background:#0009}
 .dk-discover-details-head{
  display:flex;align-items:center;gap:14px;justify-content:space-between;
- background:#203b5f;padding:13px 16px;cursor:move;user-select:none;touch-action:none;
+ background:#d4af37;color:#211807;padding:13px 16px;cursor:move;user-select:none;touch-action:none;
  position:sticky;top:0;z-index:2;
 }
 .dk-discover-details-head h2{
- font-size:clamp(18px,2.4vw,26px);line-height:1.16;margin:0;
+ color:#211807;font-size:clamp(18px,2.4vw,26px);line-height:1.16;margin:0;
 }
+.dk-discover-details-head .dk-inline-favorite{text-shadow:0 0 2px #211807,0 1px 2px #211807,0 -1px 2px #211807;}
 .dk-discover-details-close{
  color:white;background:#9c2631;border:1px solid #d8a8ad;border-radius:7px;
  font-size:23px;line-height:1;min-width:35px;min-height:35px;cursor:pointer;
