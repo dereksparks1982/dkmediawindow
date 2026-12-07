@@ -1,5 +1,5 @@
 /* Semantic controls are exempt from generic menu surfaces. First layer wins for !important. */
-@layer dk-semantic-controls, dk-metro-controls;
+@layer dk-semantic-controls, dk-purple-palette, dk-metro-controls;
 /* Queue cards have a fixed white surface, not a menu-button theme. */
 @layer dk-semantic-controls {
  html.dk-standalone body #page-player .queue li:not(.queue-empty){background:#fff!important;background-image:none!important;color:#111!important}
@@ -634,12 +634,15 @@ html.dk-standalone body #liveTvPanel.dk-radio-page .dk-radio-mini button.dk-radi
 
 /* DK Purple: a selectable program-wide palette. Saved individual colours are
    retained and override the palette; white queue cards and transport glyphs remain functional. */
-html[data-dk-appearance="purple"]{--dk-bg-a:#1d1428;--dk-bg-b:#332046;--dk-bg-c:#100b18;--dk-theme-panel:#292039;--dk-theme-button:#7935b8;--dk-theme-line:#9659cb;--dk-theme-accent:#c084fc;--dk-spectrum-a:#e9d5ff;--dk-spectrum-b:#a855f7;--dk-spectrum-c:#d8b4fe;--dk-brand-royal:#7935b8;--dk-action-gold:#7935b8;--accent:#a855f7;--accent2:#c084fc}
-html.dk-standalone[data-dk-appearance="purple"] body :is(button,a.btn,summary.btn):not(:is(.item-play,.library-card,.dk-library-open-card,.dk-favorite-star,.dk-queue-favorite,.dk-live-save,.dk-radio-poster-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.icon-btn,.remove,.queue-grip,.dk-chapter-marker,.dk-player-resize,.dk-player-reset,#dkNowFavourite,#dkEpisodeFavourite,#dkMiniTVFavourite,.queue-artwork)){background-color:var(--dk-personal-custom,var(--dk-secondary-colour,#7935b8))!important;background-image:none!important;color:#fff!important;border-color:#9659cb!important}
-html.dk-standalone[data-dk-appearance="purple"] body #dkExperimental.dk-metro button.dk-metro-tile{background-color:var(--dk-tile-custom,#7935b8)!important;background-image:none!important;color:#fff!important;border-color:transparent!important}
-html.dk-standalone[data-dk-appearance="purple"] body #dkExperimental.dk-metro button.dk-metro-tile.dk-metro-art{background-color:var(--dk-tile-custom,#7935b8)!important;background-image:linear-gradient(0deg,#000c 0%,#0003 38%,transparent 75%),var(--art,none)!important;background-size:cover!important;background-position:center!important}
-html.dk-standalone[data-dk-appearance="purple"] body #dkCinemaSidebar button.dk-cinema-nav-button{background:var(--dk-sidebar-tile-color,#7935b8)!important;color:#fff!important;border-color:transparent!important}
-html.dk-standalone[data-dk-appearance="purple"] body :is([data-dk-personal-action],#dkMetroOpen,#dkMetroQueue,#dkMetroMore,#returnToLibrary){--dk-personal-role:#7935b8;--metro-top-role:#7935b8;background:var(--dk-personal-custom,#7935b8)!important;color:#fff!important}
+html[data-dk-palette="purple"]{--dk-bg-a:#1d1428;--dk-bg-b:#332046;--dk-bg-c:#100b18;--dk-theme-panel:#292039;--dk-theme-button:#7935b8;--dk-theme-line:#9659cb;--dk-theme-accent:#c084fc;--dk-spectrum-a:#e9d5ff;--dk-spectrum-b:#a855f7;--dk-spectrum-c:#d8b4fe;--dk-brand-royal:#7935b8;--dk-action-gold:#7935b8;--accent:#a855f7;--accent2:#c084fc}
+@layer dk-purple-palette {
+html.dk-standalone[data-dk-palette="purple"] body :is(button,a.btn,summary.btn):not(:is(.item-play,.library-card,.dk-library-open-card,.dk-favorite-star,.dk-queue-favorite,.dk-live-save,.dk-radio-poster-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.icon-btn,.remove,.queue-grip,.dk-chapter-marker,.dk-player-resize,.dk-player-reset,#dkNowFavourite,#dkEpisodeFavourite,#dkMiniTVFavourite,.queue-artwork,.screen .controls button,.screen .controls summary,.dk-episode-favourite,.dk-tile-arrow,.dk-library-tile-actions button,.dk-shelf-scroll-arrow)){background-color:var(--dk-personal-custom,var(--dk-secondary-colour,#7935b8))!important;background-image:none!important;color:#fff!important;border-color:#9659cb!important}
+html.dk-standalone[data-dk-palette="purple"] body #dkExperimental.dk-metro button.dk-metro-tile{background-color:var(--dk-tile-custom,#7935b8)!important;background-image:none!important;color:#fff!important;border-color:transparent!important}
+html.dk-standalone[data-dk-palette="purple"] body #dkExperimental.dk-metro button.dk-metro-tile.dk-metro-art{background-color:var(--dk-tile-custom,#7935b8)!important;background-image:linear-gradient(0deg,#000c 0%,#0003 38%,transparent 75%),var(--art,none)!important;background-size:cover!important;background-position:center!important}
+html.dk-standalone[data-dk-palette="purple"] body #dkCinemaSidebar button.dk-cinema-nav-button{background:var(--dk-sidebar-tile-color,#7935b8)!important;color:#fff!important;border-color:transparent!important}
+html.dk-standalone[data-dk-palette="purple"] body :is([data-dk-personal-action],#dkMetroOpen,#dkMetroQueue,#dkMetroMore,#returnToLibrary){--dk-personal-role:#7935b8;--metro-top-role:#7935b8;background:var(--dk-personal-custom,#7935b8)!important;color:#fff!important}
 
-html.dk-standalone[data-dk-appearance="purple"] body [data-dk-personal-action]{background:var(--dk-personal-custom,var(--dk-secondary-colour,#7935b8))!important}
-html.dk-standalone[data-dk-appearance="purple"] body #dkCinemaSidebar button#dkNavHome{background:var(--dk-sidebar-tile-color,var(--dk-home-custom,#7935b8))!important;color:#fff!important}
+html.dk-standalone[data-dk-palette="purple"] body [data-dk-personal-action]{background:var(--dk-personal-custom,var(--dk-secondary-colour,#7935b8))!important}
+html.dk-standalone[data-dk-palette="purple"] body #dkCinemaSidebar button#dkNavHome{background:var(--dk-sidebar-tile-color,var(--dk-home-custom,#7935b8))!important;color:#fff!important}
+
+}
