@@ -115,6 +115,8 @@ def sync(root, codec_source=None):
                 "icons/dk-media-player-512.png","icons/dk-media-player-128.png","icons/favicon.ico",
                 "images/faceted-buttons/blue.png","images/faceted-buttons/white.png","images/faceted-buttons/red.png",
                 "images/faceted-buttons/blue-square.png","images/faceted-buttons/white-square.png","images/faceted-buttons/red-square.png"}
+    # Owner-approved utility artwork must be present and verified in the archive.
+    required.update({"assets/local-utility-art/studio.webp", "assets/local-utility-art/dvr.webp", "assets/local-utility-art/settings.webp", "assets/local-utility-art/server.webp"})
     if not required.issubset(docs_map):
         raise RuntimeError("Missing original web player resources: " +
                            str(sorted(required - docs_map.keys())))

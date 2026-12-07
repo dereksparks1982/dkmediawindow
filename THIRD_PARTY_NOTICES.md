@@ -78,3 +78,7 @@ Adapted eight base-level national subsets from VideoLAN VLC 3.0.21 [`modules/cod
 `docs/vendor/python-vlc/vlc.py`: unmodified generated Python bindings 3.0.21203 for LibVLC 3.0.21, [oaubert/python-vlc](https://github.com/oaubert/python-vlc/blob/master/generated/3.0/vlc.py), blob `4a088abc8aee581c7950ccb0e310813e876d5246`. Copyright (C) 2009–2017 the VideoLAN team; authors Olivier Aubert, Jean Brouwers and Geoff Salmon. LGPL-2.1-or-later. Full upstream license reproduced in `docs/vendor/python-vlc/COPYING` (blob `4362b49151d7b34ef83b3067a8f9c9f877d72a0e`). The native LibVLC runtime and its plugins are separate system packages with independent licenses; none is redistributed by this change.
 
 Commercial distribution must separately review the runtime's exact plugins, corresponding source and licence obligations; the optional system runtime is not shipped by this change.
+
+## Windows utility tile artwork
+
+The four owner-supplied retro images in `docs/assets/local-utility-art/` are used for Studio, DVR Centre, Settings and Server. The original files are unchanged. Individual authorship and redistribution permissions have not been established; do not treat these files as cleared for commercial distribution. Review and obtain permission or replace with cleared assets before release.
