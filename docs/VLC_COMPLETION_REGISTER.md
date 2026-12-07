@@ -282,3 +282,10 @@ Native queue fast basic 48 kHz resampling, bandlimited 44.1/96 kHz resampling, s
 ### VLC-C05 native key matte and clone previews (1.350.0)
 
 Four native video presets: blue- and green-screen greyscale key matte previews, two-view horizontal duplication and four-view duplication. Synthetic FFmpeg filter smoke checks passed on the development environment. The bluescreen and clone modules receive partial assessments only: full compositing, separate output windows, exact VLC equivalence and installed runtime tests remain open.
+
+
+### VLC-C05 elementary exports and multipart JPEG investigation (1.351.0)
+
+Five video-only elementary export profiles (raw MJPEG, MPEG-1, MPEG-2, H.264 and HEVC), with encoder/decoder/muxer/demuxer capability checks, no audio or subtitle streams, and full decode/codec/pixel verification before publication. Synthetic encode/decode/probe checks for these formats passed with development system FFmpeg; packaged converter tests and installed verification remain pending. Multipart MJPEG was investigated but not enabled: FFmpeg mpjpeg output ends with a boundary that triggers strict demux EOF failure, including after a closing-boundary experiment.
+
+Reproduction: `ffmpeg -f lavfi -i testsrc2=size=128x96:rate=25 -t 0.24 -an -pix_fmt yuvj420p -c:v mjpeg -threads 1 -f mpjpeg out.mpjpeg`; `ffmpeg -xerror -i out.mpjpeg -map 0:V:0 -f null -` fails strict EOF validation with the development FFmpeg. Resolve before enabling the profile. This is research, not implemented mux parity.

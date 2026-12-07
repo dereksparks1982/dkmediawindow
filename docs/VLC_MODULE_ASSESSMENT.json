@@ -1030,9 +1030,12 @@
   "mjpeg": {
     "status": "partial",
     "evidence": [
-      "maintenance/tests/smoke_legacy_formats.py"
+      "maintenance/tests/smoke_legacy_formats.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-export.cjs"
     ],
-    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified."
+    "notes": "Generated elementary or container fixture for the corresponding legacy format through FFmpeg decode; fixture source reviewed, not executed here; VLC-specific demux/decoder behavior unverified. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
   },
   "mkv": {
     "status": "partial",
@@ -1120,6 +1123,13 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "mux_mpjpeg": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_COMPLETION_REGISTER.md"
+    ],
+    "notes": "FFmpeg multipart JPEG muxer/demuxer evaluated on synthetic video; strict EOF decode failed. Profile intentionally excluded pending correct framing and validation. No implemented parity."
   },
   "mux_ogg": {
     "status": "partial",
@@ -1283,16 +1293,22 @@
   "packetizer_h264": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: h264. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: h264. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
   },
   "packetizer_hevc": {
     "status": "research",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: hevc. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: hevc. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
   },
   "packetizer_mlp": {
     "status": "research",
@@ -1325,9 +1341,12 @@
   "packetizer_mpegvideo": {
     "status": "partial",
     "evidence": [
-      "maintenance/tests/smoke_legacy_formats.py"
+      "maintenance/tests/smoke_legacy_formats.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-export.cjs"
     ],
-    "notes": "Generated MPEG1/2 elementary stream fixture route; independent packetizer and timestamp handling not established."
+    "notes": "Generated MPEG1/2 elementary stream fixture route; independent packetizer and timestamp handling not established. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
   },
   "packetizer_vc1": {
     "status": "research",
@@ -1735,9 +1754,12 @@
   "stream_out_es": {
     "status": "partial",
     "evidence": [
-      "desktop/codec-host.cjs"
+      "desktop/codec-host.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-elementary-export.cjs"
     ],
-    "notes": "Existing runBroadcast maps selected audio and video stream identifiers separately before muxing. Independent per-elementary-stream destinations and VLC ES module equivalence not implemented."
+    "notes": "Existing runBroadcast maps selected audio and video stream identifiers separately before muxing. Independent per-elementary-stream destinations and VLC ES module equivalence not implemented. Native video-only elementary export now available through the relevant FFmpeg muxer with capability and output validation. Independent VLC packetizer behavior and installed runtime remain unverified."
   },
   "stream_out_gather": {
     "status": "partial",
