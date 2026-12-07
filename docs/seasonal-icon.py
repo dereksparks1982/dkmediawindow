@@ -148,6 +148,9 @@ def coverage(size):
     return bytes(mask)
 
 def render_png(palette,size=256):
+    if palette=="standard" and size in (32,128,180,192,256,512):
+        path=Path(__file__).resolve().parent/"icons"/("favicon-32.png" if size==32 else "dk-media-player-%d.png"%size)
+        return path.read_bytes()
     rgb=bytes.fromhex(icon_colour(palette)[1:])
     mask=coverage(size);raw=bytearray()
     for y in range(size):
@@ -178,7 +181,7 @@ def preference(home):
 def icon_for(home,now=None,enabled=None):
     enabled=preference(home) if enabled is None else enabled
     palette=palette_for(now or dt.datetime.now(),enabled)
-    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v6-mirror-"+palette+".png")
+    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v7-neon-gold-"+palette+".png")
     if not target.is_file():
         atomic_write(target,render_png(palette))
     return target,palette

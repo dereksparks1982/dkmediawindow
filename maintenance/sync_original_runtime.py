@@ -112,7 +112,7 @@ def sync(root, codec_source=None):
                 "dvr-center.js","dvr-center.css",
                 "library-store.js","native-file.js","images/tricolour-mosaic.png",
                 "button-sound.js","assets/sound/button-click.wav",
-                "icons/dk-media-player-512.png","icons/dk-media-player-128.png","icons/favicon.ico",
+                "icons/dk-media-player-512.png","icons/dk-media-player-128.png","icons/dk-media-player-256.png","icons/favicon.ico",
                 "images/faceted-buttons/blue.png","images/faceted-buttons/white.png","images/faceted-buttons/red.png",
                 "images/faceted-buttons/blue-square.png","images/faceted-buttons/white-square.png","images/faceted-buttons/red-square.png"}
     # Owner-approved utility artwork must be present and verified in the archive.

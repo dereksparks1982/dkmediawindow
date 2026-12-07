@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved shiny purple MW monogram with metallic gold centre line: updated standard branding PNG/ICO assets, browser cache keys and Linux launcher/calendar standard icon. Raster derived from approved artwork with a reduced 192px colour palette master and interpolated icon sizes; holiday palette schedule preserved. No menu, layout or playback changes. Installed verification pending.
+
 Owner-approved menu organisation only: Windows and sidebar right-click menus, Library media context menu, player picture context seeking/A–B sections, and primary/secondary button personalisation menus consolidated. Existing command nodes and handlers retained; Resize closed on opening. Short radio menu and existing More toolbar categories unchanged (More action custom ordering remains intact). Installed visual testing pending. No icon, tile geometry, playback, or VLC changes.
 
 Owner-approved section heading fix only: exclude .dk-cinema-shelf-toggle from both generic purple button selectors and apply transparent white-text heading styling in the highest-priority semantic CSS layer, retaining keyboard focus indication. Covers Discover, Continue Watching, Up Next and all shared shelf toggles. No geometry, button behaviour, icon, menu or VLC changes. Installed visual verification pending.
