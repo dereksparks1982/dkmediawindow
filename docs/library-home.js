@@ -883,7 +883,7 @@ function paintFavoriteStar(star){
  star.textContent=active?"★":"☆";star.setAttribute("aria-pressed",String(!!active));star.title=(active?"Remove ":"Add ")+(star.dkFavoriteScope==="series"?"show":star.dkFavoriteRow?.kind==="tv"?"episode":"film")+(active?" from Favourites":" to Favourites");star.setAttribute("aria-label",star.title);
 }
 function inlineFavoriteStar(row,scope){const star=create("button","dk-favorite-star dk-inline-favorite");star.type="button";star.dkFavoriteRow=row;star.dkFavoriteScope=scope;paintFavoriteStar(star);star.addEventListener("pointerdown",e=>e.stopPropagation());star.onclick=e=>{e.preventDefault();e.stopPropagation();if(!window.DKCollections.toggle(row,scope))status("Could not save favourite.",null,true);refreshFavoriteStars();};star.addEventListener("dblclick",e=>{e.preventDefault();e.stopPropagation();});return star;}
-function episodeFavoriteHeading(node,row,episodeName){node.replaceChildren(create("span","dk-show-name",displaySeriesName(row)));if(window.DKCollections)node.append(inlineFavoriteStar(row,"series"));node.append(create("span","dk-episode-name",formatCode(row)+(episodeName?" · "+episodeName:"")));if(window.DKCollections)node.append(inlineFavoriteStar(row,"episode"));node.classList.add("dk-dual-favourite-heading");}
+function episodeFavoriteHeading(node,row,episodeName){const show=create("span","dk-show-name",displaySeriesName(row));show.title="Go to Show";show.style.cursor="pointer";show.setAttribute("role","link");show.tabIndex=0;const go=e=>{e.preventDefault();e.stopPropagation();void window.DKGoToShow(row,false);};show.addEventListener("click",go);show.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")go(e);});node.replaceChildren(show);if(window.DKCollections)node.append(inlineFavoriteStar(row,"series"));node.append(create("span","dk-episode-name",formatCode(row)+(episodeName?" · "+episodeName:"")));if(window.DKCollections)node.append(inlineFavoriteStar(row,"episode"));node.classList.add("dk-dual-favourite-heading");}
 function refreshFavoriteStars(){for(const star of document.querySelectorAll(".dk-favorite-star"))paintFavoriteStar(star);}
 
 /* Cinema previews: on-demand, one hover decoder, no changes to playback history. */
@@ -1500,6 +1500,7 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   const menu=$("libraryContextMenu");
   if(!menu||!nativeBridge||!row?.nativePath)return;
   contextRow=row;contextSeries=seriesOnly;
+  for(const [id,label,season] of [["dkContextGoShow","Go to Show",false],["dkContextGoSeason","Go to Season",true]]){let b=$(id);if(!b){b=create("button",null,label);b.id=id;b.type="button";menu.prepend(b);}b.hidden=row.kind!=="tv"||(season&&seriesOnly);b.onclick=()=>{const current=contextRow;hideContextMenu();void goToShow(current,season);};}
   const mark=$("markWatched"),unmark=$("markUnwatched");
   mark.hidden=false;unmark.hidden=false;
   mark.textContent=seriesOnly?say("Mark Entire Series as Watched","Отметить весь сериал просмотренным"):say("Mark as Watched","Отметить просмотренным");
@@ -2021,9 +2022,12 @@ async function hideContinueRow(row){
   catch(_){status("Could not remove from Continue Watching.","Не удалось убрать из списка продолжения просмотра.",true);return false;}
 }
 async function removeContinueWatching(){const row=contextRow;hideContextMenu();return hideContinueRow(row);}
+async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:null;visibleCount=72;await render();recordNavigation();return true;}
+window.DKGoToShow=goToShow;
 async function metroMediaAction(command,selection){
  if(command==="stop-player")return await nativeBridge?.metroStopPlaying?.()===true;
  const row=selection?.local&&catalogueItem(selection.local.id);if(!row)return false;
+ if(command==="show"||command==="season")return goToShow(row,command==="season");
  if(command==="details"){await showMovieDetails(row,false);return true;}
  if(command==="file-info"){await openLocalMediaInfo(row);return true;}
  if(command==="folder"){try{await nativeBridge.showInFolder(row.id,row.nativePath);return true;}catch(_){status("Could not locate this file.",null,true);return false;}}
@@ -5767,6 +5771,7 @@ function connect(){
       if(cinema)syncCinema();recordNavigation();
     });
     nativeBridge.onRestoreNavigation?.(value=>{
+      if(value?.goToMediaId){void goToShow({id:value.goToMediaId},value.goToSeason===true);return;}
       restoringNavigation=true;
       $("dkStudio")?.close();
       const v=value;
