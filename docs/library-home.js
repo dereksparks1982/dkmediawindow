@@ -5275,7 +5275,7 @@ function selectContinueTileRows(pool,previous,direction=1){
  const next=index<0?0:(index+(direction<0?-1:1)+pool.length)%pool.length;
  return [pool[next]];
 }
-window.DKContinueTileHead=()=>{const row=continueTileRows()[0];return row?"episode-item:"+row.id:"";};
+window.DKContinueTileHead=()=>{const row=continueTileRows()[0];return row?JSON.stringify([row.id,continueStartStamp(row)]):"";};
 window.DKContinueTileHasPrevious=key=>continueTileRows().findIndex(r=>"episode-item:"+r.id===key)>0;
 async function resolveMetroMedia(id,exclude=[],previous,direction=1){
  if(id==="showPlayer"){try{const p=await nativeBridge?.metroNowPlaying?.();if(!p?.name)return null;let blob=null;const dataBlob=src=>{const m=/^data:(image\/(?:jpeg|png|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(src||"");return m&&src.length<400000?new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]}):null;};blob=dataBlob(p.radio?p.art:p.frame)||dataBlob(p.art);const row=p.id&&catalogueItem(p.id);if(!blob&&row){for(const k of [backdropKey(row,row.kind==="tv"?"series":"item"),artId(row,row.kind==="tv"),row.id]){try{const a=await store.artwork(k);if(a?.blob){blob=a.blob;break;}}catch(_){}}}return {key:"player:"+p.key,selection:{name:p.name,radio:p.radio,music:p.music||null,player:true,local:row||null},blob};}catch(_){return null;}}
