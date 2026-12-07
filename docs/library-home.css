@@ -2062,3 +2062,6 @@ html body dialog.dk-unified-media-info .dk-art-preview{max-width:130px;max-heigh
 html body dialog.dk-unified-media-info .dk-person-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
 html body dialog.dk-unified-media-info #movieFileSection[hidden]{display:none!important}
 @media(pointer:coarse){html body dialog.dk-unified-media-info .dk-media-detail-actions>button{min-height:44px}}
+
+html.dk-standalone body .dk-cinema #dkCinemaHero .dk-hero-next.dk-hero-previous{left:12px!important;right:auto!important}
+.dk-hero-next.dk-hero-previous{left:10px;right:auto}

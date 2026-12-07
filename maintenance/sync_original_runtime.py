@@ -105,7 +105,7 @@ def sync(root, codec_source=None):
         codec_bundle.extra.update(candidate_entries(digital_candidate))
     library_bundle = LibraryBundle(source_root)
     library_bundle.prepare_dvb()
-    required = {"index.html","player.js","player.css","compact-menus.js","episode-continuity.js","audio-channel-mode.js","stereo-widener.js","room-spatializer.js","video-posterize.js","video-gradient-edges.js","video-grain.js","video-logo-overlay.js","network-sources.js","network-playlist.js","external-audio.js","audio-replaygain.js","mkv-tracks.js",
+    required = {"index.html","player.js","player.css","compact-menus.js","live-tile-engine.js","episode-continuity.js","audio-channel-mode.js","stereo-widener.js","room-spatializer.js","video-posterize.js","video-gradient-edges.js","video-grain.js","video-logo-overlay.js","network-sources.js","network-playlist.js","external-audio.js","audio-replaygain.js","mkv-tracks.js",
                 "mkv-subtitles.js","pgs-subtitles.js","vobsub.js",
                 "queue-autoplay.js","folder-access.js","i18n.js",
                 "library.html","library-home.css","library-home.js","experimental.js","experimental.css","appearance.js","appearance.css","metro-sidebar.js","metro-sidebar.css",
@@ -118,7 +118,7 @@ def sync(root, codec_source=None):
     # Owner-approved utility artwork must be present and verified in the archive.
     required.update({"assets/local-utility-art/studio.webp", "assets/local-utility-art/dvr.webp", "assets/local-utility-art/settings.webp", "assets/local-utility-art/server.webp"})
     required.update({"assets/local-utility-art/player.webp", "assets/local-utility-art/livetv.webp", "assets/local-utility-art/radio.webp"})
-    required.update({"assets/local-utility-art/purple-palms.webp", "assets/local-utility-art/resume.webp", "assets/local-utility-art/library.webp", "assets/local-utility-art/next.webp", "assets/local-utility-art/discover.webp", "assets/local-utility-art/favourites.webp", "assets/local-utility-art/profiles.webp", "assets/local-utility-art/movies.webp", "assets/local-utility-art/tv.webp", "assets/local-utility-art/collections.webp"})
+    required.update({"assets/local-utility-art/purple-palms.webp", "assets/local-utility-art/resume.webp", "assets/local-utility-art/library.webp", "assets/local-utility-art/next.webp", "assets/local-utility-art/discover.webp", "assets/local-utility-art/favourites.webp", "assets/local-utility-art/profiles.webp", "assets/local-utility-art/movies.webp", "assets/local-utility-art/tv.webp", "assets/local-utility-art/collections.webp", "assets/local-utility-art/windows.webp"})
     if not required.issubset(docs_map):
         raise RuntimeError("Missing original web player resources: " +
                            str(sorted(required - docs_map.keys())))
