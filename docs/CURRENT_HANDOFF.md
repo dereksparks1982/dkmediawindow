@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved menu organisation only: Windows and sidebar right-click menus, Library media context menu, player picture context seeking/A–B sections, and primary/secondary button personalisation menus consolidated. Existing command nodes and handlers retained; Resize closed on opening. Short radio menu and existing More toolbar categories unchanged (More action custom ordering remains intact). Installed visual testing pending. No icon, tile geometry, playback, or VLC changes.
+
 Owner-approved section heading fix only: exclude .dk-cinema-shelf-toggle from both generic purple button selectors and apply transparent white-text heading styling in the highest-priority semantic CSS layer, retaining keyboard focus indication. Covers Discover, Continue Watching, Up Next and all shared shelf toggles. No geometry, button behaviour, icon, menu or VLC changes. Installed visual verification pending.
 
 VLC effects extension: 24 new fixed presets (12 audio, 12 picture) through existing native paths; all 24 system FFmpeg synthetic smoke tests passed. Native queue audio only; installed mpv/FFmpeg and real-time performance pending. Inventory unchanged at 306/496 assessed. No Windows screen changes.

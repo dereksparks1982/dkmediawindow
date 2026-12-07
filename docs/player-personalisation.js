@@ -105,6 +105,7 @@ function openMenu(id){
  add(state.locked?"Unlock buttons":"Lock buttons",()=>persist({...state,locked:!state.locked}));
  add("Restore original layout",()=>persist(api.defaults()));
  add("Close",()=>{});
+ const children=Array.from(menu.children);window.DKCompactMenus?.group(menu,[["Move button",children.filter(n=>n.tagName==="BUTTON"&&n.textContent.startsWith("Move "))],["Appearance",children.filter(n=>n.tagName==="LABEL"||n.matches(".dk-shared-colour-picker"))],["Layout and reset",children.filter(n=>n.tagName==="BUTTON"&&/^(Lock|Unlock|Restore)/.test(n.textContent))]]);const close=children.find(n=>n.tagName==="BUTTON"&&n.textContent==="Close");if(close)menu.append(close);
  if(!menu.open)menu.showModal();
 }
 menu.addEventListener("close",()=>previous?.focus({preventScroll:true}));

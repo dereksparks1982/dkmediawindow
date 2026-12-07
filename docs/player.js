@@ -9334,12 +9334,14 @@
     addMenuItem("⏹  Stop", () => byId("stop").click());
     addMenuItem("⏮  Previous", () => byId("previous").click(), {disabled:byId("previous").disabled});
     addMenuItem("⏭  Next", () => byId("next").click(), {disabled:byId("next").disabled});
+    addMenuHeading("Seeking and bookmarks");
     addMenuItem("↶  Back 10 seconds", () => skipTen(-10),
       {disabled: !current() || !Number.isFinite(media.duration) || state.stopped});
     addMenuItem("↷  Forward 10 seconds", () => skipTen(10),
       {disabled: !current() || !Number.isFinite(media.duration) || state.stopped});
 
     if(window.DKLibraryBridge?.internalPages){for(const tier of ["short","medium","long"]){const seconds=jumpSteps()[tier];addMenuItem("Back "+seconds+" seconds",()=>seekTier(tier,-1),{disabled:!seekTierAvailable()});addMenuItem("Forward "+seconds+" seconds",()=>seekTier(tier,1),{disabled:!seekTierAvailable()});}addMenuItem("Jump to Time",openJumpToTime,{disabled:!canJumpToTime()});addMenuItem("Scene bookmarks",openBookmarks,{disabled:!canBookmark()});
+      addMenuHeading("A–B repeat");
       addMenuItem("Edit A–B repeat…",openABEditor,{disabled:!canSetAB()});
       addMenuItem("Set loop start (A)",setABStart,{disabled:!canSetAB()});
       addMenuItem("Set loop end (B)",setABEnd,{disabled:!canSetAB()||!validAB(current(),abLoop)});

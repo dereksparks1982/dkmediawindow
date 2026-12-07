@@ -107,7 +107,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   action(layout.locked?"Unlock sidebar":"Lock sidebar",()=>change(()=>{layout.locked=!layout.locked;}));
   action("Undo layout change",()=>{if(undo.length){layout=normalize(JSON.parse(undo.pop()),ids);save();draw();}});
   action("Reset sidebar layout",resetCurrent);
-  document.body.append(menu);const br=b?.getBoundingClientRect(),mr=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||br?.left||8,innerWidth-mr.width-4))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||br?.bottom||8,innerHeight-mr.height-4))+"px";menu.querySelector("button")?.focus();
+  document.body.append(menu);const br=b?.getBoundingClientRect(),fit=()=>{const mr=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||br?.left||8,innerWidth-mr.width-4))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||br?.bottom||8,innerHeight-mr.height-4))+"px";};window.DKCompactMenus?.tile(menu,{tile:!!t,sidebar:true,fit});fit();menu.querySelector("button:not([hidden])")?.focus();
  }
  for(const b of buttons){
   const ns="http://www.w3.org/2000/svg",glyph=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");

@@ -1555,15 +1555,14 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   return menu;
 }
 function showContextMenu(row,x,y,fromContinue=false,seriesOnly=false,fromNext=false){
-  const menu=configureContextActions(row,fromContinue,seriesOnly,fromNext);if(!menu)return;
+  const menu=configureContextActions(row,fromContinue,seriesOnly,fromNext);if(!menu)return;window.DKCompactMenus?.reset(menu);
   if(!menu.querySelector(".dk-menu-close")){const close=create("button","dk-menu-close","×");close.type="button";close.setAttribute("aria-label",say("Close","Закрыть"));close.onclick=hideContextMenu;menu.prepend(close);}
   menu.hidden=false;
   const scale=nativeBridge?.internalPages?libraryZoom/100:1;
-  menu.style.left=Math.max(4,Math.min(x/scale,
-    window.innerWidth/scale-menu.offsetWidth-8))+"px";
-  menu.style.top=Math.max(4,Math.min(y/scale,
-    window.innerHeight/scale-menu.offsetHeight-8))+"px";
-  (seriesOnly?watch:row.kind==="movie"?$("movieDetailsAction"):!$("showInFolder").hidden&&!$("showInFolder").disabled?$("showInFolder"):$("deleteFromDisk")).focus();
+  const fit=()=>{menu.style.left=Math.max(4,Math.min(x/scale,window.innerWidth/scale-menu.offsetWidth-8))+"px";menu.style.top=Math.max(4,Math.min(y/scale,window.innerHeight/scale-menu.offsetHeight-8))+"px";};
+  const sections=[["Watching",["markWatched","markUnwatched","removeContinueWatching","removeLibraryUpNext"]],["Lists and collections",["watchLaterAction","addToPlaylist","addToMyTV","manageMovieCollection","manageMovieEdition"]],["Metadata and artwork",["refreshMovieMetadata","fixMatch","editLocalMetadata","localSidecar","chooseArtwork","chooseBackground","reclassifyMedia"]],["Files and removal",["showInFolder","locateFile","removeFromLibrary","deleteFromDisk"]]];
+  window.DKCompactMenus?.group(menu,sections.map(([name,ids])=>[name,ids.map($)]),fit);fit();
+  const preferred=$("movieDetailsAction");if(preferred&&!preferred.hidden&&!preferred.disabled)preferred.focus();
 }
 const creditRole=type=>({Actor:say("Actor","Актёр"),Director:say("Director","Режиссёр"),Writer:say("Writer","Сценарист"),Producer:say("Producer","Продюсер"),GuestStar:say("Guest star","Приглашённый актёр"),Composer:say("Composer","Композитор"),ExecutiveProducer:say("Executive producer","Исполнительный продюсер"),VoiceActor:say("Voice actor","Актёр озвучивания"),Lyricist:say("Lyricist","Автор текста"),Conductor:say("Conductor","Дирижёр"),Arranger:say("Arranger","Аранжировщик"),Sound:say("Sound","Звук"),Unknown:say("Crew","Съёмочная группа")}[type]||say("Crew","Съёмочная группа"));
 const creditParams=(row,scope)=>({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",scope});

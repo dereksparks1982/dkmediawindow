@@ -121,7 +121,7 @@
  }
  function resizeMenu(menu,{width,height,maxWidth,maxHeight,apply,close}){
   const make=(tag,label)=>{const n=document.createElement(tag);if(label)n.textContent=label;return n;};
-  const toggle=make("button","Resize ▾"),options=make("div");toggle.type="button";toggle.setAttribute("aria-expanded","true");options.className="dk-tile-resize-options";options.hidden=false;
+  const toggle=make("button","Resize ▸"),options=make("div");toggle.type="button";toggle.setAttribute("aria-expanded","false");options.className="dk-tile-resize-options";options.hidden=true;
   toggle.onclick=()=>{options.hidden=!options.hidden;toggle.setAttribute("aria-expanded",String(!options.hidden));toggle.textContent=options.hidden?"Resize ▸":"Resize ▾";const r=menu.getBoundingClientRect();if(r.bottom>innerHeight-5)menu.style.top=Math.max(4,innerHeight-r.height-5)+"px";};
   for(const [label,w,h] of [["Small",1,1],["Medium",2,2],["Wide",4,2],["Large",4,4]]){const button=make("button",label+" · "+Math.min(w,maxWidth)+" × "+Math.min(h,maxHeight));button.type="button";button.onclick=()=>{close();apply(Math.min(w,maxWidth),Math.min(h,maxHeight));};options.append(button);}
   const custom=make("button","Custom Size…");custom.type="button";custom.onclick=()=>{close();const dialog=make("dialog"),form=make("form");dialog.className="dk-tile-size-dialog";form.append(make("h2","Custom tile size"));const fields=[];
@@ -335,7 +335,7 @@
     for(const [theme,name] of [["app","Metro Obsidian"],["charcoal","Original Charcoal"],["slate","Midnight Slate"],["brushed","Brushed Charcoal"],["blue","Blue"],["violet","Violet"],["green","Green"],["purple-palms","Purple Palms"]])action((layout.theme===theme?"✓ ":"")+"Background: "+name,()=>{snapshot();layout.theme=theme;save();paint();});
     }
    }
-   const rect=menu.getBoundingClientRect(),anchor=tile&&nodes.get(tile.id)?.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||anchor?.left||4,innerWidth-rect.width-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||anchor?.bottom||4,innerHeight-rect.height-5))+"px";
+   const anchor=tile&&nodes.get(tile.id)?.getBoundingClientRect();const fit=()=>{const rect=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||anchor?.left||4,innerWidth-rect.width-5))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||anchor?.bottom||4,innerHeight-rect.height-5))+"px";};window.DKCompactMenus?.tile(menu,{tile:!!tile,fit});fit();
    const outside=event=>{if(!menu?.contains(event.target))closeMenu();};document.addEventListener("pointerdown",outside,true);menuCleanup=()=>document.removeEventListener("pointerdown",outside,true);
   }
   function undoLast(){if(layout.locked||!undo.length)return;layout=normalize(JSON.parse(undo.pop()));priority=layout.priority||null;save();paint();}

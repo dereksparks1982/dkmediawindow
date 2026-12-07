@@ -696,3 +696,13 @@ html[data-dk-palette="purple"]{--dk-royal-gold:#d4af37;--dk-royal-gold-ink:#2118
 
 /* Selected wallpaper overrides the Metro base background, including purple palette. */
 html.dk-standalone[data-dk-appearance="metro"] body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627 url("./assets/local-utility-art/purple-palms.webp") center/cover no-repeat!important;}
+
+/* Compact menu sections only; original action nodes, styling and callbacks remain. */
+.dk-compact-section{min-width:0;display:grid;gap:2px}
+.dk-compact-section[hidden],.dk-compact-items[hidden]{display:none!important}
+.dk-compact-items:not([hidden]){display:grid;gap:2px;padding:2px 0 2px 8px;border-left:2px solid var(--dk-theme-line,#9659cb);min-width:0}
+.dk-compact-section>button.dk-compact-toggle{display:flex!important;align-items:center;justify-content:space-between!important;gap:12px;width:100%;text-align:left;min-height:32px!important}
+.dk-compact-toggle::after{content:"▸";margin-left:auto}.dk-compact-toggle[aria-expanded="true"]::after{content:"▾"}
+.dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px);overflow:auto;box-sizing:border-box}
+:is(.dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu) button:not(.dk-menu-close){min-height:32px!important;padding:5px 9px!important;white-space:normal;overflow-wrap:anywhere}
+@media(pointer:coarse){:is(.dk-metro-menu,.dk-sidebar-tile-menu,.library-context-menu) button:not(.dk-menu-close){min-height:40px!important}}
