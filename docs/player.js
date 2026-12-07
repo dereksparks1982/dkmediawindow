@@ -221,7 +221,7 @@
   };
   // Classify historical audio consistently for folder ingest and continuous queue playback.
   // Ambiguous containers still require MIME/native probe evidence; native video overrides this hint.
-  const localAudioExtension=/\.(?:mp3|mp2|mp1|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|aifc|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|snd|caf|amr|awb|qcp|mmf|gsm|voc|oma|aa3|at3|at9|shn|dsf|dff|dss|spx|ra|loas|m4r)$/i;
+  const localAudioExtension=/\.(?:mp3|mp2|mp1|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|aifc|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|snd|caf|amr|awb|qcp|mmf|gsm|voc|oma|aa3|at3|at9|shn|dsf|dff|dss|spx|ra|loas|m4r|adx|alp|apm|rso|sox|w64|sbc|xm|s3m|669|mtm|stm|ult|med|okt|far|nsf|nsfe|spc|gbs|gym|hes|kss|sap|vgm|vgz|mpc|mpp|mp\+)$/i;
   function continuousAudioPair(from,to,format){
   const localAudio=item=>Boolean(item?.kind==="file"&&item.audio&&item.file&&!item.file.dvdToken&&item.sourceVideoExpected!==true&&(localAudioExtension.test(item.name||"")||item.sourceAudioResolved===true));
   return Boolean(from!==to&&localAudio(from)&&localAudio(to)&&["auto","original"].includes(format));
@@ -7365,7 +7365,7 @@
       const externalLabel=document.createElement("p");externalLabel.className="helper";
       externalLabel.setAttribute("role","status");
       const fileInput=document.createElement("input");
-      fileInput.type="file";fileInput.accept="audio/*,.mp3,.mp2,.mp1,.m4a,.m4b,.m4r,.alac,.mp4,.3gp,.3g2,.aac,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mlp,.mka,.mkv,.webm,.wav,.wave,.flac,.ogg,.oga,.opus,.spx,.wma,.aif,.aiff,.aifc,.ape,.wv,.tta,.tak,.au,.snd,.caf,.amr,.awb,.qcp,.mmf,.gsm,.voc,.oma,.aa3,.at3,.at9,.shn,.dsf,.dff,.dss,.ra,.loas,.g726,.g726le,.g729,.g723,.g723_1";
+      fileInput.type="file";fileInput.accept="audio/*,.mp3,.mp2,.mp1,.m4a,.m4b,.m4r,.alac,.mp4,.3gp,.3g2,.aac,.ac3,.eac3,.dts,.dtshd,.thd,.truehd,.mlp,.mka,.mkv,.webm,.wav,.wave,.flac,.ogg,.oga,.opus,.spx,.wma,.aif,.aiff,.aifc,.ape,.wv,.tta,.tak,.au,.snd,.caf,.amr,.awb,.qcp,.mmf,.gsm,.voc,.oma,.aa3,.at3,.at9,.shn,.dsf,.dff,.dss,.ra,.loas,.g726,.g726le,.g729,.g723,.g723_1,.adx,.alp,.apm,.rso,.sox,.w64,.sf,.ast,.sbc,.mod,.xm,.s3m,.it,.669,.mtm,.stm,.ult,.med,.okt,.far,.nsf,.nsfe,.spc,.gbs,.gym,.hes,.kss,.sap,.vgm,.vgz,.ay,.mpc,.mp+,.mpp,.asf,.flv";
       fileInput.hidden=true;fileInput.setAttribute("aria-label","Choose external audio track");
       const updateExternal=()=>{
         const selected=Boolean(externalAudioControl?.active());

@@ -32,6 +32,14 @@
     ],
     "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
   },
+  "access_output_livehttp": {
+    "status": "research",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js"
+    ],
+    "notes": "Existing HTTP MPEG-TS streaming is not VLC segmented HTTP Live Streaming output; HLS publication still needs separate implementation."
+  },
   "access_output_rist": {
     "status": "partial",
     "evidence": [
@@ -126,6 +134,15 @@
       "desktop/codec-host.cjs"
     ],
     "notes": "External audio decode route includes this input container in bounded FFmpeg demux whitelist; complete local playback, codec profiles and runtime behavior not established."
+  },
+  "alphamask": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-audio-video-effects.cjs"
+    ],
+    "notes": "Existing native decoded alpha plane and threshold previews. Not arbitrary external mask application or compositing; bundled runtime unverified."
   },
   "alsa": {
     "status": "partial",
@@ -343,6 +360,13 @@
     ],
     "notes": "FFmpeg chromakey/alphaextract blue and green key matte previews. Greyscale matte only, not transparent compositing or interactive key selection. Installed runtime unverified."
   },
+  "bonjour": {
+    "status": "research",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing Cast-specific mDNS discovery does not implement the Bonjour general discovery/service registration interface; platform and protocol scope pending."
+  },
   "caf": {
     "status": "partial",
     "evidence": [
@@ -431,6 +455,14 @@
       "docs/player.js"
     ],
     "notes": "Existing optional DynamicsCompressor and makeup gain for audio leveling; complete VLC compressor parameter and output equivalence unverified."
+  },
+  "console_logger": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing console diagnostics and bounded native process errors. Not VLC log verbosity, category and sink API."
   },
   "croppadd": {
     "status": "partial",
@@ -730,6 +762,13 @@
     ],
     "notes": "Alternate FFmpeg packaging target: aac (native FFmpeg alternate, not FAAD integration). Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
+  "file_logger": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing renderer crash log appended to userData. General structured log routing, retention and installed acceptance remain open."
+  },
   "filesystem": {
     "status": "partial",
     "evidence": [
@@ -805,6 +844,13 @@
     ],
     "notes": "Native FFmpeg Gaussian blur with fixed sigma and two steps; interactive VLC parameter parity not established. Runtime availability checked before use; packaged playback unverified."
   },
+  "gestures": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing mouse-wheel volume gesture over the media surface and pointer interactions. Not complete configurable VLC mouse-gesture actions."
+  },
   "glconv_android": {
     "status": "platform-specific",
     "evidence": [
@@ -821,6 +867,13 @@
     ],
     "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
+  "glconv_vaapi_drm": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing DRM render-device selection and FFmpeg VAAPI decode, download and conditional encode. Not zero-copy GL texture import or VLC display interop; hardware acceptance pending."
+  },
   "glspectrum": {
     "status": "partial",
     "evidence": [
@@ -835,6 +888,15 @@
       "docs/VLC_MODULE_BASELINE.json"
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "gme": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-legacy-game-soundtracks.cjs"
+    ],
+    "notes": "External soundtrack input accepts candidate console music extensions with capability-gated libgme demuxer, local-file protocol restrictions and duration bounds. Synthetic VGM probe and stereo Opus conversion passed system FFmpeg. Other console formats and installed runtime remain unverified."
   },
   "gradfun": {
     "status": "partial",
@@ -1103,6 +1165,13 @@
     ],
     "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
   },
+  "microdns": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing bounded multicast DNS Cast discovery (_googlecast._tcp.local) using original code; not libmicrodns or generic service registration."
+  },
   "minimal_macosx": {
     "status": "platform-specific",
     "evidence": [
@@ -1142,6 +1211,15 @@
       "docs/VLC_MODULE_BASELINE.json"
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "mod": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-legacy-game-soundtracks.cjs"
+    ],
+    "notes": "Capability-gated libopenmpt tracker demuxer used for local external soundtrack decoding. Synthetic ProTracker MOD passed system FFmpeg probe and Opus conversion. Not all tracker formats, interactive pattern control, or installed bundle verified; ambiguous MOD camcorder files not classified by extension."
   },
   "mono": {
     "status": "partial",
@@ -1188,6 +1266,15 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "mpc": {
+    "status": "research",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-legacy-game-soundtracks.cjs"
+    ],
+    "notes": "Musepack SV7/SV8 demuxer candidates (mpc, mpc8) and file picker added; conditional on both bundled FFmpeg inventories. No Musepack media fixture or installed acceptance yet."
   },
   "mpg123": {
     "status": "partial",
@@ -2095,6 +2182,14 @@
       "desktop/tests/vlc-native-resample-motion.cjs"
     ],
     "notes": "FFmpeg SWR unfiltered basic 48 kHz resampling mode in native audio queue. Alternative to VLC low-quality resampler; exact behavior and installed output unverified."
+  },
+  "upnp": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs",
+      "docs/player.js"
+    ],
+    "notes": "Existing SSDP media server/renderer discovery and DLNA browsing/control routes. Device interoperability and full UPnP service discovery remain unverified."
   },
   "vaapi": {
     "status": "partial",
