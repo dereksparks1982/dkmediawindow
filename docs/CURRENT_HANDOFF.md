@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner approved final TV Shows vintage TV and Collections media folder artwork. Both added as 192×176 WebP with matching visual scale; all 15 default Windows tiles now have DK Neon art. Live media remains preferred when enabled. No layout or playback changes. Local installed visual verification pending; future selectable icon packs remain roadmap work.
+
 Owner-approved Movies film-reel fallback installed in repository (240×220 WebP, generous margins). Live media artwork takes priority. TV Shows and Collections remain pending separate approval. No layout or playback changes; installed verification pending.
 
 Owner request: temporarily remove new Windows tile pin/add-card commands. Existing tiles, saved layouts, move/resize, unpin, sections and reset remain unchanged. Do not install the final Movies, TV Shows and Collections artwork until the owner approves each separate image. Installed verification pending.
