@@ -188,17 +188,17 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   faces.set(id,{item,url,node:url?art:null,caption});window.DKMetroMediaPreview?.attach(b,id,item);syncArrows(id);syncFavorite(id);
  }
  function syncArrows(id){
-  const a=arrows.get(id);if(!a)return;const h=histories.get(id),available=id==="libraryLiveTV"?previewIndex>0:!!h&&h.index>0;
+  const a=arrows.get(id);if(!a)return;const h=histories.get(id),available=id==="libraryLiveTV"?previewIndex>0:id==="resume"?!!window.DKContinueTileHasPrevious?.(faces.get(id)?.item?.key):id==="next"?!!window.DKNextTileHasPrevious?.(faces.get(id)?.item?.key):!!h&&h.index>0;
   a.prev.setAttribute("aria-disabled",String(!available));a.next.setAttribute("aria-disabled",String(id==="libraryLiveTV"?previewPending:pending.has(id)));
   a.wrap.hidden=tile(id)?.live===false;
  }
- async function refreshFace(id,force=false){
-  const b=byId.get(id);if(!liveActive()||tile(id)?.live===false||pending.has(id)||!b||(!force&&id!=="showPlayer"&&b.matches(":hover"))||typeof getMedia!=="function")return;
+ async function refreshFace(id,force=false,direction=1){
+  const b=byId.get(id);if(!liveActive()||tile(id)?.live===false||pending.has(id)||!b||(!force&&id!=="showPlayer"&&id!=="next"&&b.matches(":hover"))||typeof getMedia!=="function")return;
   const token=generation;pending.add(id);syncArrows(id);
-  try{const item=await getMedia(id,[...faces.entries()].filter(([k])=>k!==id).map(([,v])=>v.item?.key).filter(Boolean),faces.get(id)?.item?.key);
-   if(token!==generation||!liveActive()||tile(id)?.live===false||(!force&&id!=="showPlayer"&&faces.has(id)&&b.matches(":hover")))return;
+  try{const item=await getMedia(id,[...faces.entries()].filter(([k])=>k!==id).map(([,v])=>v.item?.key).filter(Boolean),faces.get(id)?.item?.key,direction);
+   if(token!==generation||!liveActive()||tile(id)?.live===false||(!force&&id!=="showPlayer"&&id!=="next"&&faces.has(id)&&b.matches(":hover")))return;
    if(!item?.selection||window.DKLibraryMediaAvailable?.(item,id)===false){clearFace(id);return;}
-   if(id!=="showPlayer"){let h=histories.get(id)||{items:[],index:-1};if(h.items[h.index]?.key!==item.key){h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>5)h.items.shift();h.index=h.items.length-1;}else h.items[h.index]=item;histories.set(id,h);}
+   if(id!=="showPlayer"&&id!=="resume"&&id!=="next"){let h=histories.get(id)||{items:[],index:-1};if(h.items[h.index]?.key!==item.key){h.items=h.items.slice(0,h.index+1);h.items.push(item);if(h.items.length>5)h.items.shift();h.index=h.items.length-1;}else h.items[h.index]=item;histories.set(id,h);}
    setFace(id,item);
   }catch(_){}finally{pending.delete(id);due.set(id,Date.now()+(!faces.has(id)||faces.get(id)?.item?.cached?1500:delay(id)));syncArrows(id);}
  }
@@ -227,6 +227,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  function stepLiveFace(id,dir){
   if(!liveActive()||tile(id)?.live===false)return;
   if(id==="libraryLiveTV"){if(previewPending||dir<0&&previewIndex<=0)return;const index=previewIndex+dir,row=previewHistory[index];stopPreview();void startPreview(row||null,row?index:null);return;}
+  if(id==="resume"||id==="next"){const prev=id==="resume"?window.DKContinueTileHasPrevious:window.DKNextTileHasPrevious;if(dir>0||prev?.(faces.get(id)?.item?.key))void refreshFace(id,true,dir);return;}
   const h=histories.get(id),i=(h?.index??-1)+dir;
   if(h&&i>=0&&i<h.items.length){h.index=i;setFace(id,h.items[i]);due.set(id,Date.now()+delay(id));}else if(dir>0)void refreshFace(id,true);
  }
@@ -244,9 +245,9 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(shell.querySelector("main.dk-live-active")&&(preview||previewPending))stopPreview();
   const now=Date.now();if(!shell.querySelector("main.dk-live-active")&&byId.has("libraryLiveTV")&&tile("libraryLiveTV")?.live!==false&&now>=previewDue&&!previewPending&&!(preview?.ready&&byId.get("libraryLiveTV")?.matches(":hover"))){if(preview)stopPreview();void startPreview();}
   if(pending.size>=2)return;
-  for(const id of liveIDs){if(id==="libraryLiveTV"||!byId.has(id)||tile(id)?.live===false)continue;if(!due.has(id))due.set(id,now);if(now>=due.get(id)&&!(id!=="showPlayer"&&byId.get(id)?.matches(":hover"))){void refreshFace(id);break;}}
+  for(const id of liveIDs){if(id==="libraryLiveTV"||!byId.has(id)||tile(id)?.live===false||id==="resume"&&faces.has(id))continue;if(!due.has(id))due.set(id,now);if(now>=due.get(id)&&!(id!=="showPlayer"&&id!=="next"&&byId.get(id)?.matches(":hover"))){void refreshFace(id);break;}}
  }
- const refreshAvailability=()=>{for(const [id,h] of histories){const current=h.items[h.index];h.items=h.items.filter(item=>window.DKLibraryMediaAvailable?.(item,id)!==false);h.index=h.items.indexOf(current);if(h.index<0)h.index=h.items.length-1;syncArrows(id);}for(const [id,face] of faces)if(window.DKLibraryMediaAvailable?.(face.item,id)===false){clearFace(id);due.set(id,Date.now());}};window.addEventListener("dk-library-availability-changed",refreshAvailability);const refreshHistory=()=>{refreshAvailability();for(const id of stars.keys())syncFavorite(id);for(const id of ["resume","next"])if(byId.has(id)&&!faces.has(id))void refreshFace(id,true);};window.addEventListener("dk-library-history-changed",refreshHistory);
+ const refreshAvailability=()=>{for(const [id,h] of histories){const current=h.items[h.index];h.items=h.items.filter(item=>window.DKLibraryMediaAvailable?.(item,id)!==false);h.index=h.items.indexOf(current);if(h.index<0)h.index=h.items.length-1;syncArrows(id);}for(const [id,face] of faces)if(window.DKLibraryMediaAvailable?.(face.item,id)===false){clearFace(id);due.set(id,Date.now());}};window.addEventListener("dk-library-availability-changed",refreshAvailability);let resumeHead=window.DKContinueTileHead?.()||"";const refreshHistory=()=>{refreshAvailability();const head=window.DKContinueTileHead?.()||"";if(head!==resumeHead){resumeHead=head;clearFace("resume");due.set("resume",Date.now());}for(const id of stars.keys())syncFavorite(id);for(const id of ["resume","next"])if(byId.has(id)&&!faces.has(id))void refreshFace(id,true);};window.addEventListener("dk-library-history-changed",refreshHistory);
  const liveTimer=setInterval(liveTick,500);document.addEventListener("visibilitychange",liveTick);new MutationObserver(liveTick).observe(shell,{attributes:true,attributeFilter:["class"]});window.addEventListener("pagehide",()=>{generation++;clearInterval(liveTimer);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);stopPreview();for(const id of faces.keys())clearFace(id);},{once:true});
  save();new ResizeObserver(draw).observe(wrap);new MutationObserver(draw).observe(shell,{attributes:true,attributeFilter:["class"]});new MutationObserver(draw).observe(root,{attributes:true,attributeFilter:["data-dk-appearance"]});window.addEventListener("resize",draw);draw();
 }
