@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved replacement artwork: Studio clapperboard, DVR Centre cassette, Settings wrench and Server tower now use the exact approved simple neon magenta/cyan designs, resized to 800px WebP without redesign. Use the first approved server and wrench set, not the later unrequested variants. Existing paths, layout and behaviour unchanged. Player, Live TV and Radio art unchanged.
+
 Fixed episode favourite turquoise box: `#dkEpisodeFavourite` was missing from the highest-priority semantic star selectors and Metro selected-button exclusions. All shared star rules now include it, with transparent surface and glyph-only focus. No geometry, playback or favourites data changes. Source regression checks passed; installed visual test pending.
 
 Owner-approved idle art: Player, Live TV and Radio use the three exact approved generated neon retro designs (800px WebP derivatives, no redesign). Live TV video, player frames and genuine station artwork override the fallback. Radio generic note placeholder remains available to the sidebar but not the Windows tile. No layout or navigation changes. Required archive resources include all seven artworks. Installed display testing pending.
