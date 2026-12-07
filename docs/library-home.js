@@ -5375,7 +5375,6 @@ async function readMetroFace(id,exclude){
  }catch(_){return null;}
 }
 async function metroMedia(id,exclude=[],previous,direction=1){
- if(id==="favoritesAll")return favoriteTileFace(previous,direction);
  // History tiles must resolve current profile history, never a cached face.
  if(id!=="resume"&&id!=="next"&&!previous&&(!metroStartupSeen.has(id)||metroFaceReads.has(id))){metroStartupSeen.add(id);let pending=metroFaceReads.get(id);if(!pending){pending=readMetroFace(id,[]);metroFaceReads.set(id,pending);setTimeout(()=>{if(metroFaceReads.get(id)===pending)metroFaceReads.delete(id);},5000);}const cached=await pending;if(cached&&!exclude.includes(cached.key)&&window.DKLibraryMediaAvailable(cached,id))return cached;}
  const result=await resolveMetroMedia(id,exclude,previous,direction);if(!window.DKLibraryMediaAvailable(result,id))return null;if(id!=="resume"&&id!=="next")rememberMetroFace(id,result);return result;
@@ -5449,7 +5448,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="favoritesAll"?navigateCinema("watch"):id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
@@ -5723,13 +5722,6 @@ function renderCollections(){
  if(collectionFetchError)toolbar.append(create("p","helper",say("Server collections unavailable. Local and saved collections remain accessible.","Коллекции сервера недоступны. Локальные и сохранённые коллекции доступны.")));
  else if(collectionFetchBusy)toolbar.append(create("p","helper",say("Refreshing collections…","Обновление коллекций…")));
  void refreshAutomaticCollections();
-}
-// The new aggregate tile rotates counts, not media playback.
-function favoriteTileFace(previous,direction=1){
- const api=window.DKCollections,rows=all.filter(r=>cinemaEligible(r)&&visibleLibraryItem(r)&&!r.userHidden);
- const counts=[["Movies",rows.filter(r=>r.kind==="movie"&&api?.has(r)).length],["TV Shows",uniqueSeries(rows.filter(r=>r.kind==="tv"&&api?.has(r,"series"))).length],["TV Episodes",rows.filter(r=>r.kind==="tv"&&api?.has(r,"episode")).length],["Live TV Channels",window.DKLiveTV?.favoriteTVRows?.().length||0],["Radio Stations",api?.radioIds?.().size||0]];
- const last=counts.findIndex(([label])=>previous==="favorites:"+label),i=last<0?0:(last+(direction<0?-1:1)+counts.length)%counts.length,[label,count]=counts[i];
- return {key:"favorites:"+label,selection:{name:label+" · "+count.toLocaleString("en-US")},blob:null};
 }
 function paintFavoriteStationRows(list,rows,radio){
  list.replaceChildren();

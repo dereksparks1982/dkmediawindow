@@ -103,3 +103,7 @@ html body .dk-sidebar-live-caption .dk-sidebar-inline-star[data-favorite="true"]
 
 /* Keep the show name clickable within the existing sidebar caption. */
 #dkCinemaSidebar.dk-sidebar-tiles-active [data-dk-show-link]{pointer-events:auto!important;cursor:pointer!important;position:relative;z-index:3}
+
+/* The star stays attached to its title even on narrow sidebar tiles. */
+.dk-sidebar-favourite-pair{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0;flex:0 1 auto}
+.dk-sidebar-favourite-pair>:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

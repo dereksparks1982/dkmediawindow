@@ -38,18 +38,20 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  const save=()=>{const copy=normalize(layout,ids);if(profiles.active==="default")profiles.working=copy;else if(profiles.layouts[profiles.active])profiles.layouts[profiles.active].working=copy;try{localStorage.setItem(profilesKey,JSON.stringify(profiles));localStorage.setItem(key,JSON.stringify(layout));return true;}catch(_){return false;}};
  const tile=id=>layout.tiles.find(t=>t.id===id);
  const liveIDs=new Set(["dkNavLibrary","tabMovies","tabTV","libraryLiveTV","libraryRadio","dkNavWatch","dkNavCollections","showPlayer"]);
- function draw(){
+ function draw(preview=null){
   const on=active();side.classList.toggle("dk-sidebar-tiles-active",on);side.classList.toggle("dk-sidebar-edit-locked",layout.locked);shell.classList.toggle("dk-sidebar-custom",on&&!!layout.width);
   if(layout.width)shell.style.setProperty("--dk-sidebar-custom-width",layout.width+"px");else shell.style.removeProperty("--dk-sidebar-custom-width");
   grip.setAttribute("aria-valuemin","170");grip.setAttribute("aria-valuemax","520");grip.setAttribute("aria-valuenow",String(Math.round(side.getBoundingClientRect().width)));
   if(!on||!wrap.clientWidth)return;
   if(!drag){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;cols=Math.max(4,Math.min(12,Math.floor(wrap.clientWidth*zoom/44)));step=(wrap.clientWidth+3)/cols;rowStep=step;}
   wrap.style.setProperty("--sidebar-cols",String(cols));wrap.style.setProperty("--sidebar-cell",Math.max(20,rowStep-3)+"px");
-  rects=pack(layout.tiles.map(t=>({...t,w:t.w||cols})),cols,layout.priority);
+  rects=preview?.positions||pack(layout.tiles.map(t=>({...t,w:t.w||cols})),cols,layout.priority);
   for(const t of layout.tiles){const b=byId.get(t.id),p=rects.get(t.id);if(!p)continue;b.style.gridColumn=(p.x+1)+" / span "+p.w;b.style.gridRow=(p.y+1)+" / span "+p.h;b.dataset.sidebarCompact=String(p.w===1&&p.h===1);b.dataset.sidebarTall=String(p.h>1);b.dataset.sidebarLocked=String(layout.locked||t.locked);
    if(t.color){b.style.setProperty("--dk-sidebar-tile-color",t.color);const rgb=[1,3,5].map(i=>parseInt(t.color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);b.style.setProperty("--dk-sidebar-tile-ink",.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?"#181818":"#fff");}else{b.style.removeProperty("--dk-sidebar-tile-color");b.style.removeProperty("--dk-sidebar-tile-ink");}
   }
  }
+ function applySidebarResize(t,plan){if(!plan)return false;const r=plan.positions.get(t.id);if(!r)return false;t.w=r.w;t.h=r.h;for(const item of layout.tiles){const q=plan.positions.get(item.id);if(q)Object.assign(item,{x:q.x,y:q.y});}layout.priority=null;return true;}
+ function sidebarResize(t,w,h,positions=rects){return window.DKExperimental?.resizePlan(layout.tiles,positions,t.id,w,h,cols,cols,6);}
  function change(fn){snapshot();fn();save();draw();}
  function close(){menu?.remove();menu=null;}
  function nameDialog(title,initial,accept){
@@ -90,7 +92,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
    if(liveIDs.has(t.id))action(t.live===false?"Enable live tile":"Disable live tile",()=>{change(()=>{t.live=t.live===false;});if(t.live===false){if(t.id==="libraryLiveTV")stopPreview();clearFace(t.id);}else due.set(t.id,0);});
    action("Tile colour…",()=>{const c=window.DKAppearance?.theme()==="purple"?"#7935b8":getComputedStyle(b).getPropertyValue("--metro-role").trim();window.DKColourPicker.open({title:b.querySelector(".dk-cinema-nav-label")?.textContent||"Sidebar tile",fixedWhiteInk:true,current:t.color,fallback:c,apply:colour=>{if(tile(t.id)!==t)return;change(()=>{t.color=colour||null;});}});});
    if(!layout.locked&&!t.locked){
-    const p=rects.get(t.id);if(p)window.DKExperimental?.resizeMenu(menu,{width:p.w,height:p.h,maxWidth:cols,maxHeight:6,close,apply:(w,h)=>{if(layout.locked||t.locked)return;const before=new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]));snapshot();for(const item of layout.tiles){const r=rects.get(item.id);if(r)Object.assign(item,{x:r.x,y:r.y});}t.w=w;t.h=h;t.x=Math.min(p.x,cols-w);layout.priority=t.id;draw();for(const item of layout.tiles){const r=rects.get(item.id);if(r)Object.assign(item,{x:r.x,y:r.y});}layout.priority=null;save();window.DKExperimental?.animateTilePositions(byId,before);}});
+    const p=rects.get(t.id);if(p)window.DKExperimental?.resizeMenu(menu,{width:p.w,height:p.h,maxWidth:cols,maxHeight:6,close,apply:(w,h)=>{if(layout.locked||t.locked)return;const plan=sidebarResize(t,w,h);if(!plan||p.w===plan.positions.get(t.id).w&&p.h===plan.positions.get(t.id).h)return;const before=new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]));snapshot();applySidebarResize(t,plan);draw();save();window.DKExperimental?.animateTilePositions(byId,before);}});
 
     action("Reset tile",()=>change(()=>{Object.assign(t,defaults(ids).tiles.find(x=>x.id===t.id));layout.priority=t.id;}));
    }
@@ -118,14 +120,15 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
    if(!d.moved&&Math.hypot(dx,dy)<(d.resize?5:8))return;
    if(!d.moved){snapshot();d.moved=true;b.classList.add("dk-sidebar-dragging");if(!d.resize){const ghost=b.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));ghost.querySelectorAll("video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite").forEach(n=>n.remove());ghost.classList.add("dk-sidebar-floating");ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",background:getComputedStyle(b).backgroundColor,color:getComputedStyle(b).color,pointerEvents:"none",zIndex:"10001"});document.body.append(ghost);d.ghost=ghost;}}
    e.preventDefault();if(!d.resize){if(d.ghost)d.ghost.style.transform="translate3d("+(e.clientX-d.x)+"px,"+(e.clientY-d.y)+"px,0)";const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("button"),next=hit&&hit!==b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;if(d.target!==next){d.target?.classList.remove("dk-tile-drop-target");d.target=next;next?.classList.add("dk-tile-drop-target");}return;}
-   const mx=Math.round(dx/step),my=Math.round(dy/rowStep);d.t.x=d.p.x;d.t.y=d.p.y;d.t.w=integer(d.p.w+mx,1,cols-d.p.x,1);d.t.h=integer(d.p.h+my,1,6,1);layout.priority=d.t.id;draw();
+   const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);
   });
   const finish=(e,cancel=false)=>{
    const d=drag;if(!d||d.b!==b||e&&e.pointerId!==d.id)return;
    const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;
    const before=new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]));drag=null;d.target?.classList.remove("dk-tile-drop-target");d.ghost?.remove();b.classList.remove("dk-sidebar-dragging");if(b.hasPointerCapture(d.id))b.releasePointerCapture(d.id);
    if(d.moved||d.resize)suppress=Date.now()+450;if(!d.moved)return;
-   if(cancel||target?.locked||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
+   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
+   if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
    if(!d.resize){for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((e.clientX-bounds.left-(d.x-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((e.clientY-bounds.top-(d.y-d.bounds.top))/zoom/rowStep),0,bottom,0);}}
    layout.priority=d.t.id;draw();for(const item of layout.tiles){const p=rects.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}layout.priority=null;save();if(!d.resize)window.DKExperimental?.animateTilePositions(byId,before);
   };
@@ -164,10 +167,10 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  function syncFavorite(id){byId.get(id)?.classList.toggle("dk-tile-watched",window.DKLibraryTileWatched?.(faces.get(id)?.item,id)===true);const star=stars.get(id),face=faces.get(id),selection=face?.item?.selection,row=selection?.local,api=window.DKCollections,caption=face?.caption;if(!star)return;
   if(row?.id&&["tv","movie"].includes(row.kind)&&api&&caption&&!selection.radio){
    star.hidden=true;const signature=JSON.stringify([row.id,row.kind,row.series,row.title,row.season,row.episode,row.episodeTitle,selection.name,api.has(row,"series"),api.has(row,"episode")]);if(caption.dataset.dkTitleSignature===signature&&caption.querySelector(".dk-sidebar-show-name"))return;caption.dataset.dkTitleSignature=signature;caption.classList.add("dk-sidebar-inline-favourites");caption.replaceChildren();
-   const append=(text,cls)=>{const n=document.createElement("span");n.className=cls;n.textContent=text;caption.append(n);return n;};
-   const appendStar=scope=>{const on=api.has(row,scope),control=append(on?"★":"☆","dk-sidebar-live-favorite dk-sidebar-inline-star");control.dataset.favorite=String(on);control.title=(on?"Remove ":"Add ")+(scope==="series"?"show":row.kind==="tv"?"episode":"film")+(on?" from Favourites":" to Favourites");control.setAttribute("aria-hidden","true");control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id!==row.id)return;api.toggle(row,scope);syncFavorite(id);});};
-   if(row.kind==="tv"){const show=append(row.series||row.title||selection.name,"dk-sidebar-show-name dk-sidebar-show-link");show.title="Go to Show";show.dataset.dkShowLink=String(row.id);show.addEventListener("pointerdown",e=>e.stopPropagation());appendStar("series");append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name");appendStar("episode");}
-   else{append(selection.name,"dk-sidebar-show-name");appendStar("episode");}
+   const append=(text,cls,parent=caption)=>{const n=document.createElement("span");n.className=cls;n.textContent=text;parent.append(n);return n;};
+   const appendStar=(scope,pair)=>{const on=api.has(row,scope),control=append(on?"★":"☆","dk-sidebar-live-favorite dk-sidebar-inline-star",pair);control.dataset.favorite=String(on);control.title=(on?"Remove ":"Add ")+(scope==="series"?"show":row.kind==="tv"?"episode":"film")+(on?" from Favourites":" to Favourites");control.setAttribute("aria-hidden","true");control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id!==row.id)return;api.toggle(row,scope);syncFavorite(id);});};
+   if(row.kind==="tv"){const showPair=append("","dk-sidebar-favourite-pair"),episodePair=append("","dk-sidebar-favourite-pair");const show=append(row.series||row.title||selection.name,"dk-sidebar-show-name dk-sidebar-show-link",showPair);show.title="Go to Show";show.dataset.dkShowLink=String(row.id);show.addEventListener("pointerdown",e=>e.stopPropagation());appendStar("series",showPair);append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name",episodePair);appendStar("episode",episodePair);}
+   else{const pair=append("","dk-sidebar-favourite-pair");append(selection.name,"dk-sidebar-show-name",pair);appendStar("episode",pair);}
   }else window.DKExperimental?.paintTileFavorite(star,selection,id,api);
  }
  const refreshFavorites=()=>{for(const id of stars.keys())syncFavorite(id);};window.addEventListener("dk-favorites-changed",refreshFavorites);window.addEventListener("dk-radio-favorites-changed",refreshFavorites);

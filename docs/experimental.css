@@ -240,3 +240,15 @@
 
 /* Show-name navigation is a distinct hit target, not the tile playback action. */
 #dkExperimental.dk-metro .dk-metro-tile [data-dk-show-link]{pointer-events:auto!important;cursor:pointer!important;position:relative;z-index:3}
+
+/* Hidden default section headings retain their layout groups and context commands. */
+#dkExperimental.dk-metro .dk-metro-group-name[hidden]{display:none!important;margin:0!important}
+
+/* Keep each star next to its own title. On small tiles only, shorten the text before the star. */
+#dkExperimental.dk-metro .dk-tile-favourite-pair{display:inline-flex;align-items:center;gap:3px;max-width:100%;min-width:0;flex:0 1 auto}
+#dkExperimental.dk-metro .dk-tile-favourite-pair>:first-child{min-width:0;overflow-wrap:anywhere}
+#dkExperimental.dk-metro .dk-metro-tile[data-short="true"] .dk-tile-favourite-pair>:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dkExperimental.dk-metro .dk-metro-tile[data-short="true"] .dk-metro-copy{min-height:0;max-width:100%}
+#dkExperimental.dk-metro .dk-metro-tile[data-one-row="true"]:has(.dk-inline-tile-favourites) .dk-exp-label{display:none}
+#dkExperimental.dk-metro .dk-metro-tile[data-one-row="true"] .dk-inline-tile-favourites{gap:0 2px;line-height:1.05}
+#dkExperimental.dk-metro .dk-metro-tile[data-one-row="true"] .dk-tile-inline-star{font-size:1em!important;width:1.1em!important;height:1.1em!important;min-width:1.1em!important}
