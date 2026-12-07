@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Windows icon-pack direction: live tiles ON use media artwork/previews with matching custom fallbacks; OFF must display static custom artwork. Continue individual artwork approvals with consistent compact scale and restrained glow; future selectable local icon packs under Appearance. See PERSONALISATION_ROADMAP.md for acceptance, registry and safe import/export plan. Selector not implemented yet; installed live-off verification pending.
+
 Owner-approved Discover fallback: exact purple compass and magnifying glass artwork, fitted with dark margins to match the compact Continue Watching icon (360×336 WebP). Actual media artwork takes priority. No layout or navigation changes. Installed visual verification pending.
 
 Owner-approved Up Next fallback artwork: soft purple double-arrow media frame and filmstrip, fitted to the standard tile aspect with margins (240×220 WebP). Existing live artwork takes priority. No layout, playback or queue changes. Installed visual verification pending.
