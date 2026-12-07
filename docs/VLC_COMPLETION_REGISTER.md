@@ -336,3 +336,7 @@ Added five capability-gated audio conversion output profiles through the existin
 ### Legacy audio extension checkpoint (2026-12-07)
 
 External soundtrack source expansion: Amiga IFF 8SVX (.8svx, .svx, .iff), plus capability-gated Sierra SOL, Maxis XA and Ensoniq PARIS (.sol, .xa, .epaf) candidates. System FFmpeg 7.1.5: the same synthetic 22.05 kHz mono signed PCM 8SVX content under all three extensions automatically probed as IFF and passed strict stereo 48 kHz Opus conversion and decode. SOL/XA/EPAF need real fixtures; Westwood AUD is deliberately not added because a generated ADPCM sample probed but strict demux failed at EOF. Existing local-file protocols, duration limits, inventory gating, UI layout and controls unchanged. No new module certification or installed verification.
+
+### Archival and speech audio export batch (2026-12-07)
+
+Added 11 capability-gated output profiles: AIFF-C float 32/64-bit, WAV integer 64-bit, Sun AU float 32/64-bit, CAF A-law/mu-law/IMA ADPCM, G.723.1 speech, DFPWM WAV and AAC LOAS/LATM. System FFmpeg 7.1.5 synthetic encode, automatic probe and strict decode passed for each. Three other tested variants already had related presets and were not added. Added missing G.723.1/LOAS and existing KVAG/S/PDIF demuxers to conversion verification whitelist. Fixed rates/channel counts and reported layouts validated; no hardware transport claim. Regression fixture added; installed runtime/UI and full parity certification pending. No new module IDs or dependencies.

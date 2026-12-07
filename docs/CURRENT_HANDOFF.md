@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+VLC archival audio batch: 11 additional conversion profiles, system FFmpeg encode/probe/strict-decode smoke tests passed; output whitelist repair for G.723.1, LOAS, KVAG and S/PDIF. 306/496 baseline modules assessed (222 partial, 31 research, 53 platform-specific); none certified. See VLC_COMPLETION_REGISTER.md. Local acceptance pending. No Windows layout changes.
+
 Owner-approved final artwork polish: replace Library books and Discover compass with brighter purple/cyan neon assets, preserving 352×160 and 360×336 canvases respectively. Cache-busted both assets. No other tile artwork, layout, or behaviour changed. Local visual verification pending.
 
 Owner approved final TV Shows vintage TV and Collections media folder artwork. Both added as 192×176 WebP with matching visual scale; all 15 default Windows tiles now have DK Neon art. Live media remains preferred when enabled. No layout or playback changes. Local installed visual verification pending; future selectable icon packs remain roadmap work.
