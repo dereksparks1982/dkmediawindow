@@ -2180,7 +2180,7 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right","motion-vectors"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right","motion-vectors","blue-key-matte","green-key-matte","clone-grid","clone-side"];
 const restorationFilters={
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
@@ -2227,7 +2227,8 @@ const restorationFilters={
  "ripple-wave":[["geq","geq=lum='lum(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cb='cb(X+W/100*sin(2*PI*(Y/H*4-T)),Y)':cr='cr(X+W/100*sin(2*PI*(Y/H*4-T)),Y)'"]],
  "logo-top-left":[["delogo",""]],
  "logo-top-right":[["delogo",""]],
- "motion-vectors":[["mestimate","mestimate=method=epzs:mb_size=16:search_param=7"],["codecview","codecview=mv=pf+bf+bb"]]
+ "motion-vectors":[["mestimate","mestimate=method=epzs:mb_size=16:search_param=7"],["codecview","codecview=mv=pf+bf+bb"]],
+ "blue-key-matte":[["format","format=yuva444p"],["chromakey","chromakey=0x0000ff:0.15:0.08"],["alphaextract","alphaextract"],["format","format=yuv420p"]],"green-key-matte":[["format","format=yuva444p"],["chromakey","chromakey=0x00ff00:0.15:0.08"],["alphaextract","alphaextract"],["format","format=yuv420p"]],"clone-grid":[["geq","geq=lum='lum(mod(X*2,W),mod(Y*2,H))':cb='cb(mod(X*2,W),mod(Y*2,H))':cr='cr(mod(X*2,W),mod(Y*2,H))'"]],"clone-side":[["geq","geq=lum='lum(mod(X*2,W),Y)':cb='cb(mod(X*2,W),Y)':cr='cr(mod(X*2,W),Y)'"]]
 };
 let restorationCapability=null;
 function restorationPlan(info,mode,available){

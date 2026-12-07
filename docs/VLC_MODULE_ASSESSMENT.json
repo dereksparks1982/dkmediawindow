@@ -296,6 +296,15 @@
     ],
     "notes": "48 kHz libswresample bandlimited filter with 64-tap filter size; fixed target, not VLC resampler ABI. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified. Additional 44.1 and 96 kHz bandlimited SWR queue presets."
   },
+  "bluescreen": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-key-clone.cjs"
+    ],
+    "notes": "FFmpeg chromakey/alphaextract blue and green key matte previews. Greyscale matte only, not transparent compositing or interactive key selection. Installed runtime unverified."
+  },
   "caf": {
     "status": "partial",
     "evidence": [
@@ -358,6 +367,15 @@
       "README.md"
     ],
     "notes": "Platform-specific upstream implementation for non-current desktop platform; retained for cross-platform compatibility work. No implementation or verification claimed."
+  },
+  "clone": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-key-clone.cjs"
+    ],
+    "notes": "FFmpeg geq two- and four-view duplication on one output. Separate windows and independent outputs remain open. Installed runtime unverified."
   },
   "colorthres": {
     "status": "partial",

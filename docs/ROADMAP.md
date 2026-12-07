@@ -1,3 +1,7 @@
+## 1.350.0: Native key matte and clone previews
+
+Four native video presets: blue- and green-screen greyscale key matte previews, two-view horizontal duplication and four-view duplication. Synthetic FFmpeg filter smoke checks passed on the development environment. The bluescreen and clone modules receive partial assessments only: full compositing, separate output windows, exact VLC equivalence and installed runtime tests remain open.
+
 ## 1.349.0: Native resampling, stereo widening and motion vectors
 
 Native queue fast basic 48 kHz resampling, bandlimited 44.1/96 kHz resampling, stereo widening and native video motion-vector visualization. System FFmpeg synthetic input smoke checks succeeded; packaged mpv/FFmpeg and installed playback remain unverified. Fast basic resampling is a functional alternative to VLC ugly_resampler, not a source port. Motion vectors are not VLC motion-detection rectangles.
