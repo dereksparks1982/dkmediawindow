@@ -8113,6 +8113,8 @@ function install(originalWindow,originalPlayer){
     // A request from the video player may focus the existing library.
     if(!onlyPlayer(event)&&!allowed(event))return false;
     if(home.isFullScreen())home.setFullScreen(false);
+    const showTarget=typeof category==="string"&&/^(show|season):([^\x00-\x1f]{1,300})$/.exec(category);
+    if(showTarget){const result=showPage("library");if(result)home.webContents.send("dk-library:restore-navigation",{goToMediaId:showTarget[2],goToSeason:showTarget[1]==="season"});return result;}
     if(category==="radio"){libraryView={...libraryView,homePage:null,series:null,season:null,collectionBrowseId:null,live:false,radio:true,dvr:false};const result=showPage("library");if(result)home.webContents.send("dk-library:open-tuned-guide",{radio:true,preserveRadio:true});return result;}
     if(category==="start"||category==="home"){
       libraryView={...libraryView,homePage:category,series:null,season:null,collectionBrowseId:null,live:false,radio:false,dvr:false,scroll:0,mainScroll:0,homeScroll:0};
