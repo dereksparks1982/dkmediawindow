@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner supplied exact four approved retro artwork files. Windows utility tiles now load optional local assets from docs/assets/local-utility-art/{studio,dvr,settings,server}.webp; fallback glyphs remain when assets absent. Preserve geometry, custom colours, server status, profile and media behaviour. Artwork bytes are local-only pending redistribution licence verification; separate local installer supplies originals. Installed visual verification pending.
+
 Added opt-in generated live subtitles and live English speech translation in existing player subtitle menu. Uses bounded playback PCM and the existing offline Whisper.cpp runtime; no microphone, no network transcription, no layout change. Existing broadcast handling preserved. Runtime installation, live testing, expanded broadcast captions and other languages remain pending.
 
 Added Play Last Channel (Radio and Live TV), Play Last Movie and Play Last TV Episode to Windows and sidebar context menus. Uses active profile viewing/recents; direct tuning updates recents. No geometry or Continue Watching changes. Installed playback tests pending.

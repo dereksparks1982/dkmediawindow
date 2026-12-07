@@ -261,3 +261,10 @@
 #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"] .dk-profile-tile-avatar{width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
 #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]:has(.dk-profile-tile-avatar)>.dk-exp-icon::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.84),rgba(0,0,0,.32) 32%,transparent 66%);pointer-events:none}
 #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]:has(.dk-profile-tile-avatar)>.dk-metro-copy{position:relative;z-index:1;margin-top:auto;color:#fff;text-shadow:0 1px 3px #000}
+
+/* Local utility tile artwork: preserve layout, labels, status and fallback glyphs. */
+#dkExperimental.dk-metro button.dk-metro-tile>.dk-utility-tile-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;z-index:0}
+#dkExperimental.dk-metro button.dk-metro-tile>.dk-utility-tile-art[hidden]{display:none!important}
+#dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready>.dk-exp-icon{opacity:0!important}
+#dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.83),rgba(0,0,0,.28) 38%,transparent 75%);pointer-events:none;z-index:0}
+#dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready>.dk-metro-copy{position:relative;z-index:1;color:#fff;text-shadow:0 1px 3px #000}
