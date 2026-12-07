@@ -181,7 +181,7 @@ def preference(home):
 def icon_for(home,now=None,enabled=None):
     enabled=preference(home) if enabled is None else enabled
     palette=palette_for(now or dt.datetime.now(),enabled)
-    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v7-neon-gold-"+palette+".png")
+    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v8-threepane-"+palette+".png")
     if not target.is_file():
         atomic_write(target,render_png(palette))
     return target,palette

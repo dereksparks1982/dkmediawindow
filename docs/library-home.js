@@ -1082,6 +1082,31 @@ async function cinemaOffers(info){
  });
 }
 
+// Per-title metadata activity: stage-based, not a fabricated byte percentage.
+const metadataActivity=new Map(),metadataActivityCards=new Map();
+function drawMetadataActivity(card,id){
+ const state=metadataActivity.get(id);let bar=card.querySelector(".dk-metadata-progress");
+ if(!state){bar?.remove();return;}
+ if(!bar){bar=create("span","dk-metadata-progress");bar.setAttribute("role","progressbar");bar.setAttribute("aria-label","Metadata refresh");bar.append(create("span"));card.append(bar);}
+ bar.dataset.state=state.failed?"failed":"working";bar.title=state.label;bar.setAttribute("aria-valuetext",state.label);
+ bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax","4");bar.setAttribute("aria-valuenow",String(state.stage));bar.firstElementChild.style.width=(state.stage*25)+"%";
+}
+function metadataStage(id,stage,label,failed=false){
+ const state={stage,label,failed};metadataActivity.set(id,state);
+ for(const card of document.querySelectorAll(".library-card[data-metadata-art-id]"))if(card.dataset.metadataArtId===id)drawMetadataActivity(card,id);
+ if(failed)setTimeout(()=>{if(metadataActivity.get(id)===state){metadataActivity.delete(id);for(const card of document.querySelectorAll(".library-card[data-metadata-art-id]"))if(card.dataset.metadataArtId===id)drawMetadataActivity(card,id);}},15000);
+}
+function endMetadataActivity(id){metadataActivity.delete(id);for(const card of document.querySelectorAll(".library-card[data-metadata-art-id]"))if(card.dataset.metadataArtId===id)drawMetadataActivity(card,id);}
+async function refreshArtworkTracked(row,id,series=false,force=false,isCancelled=()=>false){
+ if(!force)return findArtwork(row,id,series,force,isCancelled);
+ metadataStage(id,1,"Checking metadata and existing artwork");
+ try{const art=await findArtwork(row,id,series,force,isCancelled,(stage,label)=>metadataStage(id,stage,label));
+ if(isCancelled()){endMetadataActivity(id);return art;}
+ if(art){metadataStage(id,4,"Metadata and artwork check complete");setTimeout(()=>{if(metadataActivity.get(id)?.stage===4&&!metadataActivity.get(id)?.failed)endMetadataActivity(id);},350);}
+ else metadataStage(id,4,"Metadata search finished; artwork unavailable",true);
+ return art;
+ }catch(error){metadataStage(id,4,"Metadata refresh failed: "+String(error?.message||error).slice(0,100),true);throw error;}
+}
 function createCard(row,{resume=false,series=false,next=false}={}){
   // Separate native buttons for playback and watched status. A button
   // inside another button is invalid and can trigger the wrong action.
@@ -1098,7 +1123,7 @@ function createCard(row,{resume=false,series=false,next=false}={}){
     series?"":row.kind==="tv"?localized(row,"title",row.episodeTitle||""):row.year||"");
   if(row.kind==="movie"&&window.DKCollections){const version=window.DKCollections.edition(row);if(version)detail.textContent=[row.year,editionName(version)].filter(Boolean).join(" · ");}
   if(row.classificationReview||row.kind==="tv"&&!Number(row.episode)&&!series){detail.textContent=[detail.textContent,say("Check classification","Проверить категорию")].filter(Boolean).join(" · ");}
-  card.append(box,title,detail);
+  card.append(box,title,detail);card.dataset.metadataArtId=artId(row,series);drawMetadataActivity(card,card.dataset.metadataArtId);
   if(!series&&versionsFor(row).length>1)detail.textContent=[detail.textContent,versionsFor(row).length+" versions"].filter(Boolean).join(" · ");
   if(cinema&&libraryViews[cardViewKey(row,resume,next,series)]==="list"&&!resume&&!next){
    const facts=listCardFacts(row,series);
@@ -1262,7 +1287,7 @@ async function verifyMediaCategory(row,isCancelled=()=>false){
  if(result&&await store.applyVerifiedClassification(row,result))return await store.item(row.id)||row;
  return row;
 }
-async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false){
+async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false,stage=()=>{}){
   if(isCancelled())return null;
   const cache=await store.artwork(id);
   if(isCancelled())return cache?.blob||null;
@@ -1299,9 +1324,23 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   if(networkArtworkCount>=ARTWORK_LIMIT&&Date.now()-artworkBudgetAt>600000){networkArtworkCount=0;networkTitleCount=0;artworkBudgetAt=Date.now();}
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
+  stage(2,"Matching title and querying providers");
   const jellyfin=await jellyfinArtwork(row,id,series,force,isCancelled);
   if(jellyfin||isCancelled())return jellyfin||cache?.blob||null;
-  const latest=await store.item(row.id);if(latest?.manualMatch&&!(series&&row.kind==="tv"&&latest.manualMatch.providerIds?.Tvmaze))return cache?.blob||null;
+  const latest=await store.item(row.id);
+  // An IMDb-confirmed manual identity must not prevent safe same-ID metadata/artwork retries.
+  const imdb=String(latest?.manualMatch?.providerIds?.Imdb||latest?.movieDetails?.imdbId||latest?.jellyfinIdentity?.providerIds?.Imdb||"");
+  if(row.kind==="movie"&&/^tt\d{6,11}$/.test(imdb)&&nativeBridge?.metadataRequest&&(force||!cache?.blob)){
+   try{const choices=await directMovieSearch(imdb,null),match=choices.find(x=>x.providerIds?.Imdb===imdb);
+    if(isCancelled())return cache?.blob||null;
+    if(match){const prior=latest?.movieDetails||{},details={...prior,...Object.fromEntries(Object.entries(match.details||{}).filter(([,v])=>Array.isArray(v)?v.length:v!==undefined&&v!==null&&v!=="")),imdbId:imdb};await store.updateMetadata(row.id,{movieDetails:details,movieProvider:"Cinemeta"});}
+    stage(3,"Downloading verified movie artwork");
+    for(const url of [match?.still,"https://images.metahub.space/poster/medium/"+imdb+"/img"].filter(Boolean)){
+     try{const image=await nativeBridge.metadataRequest(url,"image");if(isCancelled())return cache?.blob||null;if(!image.ok||!/^image\/(jpeg|png|webp)$/.test(image.mime))continue;const blob=new Blob([image.bytes],{type:image.mime});if(!blob.size||blob.size>3*1024*1024)continue;if(typeof createImageBitmap==="function"){const decoded=await createImageBitmap(blob);decoded.close();}if(isCancelled())return cache?.blob||null;if(await store.saveArtwork(id,blob,"IMDb identity artwork fallback"))return blob;}catch(error){console.debug("DK metadata artwork fallback",imdb,String(error?.message||error));}
+    }
+   }catch(error){console.debug("DK metadata identity lookup",imdb,String(error?.message||error));}
+  }
+  if(latest?.manualMatch&&!(series&&row.kind==="tv"&&latest.manualMatch.providerIds?.Tvmaze))return cache?.blob||null;
   let movieResult=null;
   // Native movie metadata is fetched independently of local and cached art.
   if(nativeBridge&&row.kind==="movie"&&(force||!row.movieDetails)&&
@@ -1356,6 +1395,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
     if(row.kind==="movie"&&result?.title&&(!movieResult||!movieResult.details?.description))await saveMovieResult(row,result);
     if(!url||!/^https:\/\//.test(url)){if(result?.provider&&row.kind==="movie")continue;return cache?.blob||null;}
     if(isCancelled())return cache?.blob||null;
+    stage(3,"Downloading and validating artwork");
     let blob;
     if(nativeBridge?.metadataRequest){
       try{const image=await nativeBridge.metadataRequest(url,"image");
@@ -1882,7 +1922,7 @@ function displayMovieDetails(row,tileId){
   const changed=detailMovieId!==row.id||d.dataset.detailOrigin!==origin;d.dataset.detailOrigin=origin;d.classList.add("dk-unified-media-info");
   detailMovieId=row.id;
   if(changed||!d.querySelector(".dk-media-detail-actions")){
-   d.querySelector(".dk-media-detail-actions")?.remove();$("movieDetailsTitle").after(mediaDetailActions(d,row,origin));
+   d.querySelector(".dk-media-detail-actions")?.remove();$("movieDetailsTitle").closest(".dk-unified-titlebar").after(mediaDetailActions(d,row,origin));
    const poster=$("movieDetailsPoster");if(poster){poster.hidden=true;if(poster.dataset.url)URL.revokeObjectURL(poster.dataset.url);delete poster.dataset.url;poster.removeAttribute("src");
    void store.artwork(artId(row)).then(art=>{if(!d.open||detailMovieId!==row.id||!art?.blob)return;const url=URL.createObjectURL(art.blob);poster.dataset.url=url;poster.src=url;poster.hidden=false;}).catch(()=>{});}
   }
@@ -1984,10 +2024,10 @@ async function showMovieDetails(row=contextRow,series=contextSeries,tileId=""){
 }
 const manualRefreshes=new Set();
 async function refreshSingleMetadata(row,series=false){
- const id=artId(row,series);if(manualRefreshes.has(id))return;manualRefreshes.add(id);
+ const id=artId(row,series);if(manualRefreshes.has(id))return;manualRefreshes.add(id);metadataStage(id,1,"Preparing metadata refresh");
  try{artworkFinder?.clear();artAttempted.delete(id);titleAttempted.delete(row.id);while(activeArtwork.has(id))await new Promise(r=>setTimeout(r,80));const current=await store.item(row.id);if(!current||current.userHidden)return;
- forgetMemoryArtwork(id);const classified=series?current:await verifyMediaCategory(current);const result=await findArtwork(classified,artId(classified,series),series,true);if(result)rememberArtwork(artId(classified,series),result);await render();if(!scanning&&!maintaining)status(result?"Metadata refreshed.":"Metadata search completed; no new artwork available.");
- }catch(e){if(!scanning&&!maintaining)status("Metadata refresh failed: "+String(e.message||e).slice(0,150),null,true);}finally{manualRefreshes.delete(id);}
+ forgetMemoryArtwork(id);const classified=series?current:await verifyMediaCategory(current);const result=await refreshArtworkTracked(classified,artId(classified,series),series,true);if(result)rememberArtwork(artId(classified,series),result);await render();if(!scanning&&!maintaining)status(result?"Metadata refreshed.":"Metadata search completed; no new artwork available.");
+ }catch(e){if(!scanning&&!maintaining)status("Metadata refresh failed: "+String(e.message||e).slice(0,150),null,true);}finally{manualRefreshes.delete(id);if(metadataActivity.get(id)?.stage===1)endMetadataActivity(id);}
 }
 async function refreshSelection(){
   const row=contextRow,series=contextSeries;hideContextMenu();
@@ -3164,7 +3204,7 @@ async function runMetadataJournal(key,tasks,isCancelled,onProgress,{verify=false
    const row=verify&&!task.series?await verifyMediaCategory(current,isCancelled):current;
    if(isCancelled())break;
    if(!task.series||row.kind==="tv"){
-    await findArtwork(row,artId(row,task.series),task.series,true,isCancelled);
+    await refreshArtworkTracked(row,artId(row,task.series),task.series,true,isCancelled);
     if(isCancelled())break;
     await store.recordScanAttempt(row,task.field,Date.now());
    }
@@ -3593,7 +3633,7 @@ async function libraryMaintenance(action,selection=null,full=false){
         while(activeArtwork.has(task.id)&&!refreshCancelled)await new Promise(resolve=>setTimeout(resolve,80));
         if(refreshCancelled)break;
         const current=await store.item(task.row.id);
-        if(current&&!current.missing&&!current.userHidden){const classified=task.series?current:await verifyMediaCategory(current);if(!task.series||classified.kind==="tv"){await findArtwork(classified,artId(classified,task.series),task.series,true);await store.recordScanAttempt(classified,task.field,Date.now());}}
+        if(current&&!current.missing&&!current.userHidden){const classified=task.series?current:await verifyMediaCategory(current);if(!task.series||classified.kind==="tv"){await refreshArtworkTracked(classified,artId(classified,task.series),task.series,true);await store.recordScanAttempt(classified,task.field,Date.now());}}
         done++;await uiYield();
        }
        result={busy:false,done,total:tasks.length,cancelled:refreshCancelled};
@@ -4139,6 +4179,7 @@ async function tvRecord(row,scope,force=false){
 async function showTVDetails(row,scope,tileId=""){
   const {dialog,message,close}=localEditDialog(scope==="series"?say("Series Details","О сериале"):scope==="season"?say("Season Details","О сезоне"):say("Episode Details","О серии"));
   dialog.classList.add("dk-unified-media-info");
+  const topHeading=dialog.querySelector(":scope > h2");if(topHeading){const titlebar=create("div","dk-unified-titlebar"),x=cinemaButton("×","×",()=>dialog.close(),"dk-unified-title-close");x.setAttribute("aria-label","Close");topHeading.before(titlebar);titlebar.append(topHeading,x);}
   const image=create("img","dk-art-preview");image.alt="";image.hidden=true;
   let url=null;
   dialog.addEventListener("close",()=>{if(url)URL.revokeObjectURL(url);});
@@ -5183,7 +5224,7 @@ function setupCinema(){
  const side=create("aside","dk-cinema-sidebar"),nav=create("nav","dk-cinema-nav"),bottom=create("div","dk-cinema-bottom"),brand=top.querySelector(".brand");
  const collapse=cinemaButton("☰","☰",()=>{const v=shell.classList.toggle("dk-cinema-collapsed");collapse.setAttribute("aria-expanded",String(!v));try{localStorage.setItem("dk-kinehall.cinema.collapsed",v?"1":"0");}catch(_){}},"btn dk-cinema-collapse");collapse.setAttribute("aria-expanded","true");
  side.id="dkCinemaSidebar";
- const brandRow=create("div","dk-cinema-brand-row");brandRow.append(brand,collapse);side.append(brandRow,nav,bottom);shell.prepend(side);shell.classList.add("dk-cinema");
+ const brandRow=create("div","dk-cinema-brand-row");brand.querySelector(".brandmark")?.remove();brandRow.append(brand,collapse);side.append(brandRow,nav,bottom);shell.prepend(side);shell.classList.add("dk-cinema");
  try{if(localStorage.getItem("dk-kinehall.cinema.collapsed")==="1"){shell.classList.add("dk-cinema-collapsed");collapse.setAttribute("aria-expanded","false");}}catch(_){}
  const navButton=(id,icon,en,ru,fn)=>{const b=cinemaButton(en,ru,fn);b.id=id;return adopt(b,icon,en,ru);};
  function adopt(b,icon,en,ru){

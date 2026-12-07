@@ -2065,3 +2065,13 @@ html body dialog.dk-unified-media-info #movieFileSection[hidden]{display:none!im
 
 html.dk-standalone body .dk-cinema #dkCinemaHero .dk-hero-next.dk-hero-previous{left:12px!important;right:auto!important}
 .dk-hero-next.dk-hero-previous{left:10px;right:auto}
+
+/* Metadata activity sits above each card without changing its geometry. */
+.library-card:has(>.dk-metadata-progress){position:relative}
+.dk-metadata-progress{position:absolute;top:0;left:0;right:0;height:5px;background:#321b43;z-index:25;pointer-events:none;overflow:hidden}
+.dk-metadata-progress>span{display:block;height:100%;background:#a855f7;transition:width .18s ease}
+.dk-metadata-progress[data-state="failed"]>span{background:#c978e8}
+html body dialog.dk-unified-media-info .dk-unified-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#7935b8;color:#fff;box-sizing:border-box;width:100%;clear:both;padding:10px 14px;margin:0 0 14px}
+html body dialog.dk-unified-media-info .dk-unified-titlebar h2:first-of-type{flex:1;min-width:0;margin:0!important;padding:0!important;background:transparent!important;color:#fff!important;overflow-wrap:anywhere}
+html body dialog.dk-unified-media-info .dk-unified-titlebar :is(.dk-unified-title-close,.dk-movie-details-close),html body .dk-discover-details-head .dk-discover-details-close{position:static!important;flex:0 0 36px;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;display:grid;place-items:center;padding:0!important;margin:0!important;align-self:center;box-sizing:border-box;color:#fff!important}
+html body dialog.dk-unified-media-info>.dk-detail-poster:not([hidden]){float:left;margin:0 14px 8px 0}
