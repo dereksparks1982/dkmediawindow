@@ -118,7 +118,7 @@ def sync(root, codec_source=None):
     # Owner-approved utility artwork must be present and verified in the archive.
     required.update({"assets/local-utility-art/studio.webp", "assets/local-utility-art/dvr.webp", "assets/local-utility-art/settings.webp", "assets/local-utility-art/server.webp"})
     required.update({"assets/local-utility-art/player.webp", "assets/local-utility-art/livetv.webp", "assets/local-utility-art/radio.webp"})
-    required.add("assets/local-utility-art/purple-palms.webp")
+    required.update({"assets/local-utility-art/purple-palms.webp", "assets/local-utility-art/resume.webp"})
     if not required.issubset(docs_map):
         raise RuntimeError("Missing original web player resources: " +
                            str(sorted(required - docs_map.keys())))

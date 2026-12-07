@@ -275,3 +275,6 @@
 
 /* Owner-approved selectable Windows wallpaper; do not alter tile geometry. */
 html body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627 url("./assets/local-utility-art/purple-palms.webp") center center / cover no-repeat!important;}
+
+/* Keep the approved compact Continue Watching fallback at the same visual scale as utility art. */
+#dkExperimental.dk-metro button.dk-metro-tile[data-tile="resume"]>.dk-utility-tile-art{object-fit:contain;background:#160626}

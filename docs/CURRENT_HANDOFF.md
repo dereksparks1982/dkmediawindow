@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Continue Watching fallback replaces the generic play glyph with the exact smaller neon play/progress artwork (480px WebP). It uses the existing utility artwork layer, contained to preserve its compact scale; actual media art supersedes it. No tile layout, arrow, playback, profile, or Continue Watching ordering changes. Installed visual verification pending.
+
 Owner-approved Studio clapperboard and Purple Palms wallpaper from the first combined artwork, separated without regenerating. Studio uses a wide fitted WebP (only surrounding background cropped/extended) to keep the glyph approximately 130px high on the reference 195px-high double-width tile. Purple Palms is a selectable Windows background via empty-space right-click; existing choices and defaults remain unchanged, and selection persists through the existing layout theme property. No layout or other artwork changes. Installed visual test pending.
 
 Approved utility artwork replacement: Studio uses the approved neon clapperboard, DVR Centre the approved cassette, Settings and Server use the SECOND approved matching 3D wrench and server tower designs. All four are compressed 800px WebP derivatives of the exact approved images, installed at their existing default paths. Player, Live TV and Radio art, tile positions and behaviour are unchanged. Installed visual verification pending.
