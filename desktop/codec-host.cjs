@@ -1816,6 +1816,8 @@ function ttHam24(bytes){
  return data;
 }
 const TT_ACCENTS=["","\u0300","\u0301","\u0302","\u0303","\u0304","\u0306","\u0307","\u0308",null,"\u030a","\u0327",null,"\u030b","\u0328","\u030c"];
+// Default Latin G2 printable subset, ETSI EN 300 706 table 37. Unassigned and standalone diacritic cells are not substituted.
+const TT_LATIN_G2=Object.freeze({"32":" ","33":"¡","34":"¢","35":"£","36":"$","37":"¥","38":"#","39":"§","40":"¤","41":"‘","42":"“","43":"«","44":"←","45":"↑","46":"→","47":"↓","48":"°","49":"±","50":"²","51":"³","52":"×","53":"µ","54":"¶","55":"·","56":"÷","57":"’","58":"”","59":"»","60":"¼","61":"½","62":"¾","63":"¿","80":"—","81":"¹","82":"®","83":"©","84":"™","85":"♪","86":"€","87":"‰","88":"α","92":"⅛","93":"⅜","94":"⅝","95":"⅞","96":"Ω","97":"Æ","98":"Đ","99":"ª","100":"Ħ","102":"Ĳ","103":"Ŀ","104":"Ł","105":"Ø","106":"Œ","107":"º","108":"Þ","109":"Ŧ","110":"Ŋ","111":"ŉ","112":"ĸ","113":"æ","114":"đ","115":"ð","116":"ħ","117":"ı","118":"ĳ","119":"ŀ","120":"ł","121":"ø","122":"œ","123":"ß","124":"þ","125":"ŧ","126":"ŋ","127":"■"});
 function ttEnhancementCells(packets){
  const out={};let row=0;
  for(let dc=0;dc<16;dc++){
@@ -1833,7 +1835,9 @@ function ttEnhancementCells(packets){
     continue;
    }
    if(mode===8)return out; // modified character-set designation
-   if(mode<16||data<32||row===0&&address<8)continue;
+   if(data<32||row===0&&address<8)continue;
+   if(mode===15){const glyph=TT_LATIN_G2[data];if(glyph!==undefined)out[row*40+address]=glyph;continue;}
+   if(mode<16)continue;
    const mark=TT_ACCENTS[mode&15];
    if(mark===null)continue;
    if(mark&&!((data>=65&&data<=90)||(data>=97&&data<=122)))continue;

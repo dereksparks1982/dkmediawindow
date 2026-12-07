@@ -344,3 +344,8 @@ Added 11 capability-gated output profiles: AIFF-C float 32/64-bit, WAV integer 6
 ### Additional native effects batch (2026-12-07)
 
 Added 12 fixed native queue audio effects and 12 native picture restoration/effect presets. All 24 FFmpeg 7.1.5 synthetic filter smoke tests passed with strict non-empty output checks; video fixtures used three seconds of 320×240 test video encoded to MPEG-4. Added regression fixture for menu mappings and filter availability. Audio is native mpv queue only, with existing rollback on unsupported filters; picture filters use the existing FFmpeg inventory and transcode path. CPU-intensive denoise may be unsuitable for real-time playback on older hardware. No new dependencies, layout changes or verified VLC module classifications. Installed player and bundled engine verification remain pending.
+
+
+### VLC-C04 default Latin G2 supplementary characters (2026-12-07)
+
+Implement X/26 column mode 15 for printable default Latin G2 symbols and letters (ETSI EN 300 706 V1.2.1 table 37 and clause 12.3). Ignore reserved positions and standalone diacritic codes; retain existing header protection, position context, corrupt-packet and unsupported character-set handling. Four extracted pure-function assertions passed, including previous accent overlays. Expanded repository regression fixture; full installed transport and rendering, X/28/M/29 designation and non-Latin sets remain open. No dependency or UI/layout change.

@@ -29,4 +29,9 @@ assert.equal(snap.overlays[42],"é");assert(snap.body.includes("é@"));
 const parse=new Function(u.slice(u.indexOf("  function teletextGraphicCells("),u.indexOf("  function paintTeletextCanvas("))+"return teletextGraphicCells")();
 assert.equal(parse(snap.display,snap.glyphs,snap.overlays)[1][2].text,"é");
 ttLine(c,header);assert.deepEqual(broadcastTeletextSnapshot(c,"100","0000").entry.overlays,{});
-console.log("PASS X/26 character overlays and Hamming error correction");
+
+// Default Latin G2 supplementary characters, including symbols and ligatures.
+assert.deepEqual(ttEnhancementCells([[tr(41,4,0),tr(2,15,0x23),tr(3,15,0x56),tr(4,15,0x61),tr(5,15,0x7a),tr(6,15,0x59),tr(7,15,0x1f),tr(63,31,0)]]),{42:"£",43:"€",44:"Æ",45:"œ"});
+assert.deepEqual(ttEnhancementCells([[tr(0,15,0x56),tr(8,15,0x2e),tr(63,31,0)]]),{8:"→"});
+assert.deepEqual(ttEnhancementCells([[tr(41,4,0),tr(2,8,0),tr(3,15,0x56)]]),{});
+console.log("PASS X/26 character overlays, Latin G2 and Hamming error correction");
