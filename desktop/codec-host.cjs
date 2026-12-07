@@ -1399,7 +1399,7 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="speed"&&[0.5,0.75,1,1.25,1.5,2].includes(value))await queueRPC(s,["set_property","speed",value]);
  else if(action==="replaygain"&&["no","track","album"].includes(value))await queueRPC(s,["set_property","replaygain",value]);
  else if(action==="pitch-correction"&&typeof value==="boolean")await queueRPC(s,["set_property","audio-pitch-correction",value]);
- else if(action==="audio-layout"&&["auto-safe","mono","stereo"].includes(value)){
+ else if(action==="audio-layout"&&["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(value)){
   await queueRPC(s,["set_property","audio-channels",value]);s.audioLayout=value;
  }
  else if(action==="audio-effect"&&typeof value==="string"){

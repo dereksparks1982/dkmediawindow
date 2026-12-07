@@ -349,3 +349,8 @@ Added 12 fixed native queue audio effects and 12 native picture restoration/effe
 ### VLC-C04 default Latin G2 supplementary characters (2026-12-07)
 
 Implement X/26 column mode 15 for printable default Latin G2 symbols and letters (ETSI EN 300 706 V1.2.1 table 37 and clause 12.3). Ignore reserved positions and standalone diacritic codes; retain existing header protection, position context, corrupt-packet and unsupported character-set handling. Four extracted pure-function assertions passed, including previous accent overlays. Expanded repository regression fixture; full installed transport and rendering, X/28/M/29 designation and non-Latin sets remain open. No dependency or UI/layout change.
+
+
+### VLC-C03 explicit surround output preferences (2026-12-07)
+
+Extend the existing native audio output selector with 5.1/stereo and 7.1/5.1/stereo layout preference lists, validated in the host. Default auto-safe unchanged. Requested versus reported output remains distinct; no guarantee of hardware layout, upmix quality, passthrough or sample continuity. Upstream: https://mpv.io/manual/stable/#options-audio-channels . Nine extracted mock-control checks passed; repository fixture extended, installed runtime and HDMI/speaker verification pending. No new dependency or layout redesign.
