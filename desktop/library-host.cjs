@@ -7874,6 +7874,7 @@ function install(originalWindow,originalPlayer){
   });
   ipcMain.handle("dk-library:discover",async(event,manual=false,kind=null,full=false,known=[])=>{
     if(!allowed(event)||kind!==null&&kind!=="movie"&&kind!=="tv")throw Error("Native discovery rejected");
+    if(seriesDeleteBusy)throw Error("Wait for the series deletion to finish");
     if(scanPromise)return scanPromise;
     const sources=getLibrarySources().slice();
     const selected=kind?sources.filter(source=>source.kind===kind):sources;
@@ -7882,9 +7883,11 @@ function install(originalWindow,originalPlayer){
     scanPromise=(async()=>{
       const roots=[],errors=[];
       for(const source of selected){
+        if(scanController.signal.aborted)break;
         try{if(!sourceMounted(source)||await fs.promises.realpath(source.path)!==source.path)throw Error("Folder changed or disconnected");roots.push(source.path);}
         catch(_){errors.push({path:source.path,operation:"open-directory",code:"SOURCE_UNAVAILABLE"});}
       }
+      if(scanController.signal.aborted)return {items:[],sources,scopeRoots:kind?selected.map(source=>source.path):null,roots:[],rejected:[],errors,complete:false,partial:true,cancelled:true,found:0};
       const rootSet=new Set(roots);
       // Fingerprints are optimisation hints only. The worker still walks
       // assigned roots, checks regular files and compares current stat data.
@@ -7892,7 +7895,7 @@ function install(originalWindow,originalPlayer){
       const byRoot=new Map(selected.map(source=>[source.path,source]));
       const assign=items=>items.filter(file=>byRoot.has(file.root)).map(file=>({...file,category:byRoot.get(file.root).kind,sourceId:byRoot.get(file.root).id}));
       const result=await backgroundDiscover(roots,Boolean(manual),scanController.signal,p=>{
-        if(home&&!home.isDestroyed())home.webContents.send("dk-library:scan-progress",{...p,preview:assign(p.preview||[])});
+        if(!scanController.signal.aborted&&home&&!home.isDestroyed())home.webContents.send("dk-library:scan-progress",{...p,preview:assign(p.preview||[])});
       },full===true,hints);
       result.items=assign(result.items);
       // Persist the complete folder registry; reconcile missing files only
@@ -8091,6 +8094,11 @@ function install(originalWindow,originalPlayer){
     const {target}=await native.checkVideo(id,filePath);
     shell.showItemInFolder(target);
     return true;
+  });
+  let seriesDeleteBusy=false;
+  ipcMain.handle("dk-library:delete-videos",async(event,rows)=>{
+    if(!allowed(event)||scanPromise||seriesDeleteBusy)throw Error("Series deletion unavailable while a scan or deletion is active");
+    seriesDeleteBusy=true;try{return await native.deleteVideos(rows,{dialog,shell,window:home});}finally{seriesDeleteBusy=false;}
   });
   ipcMain.handle("dk-library:delete-video",(event,id,filePath,trashOnly)=>{
     if(!allowed(event))throw Error("Native deletion rejected");
