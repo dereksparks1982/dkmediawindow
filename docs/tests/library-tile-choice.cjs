@@ -1,10 +1,10 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"../experimental.js"),"utf8");new vm.Script(source);
-const menu=source.slice(source.indexOf("function openLibraryTileChoice("),source.indexOf("function menuAt("));
-assert(menu.includes('action("Go to Library",()=>launchTile("dkNavLibrary",false))'));
-assert(menu.includes('action("Go to Show",()=>void mediaAction("show",shown))'));
-assert(menu.includes('shown?.local?.kind==="tv"'));
-assert(source.includes('if(displayed)launchTile(tile.id,true);else openLibraryTileChoice(e);'));
-assert(source.includes('e.stopPropagation();openLibraryTileChoice(e);'));
-console.log("PASS Library tile navigation choice wiring");
+assert(!source.includes("function openLibraryTileChoice("));
+const menu=source.slice(source.indexOf("function menuAt("),source.indexOf("function undoLast("));
+assert(menu.includes('action("Go to Library",()=>launchTile(tile.id,false))'));
+assert(menu.includes('action("Go to Show",()=>void mediaAction("show",selection))'));
+assert(source.includes('if(displayed)launchTile(tile.id,true);else menuAt(e,tile);'));
+assert(menu.includes('action("Remove from Up Next",()=>void applyMediaAction(tile,shown,"remove-next"))'));
+console.log("PASS existing tile menu navigation and Up Next commands");

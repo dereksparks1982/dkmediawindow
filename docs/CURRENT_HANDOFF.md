@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Correction: removed the separately implemented Library choice popup; the overlay and L shortcut now use the existing tile context menu, with Go to Library and Go to Show first. Up Next's existing right-click menu now shares the shelf dismissal action and refreshes the tile. Dismissal suppresses the current recommendation reason, not the media file or future recommendations after new viewing. No layout changes. Source syntax and targeted dismissal checks passed; installed interaction verification pending.
+
 Restored the Windows Library live tile overlay's navigation choice: Go to Library or Go to Show (Go to Movie for films). L shortcut opens the same menu. Existing View, show-name links and tile playback unchanged. Permanent owner requirement in AGENTS.md; source syntax and targeted menu wiring checked, installed UI verification pending.
 
 TV series details action bar: align Back to TV Shows with the title; group existing series/season actions and artwork controls; place existing library removal and confirmed disk deletion on their own separated row. Delete keeps its existing exact-series identity, native confirmation and scan/maintenance protections. No duplicate delete action, no other page layout change. Source checks passed; installed appearance pending.

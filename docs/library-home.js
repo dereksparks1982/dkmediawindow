@@ -2066,6 +2066,7 @@ async function metroMediaAction(command,selection){
  if(command==="file-info"){await openLocalMediaInfo(row);return true;}
  if(command==="folder"){try{await nativeBridge.showInFolder(row.id,row.nativePath);return true;}catch(_){status("Could not locate this file.",null,true);return false;}}
  if(command==="remove")return hideContinueRow(row);
+ if(command==="remove-next")return dismissNextRecommendation(row);
  if(command==="watched"||command==="restart"){
    const ok=await markHistory([row],command==="watched");if(!ok)return false;
    metroPools=null;if(command==="restart"){const latest=await store.item(row.id);if(latest)await openVideo(latest);}
@@ -2360,9 +2361,15 @@ function paintLibraryUpNext(){
  applyHomeShelfFolds();
  revealNewestContinue(list,previous);pumpArtwork();
 }
+function dismissNextRecommendation(row){
+ if(!row?.id)return false;
+ // Resolve from the same current recommendations as the shelf and tile, even when the shelf is hidden.
+ const match=nextRecommendations(all,window.DKCollections?.groups()||[],seriesKey,r=>window.DKCollections?.movieIdentity(r)||r.id,currentProgress).find(x=>x.row.id===row.id);
+ if(!match||dismissedNext[match.reason])return false;
+ dismissedNext[match.reason]=Date.now();const entries=Object.entries(dismissedNext).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,1000);dismissedNext=Object.fromEntries(entries);try{localStorage.setItem(nextDismissKey,JSON.stringify(dismissedNext));}catch(_){}metroPools=null;paintLibraryUpNext();return true;
+}
 function dismissLibraryUpNext(){
- const row=contextRow,reason=row&&nextReasons.get(row.id);hideContextMenu();if(!reason)return;
- dismissedNext[reason]=Date.now();const entries=Object.entries(dismissedNext).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,1000);dismissedNext=Object.fromEntries(entries);try{localStorage.setItem(nextDismissKey,JSON.stringify(dismissedNext));}catch(_){}paintLibraryUpNext();
+ const row=contextRow;hideContextMenu();return dismissNextRecommendation(row);
 }
 function paintContinueWatching(){
   const list=$("continueWatching"),previousFirst=list.firstElementChild?.dataset.libraryId;
