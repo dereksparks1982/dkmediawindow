@@ -1885,6 +1885,7 @@ function displayMovieDetails(row){
   add(say("Alternative titles","Другие названия"),data.alternativeTitles?.join(", "));
   add(say("Studios","Студии"),data.studios?.join(", "));
   add(say("Countries","Страны"),data.countries?.join(", "));
+  add(say("Release year","Год выпуска"),releaseYear(row.movieYear,row.year,data.releaseDate)||"Unknown");
   add(say("Release date","Дата выпуска"),data.releaseDate);
   add(say("Age rating","Возрастной рейтинг"),data.officialRating);
 
@@ -4050,6 +4051,7 @@ async function showTVDetails(row,scope){
   add(say("Alternative titles","Другие названия"),data.details?.alternativeTitles?.join(", "));
   add(say("Studios","Студии"),data.details?.studios?.join(", "));
   add(say("Countries","Страны"),data.details?.countries?.join(", "));
+  add(say("Release year","Год выпуска"),releaseYear(data.year,data.details?.releaseDate,scope==="series"?seriesEdition(row).year:null)||"Unknown");
   add(say("Release date","Дата выпуска"),data.details?.releaseDate);
   add(say("Age rating","Возрастной рейтинг"),data.details?.officialRating);
 
@@ -4072,6 +4074,8 @@ async function editHierarchyDialog(row,scope){
  unlock.addEventListener("click",async()=>{try{await store.saveHierarchyMetadata(key,null,false,true);dialog.close();await render();}catch(_){message.textContent=say("Could not unlock fields.","Не удалось разблокировать поля.");}});
  dialog.showModal();
 }
+function releaseYear(...values){for(const value of values){const match=/^(\d{4})(?:$|[-/])/.exec(String(value??"").trim());if(match&&Number(match[1])>=1800&&Number(match[1])<=2200)return Number(match[1]);}return null;}
+function titleWithReleaseYear(title,year){const name=String(title||"");return year&&!name.endsWith("("+year+")")?name+" ("+year+")":name;}
 let hierarchyRender=0;
 async function displayHierarchy(){
   const revision=++hierarchyRender,show=tvRepresentative("series"),season=tvRepresentative("season"),seriesName=selectedSeries,seasonNumber=selectedSeason;
@@ -4082,7 +4086,7 @@ async function displayHierarchy(){
   void paintBackdrop($("seriesDetail"),show,"series");
   const seriesData=localizedRecord(await tvRecord(show,"series"));
   if(!valid())return;
-  $("seriesTitle").textContent=seriesData.title||seriesName;
+  $("seriesTitle").textContent=titleWithReleaseYear(seriesData.title||displaySeriesName(show)||seriesName,releaseYear(seriesData.year,seriesData.details?.releaseDate,seriesEdition(show).year));
   summary.textContent=seriesData.details?.description||"";
   if(season){const data=localizedRecord(await tvRecord(season,"season"));if(valid())seasonSummary.textContent=data.details?.description||"";}
 }
