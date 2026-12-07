@@ -17,6 +17,13 @@
     ],
     "notes": "MMS input route and ASF demux whitelist in mmsInputArgs; runtime server interoperability and full ASF demux behavior unverified."
   },
+  "access_output_file": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing file recording and conversion destinations. Not generic VLC stream-output access module, tee destinations or all output muxers."
+  },
   "access_output_http": {
     "status": "partial",
     "evidence": [
@@ -77,6 +84,13 @@
       "desktop/tests/vlc-network-media-bundle.cjs"
     ],
     "notes": "Network source and playlist routing; protocol-specific native behavior, reconnect and format coverage require separate verification."
+  },
+  "addonsfsstorage": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing installed Lua catalog and local foreign add-on import/list/remove routes. Not VLC add-on package compatibility, repository discovery or installed verification."
   },
   "adjust": {
     "status": "partial",
@@ -199,6 +213,13 @@
     ],
     "notes": "MMS input route and ASF demux whitelist in mmsInputArgs; runtime server interoperability and full ASF demux behavior unverified."
   },
+  "attachment": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing libass styled-subtitle route reads authored tracks and embedded fonts from a validated source alias. No general embedded attachment enumeration, extraction or format equivalence."
+  },
   "au": {
     "status": "partial",
     "evidence": [
@@ -304,6 +325,14 @@
       "desktop/tests/vlc-native-resample-motion.cjs"
     ],
     "notes": "48 kHz libswresample bandlimited filter with 64-tap filter size; fixed target, not VLC resampler ABI. Source wiring and individual system FFmpeg expressions checked; bundled playback unverified. Additional 44.1 and 96 kHz bandlimited SWR queue presets."
+  },
+  "blend": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js"
+    ],
+    "notes": "Existing FFmpeg bitmap subtitle overlay, motion-blend and light-trail filters provide bounded blending routes. Not general VLC chroma blending API or benchmark equivalence."
   },
   "bluescreen": {
     "status": "partial",
@@ -462,6 +491,13 @@
     ],
     "notes": "Alternate FFmpeg packaging target: cdg demuxer and cdgraphics. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
   },
+  "demux_chromecast": {
+    "status": "research",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing Cast sender protocol and device session do not establish the VLC Chromecast demux control module semantics. Further source mapping and receiver tests required."
+  },
   "demux_stl": {
     "status": "partial",
     "evidence": [
@@ -553,6 +589,21 @@
       "docs/VLC_MODULE_BASELINE.json"
     ],
     "notes": "Platform-specific upstream module outside current Linux desktop delivery. Classification only; no equivalent implementation or verification claimed. Retain for future cross-platform work."
+  },
+  "dsm": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js"
+    ],
+    "notes": "Existing FFmpeg SMB input with protocol inventory preflight; alternate engine, not VLC libdsm integration. Network browsing and installed SMB interoperability unverified."
+  },
+  "dtv": {
+    "status": "partial",
+    "evidence": [
+      "desktop/library-host.cjs"
+    ],
+    "notes": "Existing Linux DVB adapter enumeration and ATSC helper tune/record route. Other DVB delivery systems, full tuning controls and installed device verification remain open."
   },
   "dvb": {
     "status": "partial",
@@ -705,6 +756,14 @@
       "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
     "notes": "Optional encoded FLAC queue fixture comparing independent decoded PCM and source length; full demux/codec and runtime continuity unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
+  },
+  "folder": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js",
+      "desktop/library-indexer.cjs"
+    ],
+    "notes": "Existing bounded folder selection, scanning, reopening and library directory traversal. Not VLC directory access API or installed acceptance."
   },
   "fps": {
     "status": "partial",
@@ -1093,6 +1152,15 @@
     ],
     "notes": "Stereo routing and mono modes; arbitrary multichannel remapping is not established. Continuous optical playback now requests LibVLC stereo, reverse stereo, left, right and Dolby Surround channel modes with engine readback; actual output and exact VLC filter equivalence remain unverified."
   },
+  "motion": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-wall-motion-scopes.cjs"
+    ],
+    "notes": "Thresholded adjacent-frame luminance difference mask added, alongside prior motion vectors and difference visualization. Synthetic FFmpeg smoke check passed; no object rectangles, tracking or exact VLC algorithm. Installed acceptance pending."
+  },
   "motionblur": {
     "status": "partial",
     "evidence": [
@@ -1193,6 +1261,13 @@
       "desktop/tests/vlc-native-eight-channel-export.cjs"
     ],
     "notes": "Existing WAV audio CD rip output profile; installed export and WAV variants unverified. Eight-channel export profiles added with synthetic system FFmpeg encode/decode evidence; exact codec/layout/rate and applicable integer bit-depth checks integrated. Installed and VLC-specific module verification pending."
+  },
+  "nfs": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing Browse mounted share route accepts files from OS-mounted NFS shares. Direct nfs:// transport is explicitly not supported; no libnfs integration."
   },
   "normvol": {
     "status": "partial",
@@ -1583,6 +1658,13 @@
     ],
     "notes": "In-player rotation, mirroring, zoom and pan geometry; arbitrary native transforms, exact filter equivalence and export unverified."
   },
+  "rss": {
+    "status": "research",
+    "evidence": [
+      "desktop/dvr-rss.cjs"
+    ],
+    "notes": "Existing downloader feed parser is not VLC RSS ticker/overlay. Playback feed overlay and timing remain to implement."
+  },
   "rtp": {
     "status": "partial",
     "evidence": [
@@ -1644,6 +1726,13 @@
       "desktop/tests/vlc-native-queue-processing.cjs"
     ],
     "notes": "Browser pitch-preservation control during rate changes; native tempo algorithms and independent pitch controls not established. Native mpv queue ReplayGain or pitch-preservation control added; exact audio output and runtime remain unverified."
+  },
+  "scene": {
+    "status": "partial",
+    "evidence": [
+      "docs/player.js"
+    ],
+    "notes": "Existing manual decoded-frame PNG snapshot with bounded dimensions. Automatic periodic frame export and VLC scene filter semantics remain missing."
   },
   "screen": {
     "status": "partial",
@@ -1755,6 +1844,13 @@
       "desktop/tests/vlc-large-native-batch.cjs"
     ],
     "notes": "Alternate FFmpeg packaging target: speex. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native 16 kHz mono Speex export added. System FFmpeg fixture only; installed acceptance pending."
+  },
+  "speex_resampler": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "Existing optional bandlimited SWR resampling and SoXR filter choices in native audio queue. Alternative implementations, not Speex source integration or sample-for-sample equivalence."
   },
   "spudec": {
     "status": "partial",
@@ -2101,6 +2197,15 @@
       "desktop/tests/codec-policy.cjs"
     ],
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+  },
+  "wall": {
+    "status": "partial",
+    "evidence": [
+      "desktop/codec-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-wall-motion-scopes.cjs"
+    ],
+    "notes": "Four native selectable quadrant crops via existing FFmpeg pipeline; synthetic system FFmpeg smoke checks passed. Single output only, no independent multi-display windows, alignment or synchronisation. Installed acceptance pending."
   },
   "wasapi": {
     "status": "platform-specific",

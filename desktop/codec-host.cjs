@@ -2180,8 +2180,16 @@ async function hdrFiltersAvailable(){
  if(!hdrCapability)hdrCapability=processOutput(binary("ffmpeg"),["-hide_banner","-filters"],8000).then(list=>/\bzscale\s+V->V\b/.test(list)&&/\btonemap\s+V->V\b/.test(list)).catch(()=>false);
  return hdrCapability;
 }
-const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right","motion-vectors","blue-key-matte","green-key-matte","clone-grid","clone-side"];
+const restorationModes=["off","denoise-light","denoise-strong","deband","archive","deflicker","gaussian-blur","native-sharpen","motion-blend","gradient-smooth","native-monochrome","extract-red","extract-green","extract-blue","hold-red","hold-green","hold-blue","vintage-film","analog-vhs","canvas-169","psychedelic-hue","motion-difference","edge-map","negative-image","pixel-blocks","light-trails","vibrance","soft-focus","deblock-native","auto-postprocess","temporal-postprocess","scroll-effect","barrel-correction","pincushion-correction","histogram-equalize","vignette","strong-contrast","warm-tone","cool-tone","punchy-colour","auto-levels","alignment-grid","puzzle-blocks","ripple-wave","logo-top-left","logo-top-right","motion-vectors","blue-key-matte","green-key-matte","clone-grid","clone-side","wall-top-left","wall-top-right","wall-bottom-left","wall-bottom-right","motion-mask","video-waveform","video-vectorscope","video-histogram"];
 const restorationFilters={
+ "wall-top-left":[["crop","crop=w=trunc(iw/4)*2:h=trunc(ih/4)*2:x=0:y=0"]],
+ "wall-top-right":[["crop","crop=w=trunc(iw/4)*2:h=trunc(ih/4)*2:x=iw-ow:y=0"]],
+ "wall-bottom-left":[["crop","crop=w=trunc(iw/4)*2:h=trunc(ih/4)*2:x=0:y=ih-oh"]],
+ "wall-bottom-right":[["crop","crop=w=trunc(iw/4)*2:h=trunc(ih/4)*2:x=iw-ow:y=ih-oh"]],
+ "motion-mask":[["tblend","tblend=all_mode=difference"],["lutyuv","lutyuv=y='if(gte(val,24),235,16)':u=128:v=128"]],
+ "video-waveform":[["waveform","waveform=mode=column:display=overlay:components=1"],["format","format=yuv420p"]],
+ "video-vectorscope":[["vectorscope","vectorscope=mode=color2"],["format","format=yuv420p"]],
+ "video-histogram":[["histogram","histogram=display_mode=overlay:levels_mode=linear"],["format","format=yuv420p"]],
  "denoise-light":[["hqdn3d","hqdn3d=1.5:1.2:3:2.4"]],
  "denoise-strong":[["hqdn3d","hqdn3d=3:2.25:6:4.5"]],
  "deband":[["deband","deband=1thr=0.015:2thr=0.015:3thr=0.015:range=12"]],
@@ -2234,6 +2242,7 @@ let restorationCapability=null;
 function restorationPlan(info,mode,available){
  if(!info.hasVideo||!Object.hasOwn(restorationFilters,mode))return null;
  const plan=restorationFilters[mode];
+ if(mode.startsWith("wall-")&&(!Number.isInteger(info.width)||!Number.isInteger(info.height)||info.width<8||info.height<8))return null;
  if(!plan.every(([name])=>available.includes(name)))return null;
  if(mode==="logo-top-left"||mode==="logo-top-right"){
   const w=info.width,h=info.height;

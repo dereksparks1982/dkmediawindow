@@ -1,3 +1,7 @@
+## 1.357.0: Native video wall, motion mask and scopes; expanded VLC assessment
+
+Eight native video presets: four selectable video-wall quadrant crops, thresholded motion-difference mask, luminance waveform, colour vectorscope and video histogram. All eight synthetic FFmpeg filter-to-MPEG4 smoke checks passed on the development system. Wall modes use one output only, motion mask is not object tracking, and scopes replace the picture. Existing functional routes mapped to the pinned VLC inventory: 14 new module assessments (12 partial, 2 research), with explicit gaps. Installed UI/runtime tests remain pending. No new dependency.
+
 ## 1.356.0: Native legacy PCM and compressed audio exports
 
 Twelve native legacy and professional audio export profiles: WMA 1 and 2, RealAudio 1.0 14.4K, LEGO Mindstorms RSO, SoX 32-bit PCM, Sony Wave64 24-bit PCM, Berkeley IRCAM 32-bit float, Nintendo AST, CAF 64-bit float, AIFF signed 8-bit, Sun AU 32-bit PCM, and elementary Bluetooth SBC. All twelve one-second synthetic system FFmpeg 7.1.5 encode, strict decode and whitelisted ffprobe checks passed. Fixed rate/channel count and reported layout where available are validated. Installed codec inventory controls availability; packaged runtime and UI remain unverified. No Bluetooth transmission or WMA fixed-point equivalence claimed. PCM module evidence upgraded from research to partial; no new module IDs assessed.
