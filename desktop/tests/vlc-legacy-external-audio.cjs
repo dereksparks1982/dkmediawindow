@@ -12,3 +12,7 @@ assert.deepEqual(new Set(accepted),api.externalAudioExtensions);
 for(const fmt of ["amr","qcp","mmf","gsm","voc","oma","shn","dsf","iff","dss","rm","loas"])assert(api.externalAudioDemuxers.split(",").includes(fmt));
 assert(host.includes('"file,pipe","-format_whitelist",allowed'));
 console.log("PASS legacy external soundtrack source policy and picker alignment");
+
+for(const fmt of ["acm","ads","aea","afc","aix","bfstm","boa","bonk","brstm","fsb","hca","hcom","iss","kvag","mca","msf","mtaf","musx","nsp","rsd","sds","sdx","svag","vag","vpk","wady","wsd","xmd","xvag","xwma","spdif","g722","aptx","aptx_hd"]){assert(api.externalAudioAllowed("track."+fmt.toUpperCase()),fmt);assert(api.externalAudioDemuxers.split(",").includes(fmt),fmt);}
+assert(api.externalAudioAllowed("track.aptxhd"));
+console.log("PASS console, speech and digital audio extension policy");
