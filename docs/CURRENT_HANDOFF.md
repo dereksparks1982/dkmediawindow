@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Expanded owner-approved gold accents in the purple palette: TV/radio settings and channel-management/scanner title banners, selected non-playing guide/radio items and DVR selection outlines. Reinstated existing transparent white shelf-heading requirement inside the purple cascade layer. Existing purple controls/progress, semantic colours and layouts retained. Cache tags updated; source-only validation, local appearance pending.
+
 Owner-approved gold title banner: the shared Discover/media-details dialog header is now #d4af37 instead of blue, with dark text for contrast and outlined favourite glyphs preserving their existing states. Only that banner is changed; no other dialogue, shelf heading, tile, button or layout is restyled. Stylesheet cache tag updated. Source checks passed; local appearance pending.
 
 Correction: removed the separately implemented Library choice popup; the overlay and L shortcut now use the existing tile context menu, with Go to Library and Go to Show first. Up Next's existing right-click menu now shares the shelf dismissal action and refreshes the tile. Dismissal suppresses the current recommendation reason, not the media file or future recommendations after new viewing. No layout changes. Source syntax and targeted dismissal checks passed; installed interaction verification pending.

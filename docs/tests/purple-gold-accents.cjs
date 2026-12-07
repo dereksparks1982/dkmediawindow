@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const css=fs.readFileSync(path.join(__dirname,"../appearance.css"),"utf8");
+const block=css.slice(css.indexOf("/* Owner-approved purple and gold:"));
+assert(block.includes("--dk-royal-gold:#d4af37"));
+assert.match(block,/\.dk-radio-settings-head\{\s*background:var\(--dk-royal-gold\)/);
+assert.match(block,/\.dk-station-selected:not\(\.dk-station-tuned\):not\(\.dk-station-playing\)/);
+assert.match(block,/\.dk-cinema button\.dk-cinema-shelf-toggle\{\s*background:transparent!important/);
+assert(!/\b(?:padding|margin|width|height|display|grid-template|position):/.test(block));
+console.log("PASS scoped gold accents and transparent shelf headings");

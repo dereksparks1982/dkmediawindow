@@ -665,3 +665,29 @@ html[data-dk-palette="purple"] [data-dk-personal-action]{--dk-personal-role:#793
  html body .library-poster > button.dk-watched-mark[aria-pressed="true"]{background:#ffdf00!important;background-image:none!important;border:0!important;box-shadow:none!important}
  html body .dk-tile-watched::after{background:#ffdf00!important}
 }
+
+
+/* Owner-approved purple and gold: accents and actual dialogue title bars only.
+   Preserve white text headings, purple controls, semantic colours and geometry. */
+html[data-dk-palette="purple"]{--dk-royal-gold:#d4af37;--dk-royal-gold-ink:#211807}
+@layer dk-purple-palette {
+ html.dk-standalone[data-dk-palette="purple"] body .dk-radio-settings-head{
+  background:var(--dk-royal-gold)!important;color:var(--dk-royal-gold-ink)!important
+ }
+ html.dk-standalone[data-dk-palette="purple"] body .dk-radio-settings-head h2{
+  color:var(--dk-royal-gold-ink)!important
+ }
+ html.dk-standalone[data-dk-palette="purple"] body #liveTvPanel :is(.dk-live-card,.dk-classic-row,.dk-radio-card,.dk-radio-poster-card).dk-station-selected:not(.dk-station-tuned):not(.dk-station-playing){
+  outline-color:var(--dk-royal-gold)!important
+ }
+ html.dk-standalone[data-dk-palette="purple"] body #dkDvrCenter .dk-dvr-row[aria-selected="true"]{
+  outline-color:var(--dk-royal-gold)!important
+ }
+ /* Section toggles are headings, not purple buttons or gold banners. */
+ html.dk-standalone[data-dk-palette="purple"] body .dk-cinema button.dk-cinema-shelf-toggle{
+  background:transparent!important;background-image:none!important;color:#f5f7fb!important;border-color:transparent!important;box-shadow:none!important
+ }
+ html.dk-standalone[data-dk-palette="purple"] body .dk-cinema button.dk-cinema-shelf-toggle :is(.dk-shelf-label,.dk-shelf-chevron){
+  color:#f5f7fb!important;background:transparent!important
+ }
+}
