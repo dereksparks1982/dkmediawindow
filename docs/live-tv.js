@@ -482,7 +482,7 @@ function myTVMark(row){
  return svg;
 }
 const radioArtCache=new Map(),radioArtPending=new Map();
-const validRadioArt=src=>typeof src==="string"&&src.length<400000&&/^data:image\/(?:png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src);
+const validRadioArt=src=>typeof src==="string"&&src.length<400000&&/^data:image\/(?:png|jpeg|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src);
 function attachLogo(art,row){
  if(row.kind==="virtual"&&row.radio&&row.id){
   const cacheKey=[row.id,row.name,row.artworkRevision||""].join(":");
@@ -1144,6 +1144,23 @@ function matchesMetroGuide(row,target){return target&&(target.kind==="radio"?row
 function cancelRadioLocate(){if(mode==="radio"){radioLocateFrame++;radioGuideAnchor=null;metroGuideTarget=null;locateOnOpen=false;}}
  function locateRadioGuide(target){if(!target?.value||mode!=="radio")return;radioLocateFrame++;locateOnOpen=false;radioGuideAnchor={kind:target.kind,value:target.value};metroGuideTarget=null;guideSelected=null;availableOnly=false;categoryFilter=languageFilter="";radioNetworkFilter="";radioCountry=radioRegion=radioGenre=radioLanguage=radioDecade="";if(search)search.value="";write("dk-kinehall.radio.network.v1","");render();}
  function revealMetroGuide(target,radio){if(!target?.kind||!target.value){if(radio&&target?.preserveRadio){if(!active||mode!=="radio")$("libraryRadio")?.click();}return;}const keep=radio&&target.preserveRadio===true,snapshot=keep?{page:guidePage,key:guidePageKey,query:search?.value||"",category:categoryFilter,language:languageFilter,available:availableOnly}:null;if(radio&&!keep){if(!active||mode!=="radio")$("libraryRadio")?.click();locateRadioGuide(target);void loadVirtual();void loadWorldRadio();return;}if(!keep||!active||mode!=="radio")$(radio?"libraryRadio":"libraryLiveTV")?.click();metroGuideTarget=keep&&radioGuideAnchor?null:target;metroGuideRow=!radio&&target.kind==="url"?{kind:"url",url:target.value,name:target.name||"Current channel",httpHeaders:target.headers||null}:null;if(keep){if(radioGuideAnchor){render();void loadVirtual();void loadWorldRadio();return;}if(search)search.value=snapshot.query;categoryFilter=snapshot.category;languageFilter=snapshot.language;availableOnly=snapshot.available;guidePageKey=snapshot.key;guidePage=snapshot.page;render();void loadVirtual();void loadWorldRadio();return;}availableOnly=false;categoryFilter=languageFilter="";if(search)search.value="";if(radio){radioNetworkFilter="";radioCountry=radioRegion=radioGenre=radioLanguage=radioDecade="";write("dk-kinehall.radio.network.v1","");render();void loadVirtual();void loadWorldRadio();}else{clearTimeout(startupTimer);startupTimer=null;allSource="all";showAll(true);void refreshStationStatus();}}
+async function metroPlayingRadioArtwork(id){
+ if(typeof id!=="string"||!id||id.length>500)return "";
+ if(!id.startsWith("rb:")){
+  try{const src=await bridge.virtualTV("radio-artwork",id);return validRadioArt(src)?src:"";}catch(_){return "";}
+ }
+ try{
+  let row=allRadioRows().find(r=>r.internetRadio&&r.id===id);
+  if(!row){await loadWorldRadio();row=allRadioRows().find(r=>r.internetRadio&&r.id===id);}
+  const url=validURL(row?.logo||"");if(!url)return "";
+  const cached=logoCache.get(url);if(validRadioArt(cached))return cached;
+  const data=await bridge.liveTvResource(url,"logo");
+  const src="data:"+data.mime+";base64,"+data.base64;
+  if(!validRadioArt(src))return "";
+  logoCache.set(url,src);while(logoCache.size>48)logoCache.delete(logoCache.keys().next().value);
+  return src;
+ }catch(_){return "";}
+}
 async function metroRadioTile(previous,exclude=[]){
  if(!bridge.virtualTV)return null;
  if(!metroRadioPending)metroRadioPending=Promise.resolve(bridge.virtualTV("status","radio")).catch(()=>null).finally(()=>{metroRadioPending=null;});
@@ -1357,5 +1374,5 @@ function bindPreviewAudio(tile,video,token){
  const untrack=api.liveTracker(video,()=>bridge.metroTVPreview("programme",{token}),null,()=>owner.isAuditioning?.()===true);
  return ()=>{unhover();untrack();};
 }
-window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+window.DKLiveTV={open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();

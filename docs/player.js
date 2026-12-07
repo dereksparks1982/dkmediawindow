@@ -1805,7 +1805,7 @@
    document.body.append(dlg);paint();dlg.showModal();search.focus();
   }
   const radioVizSlot=document.createElement("div");radioVizSlot.className="dk-radio-viz-slot";const radioBack=document.createElement("button");radioBack.type="button";radioBack.className="btn small";radioBack.textContent="← Radio Guide";radioBack.addEventListener("click",e=>{e.stopPropagation();void openTunedGuide();});const radioHeading=document.createElement("div");radioHeading.className="dk-radio-heading";radioHeading.append(radioName);radioIdentity.append(radioNetwork,radioHeading,radioTitle,radioClock,radioWikiButton,radioBack);radioPanel.append(radioLogo,radioIdentity,radioVizSlot);radioDisplay.append(radioPanel);screen.append(radioDisplay);
-  const radioArtAllowed=src=>typeof src==="string"&&src.length<=400000&&/^data:image\/(?:png|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src);
+  const radioArtAllowed=src=>typeof src==="string"&&src.length<=400000&&/^data:image\/(?:png|jpeg|webp|gif|avif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(src);
   function paintRadio(item,p){
    const on=!!(isLiveRadio(item)&&p?.kind==="radio"&&p.audioOnly&&!state.stopped);
    radioDisplay.hidden=!on;screen.classList.toggle("dk-radio-playing",on);const star=byId("dkNowFavourite"),home=byId("nowTitle")?.parentElement;if(star){if(on&&star.parentElement!==radioHeading)radioHeading.append(star);else if(!on&&home&&star.parentElement!==home)home.append(star);}if(!on){if(wheelDialog?.open)wheelDialog.close();return;}radioWikiButton.hidden=!item.radioWiki;
