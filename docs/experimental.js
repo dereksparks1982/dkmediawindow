@@ -456,7 +456,7 @@
     const icon=el("span","dk-exp-icon"),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",glyphs[tile.id]||glyphs.showPlayer);path.setAttribute("fill","currentColor");path.setAttribute("fill-rule","evenodd");svg.append(path);icon.append(svg);
     const copy=el("span","dk-metro-copy");copy.append(el("span","dk-exp-label",spec.label),el("span","dk-exp-live"));node.append(icon,copy);
     // Owner-supplied local utility artwork. Keep the standard icon if absent.
-    const utilityArtwork={dkNavProfiles:"profiles",dkNavWatch:"favourites",discover:"discover",resume:"resume",next:"next",dkNavLibrary:"library",dkNavStudio:"studio",dkNavRecordings:"dvr",librarySettings:"settings",dkSidebarServer:"server",showPlayer:"player",libraryLiveTV:"livetv",libraryRadio:"radio"}[tile.id];
+    const utilityArtwork={tabMovies:"movies",dkNavProfiles:"profiles",dkNavWatch:"favourites",discover:"discover",resume:"resume",next:"next",dkNavLibrary:"library",dkNavStudio:"studio",dkNavRecordings:"dvr",librarySettings:"settings",dkSidebarServer:"server",showPlayer:"player",libraryLiveTV:"livetv",libraryRadio:"radio"}[tile.id];
     if(utilityArtwork){
      const art=el("img","dk-utility-tile-art");art.alt="";art.draggable=false;art.hidden=true;
      art.addEventListener("load",()=>{art.hidden=false;node.classList.add("dk-utility-art-ready");},{once:true});

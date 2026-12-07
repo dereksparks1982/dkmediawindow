@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved Movies film-reel fallback installed in repository (240×220 WebP, generous margins). Live media artwork takes priority. TV Shows and Collections remain pending separate approval. No layout or playback changes; installed verification pending.
+
 Owner request: temporarily remove new Windows tile pin/add-card commands. Existing tiles, saved layouts, move/resize, unpin, sections and reset remain unchanged. Do not install the final Movies, TV Shows and Collections artwork until the owner approves each separate image. Installed verification pending.
 
 Windows: global Turn Off/On Live Tiles at top of every right-click menu, persisted per saved layout without overwriting individual flags. Off stops tile previews/rotation; on restores individual choices. Purple Palms now has a higher-specificity Metro wallpaper rule and selected checkmark. Approved purple cat replaces the original Cat avatar preset everywhere (existing preset:cat and implicit cat); Profiles uses the purple cat as static fallback and shows chosen custom/other avatar only while live. Profile name and server status retained. Collections/Movies/TV Shows still await custom fallback art. Installed testing pending.
