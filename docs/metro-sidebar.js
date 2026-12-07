@@ -85,7 +85,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(!active())return;e.preventDefault();e.stopPropagation();close();const t=b&&tile(b.id);menu=document.createElement("div");menu.className="dk-sidebar-tile-menu";menu.setAttribute("role","menu");
   const action=(label,fn)=>{const x=document.createElement("button");x.type="button";x.textContent=label;x.setAttribute("role","menuitem");x.onclick=()=>{close();fn();};menu.append(x);};
   if(t){
-   const selection=faces.get(t.id)?.item?.selection,fav=window.DKExperimental?.favoriteLabel(selection,t.id,window.DKCollections);if(fav)action(fav,()=>window.DKExperimental.toggleTileFavorite(selection,t.id,window.DKCollections));if(selection?.local?.kind==="tv"&&window.DKCollections){const row=selection.local,api=window.DKCollections;action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>api.toggle(row,"episode"));}
+   const selection=faces.get(t.id)?.item?.selection,fav=window.DKExperimental?.favoriteLabel(selection,t.id,window.DKCollections);if(fav)action(fav,()=>window.DKExperimental.toggleTileFavorite(selection,t.id,window.DKCollections));if(selection?.local?.kind==="tv"){action("Go to Show",()=>void window.DKGoToShow?.(selection.local,false));action("Go to Season",()=>void window.DKGoToShow?.(selection.local,true));}if(selection?.local?.kind==="tv"&&window.DKCollections){const row=selection.local,api=window.DKCollections;action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>api.toggle(row,"episode"));}
    if(t.id==="dkNavLibrary"){action("Open Library",()=>b.click());if(selection)action("View displayed title",()=>openMedia(selection,t.id));}
    if(liveIDs.has(t.id))action(t.live===false?"Enable live tile":"Disable live tile",()=>{change(()=>{t.live=t.live===false;});if(t.live===false){if(t.id==="libraryLiveTV")stopPreview();clearFace(t.id);}else due.set(t.id,0);});
    action("Tile colour…",()=>{const c=window.DKAppearance?.theme()==="purple"?"#7935b8":getComputedStyle(b).getPropertyValue("--metro-role").trim();window.DKColourPicker.open({title:b.querySelector(".dk-cinema-nav-label")?.textContent||"Sidebar tile",fixedWhiteInk:true,current:t.color,fallback:c,apply:colour=>{if(tile(t.id)!==t)return;change(()=>{t.color=colour||null;});}});});
@@ -134,7 +134,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  }
  // Capture before the existing navigation callbacks, even on a cancelled drag.
  side.addEventListener("click",e=>{
-  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden])"))return;
+  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden]),.dk-sidebar-show-link"))return;
   if(Date.now()<suppress||e.target.closest(".dk-sidebar-tile-grip")){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.isTrusted||!liveActive()||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite"))return;
   const b=e.target.closest("button"),id=b?.id;if(tile(id)?.live===false||id==="showPlayer")return;
@@ -165,7 +165,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
    star.hidden=true;caption.classList.add("dk-sidebar-inline-favourites");caption.replaceChildren();
    const append=(text,cls)=>{const n=document.createElement("span");n.className=cls;n.textContent=text;caption.append(n);return n;};
    const appendStar=scope=>{const on=api.has(row,scope),control=append(on?"★":"☆","dk-sidebar-live-favorite dk-sidebar-inline-star");control.dataset.favorite=String(on);control.title=(on?"Remove ":"Add ")+(scope==="series"?"show":row.kind==="tv"?"episode":"film")+(on?" from Favourites":" to Favourites");control.setAttribute("aria-hidden","true");control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id!==row.id)return;api.toggle(row,scope);syncFavorite(id);});};
-   if(row.kind==="tv"){append(row.series||row.title||selection.name,"dk-sidebar-show-name");appendStar("series");append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name");appendStar("episode");}
+   if(row.kind==="tv"){const show=append(row.series||row.title||selection.name,"dk-sidebar-show-name dk-sidebar-show-link");show.title="Go to Show";show.style.cursor="pointer";show.addEventListener("pointerdown",e=>e.stopPropagation());show.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(faces.get(id)?.item?.selection?.local?.id===row.id)void window.DKGoToShow?.(row,false);});appendStar("series");append([Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered",row.episodeTitle].filter(Boolean).join(" · "),"dk-sidebar-episode-name");appendStar("episode");}
    else{append(selection.name,"dk-sidebar-show-name");appendStar("episode");}
   }else window.DKExperimental?.paintTileFavorite(star,selection,id,api);
  }
