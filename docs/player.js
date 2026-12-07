@@ -970,10 +970,71 @@
     if (keys.length > 160) keys.slice(0, keys.length - 160).forEach(key => delete state.resume[key]);
     write(store.resume, state.resume);
   };
+  let liveCaption=null,liveCaptionTrack=null,liveCaptionRequest=0;
+  function stopLiveCaptions(){
+    liveCaptionRequest++;
+    const session=liveCaption;liveCaption=null;
+    if(!session)return;
+    clearInterval(session.guard);
+    try{session.source.disconnect(session.processor);session.processor.disconnect();session.silent.disconnect();}catch(_){}
+    session.processor.onaudioprocess=null;
+    try{session.track.mode="hidden";for(const cue of Array.from(session.track.cues||[]))session.track.removeCue(cue);session.track.mode="disabled";}catch(_){}
+    void window.DKLibraryBridge?.stopLiveSpeech?.().catch(()=>{});
+  }
+  async function startLiveCaptions(translate){
+    const item=current(),bridge=window.DKLibraryBridge;
+    if(!item||state.stopped||!bridge?.liveSpeechChunk)return;
+    stopLiveCaptions();const request=liveCaptionRequest;
+    try{
+      if(!await bridge.speechStatus()){status("Install the offline speech runtime to generate live subtitles.");return;}
+      if(current()!==item||state.stopped||request!==liveCaptionRequest)return;
+      await switchSubtitles(-1);
+      if(current()!==item||state.stopped)return;
+      if(!ensureVolumeBoost())throw Error("Playback audio capture unavailable");
+      const graph=volumeAudioGraph,ctx=graph.context,source=graph.source;
+      await ctx.resume();if(current()!==item||state.stopped)return;
+      // Existing decoded playback audio only; the silent tap cannot alter output volume.
+      const processor=ctx.createScriptProcessor(4096,1,1),silent=ctx.createGain();silent.gain.value=0;
+      const track=liveCaptionTrack||(liveCaptionTrack=media.addTextTrack("captions","Generated live subtitles",""));
+      track.mode="showing";
+      const session={item,translate,epoch:item.playbackEpoch,track,processor,silent,source,guard:null,pcm:new Int16Array(128000),count:0,sum:0,n:0,phase:0,busy:false,serial:0};
+      liveCaption=session;
+      const valid=()=>liveCaption===session&&current()===item&&item.playbackEpoch===session.epoch&&!state.stopped&&track.mode==="showing";
+      const reset=()=>{session.count=0;session.sum=0;session.n=0;session.phase=0;};
+      processor.onaudioprocess=e=>{
+        e.outputBuffer.getChannelData(0).fill(0);
+        if(!valid()||media.paused||media.seeking||media.readyState<2){reset();return;}
+        if(session.busy)return;
+        const input=e.inputBuffer.getChannelData(0),rate=e.inputBuffer.sampleRate;
+        for(let i=0;i<input.length;i++){
+          session.sum+=input[i];session.n++;session.phase+=16000;
+          if(session.phase<rate)continue;
+          session.phase-=rate;const sample=Math.max(-1,Math.min(1,session.sum/session.n));session.sum=0;session.n=0;
+          session.pcm[session.count++]=Math.round(sample*32767);
+          if(session.count!==session.pcm.length)continue;
+          const bytes=new Uint8Array(session.pcm.buffer.slice(0)),seq=session.serial;
+          reset();session.busy=true;
+          void bridge.liveSpeechChunk(bytes,translate).then(rows=>{
+            if(!valid()||seq!==session.serial||media.paused||media.seeking||!rows?.length)return;
+            const now=media.currentTime;let cursor=now+.05;
+            for(const cue of Array.from(track.cues||[]))if(cue.endTime<now||cue.startTime>=now)track.removeCue(cue);
+            for(const row of rows.slice(0,20)){
+              const duration=Math.max(1,Math.min(4,row.end-row.start));
+              const cue=new VTTCue(cursor,cursor+duration,String(row.text).replace(/[<>]/g,""));track.addCue(cue);cursor+=duration;
+            }
+          }).catch(error=>{if(valid())status("Live subtitles: "+String(error?.message||error));}).finally(()=>{session.busy=false;});
+          break;
+        }
+      };
+      session.guard=setInterval(()=>{if(!valid()){stopLiveCaptions();return;}if(media.paused||media.seeking){reset();session.serial++;for(const cue of Array.from(track.cues||[]))track.removeCue(cue);}},250);
+      source.connect(processor);processor.connect(silent);silent.connect(ctx.destination);
+      updateSubtitleStatus();status(translate?"Live English translation on (delayed).":"Generated live subtitles on (delayed).");
+    }catch(error){stopLiveCaptions();status("Live subtitles unavailable: "+String(error?.message||error));}
+  }
   // Only browser-exposed tracks can be enabled by HTMLMediaElement.
   const subtitleTracks = () => {
     try { return Array.from(media.textTracks || []).filter(track =>
-      track.kind === "subtitles" || track.kind === "captions"); }
+      (track.kind === "subtitles" || track.kind === "captions")&&(track!==liveCaptionTrack||liveCaption)); }
     catch (_) { return []; }
   };
   const normalizeSubtitleLanguage = value => {
@@ -1088,6 +1149,7 @@
     updateSubtitleStatus();
   };
   const chooseSubtitleTrack = track => {
+    if(track!==liveCaptionTrack)stopLiveCaptions();
     resetTranslation();
     state.subtitlePreference = track ? {
       mode: "track", label: String(track.label || ""),
@@ -1150,6 +1212,7 @@
     }
   };
   const clearSubtitles = (keepNative = false) => {
+    stopLiveCaptions();
     resetTranslation();
     if (!keepNative)state.nativeSubtitle=null;
     // Invalidate pending reads when changing video, subtitle choice or closing.
@@ -9350,6 +9413,11 @@
           "Could not inspect embedded MKV tracks" :
           "No embedded subtitle tracks found", () => {}, {disabled: true});
       }
+    }
+    if(item&&window.DKLibraryBridge?.liveSpeechChunk){
+      addMenuSubheading("Offline live speech captions");
+      addMenuItem("Generate live subtitles",()=>void startLiveCaptions(false),{checked:!!liveCaption&&!liveCaption.translate});
+      addMenuItem("Translate live speech into English",()=>void startLiveCaptions(true),{checked:!!liveCaption&&liveCaption.translate});
     }
     addMenuItem("＋ Load subtitle file…", () => byId("subtitlePicker").click());
 

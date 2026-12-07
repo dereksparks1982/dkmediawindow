@@ -15,3 +15,6 @@ Remaining roadmap: keep the existing player gear, subtitle toggle, icons and UI.
 - Do not increment the build version until the accepted installable v0.9.3 release. Translation can be staged as a roadmap item without blocking the existing codec/playback test preview.
 
 Local speech recognition now has source integration for creating original timed subtitles without an SRT. See [Voiceover roadmap](VOICEOVER_ROADMAP.md). Runtime installation and end-to-end verification remain pending.
+
+## Live speech captions (source integration)
+Opt-in original-language recognition and English translation of decoded playback audio, including live TV, IPTV and radio where the existing Web Audio path works. Eight-second mono 16 kHz chunks, one native Whisper.cpp job at a time, two CPU threads, no microphone/network API or transcript persistence. Captions are delayed and shown after recognition; skipped chunks under load, no frame-accurate live synchronisation. Existing broadcast track handling remains unchanged; live CEA-608/708, HLS text passthrough and additional translation languages require further integration and acceptance tests. Requires separately installed local speech engine/model. No installed playback verification yet.

@@ -3001,6 +3001,32 @@ async function generateASR(event,source,language,audioIndex,ticket){
 }
 
 
+// Short decoded playback audio only; no remote URLs, persistent transcript or microphone.
+async function recognizeLiveChunk(event,pcm,translate){
+  if(asrJob||translationJob||voiceoverJob)throw Error("Offline speech worker busy");
+  if(!(pcm instanceof Uint8Array)||pcm.byteLength<32000||pcm.byteLength>256000||pcm.byteLength%2||typeof translate!=="boolean")throw Error("Invalid live caption audio");
+  const runtime=asrPaths();if(!runtime.ready)throw Error("Offline speech runtime is not installed");
+  const job={child:null,cancelled:false,liveOwner:event.sender};asrJob=job;
+  let dir=null;
+  try{
+    dir=fs.mkdtempSync(path.join(app.getPath("temp"),"dk-live-asr-"));
+    const wav=path.join(dir,"audio.wav"),out=path.join(dir,"transcript");
+    const data=Buffer.from(pcm),header=Buffer.alloc(44);
+    header.write("RIFF",0);header.writeUInt32LE(data.length+36,4);header.write("WAVEfmt ",8);
+    header.writeUInt32LE(16,16);header.writeUInt16LE(1,20);header.writeUInt16LE(1,22);
+    header.writeUInt32LE(16000,24);header.writeUInt32LE(32000,28);header.writeUInt16LE(2,32);header.writeUInt16LE(16,34);
+    header.write("data",36);header.writeUInt32LE(data.length,40);
+    fs.writeFileSync(wav,Buffer.concat([header,data]));
+    await asrProcess(job,runtime.cli,["-m",runtime.model,"-f",wav,"-l","auto","-t","2","-ng","-osrt","-of",out,...(translate?["-tr"]:[])],30000);
+    if(job.cancelled||event.sender.isDestroyed())return [];
+    const file=out+".srt";if(!fs.existsSync(file))return [];
+    if(fs.statSync(file).size>ASR_BYTES)throw Error("Subtitle output exceeds limit");
+    const text=fs.readFileSync(file,"utf8");
+    if(!text.trim())return [];
+    try{return parseASRSrt(text,data.length/32000);}catch(error){if(error.message==="No speech recognized")return [];throw error;}
+  }finally{if(dir)fs.rmSync(dir,{recursive:true,force:true});if(asrJob===job)asrJob=null;}
+}
+
 // Optional local speaker clustering. The diarization engine returns anonymous
 // speaker numbers only; no identity, gender or biometric matching is inferred.
 const DIARIZATION_LIMIT=10800;
@@ -7600,6 +7626,8 @@ function install(originalWindow,originalPlayer){
     if(!onlyPlayer(event))throw Error("Speech recognition request rejected");
     return generateASR(event,source,language,audioIndex,ticket);
   });
+  ipcMain.handle("dk-library:asr-live-chunk",(event,pcm,translate)=>{if(!onlyPlayer(event))throw Error("Speech recognition request rejected");return recognizeLiveChunk(event,pcm,translate);});
+  ipcMain.handle("dk-library:asr-live-stop",event=>{if(!onlyPlayer(event))throw Error("Speech recognition request rejected");if(asrJob?.liveOwner===event.sender)cancelASR();return true;});
   ipcMain.handle("dk-library:asr-cancel",event=>{
     if(!onlyPlayer(event))throw Error("Speech recognition request rejected");
     cancelASR();return true;

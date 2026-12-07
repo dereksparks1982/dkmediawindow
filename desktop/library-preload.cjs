@@ -116,6 +116,8 @@ const nativeLibrary=Object.freeze({
   restoreMedia:key=>libIpc.invoke("dk-library:restore-media",String(key)),
   forgetMedia:()=>libIpc.invoke("dk-library:forget-media"),
   speechStatus:()=>libIpc.invoke("dk-library:asr-status"),
+  liveSpeechChunk:(pcm,translate)=>libIpc.invoke("dk-library:asr-live-chunk",pcm,translate===true),
+  stopLiveSpeech:()=>libIpc.invoke("dk-library:asr-live-stop"),
   speakerStatus:()=>libIpc.invoke("dk-library:speaker-status"),
   cancelSpeech:()=>libIpc.invoke("dk-library:asr-cancel"),
   onSpeechProgress:callback=>subscribe("dk-library:asr-progress",callback),
