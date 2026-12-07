@@ -350,8 +350,27 @@ async function deleteVideo(id,filePath,{dialog,shell,window,trashOnly=false}={})
   await shell.trashItem(target);
   return {deleted:true,method:"trash"};
 }
+async function deleteVideos(rows,{dialog,shell,window}={}){
+ if(!dialog||!shell||!Array.isArray(rows)||!rows.length||rows.length>10000)throw Error("Invalid series deletion request");
+ const files=[],failed=[],seen=new Set();
+ for(const row of rows){
+  if(typeof row?.id!=="string"||typeof row.nativePath!=="string"||seen.has(row.id))throw Error("Invalid or duplicate video identity");
+  seen.add(row.id);
+  try{const {target,stat}=await checkVideo(row.id,row.nativePath);files.push({id:row.id,target,dev:stat.dev,ino:stat.ino,size:stat.size,mtime:stat.mtimeMs});}
+  catch(error){failed.push({id:row.id,message:String(error.message||error)});}
+ }
+ if(!files.length)return {deleted:[],failed,cancelled:false};
+ const detail=files.slice(0,8).map(f=>f.target).join("\n")+(files.length>8?"\n… and "+(files.length-8)+" more":"")+(failed.length?"\n"+failed.length+" unavailable files will be skipped.":"");
+ const prompt=await dialog.showMessageBox(window,{type:"warning",title:"Delete series videos from disk",message:"Delete "+files.length+" selected video file(s) from your device?",detail:detail+"\n\nOnly the listed video files are affected, not their folders.",buttons:["Cancel","Move to Trash","Delete Permanently"],defaultId:0,cancelId:0,noLink:true});
+ if(prompt.response!==1&&prompt.response!==2)return {deleted:[],failed,cancelled:true};
+ const permanent=prompt.response===2;
+ if(permanent){const final=await dialog.showMessageBox(window,{type:"warning",title:"Permanently delete series videos?",message:"Permanently delete "+files.length+" video file(s)?",detail:detail+"\n\nThis cannot be undone.",buttons:["Cancel","Delete Permanently"],defaultId:0,cancelId:0,noLink:true});if(final.response!==1)return {deleted:[],failed,cancelled:true};}
+ const deleted=[];
+ for(const file of files){try{const {target,stat}=await checkVideo(file.id,file.target);if(stat.dev!==file.dev||stat.ino!==file.ino||stat.size!==file.size||stat.mtimeMs!==file.mtime)throw Error("File changed after confirmation");if(permanent)await fsp.unlink(target);else await shell.trashItem(target);deleted.push(file.id);}catch(error){failed.push({id:file.id,message:String(error.message||error)});}}
+ return {deleted,failed,cancelled:false,method:permanent?"permanent":"trash"};
+}
 module.exports={
-  discover,retryScanVideo,openVideo,readRange,localArtwork,deleteVideo,
+  discover,retryScanVideo,openVideo,readRange,localArtwork,deleteVideo,deleteVideos,
   fileIdentity,checkVideo,rootPath,setSelectedRoots,chooseLocalPoster,checkCatalogPaths,playbackAvailability,relocationCandidate
 };
 
