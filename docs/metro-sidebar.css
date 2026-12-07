@@ -100,3 +100,6 @@ button.dk-sidebar-floating:has(.dk-sidebar-live-caption) .dk-cinema-nav-label{bo
 .dk-sidebar-episode-name{font-weight:800;overflow-wrap:anywhere}
 html body .dk-sidebar-live-caption .dk-sidebar-inline-star{position:static!important;inset:auto!important;transform:none!important;display:inline-grid!important;place-items:center;width:1.3em!important;height:1.3em!important;flex:none;margin:0!important;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;font-size:1.2em!important;line-height:1!important;font-weight:900!important;-webkit-text-stroke:.4px currentColor;color:white!important;pointer-events:auto!important;cursor:pointer}
 html body .dk-sidebar-live-caption .dk-sidebar-inline-star[data-favorite="true"]{color:#ffda36!important}
+
+/* Keep the show name clickable within the existing sidebar caption. */
+#dkCinemaSidebar.dk-sidebar-tiles-active [data-dk-show-link]{pointer-events:auto!important;cursor:pointer!important;position:relative;z-index:3}
