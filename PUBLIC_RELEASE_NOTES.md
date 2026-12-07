@@ -1,3 +1,7 @@
+## 1.356.0: Native legacy PCM and compressed audio exports
+
+Twelve native legacy and professional audio export profiles: WMA 1 and 2, RealAudio 1.0 14.4K, LEGO Mindstorms RSO, SoX 32-bit PCM, Sony Wave64 24-bit PCM, Berkeley IRCAM 32-bit float, Nintendo AST, CAF 64-bit float, AIFF signed 8-bit, Sun AU 32-bit PCM, and elementary Bluetooth SBC. All twelve one-second synthetic system FFmpeg 7.1.5 encode, strict decode and whitelisted ffprobe checks passed. Fixed rate/channel count and reported layout where available are validated. Installed codec inventory controls availability; packaged runtime and UI remain unverified. No Bluetooth transmission or WMA fixed-point equivalence claimed. PCM module evidence upgraded from research to partial; no new module IDs assessed.
+
 ## 1.355.0: Native legacy game, Flash and mobile audio exports
 
 Eight native legacy audio export profiles: SEGA CRI ADX, LEGO Racers ALP, Ubisoft Rayman 2 APM, Argonaut Games ASF, Flash ADPCM and Nellymoser audio, Creative Voice VOC and Yamaha SMAF. Fixed sample rates and channel counts are validated along with codec and reported channel layout where supported by the container; all eight passed one-second synthetic system FFmpeg encode, strict decode and whitelisted ffprobe checks. Availability is conditional on the packaged encoder, decoder, muxer and demuxer; installed UI/runtime acceptance remains pending. These presets can remix or resample source audio. No new VLC module IDs assessed; ADPCM source evidence upgraded from research to partial.

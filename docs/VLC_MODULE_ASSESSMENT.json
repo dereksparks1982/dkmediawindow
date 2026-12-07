@@ -183,11 +183,14 @@
     "notes": "Optional libaom AV1 MKV encode preset and native software decoder fallback; requires runtime encoder/decoder availability. Source integration and system FFmpeg format fixtures are not installed DK verification."
   },
   "araw": {
-    "status": "research",
+    "status": "partial",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-legacy-pcm-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: pcm_u8, pcm_s8 and PCM integer/float variants. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified."
+    "notes": "Alternate FFmpeg packaging target: pcm_u8, pcm_s8 and PCM integer/float variants. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Containerised PCM exports with explicit rates and channel counts passed system FFmpeg synthetic encode/decode/probe checks. Bare PCM and VLC-specific decoder equivalence remain unverified."
   },
   "asf": {
     "status": "partial",
