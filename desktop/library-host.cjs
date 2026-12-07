@@ -3388,9 +3388,13 @@ async function profileAction(event,action,data){
  if(profileChanging)throw Error("Profile switch already in progress");
  if(action==="choose"){
   if(!library)throw Error("Profile chooser already open");
-  if(scanActive||scanPromise||maintenanceBusy||metadataRefreshing)throw Error("Finish or stop the current library task before switching profiles.");
   profileChanging=true;profileLeaving=true;
+  let chooserOpened=false;
   try{
+   // Renderer owns IndexedDB writes and resumable metadata journals. Let it
+   // cancel discovery and drain committed work rather than discarding the view.
+   const prepared=await home.webContents.executeJavaScript("window.DKPrepareProfileSwitch?.() || false");
+   if(prepared!==true||scanActive||scanPromise||maintenanceBusy||metadataRefreshing)throw Error("The library is still saving its current task. Try Profiles again.");
    await playerOpenQueue.catch(()=>{});
    if(installedWindow()){
     const flushed=await player.webContents.executeJavaScript("window.DKFlushProfilePlayback?.() || false");
@@ -3402,8 +3406,8 @@ async function profileAction(event,action,data){
    setLibraryWatch(false);guidePlayerBounds=null;guidePlayerCompact=false;navHistory=[];navIndex=-1;lastNavigationInput=null;activePage="library";
    profileChooserPrevious=activeProfile;activeProfile=null;
    try{await home.loadFile(path.join(path.dirname(playerFile),"profiles.html"));}catch(error){activeProfile=profileChooserPrevious;profileChooserPrevious=null;throw error;}
-   return true;
-  }finally{profileChanging=false;profileLeaving=false;}
+   chooserOpened=true;return true;
+  }finally{if(!chooserOpened&&home&&!home.isDestroyed())try{await home.webContents.executeJavaScript("window.DKReleaseProfileSwitch?.()");}catch(_){}profileChanging=false;profileLeaving=false;}
  }
  if(!chooser)throw Error("Open Profiles to make changes");
  const value=readProfiles(),id=data?.id;
@@ -7519,6 +7523,7 @@ function install(originalWindow,originalPlayer){
   ipcMain.handle("dk-library:maintenance-request",async(event,action,language)=>{
     if(!onlyPlayer(event)&&!allowed(event))throw Error("Library maintenance rejected");
     if(!["trash","refresh"].includes(action))throw Error("Invalid library maintenance command");
+    if(profileChanging||profileLeaving)return false;
     if(action==="refresh"&&metadataRefreshing){
       home.webContents.send("dk-library:maintenance-request","refresh");return true;
     }
@@ -7892,6 +7897,7 @@ function install(originalWindow,originalPlayer){
   });
   ipcMain.handle("dk-library:discover",async(event,manual=false,kind=null,full=false,known=[])=>{
     if(!allowed(event)||kind!==null&&kind!=="movie"&&kind!=="tv")throw Error("Native discovery rejected");
+    if(profileChanging||profileLeaving)throw Error("Profile switch in progress");
     if(seriesDeleteBusy)throw Error("Wait for the series deletion to finish");
     if(scanPromise)return scanPromise;
     const sources=getLibrarySources().slice();

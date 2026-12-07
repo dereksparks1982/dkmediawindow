@@ -117,7 +117,7 @@ const latestTileRow=item=>{const row=item?.selection?.local;return row?(catalogu
 window.DKLibraryMediaAvailable=(item,tileId)=>{const row=latestTileRow(item);return !row?tileId!=="resume"&&tileId!=="next":visibleLibraryItem(row)&&(tileId==="resume"?needsContinue(row):tileId==="next"?!hasStartedMedia(row):true);};
 window.DKLibraryTileWatched=(item,tileId)=>{const row=latestTileRow(item);if(!row||item?.selection?.radio)return false;if(row.kind==="tv"&&["tabTV","discover"].includes(tileId)){const rows=seriesRows(row);return rows.length>0&&rows.every(r=>r.completed===true);}return row.completed===true;};
 let scanning=false,controller=null,repaintTimer=null;
-let maintaining=false,refreshCancelled=false,maintenanceCatalogueDirty=false,metadataRepairActive=false;
+let maintaining=false,refreshCancelled=false,maintenanceCatalogueDirty=false,metadataRepairActive=false,maintenanceAction=null,profileSwitchPreparing=false,profileSwitchClick=false;
 function flushMaintenanceCatalogue(){if(maintenanceCatalogueDirty){maintenanceCatalogueDirty=false;invalidateCatalogue();}}
 let bottomObserver=null;
 let contextRow=null,contextSeries=false,watchedFilter="";
@@ -3214,7 +3214,7 @@ function scanFolderSummary(){return "Assigned folders: "+assignedSources.length+
 function anyConnectedSource(sources,connectivity){return sources.some(s=>connectivity.get(s.id)===true);}
 function newlyConnectedSource(previous,next){return [...next].some(([id,connected])=>connected&&previous.get(id)!==true);}
 let autoWatchTimer=null;
-function requestAutomaticScan(){if(!autoScanEnabled||Date.now()<autoScanPausedUntil)return;autoScanNext=Math.min(autoScanNext,Date.now()+1000);clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),1100);}
+function requestAutomaticScan(){if(profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil)return;autoScanNext=Math.min(autoScanNext,Date.now()+1000);clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),1100);}
 function canAutoScan({enabled,visible,busy,sources,now,next}){
  return enabled&&visible&&!busy&&sources>0&&now>=next;
 }
@@ -3226,14 +3226,14 @@ function setAutoScan(value){
  if(!autoScanEnabled&&autoScanRunning&&scanning)void scan(true);
 }
 async function automaticLibraryTick(){
- if(!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(autoScanNext,autoScanPausedUntil)}))return;
+ if(profileSwitchPreparing||!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(autoScanNext,autoScanPausedUntil)}))return;
  autoScanChecking=true;
  autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
  try{
   await refreshSourceConnectivity();
-  if(!autoScanEnabled||Date.now()<autoScanPausedUntil||scanning||maintaining||recoveringFile||!anyConnectedSource(assignedSources,sourceConnectivity))return;
+  if(profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil||scanning||maintaining||recoveringFile||!anyConnectedSource(assignedSources,sourceConnectivity))return;
   // A paused manual metadata job must not block new-file detection.
-  if(!autoScanEnabled||scanning||maintaining||recoveringFile)return;
+  if(profileSwitchPreparing||!autoScanEnabled||scanning||maintaining||recoveringFile)return;
   autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
   await scan(true,null,false,true);
  }catch(_){autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;}
@@ -3241,6 +3241,7 @@ async function automaticLibraryTick(){
 }
 
 async function scan(manual=false,scopeKind=null,full=false,automatic=false){
+  if(profileSwitchPreparing)return;
   if(scopeKind!==null&&!["movie","tv"].includes(scopeKind))return;
   if(maintaining||automatic&&(scanning||Date.now()<autoScanPausedUntil))return;
   if(scanning){
@@ -3395,11 +3396,12 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
     stopListening?.();
     const stopped=!!controller?.signal.aborted;
     if(preview)await preview.finish(stopped);
-    if(stopped){pauseAutomaticScan();status("Scan stopped. Automatic scanning paused for 15 minutes.");}
-    scanning=false;autoScanRunning=false;controller=null;
+    if(stopped&&!profileSwitchPreparing){pauseAutomaticScan();status("Scan stopped. Automatic scanning paused for 15 minutes.");}
+    autoScanRunning=false;controller=null;
     if(maintenanceCatalogueDirty){flushMaintenanceCatalogue();void render();}
     $("libraryStatus")?.classList.remove("dk-status-active","dk-status-determinate");
-    if(nativeBridge?.internalPages)void nativeBridge.setScanState(false).catch(()=>{});
+    if(nativeBridge?.internalPages)await nativeBridge.setScanState(false).catch(()=>{});
+    scanning=false;
     $("scanLibrary").textContent=say("Scan Library","Проверить медиатеку");
     $("scanLibrary").setAttribute("aria-pressed","false");
     syncScanButton();
@@ -3522,9 +3524,10 @@ function auditFields(row,details,hasArt,series=false){const missing=[];if(!hasAr
 async function metadataAuditTasks(rows,cancel=()=>false){const tasks=[],seen=new Set();for(const row of rows){if(row.missing||row.unavailable||row.userHidden||!connectedLibraryItem(row)||store.excludedDiscovery(row)||!cinemaEligible(row))continue;tasks.push({row,series:false,id:artId(row),field:"metadataScanAt"});if(row.kind==="tv"){const id=artId(row,true);if(!seen.has(id)){seen.add(id);tasks.push({row,series:true,id,field:"seriesMetadataScanAt"});}}}const result=[];for(let i=0;i<tasks.length&&!cancel();i+=128){const batch=tasks.slice(i,i+128),present=await store.artworkPresenceBatch(batch.map(t=>t.id));for(let k=0;k<batch.length;k++){const t=batch[k],details=t.series?seriesMetadata.get(seriesIdentity(t.row))?.details:t.row.kind==="movie"?t.row.movieDetails:t.row.episodeDetails;const missing=auditFields(t.row,details,present[k],t.series);if(missing.length)result.push({...t,missing});}await uiYield();}return result;}
 async function showMetadataAudit(){if(scanning||maintaining){status("Stop the current maintenance operation first.");return;}const {dialog,message,close}=localEditDialog("Metadata completeness audit");const list=create("div","dk-metadata-audit-list"),repair=create("button","btn primary","Repair missing metadata and artwork");repair.type="button";repair.disabled=true;dialog.append(message,list,repair,close);dialog.showModal();try{await loadCatalogue();const rows=await store.entries();const tasks=await metadataAuditTasks(rows,()=>!dialog.open);if(!dialog.open)return;const counts={};for(const t of tasks)for(const field of t.missing)counts[field]=(counts[field]||0)+1;message.textContent=tasks.length+" incomplete media/series records · "+Object.entries(counts).map(([k,v])=>k+": "+v).join(" · ");for(const t of tasks.slice(0,200)){const entry=create("div");entry.append(create("strong",null,t.series?displaySeriesName(t.row):mediaName(t.row)),create("p","helper",t.missing.join(", ")));list.append(entry);}if(tasks.length>200)list.append(create("p","helper","Showing first 200 records. Repair covers the full audit."));repair.disabled=!tasks.length;repair.onclick=()=>{dialog.close();void libraryMaintenance("repair-missing");};}catch(e){if(dialog.open)message.textContent="Audit failed: "+String(e.message||e);}}
 async function libraryMaintenance(action,selection=null,full=false){
+  if(profileSwitchPreparing)return;
   if(maintaining){if((action==="refresh"||action==="repair-missing")&&!selection)refreshCancelled=true;return;}
   if(scanning)return;
-  maintaining=true;refreshCancelled=false;
+  maintaining=true;maintenanceAction=action;refreshCancelled=false;
   metadataRepairActive=action==="repair-missing";syncScanButton();
   const send=value=>nativeBridge.setMaintenanceStatus({action:metadataRepairActive||action==="repair-missing"?"refresh":action,...value}).catch(()=>{});
   let result={busy:false};
@@ -3593,7 +3596,26 @@ async function libraryMaintenance(action,selection=null,full=false){
   }catch(_){
     result={busy:false,failed:true};
     status("Library maintenance failed.","Не удалось выполнить обслуживание медиатеки.",true);
-  }finally{maintaining=false;metadataRepairActive=false;syncScanButton();if(maintenanceCatalogueDirty){flushMaintenanceCatalogue();void render();}await send(result);}
+  }finally{metadataRepairActive=false;if(maintenanceCatalogueDirty){flushMaintenanceCatalogue();void render();}await send(result);maintaining=false;maintenanceAction=null;syncScanButton();}
+}
+// Quiesce the actual renderer jobs before the main process reloads profile context.
+async function prepareProfileSwitch(){
+ if(recoveringFile||maintaining&&!["refresh","repair-missing"].includes(maintenanceAction))throw Error("A file operation is finishing. Try Profiles again when it is complete.");
+ profileSwitchPreparing=true;clearTimeout(autoWatchTimer);autoWatchTimer=null;
+ if(scanning){controller?.abort();await nativeBridge.cancelScan();}
+ if(maintaining)refreshCancelled=true;
+ const deadline=Date.now()+30000;
+ while(scanning||maintaining||autoScanChecking){if(Date.now()>=deadline)throw Error("The library is still saving its current task. Please try Profiles again.");await new Promise(resolve=>setTimeout(resolve,50));}
+ // Allow the newly selected profile to initialise before auto-discovery restarts.
+ try{localStorage.setItem("dk-media-window.profile-switch-scan-delay",String(Date.now()+30000));}catch(_){}
+ return true;
+}
+window.DKPrepareProfileSwitch=prepareProfileSwitch;
+window.DKReleaseProfileSwitch=()=>{profileSwitchPreparing=false;autoScanNext=Math.min(autoScanNext,Date.now()+1000);};
+async function openProfileChooser(){
+ if(profileSwitchClick||!nativeBridge?.profiles)return;profileSwitchClick=true;const tile=document.querySelector('[data-tile="dkNavProfiles"]'),caption=tile?.querySelector(".dk-exp-live"),previous=caption?.textContent;
+ if(caption)caption.textContent="Opening…";
+ try{await nativeBridge.profiles("choose");}catch(error){const message=String(error?.message||error).replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,"");if(caption)caption.textContent=previous;window.alert(message);window.DKReleaseProfileSwitch();}finally{profileSwitchClick=false;}
 }
 let jfLast=null,jfPollBusy=false,jfPowerBusy=false,jfRevision=0;
 let openCinemaSettings=null;
@@ -5448,7 +5470,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void nativeBridge?.profiles?.("choose").catch(error=>status(String(error?.message||error),String(error?.message||error),true)):id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
@@ -5972,9 +5994,7 @@ function connect(){
     const close=create("button","btn dk-ui-close","×");close.type="button";close.setAttribute("aria-label",say("Close","Закрыть"));
     const feedback=create("p","helper");feedback.setAttribute("role","status");
     const body=create("div","playback-settings-panel dk-library-settings-content");
-    const profiles=cinemaButton("Profiles","Profiles",async()=>{if(!nativeBridge.profiles)return;try{await nativeBridge.profiles("choose");}catch(error){feedback.textContent=String(error?.message||error);}});
-    if(nativeBridge.profiles)void nativeBridge.profiles("status").then(r=>{const active=r.profiles.find(p=>p.id===r.activeId);if(active)profiles.textContent="Profiles · "+active.name;}).catch(()=>{});
-    header.append(title,profiles,close);dlg.append(header,feedback,body);document.querySelector(".library-shell > main").prepend(dlg);
+    header.append(title,close);dlg.append(header,feedback,body);document.querySelector(".library-shell > main").prepend(dlg);
     dlg.id="dkInlineLibrarySettings";button.setAttribute("aria-controls",dlg.id);button.setAttribute("aria-expanded","false");
     let epoch=0,busy=false,selectedCategory=null;
     const categories=[["appearance","Appearance","Appearance"],["extensions","Add-ons & Skins","Дополнения и оформление"],["playback","Playback","Воспроизведение"],["picture","Picture Settings","Настройки изображения"],["audio","Audio","Звук"],["subtitles","Subtitles","Субтитры"],["general","General","Общие"],["library-hotkeys","Library Hotkeys","Library Hotkeys"],["tools","Tools","Инструменты"]];
@@ -6337,7 +6357,7 @@ function connect(){
   if(cinema&&homePage==="start")syncCinema();
   void (async()=>{if(nativeBridge?.librarySources){assignedSources=await nativeBridge.librarySources();await store.applyNativeScope(assignedSources);if(nativeBridge.sourceStatuses)await refreshSourceConnectivity();}metroStartupSeen.clear();metroFaceReads.clear();window.dispatchEvent(new Event("dk-library-availability-changed"));await render();})().then(()=>{
     recordNavigation();
-    if(nativeBridge?.internalPages){nativeBridge.onMediaChanged?.(()=>requestAutomaticScan());if(nativeBridge.watchMedia)void nativeBridge.watchMedia(autoScanEnabled).catch(()=>{});autoScanNext=Math.max(autoScanPausedUntil,Date.now()+1000);setTimeout(()=>void automaticLibraryTick(),1000);setInterval(()=>void automaticLibraryTick(),30000);window.addEventListener("focus",()=>void automaticLibraryTick());document.addEventListener("visibilitychange",()=>{if(!document.hidden)void automaticLibraryTick();});}
+    if(nativeBridge?.internalPages){nativeBridge.onMediaChanged?.(()=>requestAutomaticScan());if(nativeBridge.watchMedia)void nativeBridge.watchMedia(autoScanEnabled).catch(()=>{});let switchDelay=0;try{switchDelay=Math.min(Date.now()+30000,Number(localStorage.getItem("dk-media-window.profile-switch-scan-delay"))||0);}catch(_){}autoScanNext=Math.max(autoScanPausedUntil,switchDelay,Date.now()+1000);setTimeout(()=>void automaticLibraryTick(),1000);setInterval(()=>void automaticLibraryTick(),30000);window.addEventListener("focus",()=>void automaticLibraryTick());document.addEventListener("visibilitychange",()=>{if(!document.hidden)void automaticLibraryTick();});}
     if(nativeBridge?.sourceStatuses){
      let checking=false;
      const poll=async()=>{
