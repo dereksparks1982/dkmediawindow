@@ -30,3 +30,20 @@ media.delete("resume");calls.length=0;
 run(false,{hidden:false,querySelector:()=>null},null,null,tiles,new Set(["resume","next"]),media,()=>false,new Map(),()=>{},new Set(),tileDue,x=>calls.push(x.id));
 assert.ok(calls.includes("resume"),"Empty tile can load the current head");
 console.log("Continue Watching pinned history regression passed");
+
+const history=[
+{id:"a1",kind:"tv",series:"A",season:1,episode:1,position:30,sequenceStartedAt:300},
+{id:"a2",kind:"tv",series:"A",season:1,episode:2,position:0},
+{id:"b1",kind:"tv",series:"B",season:1,episode:1,completed:true,lastPlayed:200},
+{id:"b2",kind:"tv",series:"B",season:1,episode:2,position:0},
+{id:"c1",kind:"tv",series:"C",season:1,episode:1,position:0}
+];
+const recommendations=api.nextRecommendations(history,[],x=>x,x=>x.id,r=>r.position||0).map(x=>x.row);
+assert.deepEqual(recommendations.map(r=>r.id),["a2","b2"]);
+assert.equal(api.selectContinueTileRows(recommendations)[0].id,"a2");
+assert.equal(api.selectContinueTileRows(recommendations,"episode-item:a2")[0].id,"b2");
+assert.equal(api.selectContinueTileRows(recommendations,"episode-item:b2")[0].id,"a2");
+assert.equal(api.selectContinueTileRows(recommendations,"episode-item:b2",-1)[0].id,"a2");
+assert.ok(s.includes('id==="next"?selectContinueTileRows(nextTileRows(),previous,direction)'));
+assert.ok(s.includes('new Set(id==="resume"||id==="next"?[]:exclude)'));
+console.log("Independent Up Next viewing-history cycle regression passed");
