@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Owner-approved section heading fix only: exclude .dk-cinema-shelf-toggle from both generic purple button selectors and apply transparent white-text heading styling in the highest-priority semantic CSS layer, retaining keyboard focus indication. Covers Discover, Continue Watching, Up Next and all shared shelf toggles. No geometry, button behaviour, icon, menu or VLC changes. Installed visual verification pending.
+
 VLC effects extension: 24 new fixed presets (12 audio, 12 picture) through existing native paths; all 24 system FFmpeg synthetic smoke tests passed. Native queue audio only; installed mpv/FFmpeg and real-time performance pending. Inventory unchanged at 306/496 assessed. No Windows screen changes.
 
 VLC archival audio batch: 11 additional conversion profiles, system FFmpeg encode/probe/strict-decode smoke tests passed; output whitelist repair for G.723.1, LOAS, KVAG and S/PDIF. 306/496 baseline modules assessed (222 partial, 31 research, 53 platform-specific); none certified. See VLC_COMPLETION_REGISTER.md. Local acceptance pending. No Windows layout changes.
