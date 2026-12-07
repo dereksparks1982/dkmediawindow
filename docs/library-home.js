@@ -2050,6 +2050,26 @@ window.DKLiveTileNavigation=(selection,action)=>{
  if(row.kind==="movie")action("Go to Film",details);
  else if(row.kind==="tv"){action("Go to Show",()=>void goToShow(row,false));action("Go to Season",()=>void goToShow(row,true));action("Go to Episode",details);}
 };
+function lastPlayedLibraryRow(rows,kind,eligible,stamp){
+ let best=null,time=0;
+ for(const row of rows){if(row.kind!==kind||!eligible(row))continue;const t=stamp(row);if(t>time){best=row;time=t;}}
+ return best;
+}
+window.DKLastTilePlayback=(tileId,action)=>{
+ const labels={libraryRadio:"Play Last Channel",libraryLiveTV:"Play Last Channel",tabMovies:"Play Last Movie",tabTV:"Play Last TV Episode"};
+ if(!labels[tileId])return;
+ action(labels[tileId],()=>void (async()=>{
+  try{
+   if(tileId==="libraryRadio"||tileId==="libraryLiveTV"){
+    if(!await window.DKLiveTV?.playLastChannel(tileId==="libraryRadio"))status("No previous channel is available to play.",null,true);
+    return;
+   }
+   await loadCatalogue();
+   const row=lastPlayedLibraryRow(all,tileId==="tabMovies"?"movie":"tv",r=>visibleLibraryItem(r)&&!r.userHidden&&!r.scopeExcluded&&!r.resetArchived,continueStartStamp);
+   if(row)await openVideo(row);else status("No previously played "+(tileId==="tabMovies"?"movie":"TV episode")+" is available.",null,true);
+  }catch(error){status("Could not play the last item: "+String(error?.message||error),null,true);}
+ })());
+};
 // A title hit is consumed before the tile's playback or drag handler.
 window.DKHandleLiveShowClick=(event,selection)=>{
  const link=event.target?.closest?.("[data-dk-show-link]");

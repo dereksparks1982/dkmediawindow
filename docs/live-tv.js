@@ -1179,6 +1179,38 @@ async function metroRadioTile(previous,exclude=[]){
  if(!blob&&row.internetRadio){const canvas=document.createElement("canvas");canvas.width=canvas.height=256;const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#252329";ctx.fillRect(0,0,256,256);ctx.fillStyle="#a855f7";ctx.font="bold 64px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("♫",128,90);ctx.fillStyle="#fff";ctx.font="bold 19px sans-serif";ctx.fillText(String(row.name).slice(0,23),128,160,230);blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));}}
  return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,radioArtwork:validRadioArt(src)?src:""},blob};
 }
+// Record explicitly tuned stations in the existing active-profile recent history.
+function rememberMetroChannel(row){
+ if(!row?.name)return;
+ recent=[row,...recent.filter(x=>entryKey(x)!==entryKey(row))].slice(0,50);
+ write(window.DKProfile.key("dk-kinehall.live.recent.v1"),recent);
+}
+function rememberMetroTV(row){
+ if(!row?.kind||!row.value)return;
+ const prior={kind:row.kind,name:row.name||"Live TV"};
+ if(row.kind==="atsc"){const [device,number]=row.value.split("|");Object.assign(prior,{device,number});}
+ else if(row.kind==="url")Object.assign(prior,{url:row.value,httpHeaders:row.headers||null});
+ else prior.id=row.value;
+ rememberMetroChannel(prior);
+}
+function rememberMetroRadio(selection){
+ const id=selection.radioStationId,world=selection.internetRadio||id.startsWith("rb:");
+ const row=allRadioRows().find(r=>r.id===id);
+ rememberMetroChannel(row?{...row}:{id,name:selection.name||"Radio",radio:true,internetRadio:world,kind:world?"radio":"virtual"});
+}
+async function playLastChannel(radio){
+ const row=recent.find(r=>r&&Boolean(r.radio)===radio);
+ if(!row)return false;
+ if(radio){
+  if(!row.id)return false;
+  await tuneMetroRadio({radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name});
+ }else{
+  const kind=row.kind,value=kind==="atsc"?row.device&&row.number?row.device+"|"+row.number:null:kind==="url"?validURL(row.url):row.id;
+  if(!value||!["atsc","url","virtual","tuner"].includes(kind))return false;
+  await tuneMetroTV({kind,value,name:row.name,headers:row.httpHeaders||null});
+ }
+ return true;
+}
 let metroTuning=false;
 const metroRadioAutoplayKey="dk-kinehall.radio.home-autoplay.v1";
 const metroRadioAutoplay=()=>read(metroRadioAutoplayKey,true)!==false;
@@ -1197,7 +1229,8 @@ async function playMetroRadio(selection,releasePreview){
   const rev=serial;
   const ready=await released;
   if(!ready||!epoch(rev)||mode!=="radio"||radioGuideAnchor?.value!==selection.radioStationId||!metroRadioAutoplay())return;
-  await bridge.liveTvPlay(kind,selection.radioStationId,selection.name,selection.radioArtwork||"",[],null,true);
+  if(!await bridge.liveTvPlay(kind,selection.radioStationId,selection.name,selection.radioArtwork||"",[],null,true))throw Error("Radio tuning failed");
+  rememberMetroRadio(selection);
   if(epoch(rev)){report("","");if(radioGuideAnchor?.value===selection.radioStationId)render();void refreshStationStatus();}
  }catch(error){const status=document.getElementById("libraryStatus");if(status){status.classList.remove("dk-cinema-idle","dk-scan-quiet");status.classList.add("error");status.textContent="Radio station unavailable: "+String(error?.message||error).slice(0,150);}}
  finally{metroTuning=false;}
@@ -1214,6 +1247,7 @@ async function tuneMetroRadio(selection,releasePreview){
   if(!(playing?.radio&&playing.radioStationId===id&&playing.playing)){
    if(!await bridge.liveTvPlay(kind,id,selection.name,selection.radioArtwork||"",[],null,true))throw Error("Radio tuning failed");
   }
+  rememberMetroRadio(selection);
   await bridge.showPlayer();
  }catch(error){const status=document.getElementById("libraryStatus");if(status){status.classList.remove("dk-cinema-idle","dk-scan-quiet");status.classList.add("error");status.textContent="Radio station unavailable: "+String(error?.message||error).slice(0,150);}}
  finally{metroTuning=false;}
@@ -1334,7 +1368,8 @@ async function tuneMetroTV(row){
   await bridge.metroTVPreview?.("stop");
   const playing=await bridge.metroNowPlaying?.(true).catch(()=>null);
   if(matchesTunedTV(playing,row))await bridge.showPlayer();
-  else await bridge.liveTvPlay(row.kind,row.value,row.name,"",[],row.headers||null,false);
+  else if(!await bridge.liveTvPlay(row.kind,row.value,row.name,"",[],row.headers||null,false))throw Error("Channel tuning failed");
+  rememberMetroTV(row);
  }catch(error){report("Channel unavailable: "+String(error?.message||error),"Channel unavailable.");}
  finally{metroTuning=false;void refreshStationStatus();}
 }
@@ -1353,8 +1388,9 @@ async function playMetroTV(row){
   if(!epoch(rev))return;
   if(!matchesTunedTV(playing,row)){
    guideVideoPending=row;paintGuideVideo(guideVideoState);
-   await bridge.liveTvPlay(row.kind,row.value,row.name,"",[],row.headers||null,true);
+   if(!await bridge.liveTvPlay(row.kind,row.value,row.name,"",[],row.headers||null,true))throw Error("Channel tuning failed");
   }
+  rememberMetroTV(row);
   // Reapply after tuning: asynchronous guide refreshes may have consumed
   // the first selection. Render locates the row across all guide pages.
   if(epoch(rev)&&mode==="all"){metroGuideTarget=row;render();}
@@ -1390,5 +1426,5 @@ async function favoriteRadioRows(){
  const candidates=new Map();for(const row of [...recent,...allRadioRows(),...(Array.isArray(state?.rows)?state.rows:[])])if(row?.radio&&row.id&&row.name)candidates.set(row.id,row);
  return [...(api?.radioIds?.()||new Set())].map(id=>{const row=candidates.get(id);return {id,name:row?.name||"Unavailable station ("+id+")",detail:row?.country||row?.language||row?.network||"",offAir:!!row?.offAir,selection:row?{radio:true,radioStationId:id,internetRadio:id.startsWith("rb:"),name:row.name}:null};}).sort((a,b)=>a.name.localeCompare(b.name));
 }
-window.DKLiveTV={favoriteTVRows,favoriteRadioRows,open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
+window.DKLiveTV={playLastChannel,favoriteTVRows,favoriteRadioRows,open,close,syncTabs,revealMetroGuide,tileFavoriteLabel,toggleTileFavorite,metroPlayingRadioArtwork,metroRadioTile,playMetroRadio,tuneMetroRadio,nextMetroTV,metroTVFail,playMetroTV,tuneMetroTV,bindPreviewAudio,isRadio:()=>active&&mode==="radio"};
 })();

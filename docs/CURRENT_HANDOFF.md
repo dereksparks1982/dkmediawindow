@@ -1,5 +1,7 @@
 # Current continuation priority (1.359.0, 2026-12-07)
 
+Added Play Last Channel (Radio and Live TV), Play Last Movie and Play Last TV Episode to Windows and sidebar context menus. Uses active profile viewing/recents; direct tuning updates recents. No geometry or Continue Watching changes. Installed playback tests pending.
+
 Favourites live-tile information cards now offer Go to Favourites as well as Go to Library, reusing the existing filtered watch route. Profiles avatar now fills its existing Windows tile with a readable name overlay. No layout changes. Original utility artwork not installed because the exact reference assets are unavailable. Installed UI verification pending.
 
 Fixed Profiles blocked by ordinary scan/metadata work: native chooser asks renderer to quiesce cancellation and resumable journals, waits for completion and acknowledged status, then flushes playback and changes view. Short automatic scan delay, no permanent disable; destructive operations and timeout still protected. Removed duplicate Settings header profile button. Source and mocked switching checks passed; local running scan/switch testing pending.

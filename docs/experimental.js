@@ -295,7 +295,7 @@
   function menuAt(e,tile){
    closeMenu();menu=el("div","dk-metro-menu");menu.setAttribute("role","menu");document.body.append(menu);
    const action=(label,fn,disabled=false)=>{const b=btn(menu,label,()=>{closeMenu();fn();});b.disabled=disabled;return b;};
-   if(tile)window.DKLiveTileNavigation?.(displayedSelection(tile.id),action);
+   if(tile){window.DKLiveTileNavigation?.(displayedSelection(tile.id),action);window.DKLastTilePlayback?.(tile.id,action);}
    if(tile?.id==="dkNavLibrary")action("Go to Library",()=>launchTile(tile.id,false));
    if(tile){
     const spec=byId.get(tile.id),presetTile=presetBase(activePreset).groups.flatMap(g=>g.tiles).find(t=>t.id===tile.id)||makeTile(tile.id);if(tile.id==="libraryLiveTV"){const selected=displayedSelection(tile.id)?.tvChannel;const row=selected?{...selected,headers:selected.headers?{...selected.headers}:null}:null;action("Go to TV Guide",()=>openLiveTileGuide(row));action("Tune to Live Channel",()=>tuneLiveTile(row),!row||!window.DKLiveTV?.tuneMetroTV);}else if(tile.id==="libraryRadio"){const selected=displayedSelection(tile.id);const station=selected?.radioStationId?{...selected}:null;action("Go to Radio Guide",()=>openRadioTileGuide(station));action("Tune to Radio Station",()=>tuneRadioTile(station),!station||!window.DKLiveTV?.tuneMetroRadio);}else if(tile.id!=="dkNavLibrary")action("Open "+spec.label,()=>launchTile(tile.id,false));
