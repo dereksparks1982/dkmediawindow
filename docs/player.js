@@ -1905,6 +1905,7 @@
       const title = document.createElement("span");
       title.className = "item-title";
       title.textContent = item.programme?programmeTitle(item.programme):displayName;
+      if(isEpisode&&!item.programme&&window.DKLibraryBridge?.showLibrary){title.title="Go to Show";title.style.cursor="pointer";title.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();void goToEpisodeShow(item,false);});}
       labels.append(title);
       if(item.programme){const station=document.createElement("span");station.className="item-meta";station.textContent=item.name+" · Live";labels.append(station);}
       if (isEpisode&&!item.programme) {
@@ -9252,10 +9253,16 @@
     dialog.addEventListener("close",()=>{dialog.remove();revealControls();},{once:true});
     reset();draw();screen.append(dialog);dialog.showModal();window.DKLocale?.apply();name.focus();revealControls();
   };
+  async function goToEpisodeShow(item,season=false){
+    if(!item||!window.DKLibraryBridge?.showLibrary||!window.DKLibraryStore)return;
+    try{const id=item.programme?.id||item.libraryId||item.file?.nativeId;let row=id?await window.DKLibraryStore.item(id):null;if(!row&&item.file)row=await window.DKLibraryStore.resolvePlaybackEntry?.(item.file,id);if(row?.kind!=="tv"){status("This episode is not linked to a Library show.");return;}await window.DKLibraryBridge.showLibrary((season?"season:":"show:")+row.id);}catch(_){status("Could not open the show in the Library.");}
+  }
+  const isShowEpisode=item=>item?.programme?.kind==="tv"||window.DKMediaMetadata?.parseFilename(item?.metadataFilename||item?.name||"")?.type==="episode";
   const buildContextMenu = () => {
     contextMenu.replaceChildren();
     const close=document.createElement("button");close.type="button";close.className="dk-menu-close";close.textContent="×";close.setAttribute("aria-label",streamSay("Close","Закрыть"));close.onclick=closeContextMenu;contextMenu.append(close);
     activeMenuSection = contextMenu;
+    if(window.DKLibraryBridge?.showLibrary&&isShowEpisode(current())){addMenuItem("Go to Show",()=>void goToEpisodeShow(current(),false));addMenuItem("Go to Season",()=>void goToEpisodeShow(current(),true));}
     if(replayAvailable()){addMenuHeading("Live TV & Replay");for(const entry of replayActions)addMenuItem(window.DKLocale?.pair(entry.en,entry.ru)||entry.en,()=>void entry.run(),{disabled:liveControlBusy});}
     addMenuHeading("Playback");
     if(isLiveRadio(current())&&current()?.radioWiki)addMenuItem("Station Wiki",openStationWiki);
@@ -11749,6 +11756,8 @@
         selection={...next,row};paint();
       }catch(_){}
     };
+    const showTitle=byId("nowTitle");
+    showTitle.addEventListener("click",event=>{if(!isShowEpisode(current()))return;event.preventDefault();event.stopPropagation();void goToEpisodeShow(current(),false);});
     const toggleNow=event=>{
       event.preventDefault();event.stopPropagation();if(!selection||!same(selection,target())){void refresh();return;}
       const api=window.DKCollections;
