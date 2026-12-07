@@ -185,7 +185,7 @@
    if(row?.id&&["tv","movie"].includes(row.kind)&&api&&!selection.radio){
     star.hidden=true;line.classList.add("dk-inline-tile-favourites");line.replaceChildren();
     const appendStar=scope=>{const control=el("span","dk-tile-favorite dk-tile-inline-star");const saved=api.has(row,scope);control.textContent=saved?"★":"☆";control.dataset.favorite=String(saved);control.title=(saved?"Remove ":"Add ")+(scope==="series"?"show":row.kind==="tv"?"episode":"film")+(saved?" from Favourites":" to Favourites");control.setAttribute("aria-hidden","true");control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const current=displayedSelection(id);if(current?.local?.id!==row.id)return;if(!api.toggle(row,scope))status.textContent="Could not save favourite.";syncTileStar(id);});line.append(control);};
-    if(row.kind==="tv"){const code=Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered";line.append(el("span","dk-tile-show-name",row.series||row.title||selection.name));appendStar("series");line.append(el("span","dk-tile-episode-name",[code,row.episodeTitle].filter(Boolean).join(" · ")));appendStar("episode");}
+    if(row.kind==="tv"){const code=Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):"Unnumbered";const show=el("span","dk-tile-show-name",row.series||row.title||selection.name);show.title="Go to Show";show.style.cursor="pointer";show.addEventListener("pointerdown",e=>e.stopPropagation());show.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(displayedSelection(id)?.local?.id===row.id)void window.DKGoToShow?.(row,false);});line.append(show);appendStar("series");line.append(el("span","dk-tile-episode-name",[code,row.episodeTitle].filter(Boolean).join(" · ")));appendStar("episode");}
     else{line.append(el("span","dk-tile-show-name",selection.name));appendStar("episode");}
    }else{if(line.classList.contains("dk-inline-tile-favourites")){line.classList.remove("dk-inline-tile-favourites");line.textContent=selection?.name||"";}paintTileFavorite(star,selection,id,api);}
   }
@@ -255,6 +255,7 @@
     if(!layout.locked&&!tile.locked){const r=current().get(tile.id);if(r)resizeMenu(menu,{width:r.w,height:r.h,maxWidth:groupLimit(groupFor(tile.id)),maxHeight:12,apply:(w,h)=>resizeTile(tile,w,h),close:closeMenu});action("Move tile",()=>{setEditing(true);nodes.get(tile.id)?.focus();});}
     const shown=displayedSelection(tile.id);
     if(shown?.local){
+     if(shown.local.kind==="tv"){action("Go to Show",()=>void mediaAction("show",shown));action("Go to Season",()=>void mediaAction("season",shown));}
      action(shown.local.kind==="tv"?"View Episode Details":"View Movie Details",()=>void mediaAction("details",shown));
      action("Media Information",()=>void mediaAction("file-info",shown));
      if(shown.local.nativePath)action("Show in Folder",()=>void mediaAction("folder",shown));
