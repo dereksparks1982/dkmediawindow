@@ -86,12 +86,15 @@
     "notes": "Existing brightness, contrast, saturation, hue and gamma adjustments in regular Player; native optical adjustment filter and output equivalence not established."
   },
   "adpcm": {
-    "status": "research",
+    "status": "partial",
     "evidence": [
       "maintenance/prepare_desktop_codecs.py",
-      "desktop/tests/vlc-large-native-batch.cjs"
+      "desktop/tests/vlc-large-native-batch.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js",
+      "desktop/tests/vlc-native-legacy-audio-export.cjs"
     ],
-    "notes": "Alternate FFmpeg packaging target: adpcm_ima_wav, adpcm_ms and adpcm_yamaha. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native IMA WAV, MS WAV, Yamaha WAV, QuickTime IMA and G.722 exports added. System FFmpeg fixture only; installed acceptance pending."
+    "notes": "Alternate FFmpeg packaging target: adpcm_ima_wav, adpcm_ms and adpcm_yamaha. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Native IMA WAV, MS WAV, Yamaha WAV, QuickTime IMA and G.722 exports added. System FFmpeg fixture only; installed acceptance pending. Additional ADX, ALP, APM, Argonaut ASF, Flash ADPCM and SMAF export presets use the existing FFmpeg engine; synthetic encode/decode/probe passed with system FFmpeg. Not full VLC decoder equivalence."
   },
   "aes3": {
     "status": "partial",
