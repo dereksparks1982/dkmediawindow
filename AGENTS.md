@@ -146,3 +146,6 @@ These rules supersede any earlier workflow that permits local-only builds, depen
 - Keep the compact continuation checkpoint current with the actual remote commit and the explicit status of publication and clean-machine acceptance. If blocked, disclose the precise blocker, not a promise or invented success.
 
 This is a permanent owner instruction. Read and obey it at the start of every development session. The owner does not need to repeat it.
+
+## VLC implementation priority (owner-mandated, 2026-12-08)
+Full VLC parity implementation must continue without waiting for local/manual/hardware testing. Commit and publish implemented features, count implementation separately from verification, record untested features honestly and fix issues reported during the owner's daily use. Do not stall subsequent builds solely for missing local tests; keep automated checks proportionate. This does not permit claiming unverified acceptance or ignoring actual known packaging failures. GitHub remains the sole source of truth.
