@@ -131,3 +131,18 @@ Default purple controls and highlights are retired programme-wide in favour of b
 
 ## Mandatory clean-checkout distribution (2026-12-08)
 No part of the programme may depend on a previous local installation. A fresh downloaded repo must launch the current complete programme normally, with its own runtime, required native payload and assets. Existing local updates may preserve user data but must not define the release payload. The temporary checkout preparation mode uses the canonical updater; it does not satisfy the final direct-launch gate. Run `maintenance/verify_checkout_runtime.py` against the tracked archive and verify on a clean supported Linux user/device before declaring acceptance. Never mark this verified based on source checks alone.
+
+## GitHub is the single source of truth (owner-mandated, 2026-12-08)
+
+These rules supersede any earlier workflow that permits local-only builds, dependencies or assets. They apply to every development session, all features and every update.
+
+- One programme: DK Media Window. One canonical repository: dereksparks1982/dkmediawindow. One branch: main. One local project directory: `$HOME/DKLab/Projects/DK Media Window`. No separate editions or divergent builds.
+- **Build:** implement and commit all required changes and complete runtime payloads to main. **Update Git:** actually publish the complete build to main and verify the remote commit and payload. A source-only commit, draft release, local commit or partial upload is not a completed Git update.
+- **Update local:** install only from the verified GitHub revision. Do not introduce local-only binaries, dependencies, artwork, models, code or other required components. User media, settings, profiles and caches remain local user data, not release payload.
+- The owner must be able to delete the local programme, download the GitHub repository ZIP, extract it and double-click the executable on supported Linux without installing or downloading required dependencies. Include all redistributable required runtimes, libraries, assets, models and licences; report any redistribution or platform blockers instead of silently omitting components or claiming completeness.
+- Verify the complete tracked payload and checksums on GitHub before declaring publication successful; verify clean-extraction launch and relevant functionality before declaring the build accepted. Do not imply that a successful source commit proves runtime acceptance. If publication fails, preserve the existing working copy and unpublished work; do not install a divergent local build, delete the only copy or report success.
+- Use the existing authenticated GitHub connection. No password prompts, new keys, tokens, credential setup or software installations as a routine update requirement. The Surface is the only working development computer; do not depend on the failed desktop.
+- Keep the active project free of accumulated backup directories, duplicate builds and generated development clutter. Retain necessary rollback material outside the programme directory under Archives with bounded retention; never discard unique unpublished work. Do not include Git metadata in a distribution ZIP.
+- Keep the compact continuation checkpoint current with the actual remote commit and the explicit status of publication and clean-machine acceptance. If blocked, disclose the precise blocker, not a promise or invented success.
+
+This is a permanent owner instruction. Read and obey it at the start of every development session. The owner does not need to repeat it.
