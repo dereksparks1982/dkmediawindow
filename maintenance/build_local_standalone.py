@@ -156,6 +156,13 @@ def main():
         for path in ("jellyfin/runtime/jellyfin","digital-audio/bin/mpv","speech-runtime/bin/whisper-cli",
                      "speech-runtime/models/ggml-base.bin","translation-runtime/READY.json"):
             if not (app/path).is_file(): missing.append("packed "+path)
+        for pair in ("en-ru","ru-en","en-ar","ar-en","ru-ar","ar-ru"):
+            for name in ("model/model.bin","source.model","target.model"):
+                if not (app/"translation-runtime"/"models"/pair/name).is_file():
+                    missing.append("translation "+pair+"/"+name)
+        for name in ("READY.json","segmentation.onnx","embedding.onnx"):
+            if not (app/"translation-runtime"/"diarization"/name).is_file():
+                missing.append("diarization "+name)
         manifest=json.loads((repo/"docs/assets/channel_logos/manifest.json").read_text())
         for row in manifest["files"]:
             p=app/"docs/assets/channel_logos/builtin"/row["name"]
