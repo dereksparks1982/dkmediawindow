@@ -2582,7 +2582,8 @@ const broadcastChannels=new Map();
 const activeBroadcast=job=>!!job&&(["scheduled","starting","waiting","sending","stopping"].includes(job.phase)||Boolean(job.repeatDays&&job.scheduleTimer));
 const ownsBroadcast=job=>job.id?broadcastChannels.get(job.id)===job:broadcast===job;
 const allBroadcasts=()=>[broadcast,...broadcastChannels.values()].filter(Boolean);
-const httpBroadcast=p=>p==="http"||p==="mjpeg";
+const httpBroadcast=p=>p==="http"||p==="mjpeg"||p==="hls";
+const singleBroadcast=p=>p==="mjpeg"||p==="hls";
 const sameDestination=(a,b)=>a.host===b.host&&a.port===b.port&&(httpBroadcast(a.protocol)&&httpBroadcast(b.protocol)||a.protocol===b.protocol&&(a.protocol!=="rtsp"||a.route===b.route));
 function reserveBroadcast(destination,except=null){
  const active=allBroadcasts().filter(j=>j!==except&&activeBroadcast(j));
@@ -2592,13 +2593,13 @@ function reserveBroadcast(destination,except=null){
 function newBroadcast(destination,extra={}){return {destination,phase:"starting",seconds:0,duration:null,speed:null,error:null,child:null,...extra};}
 function broadcastDestination(options){
  const protocol=options?.protocol,host=String(options?.host||"").trim(),port=Number(options?.port);
- if(!["udp","rtp","http","mjpeg","rtsp","srt","rist"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
+ if(!["udp","rtp","http","mjpeg","hls","rtsp","srt","rist"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
  if(httpBroadcast(protocol)){
   const interfaces=Object.values(os.networkInterfaces()).flat().filter(x=>x&&(x.family==="IPv4"||x.family===4)&&!x.internal);
   const bind=host&&host!=="auto"?host:interfaces.find(x=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||interfaces[0]?.address;
   if(!bind||require("node:net").isIP(bind)!==4||!interfaces.some(x=>x.address===bind))throw Error("Choose a local IPv4 interface");
-  const route="/stream/"+crypto.randomBytes(16).toString("hex")+(protocol==="mjpeg"?".mjpg":".ts");
-  return {protocol,host:bind,port,route,url:"pipe:1",receiver:"http://"+bind+":"+port+route,muxer:protocol==="mjpeg"?"mpjpeg":"mpegts"};
+  const route="/stream/"+crypto.randomBytes(16).toString("hex")+(protocol==="hls"?"/index.m3u8":protocol==="mjpeg"?".mjpg":".ts");
+  return {protocol,host:bind,port,route,url:"pipe:1",receiver:"http://"+bind+":"+port+route,muxer:protocol==="hls"?"hls":protocol==="mjpeg"?"mpjpeg":"mpegts"};
  }
  if(require("node:net").isIP(host)!==4)throw Error("Enter a valid IPv4 destination and port");
  if(protocol==="srt"){
@@ -2766,8 +2767,8 @@ function restoreBroadcastSchedules(){
    if(!options||typeof options!=="object")throw Error("Invalid saved broadcast options");
    const playlist=recoverBroadcastPlaylist(row),{source,identity}=playlist[0];
    const destination=broadcastDestination(options);
-   if(destination.protocol==="mjpeg"&&playlist.length!==1)throw Error("MJPEG requires a single video source");
-   if(httpBroadcast(destination.protocol)&&typeof row.httpRoute==="string"&&new RegExp("^/stream/[a-f0-9]{32}"+(destination.protocol==="mjpeg"?"[.]mjpg":"[.]ts")+"$").test(row.httpRoute)){
+   if(singleBroadcast(destination.protocol)&&playlist.length!==1)throw Error("This stream requires a single media source");
+   if(httpBroadcast(destination.protocol)&&typeof row.httpRoute==="string"&&new RegExp("^/stream/[a-f0-9]{32}"+(destination.protocol==="hls"?"/index[.]m3u8":destination.protocol==="mjpeg"?"[.]mjpg":"[.]ts")+"$").test(row.httpRoute)){
     destination.route=row.httpRoute;destination.receiver="http://"+destination.host+":"+destination.port+destination.route;
    }
    reserveBroadcast(destination);
@@ -2836,7 +2837,7 @@ async function createBroadcastChannel(localPath,options,extraFiles=[],stillOpen=
  if(repeatDays&&(!startAt||!stopAt||stopAt>=shiftBroadcastDate(startAt,repeatDays)))throw Error("Recurring channels need a start and a stop before the next occurrence");
  const destination=broadcastDestination(options);
  reserveBroadcast(destination);
- if(destination.protocol==="mjpeg"&&extraFiles.length)throw Error("MJPEG currently requires a single video source");
+ if(singleBroadcast(destination.protocol)&&extraFiles.length)throw Error("This stream currently requires a single media source");
  const playlist=await inspectBroadcastPlaylist([localPath,...extraFiles],stillOpen),{source,identity}=playlist[0];
  if(!stillOpen())throw Error("Player closed");
  if(broadcastChannels.size>=20)throw Error("Remove an old channel first");
@@ -2853,6 +2854,7 @@ async function createBroadcastChannel(localPath,options,extraFiles=[],stillOpen=
 }
 function closeBroadcastHTTP(job){
  const listener=job.httpServer;job.httpServer=null;
+ job.hlsCleanup?.();
  for(const client of job.httpClients||[]){client.cancelled=true;client.cancel?.();client.res.destroy();if(client.child)try{client.child.kill("SIGKILL");}catch(_){}}
  job.httpClients?.clear();
  if(listener)try{listener.close();listener.closeAllConnections?.();}catch(_){}
@@ -3060,6 +3062,84 @@ async function serveBroadcastHTTP(job,source,args,identity){
  if(!ownsBroadcast(job)||job.phase!=="starting"||job.httpServer!==listener){try{listener.close();}catch(_){}return;}
  job.phase="waiting";
 }
+// Shared rolling HLS stream. Only generated segment names are served.
+async function serveBroadcastHLS(job,source,identity,info,caps,at,options){
+ if(info.hasVideo&&!caps.h264Encoder||info.hasAudio&&!caps.audioMp4)throw Error("Bundled HLS encoders unavailable");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dk-hls-")),prefix=job.destination.route.slice(0,-"index.m3u8".length);
+ const manifest=path.join(dir,"index.m3u8");
+ let child=null,handle=null,closed=false,exited=false,expiry=null,listener=null;
+ job.httpClients=new Set();job.totalConnections=0;job.bytes=0;job.failures=0;
+ const remove=()=>{try{fs.rmSync(dir,{recursive:true,force:true});}catch(_){}};
+ const cleanup=()=>{
+  if(closed)return;closed=true;clearTimeout(expiry);
+  if(child&&!exited){try{child.kill("SIGKILL");}catch(_){}}
+  else remove();
+  if(job.hlsCleanup===cleanup)job.hlsCleanup=null;
+ };
+ job.hlsCleanup=cleanup;
+ listener=http.createServer((req,res)=>{
+  if(!ownsBroadcast(job)||closed||!["waiting","sending"].includes(job.phase)){res.writeHead(503);res.end();return;}
+  if(!["GET","HEAD"].includes(req.method)||!req.url?.startsWith(prefix)){res.writeHead(404);res.end();return;}
+  const name=req.url.slice(prefix.length);
+  if(name!=="index.m3u8"&&!/^seg[0-9]{9,12}\.ts$/.test(name)){res.writeHead(404);res.end();return;}
+  if(job.httpClients.size>=8){res.writeHead(503,{"Retry-After":"1"});res.end();return;}
+  const file=path.join(dir,name),client={res,cancelled:false};
+  job.httpClients.add(client);job.totalConnections++;
+  res.once("close",()=>job.httpClients.delete(client));
+  res.setTimeout(15000,()=>res.destroy());
+  // FFmpeg temp_file publishes each completed segment and manifest by rename.
+  fs.open(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW,(err,fd)=>{
+   if(err){if(!res.destroyed){res.writeHead(name==="index.m3u8"?503:404,{"Retry-After":"1"});res.end();}return;}
+   fs.fstat(fd,(err,st)=>{
+    if(err||!st.isFile()||st.size>16*1024*1024||closed||res.destroyed){
+     fs.close(fd,()=>{});if(!res.destroyed){res.writeHead(503);res.end();}return;
+    }
+    res.writeHead(200,{"Content-Type":name==="index.m3u8"?"application/vnd.apple.mpegurl":"video/mp2t","Content-Length":st.size,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
+    if(req.method==="HEAD"){fs.close(fd,()=>{});res.end();return;}
+    const stream=fs.createReadStream(file,{fd,autoClose:true});
+    stream.on("data",chunk=>{job.bytes+=chunk.length;});
+    stream.on("error",()=>{job.failures++;res.destroy();});
+    res.once("close",()=>stream.destroy());stream.pipe(res);
+   });
+  });
+ });
+ listener.requestTimeout=10000;listener.headersTimeout=10000;listener.maxConnections=16;
+ job.httpServer=listener;
+ try{
+  await new Promise((resolve,reject)=>{listener.once("error",reject);listener.listen(job.destination.port,job.destination.host,resolve);});
+  listener.on("error",()=>{if(job.httpServer===listener){job.phase="error";job.error="HLS listener failed";closeBroadcastHTTP(job);}});
+  if(closed||!ownsBroadcast(job)||job.phase!=="starting"){cleanup();return;}
+  handle=await fs.promises.open(source,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+  const st=await handle.stat();
+  if(closed||!ownsBroadcast(job)||job.phase!=="starting"||!st.isFile()||st.dev!==identity.dev||st.ino!==identity.ino||st.size!==identity.size||st.mtimeMs!==identity.mtimeMs)throw Error("Media changed");
+  const audioIndex=Number.isInteger(options?.audioIndex)&&options.audioIndex>=0&&options.audioIndex<info.audioTracks.length?options.audioIndex:Math.max(0,info.audioTracks.findIndex(t=>t.default));
+  const args=["-hide_banner","-nostdin","-loglevel","error","-progress","pipe:1","-nostats","-re",...(at>0?["-ss",String(at)]:[]),"-protocol_whitelist","file,pipe","-i","/proc/self/fd/3","-sn","-dn"];
+  if(info.hasVideo){
+   args.push("-map","0:"+info.videoStreamIndex,"-vf","scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=25","-c:v",caps.h264Encoder,"-pix_fmt","yuv420p","-g","100","-bf","0","-force_key_frames","expr:gte(t,n_forced*4)","-b:v","2000k","-maxrate","2500k","-bufsize","5000k","-threads","2");
+   if(caps.h264Encoder==="libx264")args.push("-preset","ultrafast","-tune","zerolatency");
+  }
+  if(info.hasAudio)args.push("-map","0:a:"+audioIndex,"-c:a","aac","-ac","2","-ar","48000","-b:a","128k");
+  args.push("-f","hls","-hls_time","4","-hls_list_size","6","-hls_delete_threshold","2","-hls_flags","delete_segments+temp_file+independent_segments","-hls_segment_filename",path.join(dir,"seg%09d.ts"),manifest);
+  child=spawn(binary("ffmpeg"),args,{stdio:["ignore","pipe","pipe",handle.fd],windowsHide:true,env:codecEnvironment()});job.child=child;
+  job.phase="waiting";
+  let pending="";
+  child.stderr.resume();child.stdout.setEncoding("utf8");
+  child.stdout.on("data",chunk=>{
+   pending+=chunk;const lines=pending.split(/\r?\n/);pending=lines.pop().slice(-1024);
+   for(const line of lines){const m=/^out_time_us=(\d+)$/.exec(line);if(m){job.seconds=Number(m[1])/1e6;if(job.phase==="waiting"&&fs.existsSync(manifest))job.phase="sending";}}
+  });
+  child.once("error",()=>{if(!closed){job.error="HLS encoder failed";job.phase="error";closeBroadcastHTTP(job);}});
+  child.once("close",code=>{
+   exited=true;if(job.child===child)job.child=null;
+   if(closed){remove();if(job.phase==="stopping")job.phase="stopped";return;}
+   if(code!==0){job.phase="error";job.error="HLS encoding failed";closeBroadcastHTTP(job);return;}
+   job.phase="sending";
+   // Allow clients to fetch the final rolling window before releasing resources.
+   expiry=setTimeout(()=>{if(!closed){job.phase="finished";closeBroadcastHTTP(job);}},30000);expiry.unref();
+  });
+ }catch(error){closeBroadcastHTTP(job);throw error;}
+ finally{if(handle)await handle.close().catch(()=>{});}
+}
 async function startBroadcast(localPath,options){
  if(activeBroadcast(broadcast))throw Error("A stream is already running");
  const destination=broadcastDestination(options);reserveBroadcast(destination);
@@ -3077,6 +3157,10 @@ async function runBroadcast(job,source,options,identity){
   if(!ownsBroadcast(job)||job.phase!=="starting")return broadcastSnapshot(job);
   if(!info.hasVideo&&!info.hasAudio)throw Error("No playable media");
   const at=Number.isFinite(options?.offset)?Math.max(0,Math.min(options.offset,info.duration?Math.max(0,info.duration-.5):0)):0;
+  if(destination.protocol==="hls"){
+   job.duration=info.duration===null?null:Math.max(0,info.duration-at);
+   await serveBroadcastHLS(job,source,identity,info,caps,at,options);return broadcastSnapshot(job);
+  }
   if(destination.protocol==="mjpeg"){
    if(!info.hasVideo)throw Error("MJPEG requires a video track");
    // Bound CPU and bandwidth per receiver; no audio, no arbitrary filters or

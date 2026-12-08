@@ -34,12 +34,12 @@
     "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified. Single-file MJPEG HTTP response now advertises the actual multipart type and boundary, including HEAD."
   },
   "access_output_livehttp": {
-    "status": "research",
+    "status": "partial",
     "evidence": [
       "desktop/codec-host.cjs",
       "docs/player.js"
     ],
-    "notes": "Existing HTTP MPEG-TS streaming is not VLC segmented HTTP Live Streaming output; HLS publication still needs separate implementation."
+    "notes": "Shared single-source rolling HLS MPEG-TS segment publication on local IPv4 HTTP with six four-second segments, atomic file publication, bounded request handling, H.264/AAC transcode, scheduled channel integration and cleanup. No adaptive variants, playlist sources or installed interoperability verification."
   },
   "access_output_rist": {
     "status": "partial",
