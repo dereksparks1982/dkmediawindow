@@ -6859,35 +6859,10 @@ function install(originalWindow,originalPlayer){
   installed=true;home=originalWindow;playerFile=originalPlayer;
   // Run only our bundled calendar script. An absolute dated icon filename
   // also helps desktop shells distinguish it from a cached earlier palette.
-  let iconTask=Promise.resolve(),lastIcon="",iconClosed=false;
-  const refreshCalendarIcon=(enabled=null)=>{
-    const work=iconTask.catch(()=>{}).then(()=>new Promise(resolve=>{
-      if(iconClosed||process.platform!=="linux"){resolve({enabled:false,available:false});return;}
-      const script=path.join(path.dirname(originalPlayer),"seasonal-icon.py");
-      const args=[script,...(enabled===true?["--enable"]:enabled===false?["--disable"]:[])];
-      require("node:child_process").execFile("/usr/bin/python3",args,{timeout:12000,maxBuffer:16384},(error,stdout)=>{
-        try{
-          if(error)throw error;const result=JSON.parse(stdout);
-          if(typeof result.path!=="string"||!path.isAbsolute(result.path)||!/^dk-media-window-calendar-v1-[a-z-]+\.png$/.test(path.basename(result.path)))throw Error("Invalid calendar icon");
-          if(!iconClosed&&result.path!==lastIcon&&!home.isDestroyed()){
-            const icon=nativeImage.createFromPath(result.path);
-            if(!icon.isEmpty()){home.setIcon(icon);lastIcon=result.path;}
-          }
-          resolve({enabled:result.enabled===true,palette:result.palette,available:true});
-        }catch(_){resolve({enabled:true,available:false});}
-      });
-    }));iconTask=work;return work;
-  };
-  // Optional icon work must never reject into the main process startup.
-  const safeIconRefresh=()=>{void refreshCalendarIcon().catch(error=>console.warn("DK calendar icon:",error.message));};
-  safeIconRefresh();
-  const iconTimer=setInterval(safeIconRefresh,30000);
-  const iconFocus=safeIconRefresh;home.on("focus",iconFocus);
-  home.once("closed",()=>{iconClosed=true;clearInterval(iconTimer);home?.removeListener("focus",iconFocus);});
   ipcMain.handle("dk-library:tablet-posture",event=>{if(!allowed(event)&&!onlyPlayer(event))throw Error("Posture request rejected");return tabletPosture();});
   ipcMain.handle("dk-library:calendar-icon",(event,enabled)=>{
     if(!allowed(event)||!(enabled===null||typeof enabled==="boolean"))throw Error("Calendar icon request rejected");
-    return refreshCalendarIcon(enabled);
+    return {enabled:false,available:false,palette:"standard"};
   });
   ipcMain.on("dk-library:profile-context",event=>{event.returnValue=(allowed(event)||onlyPlayer(event))&&activeProfile?activeProfile:null;});
   ipcMain.handle("dk-library:profiles",profileAction);

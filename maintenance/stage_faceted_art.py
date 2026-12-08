@@ -19,9 +19,9 @@ def read_png(file):
     if not data.startswith(SIG):
         raise ValueError("Approved artwork is not a PNG: " + str(file))
     w,h,depth,kind,comp,filt,interlace = struct.unpack(">IIBBBBB",data[16:29])
-    if not (0<w<=4096 and 0<h<=4096 and depth==8 and kind in (2,6) and comp==filt==interlace==0):
+    if not (0<w<=4096 and 0<h<=4096 and depth==8 and kind in (0,2,4,6) and comp==filt==interlace==0):
         raise ValueError("Unsupported approved PNG format: " + str(file))
-    bpp=3 if kind==2 else 4
+    bpp={0:1,2:3,4:2,6:4}[kind]
     chunks=[]; pos=8
     while pos+12<=len(data):
         n=struct.unpack_from(">I",data,pos)[0]
@@ -47,6 +47,16 @@ def read_png(file):
                     p=a if da<=db and da<=dc else b if db<=dc else c
                 row[x]=(row[x]+p)&255
         rows.append(row); prev=row
+    # Decode filters with the original channel count before expanding grayscale.
+    if kind in (0,4):
+        converted=[]
+        for row in rows:
+            out=bytearray()
+            for i in range(0,len(row),bpp):
+                g=row[i]; out.extend((g,g,g))
+                if kind==4: out.append(row[i+1])
+            converted.append(out)
+        rows=converted; bpp=3 if kind==0 else 4
     return w,h,bpp,rows
 
 def chunk(tag,body):

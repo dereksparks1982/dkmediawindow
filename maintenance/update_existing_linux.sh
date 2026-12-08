@@ -124,6 +124,7 @@ verify_player_settings((root / "docs" / "index.html").read_bytes())
 print("Source packaging checks passed.")
 PYTHON
 python3 "$WORK/repo/maintenance/tests/test_startup_bootstrap.py"
+python3 "$WORK/repo/maintenance/tests/test_black_glass_staging.py"
 
 # Prepare and check source before taking the working application offline.
 echo "Preparing verified Live TV channel artwork..."
@@ -250,7 +251,7 @@ if [[ ! -e "$JELLYFIN" ]]; then
   fi
 fi
 
-echo "Registering the DK calendar icon for the desktop and dock..."
+echo "Registering the Black Glass icon for the desktop and dock..."
 python3 "$WORK/repo/maintenance/install_linux_icon.py" "$APP"
 
 echo "SUCCESS: DK Media Window updated with Black Glass artwork."
