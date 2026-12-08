@@ -154,10 +154,23 @@
   // Additive viewer-presence guard. The original queue, decoder and
   // completed-media accounting remain authoritative.
   const episodeFlow=window.DKEpisodeContinuity?.create(10)||null;
+  // Use the same series-edition identity as the TV library, not raw filenames.
+  const episodeSeriesKey=value=>window.DKMediaMetadata?.normalize(value)||String(value||"").trim().toLowerCase();
+  function episodeSeriesEdition(row){
+   const raw=String(row.series||row.title||"").trim(),parts=String(row.relative||row.nativePath||"").split("/").slice(0,-1),parsed=window.DKMediaMetadata?.parseFilename(row.filename);
+   const title=raw.replace(/\s*[([]((?:19|20)\d{2})[)\]]\s*$/,"").replace(/\s+(?:19|20)\d{2}$/,"").trim()||raw;
+   const suffix=v=>{const m=/[\s._-]+[([]?((?:19|20)\d{2})[)\]]?$/.exec(String(v||"").trim());return m?Number(m[1]):0;};
+   const folder=parts.map(v=>v.replace(/[._]+/g," ")).find(v=>suffix(v)&&episodeSeriesKey(v.replace(/[\s._-]+[([]?(?:19|20)\d{2}[)\]]?$/,""))===episodeSeriesKey(title));
+   const year=Number(parsed?.type==="episode"&&parsed.year)||suffix(folder)||suffix(raw)||Number(row.manualFields?.year&&row.year)||Number(row.year)||0;
+   const provider=String(row.manualMatch?.providerIds?.Tvmaze||"");
+   const label=title+(year>=1900&&year<=2099?" ("+year+")":!year&&/^\d+$/.test(provider)?" [TVmaze "+provider+"]":"");
+   return {title,year:year>=1900&&year<=2099?year:0,label,key:episodeSeriesKey(label),provider:/^\d+$/.test(provider)?provider:""};
+  }
+  const episodeSeriesIdentity=row=>episodeSeriesEdition(row).key;
   const queuedEpisode=item=>{
     if(!item||item.kind!=="file")return null;
     if(item.libraryEpisode)return item.libraryEpisode;
-    const parsed=window.DKMediaMetadata?.parseFilename(item.metadataFilename||item.name||"");
+    const parsed=window.DKMediaMetadata?.contextualEpisode?.(item.metadataFilename||item.name||"",item.file?.nativePath||item.path||"")||window.DKMediaMetadata?.parseFilename(item.metadataFilename||item.name||"");
     return parsed?.type==="episode"?{
       kind:"tv",series:parsed.series,season:parsed.season,episode:parsed.episode
     }:null;
@@ -441,7 +454,7 @@
     const eligible=r=>r&&!r.missing&&!r.unavailable&&!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&!/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"");
     const norm=s=>String(s||"").normalize("NFKC").trim().toLocaleLowerCase();
     const movieKey=r=>identity(r)||r.id;
-    const tvKey=r=>norm(r.series||r.title).replace(/[._]+/g," ").replace(/\s+/g," ");
+    const tvKey=episodeSeriesIdentity;
     const validEpisode=r=>Number.isInteger(Number(r.season))&&Number(r.season)>0&&Number.isInteger(Number(r.episode))&&Number(r.episode)>0;
     const episodeOrder=(a,b)=>Number(a.season)-Number(b.season)||Number(a.episode)-Number(b.episode);
     const filmOrder=(a,b)=>(Number(a.year)||9999)-(Number(b.year)||9999)||String(a.movieDetails?.releaseDate||"").localeCompare(String(b.movieDetails?.releaseDate||""))||String(a.title||"").localeCompare(String(b.title||""));
@@ -487,12 +500,12 @@
       const catalogued=rows.find(r=>r.id===(completed.libraryId||completed.file?.nativeId))||rows.find(r=>completed.file?.nativePath&&r.nativePath===completed.file.nativePath);
       const finished=catalogued?.kind==="tv"&&Number(catalogued.season)>0&&Number(catalogued.episode)>0?catalogued:knownEpisode||queuedEpisode(completed)||catalogued;
       if(!finished)return;
-      const collections=window.DKCollections;
+      const collections=finished.kind==="tv"?null:window.DKCollections;
       collections?.reload?.();collections?.rebuildLocal(rows);
       const row=chooseEndRecommendation(rows,finished,collections?.groups()||[],r=>collections?.movieIdentity(r)||r.id);
       if(!row){if(finished.kind==="tv"){episodeFlow?.reset();status("No later episode of "+finished.series+" found in the available library.");}return;}
       const automaticEpisode=finished.kind==="tv";
-      const flowRow=r=>({...r,series:String(r.series||r.title||"").normalize("NFKC").trim().toLocaleLowerCase().replace(/[._]+/g," ").replace(/\s+/g," ")});
+      const flowRow=r=>({...r,series:episodeSeriesIdentity(r)});
       const confirmationRequired=automaticEpisode&&(episodeFlow?.count||0)>=10;
       const startSuggestedEpisode=async automatic=>{
         if(!valid())return cancelNextCountdown();
@@ -10424,7 +10437,7 @@
         await window.DKLibraryStore.setUnavailable(row.id,true);if(queueOnly)throw Error("File unavailable");status(window.DKLocale?.pair("File moved or unavailable. Return to Library and choose Locate File.","Файл перемещён или недоступен. Вернитесь в медиатеку и найдите файл.")||"File moved or unavailable. Return to Library and choose Locate File.");return true;
       }
       const savedPosition=libraryResumePosition(row,legacyLibraryResume(row));
-      const libraryEpisode=row.kind==="tv"?{kind:"tv",series:row.series||row.title,season:row.season,episode:row.episode,id:row.id}:null;
+      const libraryEpisode=row.kind==="tv"?{kind:"tv",series:row.series||row.title,season:row.season,episode:row.episode,id:row.id,filename:row.filename,relative:row.relative,nativePath:row.nativePath,year:row.year,manualFields:row.manualFields,manualMatch:row.manualMatch}:null;
       const metadataFilename=row.kind==="tv"&&
         window.DKMediaMetadata?.parseFilename(row.filename)?.type!=="episode"?
         row.series+".S"+String(row.season).padStart(2,"0")+
