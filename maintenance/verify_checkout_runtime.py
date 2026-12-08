@@ -14,7 +14,7 @@ def verify(root):
     digest = hashlib.sha256()
     # Spooled file keeps the full archive off the Python heap.
     import tempfile
-    with tempfile.TemporaryFile() as packed:
+    with tempfile.TemporaryFile(dir=root.parent) as packed:
         for part in parts:
             with part.open("rb") as src:
                 while chunk := src.read(1024 * 1024):
@@ -56,7 +56,7 @@ def verify(root):
                     problems.append("missing bundled artwork: " + name)
                     continue
                 data = archive.extractfile(member).read()
-                if hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest() != row["sha"]:
+                if hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() != row["sha"]:
                     problems.append("invalid bundled artwork: " + name)
             if problems:
                 raise RuntimeError("\n".join(problems))
