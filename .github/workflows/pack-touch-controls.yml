@@ -1,4 +1,4 @@
-name: Pack touch-friendly seek controls
+name: Pack full-width touch-friendly seek controls
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ permissions:
   contents: write
 concurrency:
   group: dk-runtime-publication
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   pack:
     if: github.ref == 'refs/heads/main'
@@ -26,6 +26,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- docs/player-smoked-glass.css docs/index.html 'DK Kinehall' _internal BUILD_REPORT.json
-          git commit -m 'Publish larger spaced touch-friendly seek-bar buttons'
+          git commit -m 'Publish full-width larger touch-friendly seek-bar buttons'
           git push origin HEAD:main
           test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
