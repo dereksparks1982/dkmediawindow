@@ -5167,7 +5167,7 @@
         if(epoch!==discEpoch||token!==discId)return;
         discBusy=true;
         try{const result=await window.DKCodecBridge.continuousDiscControl(token,action,value);if(epoch!==discEpoch)return;if(!result){stopDisc();discStatus.textContent="Optical session closed.";}else paintDisc(result);}
-        catch(error){if(epoch===discEpoch){if(["seek","jump","loop-a","loop-b","loop-clear","volume","audio-track","subtitle-track","video-track","mute","audio-channel","audio-devices","audio-device","equalizer-presets","equalizer","equalizer-custom","disc-descriptions","disc-statistics","title","chapter","audio-delay","subtitle-delay","pause","frame-step","rate","aspect","crop","scale","deinterlace"].includes(action)){discStatus.textContent=String(error?.message||error);}else{stopDisc();discStatus.textContent=String(error?.message||error);}}}
+        catch(error){if(epoch===discEpoch){if(["seek","jump","loop-a","loop-b","loop-clear","volume","audio-track","subtitle-track","video-track","mute","audio-channel","audio-devices","audio-device","equalizer-presets","equalizer","equalizer-custom","disc-descriptions","disc-statistics","title","chapter","audio-delay","subtitle-delay","pause","frame-step","rate","aspect","crop","scale","deinterlace","adjust","adjust-reset"].includes(action)){discStatus.textContent=String(error?.message||error);}else{stopDisc();discStatus.textContent=String(error?.message||error);}}}
         finally{if(epoch===discEpoch){discBusy=false;discQueued--;}}
       };
       discTail=discTail.then(run,run);return discTail;
@@ -5228,11 +5228,11 @@
     const rateLabel=document.createElement("label");rateLabel.append("Playback speed ",discRate);discRate.onchange=()=>{if(discRate.value!=="")void discRequest("rate",Number(discRate.value));};
     const discPicture=document.createElement("details"),discPictureSummary=document.createElement("summary");discPictureSummary.textContent="Picture options";discPicture.append(discPictureSummary);
     const discPictureControls={};
-    const ratioChoices=[["default","Original"],...["4:3","16:9","16:10","1:1","2.21:1","2.35:1"].map(x=>[x,x])];
+    const ratioChoices=[["default","Original"],...["4:3","16:9","16:10","1:1","5:4","3:2","21:9","2.21:1","2.35:1","2.39:1"].map(x=>[x,x])];
     for(const [action,label,options] of [
       ["aspect","Aspect ratio",ratioChoices],["crop","Crop ratio",ratioChoices],
       ["scale","Scale",[["fit","Fit"],["half","50% of source"],["original","100% of source"],["double","200% of source"]]],
-      ["deinterlace","Deinterlace",[["off","Off"],["blend","Blend"],["bob","Bob"],["yadif","Yadif"],["yadif2x","Yadif 2×"]]]
+      ["deinterlace","Deinterlace",[["off","Off"],["discard","Discard"],["blend","Blend"],["mean","Mean"],["bob","Bob"],["linear","Linear"],["x","X"],["yadif","Yadif"],["yadif2x","Yadif 2×"],["phosphor","Phosphor"],["ivtc","Inverse telecine"]]]
     ]){
       const input=document.createElement("select"),wrap=document.createElement("label");input.disabled=true;input.setAttribute("aria-label",label);
       for(const [value,name] of options){const option=document.createElement("option");option.value=value;option.textContent=name;input.append(option);}
@@ -5240,14 +5240,27 @@
     }
     const discVideoLabel=document.createElement("label");discVideoLabel.append("Video track ",discVideo);discVideo.onchange=()=>{if(discVideo.value!=="")void discRequest("video-track",Number(discVideo.value));};discPicture.append(discVideoLabel);
     const pictureNote=document.createElement("p");pictureNote.className="helper";pictureNote.textContent="Requested settings; native video output and authored menus may limit these adjustments.";discPicture.append(pictureNote);
-    const paintDiscPicture=result=>{for(const [action,input] of Object.entries(discPictureControls)){input.disabled=!["Playing","Paused"].includes(result.state);if(document.activeElement!==input)input.value=result.pictureRequested[action];}};
+    const adjustPanel=document.createElement("details"),adjustHeading=document.createElement("summary"),adjustEnabled=document.createElement("input"),adjustLabel=document.createElement("label"),adjustNote=document.createElement("p");
+    adjustHeading.textContent="Native image adjustments";adjustEnabled.type="checkbox";adjustEnabled.disabled=true;adjustLabel.append(adjustEnabled," Enable image adjustments");adjustPanel.append(adjustHeading,adjustLabel);
+    const adjustInputs={};
+    for(const [key,label,min,max,step,initial] of [["brightness","Brightness",0,2,.05,1],["contrast","Contrast",0,2,.05,1],["hue","Hue (degrees)",-180,180,1,0],["saturation","Saturation",0,3,.05,1],["gamma","Gamma",.1,10,.1,1]]){
+      const input=document.createElement("input"),wrap=document.createElement("label");input.type="number";input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(initial);input.disabled=true;input.setAttribute("aria-label",label);wrap.append(label+" ",input);adjustPanel.append(wrap);adjustInputs[key]=input;
+    }
+    const adjustApply=document.createElement("button"),adjustReset=document.createElement("button");
+    for(const [b,label] of [[adjustApply,"Apply image adjustments"],[adjustReset,"Reset image adjustments"]]){b.type="button";b.className="btn small";b.textContent=label;b.disabled=true;adjustPanel.append(b);}
+    adjustNote.className="helper";adjustNote.textContent="Requested settings; output and disc menus may limit their visible effect.";adjustPanel.append(adjustNote);discPicture.append(adjustPanel);
+    adjustApply.onclick=()=>{if(Object.values(adjustInputs).some(input=>!input.value||!input.validity.valid))return;void discRequest("adjust",{enabled:adjustEnabled.checked,...Object.fromEntries(Object.entries(adjustInputs).map(([key,input])=>[key,Number(input.value)]))});};
+    adjustReset.onclick=()=>void discRequest("adjust-reset");
+    let adjustSignature="";
+    const paintAdjustment=result=>{const v=result?.adjustmentRequested,ready=!!v&&["Playing","Paused"].includes(result.state);for(const input of [adjustEnabled,...Object.values(adjustInputs),adjustApply,adjustReset])input.disabled=!ready;if(!v)return;const signature=JSON.stringify(v);if(signature===adjustSignature)return;adjustSignature=signature;adjustEnabled.checked=v.enabled;for(const [key,input] of Object.entries(adjustInputs))input.value=String(v[key]);};
+    const paintDiscPicture=result=>{paintAdjustment(result);for(const [action,input] of Object.entries(discPictureControls)){input.disabled=!["Playing","Paused"].includes(result.state);if(document.activeElement!==input)input.value=result.pictureRequested[action];}};
     continuousDialog.append(continuousHeading,surface,discStatus,discControls,positionLabel,discRepeat,volumeLabel,audioLabel,subtitleLabel,muteLabel,discAudioChannelLabel,discDevicePanel,discEQPanel,titleLabel,chapterLabel,discInfoPanel,discStatsPanel,audioDelayLabel,subtitleDelayLabel,rateLabel,discPicture);document.body.append(continuousDialog);
     continuousDialog.addEventListener("close",()=>{if(discId||discStarting)stopDisc();});
     continuousDialog.addEventListener("cancel",()=>{if(discId||discStarting)stopDisc();});
     window.addEventListener("pagehide",()=>{if(discId||discStarting)stopDisc();});
     continuousButton.onclick=async()=>{
       const item=current(),token=item?.file?.dvdToken;if(!token||discStarting||discId||!opticalReady)return;
-      stopCurrent();dvdDialog.close();discItem=item;discStarting=true;const epoch=++discEpoch;discStatus.textContent="Starting system LibVLC…";resetDiscInformation();for(const select of [discAudio,discSubtitle,discVideo]){select.replaceChildren();delete select.dataset.signature;select.disabled=true;}discMute.checked=false;discMute.disabled=true;discAudioChannel.value="";discAudioChannel.disabled=true;discEQPanel.open=false;discEQBands.replaceChildren();discEQInputs=[];discEQFreqKey=discEQValueKey="";discEQApply.disabled=true;discEQ.replaceChildren();delete discEQ.dataset.signature;discEQ.disabled=discEQRefresh.disabled=true;discEQNote.textContent="Load presets from the installed LibVLC engine.";discDevicePanel.open=false;discDevice.replaceChildren();delete discDevice.dataset.signature;discDevice.disabled=discDeviceRefresh.disabled=true;discDeviceNote.textContent="Refresh to list native output devices.";pauseDisc.disabled=stepDisc.disabled=discRate.disabled=true;discRate.value="1";discPicture.open=false;discRepeat.open=false;for(const b of [...jumpButtons,markA,markB,clearAB])b.disabled=true;repeatNote.textContent="";for(const input of Object.values(discPictureControls)){input.selectedIndex=0;input.disabled=true;}for(const input of [discTitle,discChapter,discAudioDelay,discSubtitleDelay]){input.value="";input.disabled=true;}continuousDialog.showModal();
+      stopCurrent();dvdDialog.close();discItem=item;discStarting=true;const epoch=++discEpoch;discStatus.textContent="Starting system LibVLC…";resetDiscInformation();for(const select of [discAudio,discSubtitle,discVideo]){select.replaceChildren();delete select.dataset.signature;select.disabled=true;}discMute.checked=false;discMute.disabled=true;discAudioChannel.value="";discAudioChannel.disabled=true;discEQPanel.open=false;discEQBands.replaceChildren();discEQInputs=[];discEQFreqKey=discEQValueKey="";discEQApply.disabled=true;discEQ.replaceChildren();delete discEQ.dataset.signature;discEQ.disabled=discEQRefresh.disabled=true;discEQNote.textContent="Load presets from the installed LibVLC engine.";discDevicePanel.open=false;discDevice.replaceChildren();delete discDevice.dataset.signature;discDevice.disabled=discDeviceRefresh.disabled=true;discDeviceNote.textContent="Refresh to list native output devices.";pauseDisc.disabled=stepDisc.disabled=discRate.disabled=true;discRate.value="1";discPicture.open=false;adjustPanel.open=false;adjustSignature="";paintAdjustment(null);discRepeat.open=false;for(const b of [...jumpButtons,markA,markB,clearAB])b.disabled=true;repeatNote.textContent="";for(const input of Object.values(discPictureControls)){input.selectedIndex=0;input.disabled=true;}for(const input of [discTitle,discChapter,discAudioDelay,discSubtitleDelay]){input.value="";input.disabled=true;}continuousDialog.showModal();
       try{
         const area=rect();if(!area)throw Error("Native video area does not fit this window");
         const result=await window.DKCodecBridge.continuousDiscStart(token,area);

@@ -364,3 +364,8 @@ Add embedded chapter enumeration and direct chapter selection for native audio-o
 ### VLC-C03 native A–B repeat (2026-12-07)
 
 Add Mark A, Mark B and Clear Repeat to native audio-only queues using mpv file-local-options/ab-loop-a and ab-loop-b, inherited source validation, track transition epoch checks and minimum marker spacing. The upstream file-local option mechanism restores previous values at file end (https://mpv.io/manual/stable/#properties). Native status reads actual marker values only after explicit use. Nine extracted mock checks and host/renderer syntax compilation passed. Repository fixture added; actual mpv looping, track transitions and sample continuity remain unverified. Existing main Player and layouts unchanged.
+
+
+### VLC-C01/C02 optical image adjustment and expanded picture modes (2026-12-07)
+
+Continuous DVD/Blu-ray LibVLC sessions now support bounded brightness, contrast, hue, saturation and gamma, explicit filter enable and reset, four extra aspect/crop ratios and six additional deinterlace modes including inverse telecine. Existing optical picture details extended without changing the main player layout. Uses LibVLC 3 video adjustment API (https://videolan.videolan.me/vlc-3.0/group__libvlc__video.html). Requested values are not evidence of rendered output. 26 extracted host mock assertions and both JavaScript syntax checks passed; Python worker regression fixture added, actual LibVLC output and disc tests pending. No new dependencies.

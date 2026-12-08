@@ -18,6 +18,29 @@ U = C.c_uint
 I = C.c_int
 P = C.c_void_p
 
+ADJUST_RANGES = {"contrast": (1, 0, 2, 1), "brightness": (2, 0, 2, 1),
+                 "hue": (3, -180, 180, 0), "saturation": (4, 0, 3, 1),
+                 "gamma": (5, 0.1, 10, 1)}
+
+def disc_adjust(player, requested, action, value):
+    if action == "adjust-reset":
+        requested = {"enabled": False, **{k: row[3] for k, row in ADJUST_RANGES.items()}}
+    elif action == "adjust":
+        if type(value) is not dict or set(value) != {"enabled", *ADJUST_RANGES} or type(value["enabled"]) is not bool:
+            raise RuntimeError("Invalid optical image adjustment")
+        for key, (_, low, high, _) in ADJUST_RANGES.items():
+            v = value[key]
+            if type(v) not in (int, float) or not math.isfinite(v) or not low <= v <= high:
+                raise RuntimeError("Invalid optical image adjustment: " + key)
+        requested = dict(value)
+    else:
+        raise RuntimeError("Unsupported optical image adjustment")
+    # VLC 3 uses float options for all five parameters. Enable is integer.
+    for key, (option, _, _, _) in ADJUST_RANGES.items():
+        player.video_set_adjust_float(option, requested[key])
+    player.video_set_adjust_int(0, int(requested["enabled"]))
+    return requested
+
 class Surface:
     def __init__(self, parent):
         self.x = C.CDLL("libX11.so.6")
@@ -314,12 +337,13 @@ def main():
         eq_selected = -1
         eq_frequencies = []
         eq_values = {"preamp": 0, "bands": []}
+        adjustment = {"enabled": False, **{k: row[3] for k, row in ADJUST_RANGES.items()}}
         picture = {"aspect": "default", "crop": "default", "scale": "fit", "deinterlace": "off"}
-        ratios = ("default", "4:3", "16:9", "16:10", "1:1", "2.21:1", "2.35:1")
+        ratios = ("default", "4:3", "16:9", "16:10", "1:1", "5:4", "3:2", "21:9", "2.21:1", "2.35:1", "2.39:1")
         # Use integer ratio strings accepted by VLC's aspect/crop parsers.
-        ratio_values = {"2.21:1": "221:100", "2.35:1": "235:100"}
+        ratio_values = {"2.21:1": "221:100", "2.35:1": "235:100", "2.39:1": "239:100"}
         scales = {"fit": 0, "half": 0.5, "original": 1, "double": 2}
-        deinterlace_modes = ("off", "blend", "bob", "yadif", "yadif2x")
+        deinterlace_modes = ("off", "discard", "blend", "mean", "bob", "linear", "x", "yadif", "yadif2x", "phosphor", "ivtc")
         nav = {"activate": vlc.NavigateMode.activate, "up": vlc.NavigateMode.up,
                "down": vlc.NavigateMode.down, "left": vlc.NavigateMode.left,
                "right": vlc.NavigateMode.right, "popup": vlc.NavigateMode.popup}
@@ -517,6 +541,8 @@ def main():
                     setter = player.audio_set_delay if action == "audio-delay" else player.video_set_spu_delay
                     if setter(value * 1000) != 0:
                         raise RuntimeError("Disc rejected the synchronization delay")
+                elif action in ("adjust", "adjust-reset"):
+                    adjustment = disc_adjust(player, adjustment, action, cmd.get("value"))
                 elif action in ("aspect", "crop", "scale", "deinterlace"):
                     value = cmd.get("value")
                     if type(value) is not str:
@@ -555,7 +581,7 @@ def main():
                                              "note": loop_note},
                              "pausable": bool(player.can_pause()),
                              "rate": player.get_rate(),
-                             "pictureRequested": picture,
+                             "pictureRequested": picture, "adjustmentRequested": adjustment,
                              "volume": player.audio_get_volume(),
                              "title": player.get_title(), "chapter": player.get_chapter(),
                              "titleCount": max(0, min(10000, player.get_title_count())),

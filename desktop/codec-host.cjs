@@ -869,6 +869,7 @@ async function continuousDiscStart(event,id,rect){
    if(result.audioChannel!==null&&![1,2,3,4,5].includes(result.audioChannel))throw Error("Invalid optical audio channel state");
    if(typeof result.pausable!=="boolean"||!Number.isFinite(result.rate)||Math.abs(result.rate)>100)throw Error("Invalid optical transport state");
    if(!result.pictureRequested||!Object.keys(opticalPicturePresets).every(k=>opticalPictureValue(k,result.pictureRequested[k])))throw Error("Invalid optical picture state");
+   if(Object.hasOwn(result,"adjustmentRequested")&&!opticalAdjustmentValue(result.adjustmentRequested))throw Error("Invalid optical adjustment state");
    if(!["audioDelay","subtitleDelay"].every(k=>Number.isFinite(result[k])&&Math.abs(result[k])<=86400000))throw Error("Invalid optical synchronization state");
    if(Object.hasOwn(result,"discDescriptions")&&!opticalDescriptions(result.discDescriptions))throw Error("Invalid optical descriptions");
    if(Object.hasOwn(result,"discStatistics")&&!opticalStatistics(result.discStatistics))throw Error("Invalid optical statistics");
@@ -880,13 +881,17 @@ async function continuousDiscStart(event,id,rect){
  catch(error){if(continuousDisc===s)closeContinuousDisc();throw error;}
 }
 const opticalPicturePresets=Object.freeze({
- aspect:["default","4:3","16:9","16:10","1:1","2.21:1","2.35:1"],
- crop:["default","4:3","16:9","16:10","1:1","2.21:1","2.35:1"],
+ aspect:["default","4:3","16:9","16:10","1:1","5:4","3:2","21:9","2.21:1","2.35:1","2.39:1"],
+ crop:["default","4:3","16:9","16:10","1:1","5:4","3:2","21:9","2.21:1","2.35:1","2.39:1"],
  scale:["fit","half","original","double"],
- deinterlace:["off","blend","bob","yadif","yadif2x"]
+ deinterlace:["off","discard","blend","mean","bob","linear","x","yadif","yadif2x","phosphor","ivtc"]
 });
 function opticalPictureValue(action,value){
  return Object.hasOwn(opticalPicturePresets,action)&&opticalPicturePresets[action].includes(value);
+}
+const opticalAdjustmentRanges=Object.freeze({contrast:[0,2],brightness:[0,2],hue:[-180,180],saturation:[0,3],gamma:[0.1,10]});
+function opticalAdjustmentValue(v){
+ return !!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===6&&Object.hasOwn(v,"enabled")&&typeof v.enabled==="boolean"&&Object.entries(opticalAdjustmentRanges).every(([k,[low,high]])=>Object.hasOwn(v,k)&&Number.isFinite(v[k])&&v[k]>=low&&v[k]<=high);
 }
 function opticalDeviceId(value){
  return typeof value==="string"&&value.length>0&&Buffer.byteLength(value,"utf8")<=256&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
@@ -916,6 +921,8 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});
+ if(action==="adjust-reset")return discRPC(s,{action});
+ if(action==="adjust"&&opticalAdjustmentValue(value))return discRPC(s,{action,value:{enabled:value.enabled,...Object.fromEntries(Object.keys(opticalAdjustmentRanges).map(k=>[k,value[k]]))}});
  if(action==="audio-channel"&&[1,2,3,4,5].includes(value))return discRPC(s,{action,value});
  if(["equalizer-presets","disc-descriptions","disc-statistics"].includes(action))return discRPC(s,{action});
  if(action==="equalizer-custom"&&opticalEqualizerValue(value))return discRPC(s,{action,value:{preamp:value.preamp,bands:[...value.bands]}});
