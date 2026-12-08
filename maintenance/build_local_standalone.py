@@ -110,6 +110,19 @@ def main():
                 continue
             shutil.copytree(site,lib/pyver/"site-packages",dirs_exist_ok=True,symlinks=False,
                             ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
+        # Debian/Ubuntu Python looks in dist-packages by default, whereas
+        # the pip wheels were staged in site-packages. Load that private
+        # directory explicitly even under Python -I, which ignores PYTHONPATH.
+        private_site=lib/pyver/"site-packages"
+        if not private_site.is_dir():
+            raise RuntimeError("No private translation wheels staged")
+        (lib/pyver/"sitecustomize.py").write_text(
+            "import site, sys\nfrom pathlib import Path\n"
+            "_private = Path(__file__).resolve().parent / 'site-packages'\n"
+            "if _private.is_dir():\n"
+            "    sys.path.insert(0, str(_private))\n"
+            "    site.addsitedir(str(_private))\n",
+            encoding="utf-8")
         # Gather linked native libraries (except host glibc/loader and drivers).
         # Existing private codecs are never overwritten.
         skip=re.compile(r"^(ld-linux|lib(?:c|m|pthread|dl|rt|resolv|util|nss_[^.]+)\.so(?:\.|$))")
@@ -156,7 +169,9 @@ def main():
         h=h.replace('env:{...process.env,LD_LIBRARY_PATH:"",PYTHONNOUSERSITE','env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib"),PYTHONNOUSERSITE')
         h=h.replace('spawn(isoTool,args,{shell:false,','spawn(isoTool,args,{env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib")},shell:false,')
         host.write_text(h)
-        codec.write_text(codec.read_text().replace('"/usr/bin/python3"','binary("python3")'))
+        codec_source=codec.read_text().replace('"/usr/bin/python3"','binary("python3")')
+        codec_source=codec_source.replace(' return env;\n}\nlet opticalProbe=', ' env.LD_LIBRARY_PATH=path.join(app.getAppPath(),"lib");\n return env;\n}\nlet opticalProbe=')
+        codec.write_text(codec_source)
         d=dvr.read_text()
         d=d.replace('[path.join(this.app.getAppPath(),"bin","yt-dlp"),path.join(this.toolDir,"yt-dlp"),binaryFromPath("yt-dlp")]','[path.join(this.app.getAppPath(),"bin","yt-dlp")]')
         d=d.replace('[path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p"),path.join(this.toolDir,"dk-kinehall-p2p")]','[path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p")]')
@@ -180,6 +195,44 @@ def main():
             content=p.read_bytes()
             if hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()!=row["sha"]:
                 missing.append("artwork hash "+row["name"])
+        # Run the same isolated Python import and model checks before writing
+        # a large archive. Check the paths to reject accidental host imports.
+        if missing:
+            raise RuntimeError("Missing runtime inputs:\n"+"\n".join(sorted(set(missing))))
+        print("Validating private Python imports and all six translation models before compression...",flush=True)
+        smoke_home=work/"smoke-home"
+        smoke_home.mkdir()
+        smoke_env={"HOME":str(smoke_home),"PATH":str(bin)+":/usr/bin:/bin",
+                   "LD_LIBRARY_PATH":str(lib),"TMPDIR":str(work),"LC_ALL":"C.UTF-8",
+                   "HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1","OMP_NUM_THREADS":"2"}
+        run(bin/"python3","-I","-c", """import sys,pathlib
+app=pathlib.Path(sys.argv[1]).resolve()
+assert pathlib.Path(sys.prefix).resolve()==app,(sys.prefix,sys.path)
+import ctranslate2,sentencepiece,sherpa_onnx,numpy
+for module in (ctranslate2,sentencepiece,sherpa_onnx,numpy):
+    assert pathlib.Path(module.__file__).resolve().is_relative_to(app),module.__file__
+for pair in ("en-ru","ru-en","en-ar","ar-en","ru-ar","ar-ru"):
+    p=app/"translation-runtime/models"/pair
+    sp=sentencepiece.SentencePieceProcessor(model_file=str(p/"source.model"))
+    engine=ctranslate2.Translator(str(p/"model"),device="cpu",intra_threads=2)
+    tokens=sp.encode("Hello" if pair.startswith("en") else ("Привет" if pair.startswith("ru") else "مرحبا"),out_type=str)
+    if pair.endswith("-ar"): tokens.insert(0,">>ara<<")
+    assert engine.translate_batch([tokens],max_decoding_length=64)[0].hypotheses[0],pair
+    print("  "+pair+" OK",flush=True)
+    del engine
+p=app/"translation-runtime/diarization"
+config=sherpa_onnx.OfflineSpeakerDiarizationConfig(
+    segmentation=sherpa_onnx.OfflineSpeakerSegmentationModelConfig(
+        pyannote=sherpa_onnx.OfflineSpeakerSegmentationPyannoteModelConfig(model=str(p/"segmentation.onnx"),window_shift_ratio=0.1),
+        num_threads=2,provider="cpu"),
+    embedding=sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=str(p/"embedding.onnx"),num_threads=2,provider="cpu"),
+    clustering=sherpa_onnx.FastClusteringConfig(num_clusters=-1,threshold=0.5),
+    min_duration_on=0.3,min_duration_off=0.5)
+assert config.validate()
+engine=sherpa_onnx.OfflineSpeakerDiarization(config)
+assert engine.sample_rate==16000
+print("  Speaker models OK",flush=True)
+""",str(app),env=smoke_env,cwd=work,timeout=300)
         # Repack and update the original executable's archive identity.
         payload=(stage/"DK Kinehall").read_bytes()
         if payload.count(oldsha.encode())!=1:
