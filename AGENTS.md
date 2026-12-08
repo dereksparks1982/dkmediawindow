@@ -161,3 +161,7 @@ The gap between Next and CC must equal all other inter-button gaps. Distribute t
 
 ## Episode numbering (owner-mandated)
 Repair unnumbered TV records programme-wide from explicit filename codes, season folder context and exact provider episode-title matches. Never guess sequential numbers or overwrite manual matches. Preserve IDs, profiles, viewing history and files. Existing records must be repaired without a full scan when explicit evidence exists; title-only entries are retried during normal manual scans. Distinguish genuinely unknown numbering from a verified match.
+
+
+## Show-scoped tools and uniform glass controls (owner-mandated)
+Inside a TV series, Cast & Crew and Metadata Manager must show only that series across its seasons. At top-level retain collection-wide tools. Render actual provider portraits when available; never invent portraits. Use one uniform distribution of original seek-adjacent buttons with no separate Next/CC gap. Apply the exact approved Black Smoked Glass button artwork used by top and bottom rows; preserve glyphs, size, order, slider and other rows. Compact show-prefixed 101/102 codes resolve to S01E01/S01E02 in confirmed TV context.

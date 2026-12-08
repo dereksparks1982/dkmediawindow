@@ -16,7 +16,9 @@ targets = {"resources/app/docs/player-smoked-glass.css": root/"maintenance/pendi
            "resources/app/docs/index.html": root/"maintenance/pending-touch-index.html",
            "resources/app/docs/episode-metadata.js": root/"maintenance/pending-episode-metadata.js",
            "resources/app/docs/library-store.js": root/"maintenance/pending-library-store.js",
-           "resources/app/docs/library-home.js": root/"maintenance/pending-library-home.js"}
+           "resources/app/docs/library-home.js": root/"maintenance/pending-library-home.js",
+           "resources/app/docs/library.html": root/"maintenance/pending-library.html",
+           "resources/app/desktop/library-host.cjs": root/"maintenance/pending-library-host.cjs"}
 with tempfile.TemporaryDirectory(dir=root.parent) as td:
     d = Path(td)
     archive = d/"old.tar.gz"

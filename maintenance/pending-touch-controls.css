@@ -130,3 +130,29 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.tr
 html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player-bar-settings{
  flex:0 0 48px!important;min-width:48px!important;
 }
+
+/* One distribution for all individual controls, preserving original glyphs.
+   Use the very same approved glass artwork as the top and bottom rows. */
+@layer dk-semantic-controls {
+ html.dk-standalone #screenControls>.buttons-row{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;
+  flex-wrap:wrap!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row>:is(.transport,.extras):not([hidden]){
+  display:contents!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.extras>.player-bar-settings,.extras>.volume){
+  margin:0!important;flex-shrink:0!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn:not(#floatPlayer),.player-bar-settings>summary,.volume>.icon-btn){
+  width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
+ }
+ @media(forced-colors:none){
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo){
+  background:#080808 var(--dk-glass-surface)!important;
+  border-color:transparent!important;
+  border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch!important;
+  box-shadow:none!important;text-shadow:0 1px 2px #000!important;
+ }
+ }
+}

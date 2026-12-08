@@ -1728,38 +1728,112 @@ function addLocalCredits(index,row,scope,details){
 function localCreditTitle(c){
  const r=c.row;return c.kind==="episode"?[displaySeriesName(r),formatCode(r),r.episodeTitle||r.filename].filter(Boolean).join(" · "):c.kind==="series"?displaySeriesName(r)+(cinemaYear(r)?" ("+cinemaYear(r)+")":""):r.title+(r.year?" ("+r.year+")":"");
 }
+function currentShowToolScope(){
+ if(homePage||mode!=="tv"||!selectedSeries)return null;
+ const key=seriesKey(selectedSeries),rows=all.filter(r=>r.kind==="tv"&&seriesKey(seriesIdentity(r))===key&&!r.userHidden&&!r.scopeExcluded&&!r.resetArchived&&cinemaEligible(r));
+ const row=rows.find(r=>!r.missing&&!r.unavailable&&r.nativePath)||rows[0];
+ return {rows,row,title:row?displaySeriesName(row):String(selectedSeries)};
+}
 function openLocalCredits(){
  const dlg=create("dialog","dk-library-filter-dialog"),heading=create("h2",null,"Cast and crew"),controls=create("div","dk-library-filter-form"),search=create("input","select"),role=create("select","select"),media=create("select","select"),sort=create("select","select"),list=create("div","dk-library-history-list"),msg=create("p","helper"),footer=create("p","helper");
  const opt=(v,t)=>{const o=create("option",null,t);o.value=v;return o;};
  const roles=[["","All roles"],["cast","Cast"],["director","Directors"],["writer","Writers"],["producer","Producers"],["crew","Other crew"]],types=[["","All media"],["movie","Movies"],["series","TV series"],["episode","Episodes"]];
  role.append(...roles.map(([v,t])=>opt(v,t)));media.append(...types.map(([v,t])=>opt(v,t)));sort.append(opt("name","Name A–Z"),opt("count","Most local credits"));
  search.type="search";search.placeholder="Search people";search.setAttribute("aria-label","Search people");role.setAttribute("aria-label","Credit role");media.setAttribute("aria-label","Media type");sort.setAttribute("aria-label","Sort people");
+ const showScope=currentShowToolScope(),scopeTitle=showScope?"Cast and crew · "+showScope.title:"Cast and crew";
+ heading.textContent=scopeTitle;
  const index=new Map();let people=[],selected=null,limit=80,ready=false,closed=false,timer=null;
+ let photoEpoch=0,photoURLs=[];
+ const clearPhotos=()=>{photoEpoch++;for(const u of photoURLs)URL.revokeObjectURL(u);photoURLs=[];};
+ async function loadPortraits(entries,epoch){
+   let cursor=0;
+   async function worker(){while(cursor<entries.length){
+     const {p,img}=entries[cursor++];if(closed||epoch!==photoEpoch)return;
+     try{
+       let blob=null;
+       if(p.sample)blob=await creditImage(p.sample.row,p.sample.scope,p.sample.p);
+       if(!blob&&p.portrait&&nativeBridge?.metadataRequest){
+         const result=await nativeBridge.metadataRequest(p.portrait,"image");
+         if(result.ok&&/^image\/(jpeg|png|webp)$/.test(result.mime))blob=new Blob([result.bytes],{type:result.mime});
+       }
+       if(blob&&blob.size<=3*1024*1024&&!closed&&epoch===photoEpoch&&img.isConnected){
+         const url=URL.createObjectURL(blob);photoURLs.push(url);img.src=url;img.hidden=false;
+       }
+     }catch(_){}
+   }}
+   await Promise.all(Array.from({length:Math.min(3,entries.length)},worker));
+ }
+ async function enrichShowCredits(){
+   if(!showScope?.row)return;
+   const row=showScope.row;
+   try{const data=await jfCall("item",{...creditParams(row,"series"),force:"1"});
+     if(!closed&&data?.details)addLocalCredits(index,row,"series",data.details);
+   }catch(_){}
+   if(closed||!nativeJSON||!artworkFinder?.series)return;
+   try{
+     const edition=seriesEdition(row),known=seriesMetadata.get(seriesIdentity(row));
+     const identity=await artworkFinder.series(row.series||edition.title,{id:known?.providerIds?.Tvmaze,year:edition.year||row.year||null});
+     const id=identity?.providerIds?.Tvmaze;
+     if(!/^\d+$/.test(String(id||""))||closed)return;
+     for(const route of ["cast","crew"]){
+       if(closed)return;
+       const response=await nativeJSON("https://api.tvmaze.com/shows/"+id+"/"+route);
+       if(!response.ok)continue;
+       const items=await response.json();
+       for(const item of Array.isArray(items)?items:[]){
+         const person=item?.person;if(!person?.name||!Number.isSafeInteger(person.id))continue;
+         const type=route==="cast"?"Actor":({Director:"Director",Writer:"Writer",Producer:"Producer","Executive Producer":"ExecutiveProducer",Composer:"Composer"}[item.type]||"Unknown");
+         const name=person.name,roleName=route==="cast"?item.character?.name||"":item.type||"";
+         const existing=[...index.values()].filter(v=>seriesKey(v.name)===seriesKey(name));
+         let entry=existing.length===1?existing[0]:null;
+         if(!entry){
+           addLocalCredits(index,row,"series",{people:[{name,type,role:roleName}]});
+           entry=index.get("name:"+seriesKey(name));
+         }
+         if(entry){
+           const url=window.DKMediaMetadata?.allowedImage(person.image?.medium||person.image?.original,"TVmaze");
+           if(url)entry.portrait=url;
+           const titleKey="series:"+seriesIdentity(row);
+           let c=entry.titles.get(titleKey);
+           if(!c){c={row,scope:"series",kind:"series",roles:new Set()};entry.titles.set(titleKey,c);}
+           c.roles.add(localCreditRole(type));
+         }
+       }
+     }
+   }catch(_){}
+ }
  const more=cinemaButton("Show more","Show more",()=>{limit+=80;draw();});
  const back=cinemaButton("All people","All people",()=>{selected=null;limit=80;draw();});
  const profile=cinemaButton("Person profile","Person profile",()=>{const s=selected?.sample;if(s)void showPersonProfile(s.row,s.scope,s.p);});
  const matches=c=>(!role.value||c.roles.has(role.value))&&(!media.value||c.kind===media.value);
  const labels=s=>roles.filter(([v])=>v&&s.has(v)).map(([,t])=>t).join(", ");
  function draw(){
-  if(closed||!ready)return;list.replaceChildren();back.hidden=!selected;profile.hidden=!selected?.sample;controls.hidden=!!selected;
+  if(closed||!ready)return;clearPhotos();list.replaceChildren();back.hidden=!selected;profile.hidden=!selected?.sample;controls.hidden=!!selected;
   if(selected){
    heading.textContent=selected.name;const credits=[...selected.titles.values()].filter(matches).sort((a,b)=>nameSort(localCreditTitle(a),localCreditTitle(b)));
    for(const c of credits.slice(0,limit)){const box=create("div","dk-library-history-row"),copy=create("div"),r=c.row;copy.append(create("strong",null,localCreditTitle(c)),create("p","helper",c.kind+" · "+labels(c.roles)));box.append(copy,cinemaButton("Details","Details",()=>{dlg.close();void showMovieDetails(catalogueItem(r.id)||r,c.scope==="series");}));if(c.kind!=="series"){const play=cinemaButton("Play","Play",()=>{dlg.close();void openVideo(catalogueItem(r.id)||r);});play.disabled=!!(r.missing||r.unavailable);box.append(play);}list.append(box);}
    msg.textContent=selected.id?"Matched by cached provider person ID.":"Name-only credits may refer to different people with the same name.";
    footer.textContent="Showing "+Math.min(limit,credits.length)+" of "+credits.length+" matching local credits.";more.hidden=credits.length<=limit;return;
   }
-  heading.textContent="Cast and crew";msg.textContent="Browse cached local credits. Name-only records are separate from provider-identified people; missing metadata is not invented.";
+  heading.textContent=scopeTitle;msg.textContent=showScope?"Cast and crew for this show only. Portraits are loaded when available.":"Browse cached local credits. Portraits are loaded when available.";
   const q=seriesKey(search.value),rows=[];
   for(const p of people){if(q&&!seriesKey(p.name).includes(q))continue;let n=0;for(const c of p.titles.values())if(matches(c))n++;if(n)rows.push({p,n});}
   rows.sort((a,b)=>(sort.value==="count"?b.n-a.n:0)||nameSort(a.p.name,b.p.name)||nameSort(a.p.key,b.p.key));
-  for(const {p,n} of rows.slice(0,limit)){const box=create("div","dk-library-history-row"),copy=create("div");copy.append(create("strong",null,p.name),create("p","helper",n+" local title/episode credit(s) · "+(p.id?"Provider identified":"Name only")));box.append(copy,cinemaButton("Browse credits","Browse credits",()=>{selected=p;limit=80;draw();}));list.append(box);}
+  const images=[];
+  for(const {p,n} of rows.slice(0,limit)){
+    const box=create("div","dk-library-history-row"),copy=create("div"),img=create("img");
+    img.alt="";img.hidden=true;img.width=64;img.height=88;img.style.cssText="width:64px;height:88px;object-fit:cover;flex:none;";
+    copy.append(create("strong",null,p.name),create("p","helper",n+" local title/episode credit(s) · "+(p.id||p.portrait?"Provider identified":"Name only")));
+    box.append(img,copy,cinemaButton("Browse credits","Browse credits",()=>{selected=p;limit=80;draw();}));list.append(box);images.push({p,img});
+  }
+  void loadPortraits(images,photoEpoch);
   footer.textContent=rows.length?"Showing "+Math.min(limit,rows.length)+" of "+rows.length+" matching people.":"No matching cached credits.";more.hidden=rows.length<=limit;
  }
  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{limit=80;draw();},150);};role.onchange=media.onchange=sort.onchange=()=>{limit=80;draw();};
  controls.append(search,role,media,sort);back.hidden=profile.hidden=more.hidden=true;msg.textContent="Indexing saved library credits…";
- dlg.append(heading,controls,back,profile,msg,list,footer,more,cinemaButton("Close","Close",()=>dlg.close()));document.body.append(dlg);dlg.addEventListener("close",()=>{closed=true;clearTimeout(timer);dlg.remove();},{once:true});dlg.showModal();
+ dlg.append(heading,controls,back,profile,msg,list,footer,more,cinemaButton("Close","Close",()=>dlg.close()));document.body.append(dlg);dlg.addEventListener("close",()=>{closed=true;clearTimeout(timer);clearPhotos();dlg.remove();},{once:true});dlg.showModal();
  void (async()=>{try{
-  const seenSeries=new Set(),rows=all.slice();
+  const seenSeries=new Set(),rows=showScope?showScope.rows:all.slice();
   for(let i=0;i<rows.length;i++){if(closed)return;const r=rows[i];
    if(!r.userHidden&&!r.scopeExcluded&&!r.resetArchived&&cinemaEligible(r)){
     if(r.kind==="movie")addLocalCredits(index,r,"item",r.movieDetails);
@@ -1768,6 +1842,7 @@ function openLocalCredits(){
    if(i%256===255)await uiYield();
   }
   if(closed)return;people=[...index.values()];ready=true;draw();
+  if(showScope){await enrichShowCredits();if(!closed){people=[...index.values()];draw();}}
  }catch(_){if(!closed)msg.textContent="Could not index cached credits.";}})();
 }
 
@@ -3740,9 +3815,10 @@ function metadataMatchScope(row,entries){
  return entries.filter(x=>x.kind==="tv"&&!x.userHidden&&!x.scopeExcluded&&!x.resetArchived&&x.nativeRoot===row.nativeRoot&&seriesIdentity(x)===key);
 }
 function openMetadataAudit(){
- const dlg=create("dialog","dk-library-filter-dialog"),heading=create("h2",null,"Metadata manager"),controls=create("div","dk-library-filter-form"),search=create("input","select"),scope=create("select","select"),filter=create("select","select"),list=create("div","dk-library-history-list"),msg=create("p","helper"),footer=create("p","helper");
+ const showScope=currentShowToolScope();
+ const dlg=create("dialog","dk-library-filter-dialog"),heading=create("h2",null,showScope?"Metadata manager · "+showScope.title:"Metadata manager"),controls=create("div","dk-library-filter-form"),search=create("input","select"),scope=create("select","select"),filter=create("select","select"),list=create("div","dk-library-history-list"),msg=create("p","helper"),footer=create("p","helper");
  const opt=(v,t)=>{const o=create("option",null,t);o.value=v;return o;};
- scope.append(opt("","Movies and episodes"),opt("movie","Movies"),opt("tv","Episodes"));scope.setAttribute("aria-label","Media type");
+ if(showScope){scope.append(opt("tv","This show"));scope.value="tv";}else scope.append(opt("","Movies and episodes"),opt("movie","Movies"),opt("tv","Episodes"));scope.setAttribute("aria-label","Media type");
  const labels={title:"Missing title",year:"Missing movie year",description:"Missing description",genre:"Missing movie genre",unverified:"Not provider verified"};
  filter.append(opt("","All titles"),opt("incomplete","Any missing field / unverified"),...Object.entries(labels).map(([k,v])=>opt(k,v)),opt("locked","Protected fields"),opt("manual","Manual provider match"),opt("complete","No audited issues"));filter.setAttribute("aria-label","Metadata status");
  search.type="search";search.placeholder="Search title, year or filename";search.setAttribute("aria-label","Search metadata");
@@ -3772,7 +3848,7 @@ function openMetadataAudit(){
  dlg.append(heading,create("p","helper","Review cached movie and episode metadata. Missing or unverified fields are not necessarily incorrect. Edits are local; Fix Match uses the existing provider engine and may apply to the entire TV series."),controls,msg,list,footer,more,cinemaButton("Close","Close",()=>dlg.close()));
  document.body.append(dlg);dlg.addEventListener("close",()=>{closed=true;clearTimeout(timer);dlg.remove();},{once:true});dlg.showModal();
  void (async()=>{try{
-  const snapshot=all.slice();
+  const snapshot=showScope?showScope.rows:all.slice();
   for(let i=0;i<snapshot.length;i++){if(closed)return;const row=snapshot[i];if(["movie","tv"].includes(row.kind)&&!row.userHidden&&!row.scopeExcluded&&!row.resetArchived&&cinemaEligible(row)){
     const title=row.kind==="movie"?(row.title||row.filename)+(row.year?" ("+row.year+")":""):[displaySeriesName(row),formatCode(row),row.episodeTitle||row.filename].filter(Boolean).join(" · ");
     records.push({row,title,s:metadataAuditStatus(row)});
