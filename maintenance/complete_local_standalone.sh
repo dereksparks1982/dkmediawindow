@@ -21,9 +21,10 @@ if [[ ! -f "$TR/diarization/READY.json" ]]; then
   mkdir -p "$WORK/diarization"
   BASE=https://github.com/k2-fsa/sherpa-onnx/releases/download
   curl -fL --retry 2 "$BASE/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2" -o "$WORK/segmentation.tar.bz2"
+  test "$(stat -c %s "$WORK/segmentation.tar.bz2")" = 6958444
   tar -xOf "$WORK/segmentation.tar.bz2" sherpa-onnx-pyannote-segmentation-3-0/model.onnx > "$WORK/diarization/segmentation.onnx"
   curl -fL --retry 2 "$BASE/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx" -o "$WORK/diarization/embedding.onnx"
-  echo '1a331345f04805badbb495c775a6ddffcdd1a732567d5ec8b3d5749e3c7a5e4b  '"$WORK/diarization/embedding.onnx" | sha256sum -c -
+  echo 'f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498  '"$WORK/diarization/embedding.onnx" | sha256sum -c -
   "$TR/bin/python3" - "$WORK/diarization" <<'PY'
 import hashlib, json, pathlib, sys, sherpa_onnx
 root = pathlib.Path(sys.argv[1])

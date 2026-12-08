@@ -2316,6 +2316,7 @@ output=[]
 for start in range(0,len(lines),32):
     batch=lines[start:start+32]
     tokens=[source.encode(line,out_type=str) for line in batch]
+    if root.name.endswith("-ar"): tokens=[[">>ara<<"]+row for row in tokens]
     if any(len(row)>512 for row in tokens):
         raise ValueError("Subtitle line exceeds model input limit")
     results=engine.translate_batch(tokens,beam_size=2,max_input_length=512,max_decoding_length=512)
@@ -2513,6 +2514,7 @@ def process_cues(full,indices):
     for batch_start in range(0,len(indices),32):
         batch=indices[batch_start:batch_start+32]
         tokens=[source.encode(rows[i]["text"],out_type=str) for i in batch]
+        if translation.name.endswith("-ar"): tokens=[[">>ara<<"]+row for row in tokens]
         if any(len(t)>512 for t in tokens):
             raise ValueError("Input exceeds model token limit")
         decoded=engine.translate_batch(tokens,beam_size=2,max_input_length=512,max_decoding_length=512)
