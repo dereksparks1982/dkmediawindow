@@ -152,4 +152,4 @@ Full VLC parity implementation must continue without waiting for local/manual/ha
 
 
 ## Owner direction (2026-12-08)
-Installer and fresh-extraction icon work deferred. Retain existing Projects programme and legacy technical executable path. Enlarge only playback controls adjacent to seek bar, with 52–60px touch targets and at least 10–14px gaps, distributing the controls from end to end across the available player width instead of clustering in the centre. Volume remains at the far right; allow wrapping when required. Preserve top and bottom button rows, colour and button order. Local testing is not a publication gate.
+Installer and fresh-extraction icon work deferred. Retain existing Projects programme and legacy technical executable path. Enlarge only playback controls adjacent to seek bar, to 48px, distributed end to end with at least 8px gaps. Preserve original artwork, glyphs, colours, slider dimensions and button order; no redesign. Volume remains at the far right; allow wrapping when required. Preserve top and bottom button rows, colour and button order. Local testing is not a publication gate.
