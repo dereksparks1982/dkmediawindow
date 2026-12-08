@@ -209,11 +209,13 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
  html.dk-standalone #screenControls :is(button.icon-btn,summary.icon-btn) svg{filter:drop-shadow(0 1px 1px #000b);}
  html.dk-standalone #screenControls .seek-row time,html.dk-standalone #screenControls #volumeValue{text-shadow:0 1px 3px #000,0 0 3px #000;}
  }
- /* Safe inset for both actual browser fullscreen and native desktop fullscreen.
-    The normal window's positions and existing automatic hiding remain intact. */
- html.dk-standalone body:has(#page-player) .screen:is(:fullscreen,.desktop-fullscreen)>#screenControls{
+ /* One picture-relative anchor in every video window. The approved
+    windowed reference has approximately 9px below the button row.
+    No extra fullscreen padding or offset. */
+ html.dk-standalone body:has(#page-player) .screen.dk-picture-controls>#screenControls{
   top:auto!important;
-  bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + var(--dk-fullscreen-control-lift,0px))!important;
+  bottom:var(--dk-picture-control-lift,0px)!important;
+  padding-bottom:9px!important;
   box-sizing:border-box!important;
  }
 }

@@ -9966,19 +9966,18 @@
   const cueStyle=document.createElement("style");document.head.append(cueStyle);
   const applyCueAppearance=window.DKSubtitleText?.cueAppearance(),observedSubtitleTracks=new WeakSet();
   const raisedCues=new Map();
-  // Correct for the real visible viewport in native fullscreen; never move
-  // the video itself. Set the inset before measuring subtitle clearance.
-  const keepFullscreenControlsInView=()=>{
-    const full=screen.classList.contains("desktop-fullscreen")||document.fullscreenElement===screen;
+  // Windowed and fullscreen share the same measured picture edge and
+  // the same 9px control-row clearance. Never move or resize the video.
+  const anchorPictureControls=()=>{
+    const screenRect=screen.getBoundingClientRect();
+    const picture=normalPictureBounds();
+    const active=!!picture&&!screen.classList.contains("empty")&&!screen.classList.contains("stopped")&&!screen.classList.contains("audio")&&!screen.classList.contains("dk-radio-playing");
+    screen.classList.toggle("dk-picture-controls",active);
     const viewportBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
-    // Letterboxed video can end well above the fullscreen window's edge.
-    // Anchor the WHOLE seek/transport group to the actual visible picture.
-    const screenBottom=screen.getBoundingClientRect().bottom;
-    const picture=full?normalPictureBounds():null;
-    const visibleBottom=Math.min(screenBottom,viewportBottom,picture?.bottom??screenBottom);
-    const lift=full?Math.max(0,Math.ceil(screenBottom-visibleBottom)):0;
+    const visibleBottom=active?Math.min(screenRect.bottom,viewportBottom,picture.bottom):screenRect.bottom;
+    const lift=Math.max(0,Math.ceil(screenRect.bottom-visibleBottom));
     const value=lift+"px";
-    if(screen.style.getPropertyValue("--dk-fullscreen-control-lift")!==value)screen.style.setProperty("--dk-fullscreen-control-lift",value);
+    if(screen.style.getPropertyValue("--dk-picture-control-lift")!==value)screen.style.setProperty("--dk-picture-control-lift",value);
   };
   const seekBoundary=()=>{
     const row=controls.querySelector(".seek-row");
@@ -10009,7 +10008,7 @@
     cue.snapToLines=false;cue.line=maxLine;cue.lineAlign="end";
   };
   refreshSubtitlePosition=()=>{
-    keepFullscreenControlsInView();
+    anchorPictureControls();
     for(const [cue,original] of raisedCues)try{restoreCue(cue,original);}catch(_){}
     raisedCues.clear();
     const boundary=seekBoundary(),bounds=normalPictureBounds();
