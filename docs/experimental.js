@@ -237,7 +237,7 @@
   function publishMedia(id,item,remember=true){
    if(window.DKLibraryMediaAvailable?.(item,id)===false)return;
    if(remember&&rotatingTiles.has(id)&&id!=="resume"&&id!=="next")tileHistory.set(id,engine.remember(tileHistory.get(id),item));
-   clearArt(id);if(item.blob instanceof Blob&&!(id==="libraryRadio"&&item.selection?.fallbackArtwork))urls.set(id,URL.createObjectURL(item.blob));media.set(id,item);drawMedia(id);updateArrows(id);
+   clearArt(id);if(engine.hasArtwork(item))urls.set(id,URL.createObjectURL(item.blob));media.set(id,item);drawMedia(id);updateArrows(id);
   }
   function stepTile(tile,dir){
    const id=tile.id;if(!isLive(tile)||pending.has(id))return;

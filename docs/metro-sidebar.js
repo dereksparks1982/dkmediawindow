@@ -189,7 +189,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  function setFace(id,item){
   const b=byId.get(id);if(!b||!item?.selection||window.DKLibraryMediaAvailable?.(item,id)===false)return;clearFace(id);
   const art=document.createElement("img"),caption=document.createElement("span");caption.className="dk-sidebar-live-caption";caption.textContent=[item.selection.name,item.selection.music?[item.selection.music.artist,item.selection.music.title].filter(Boolean).join(" · "):""].filter(Boolean).join(" · ");
-  let url="";if(item.blob instanceof Blob&&!(id==="libraryRadio"&&item.selection?.fallbackArtwork)){url=URL.createObjectURL(item.blob);art.className="dk-sidebar-live-art";art.alt="";art.draggable=false;art.src=url;b.prepend(art);}
+  let url="";if(engine.hasArtwork(item)){url=URL.createObjectURL(item.blob);art.className="dk-sidebar-live-art";art.alt="";art.draggable=false;art.src=url;art.addEventListener("error",()=>{if(faces.get(id)?.node!==art)return;art.remove();URL.revokeObjectURL(url);const face=faces.get(id);face.node=null;face.url="";face.item={...face.item,blob:null};due.set(id,Date.now()+10000);},{once:true});b.prepend(art);}
   b.append(caption);b.classList.add("dk-sidebar-live-face");b.classList.toggle("dk-sidebar-live-radio",id==="libraryRadio"||item.selection.radio===true);
   b.title=(b.querySelector(".dk-cinema-nav-label")?.textContent||id)+" · "+caption.textContent;b.setAttribute("aria-label",b.title);
   faces.set(id,{item,url,node:url?art:null,caption});window.DKMetroMediaPreview?.attach(b,id,item);syncArrows(id);syncFavorite(id);
