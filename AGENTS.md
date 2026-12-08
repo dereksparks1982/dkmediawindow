@@ -103,3 +103,7 @@ The Library sidebar's direct-editing system is the programme standard. Both Wind
 
 ## Owner acceptance and live tile hover (2026-12-08)
 Owner tested 875630c locally and reports the shared sidebar tile editor feels much better. Keep it as standard. All automatically rotating live tiles hold their displayed item while hovered and for at least ten seconds after mouse/pen departure, on both surfaces. Explicit arrows, actual Player state, removal of unavailable media and pinned Continue Watching rules remain distinct.
+
+
+## Uniform station selection (owner-approved, 2026-12-08)
+Radio and Live TV must use the same unbiased pickStation/randomIndex algorithm, backed by crypto.getRandomValues and rejection sampling, not Math.random, seeded playlist order, weighting or artwork races. Each eligible unique station other than the immediately displayed station has equal probability; allow the sole station if there are no alternatives. Keep existing availability/failure filters and manual history navigation. Choose artwork only after selection; no logo must not change station identity. Do not alter rotation intervals or hover hold.

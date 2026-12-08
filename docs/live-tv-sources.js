@@ -27,5 +27,19 @@ function pickRotation(rows,state,previous="",random=Math.random){
  if(!selected){seed=seedFor();ordered=sorted();selected=ordered.find(x=>x.key!==previous)||ordered[0];}
  return {row:selected.row,state:{seed,rank:selected.rank,key:selected.key}};
 }
-return Object.freeze({sources,states,stateSource,decorate,merge,due,previewDurationMs,rotationKey,pickRotation});
+// Uniform selection using OS-backed Web Crypto; rejection sampling avoids modulo bias.
+function randomIndex(size,fill=values=>globalThis.crypto.getRandomValues(values)){
+ if(!Number.isSafeInteger(size)||size<1||size>4294967296)throw RangeError("Invalid station pool size");
+ if(size===1)return 0;
+ const values=new Uint32Array(1),limit=Math.floor(4294967296/size)*size;
+ do{fill(values);}while(values[0]>=limit);
+ return values[0]%size;
+}
+function pickStation(rows,keyOf,previous="",fill){
+ const unique=new Map();for(const row of rows||[]){const key=keyOf(row);if(key&&!unique.has(key))unique.set(key,row);}
+ if(!unique.size)return null;
+ const alternatives=[...unique].filter(([key])=>key!==previous),pool=alternatives.length?alternatives:[...unique];
+ return pool[randomIndex(pool.length,fill)][1];
+}
+return Object.freeze({sources,states,stateSource,decorate,merge,due,previewDurationMs,rotationKey,pickRotation,randomIndex,pickStation});
 });

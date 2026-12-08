@@ -1174,7 +1174,7 @@ window.addEventListener("storage",event=>{
 window.addEventListener("dk-radio-favorites-changed",()=>{if(!active||mode!=="radio")return;if(radioNetworkFilter==="@favorites"){render();paintVirtualList();return;}for(const card of grid.querySelectorAll("[data-station-key]")){const row=allRadioRows().find(r=>entryKey(r)===card.dataset.stationKey),star=card.querySelector("[data-radio-star],.dk-live-save");if(row&&star)paintSavedStar(star,row);}});
 
 let metroRadioPending=null,metroGuideTarget=null,metroGuideRow=null,radioGuideAnchor=null,radioLocateFrame=0;
- function centreRadioGuideAnchor(){const anchor=radioGuideAnchor;if(!anchor||!active||mode!=="radio")return;const ticket=++radioLocateFrame,key=channelKeyForTarget(anchor);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(ticket!==radioLocateFrame||radioGuideAnchor!==anchor||!active||mode!=="radio"||guideSelected?.key!==key)return;const row=[...grid.querySelectorAll("[data-station-key]")].find(n=>n.dataset.stationKey===key);if(!row?.isConnected)return;row.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});const bounds=grid.getBoundingClientRect(),rect=row.getBoundingClientRect();if(grid.scrollHeight>grid.clientHeight&&(rect.top<bounds.top||rect.bottom>bounds.bottom))grid.scrollTop+=(rect.top+rect.bottom-bounds.top-bounds.bottom)/2;}));}const metroRadioHistory=[];
+ function centreRadioGuideAnchor(){const anchor=radioGuideAnchor;if(!anchor||!active||mode!=="radio")return;const ticket=++radioLocateFrame,key=channelKeyForTarget(anchor);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(ticket!==radioLocateFrame||radioGuideAnchor!==anchor||!active||mode!=="radio"||guideSelected?.key!==key)return;const row=[...grid.querySelectorAll("[data-station-key]")].find(n=>n.dataset.stationKey===key);if(!row?.isConnected)return;row.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});const bounds=grid.getBoundingClientRect(),rect=row.getBoundingClientRect();if(grid.scrollHeight>grid.clientHeight&&(rect.top<bounds.top||rect.bottom>bounds.bottom))grid.scrollTop+=(rect.top+rect.bottom-bounds.top-bounds.bottom)/2;}));}
 function matchesMetroGuide(row,target){return target&&(target.kind==="radio"?row.internetRadio&&row.id===target.value:target.kind==="virtual"?row.kind==="virtual"&&row.id===target.value:target.kind==="atsc"?row.kind==="atsc"&&row.device+"|"+row.number===target.value:target.kind==="tuner"?row.kind==="tuner"&&row.id===target.value:row.kind==="url"&&row.url===target.value);}
 function cancelRadioLocate(){if(mode==="radio"){radioLocateFrame++;radioGuideAnchor=null;metroGuideTarget=null;locateOnOpen=false;}}
  function locateRadioGuide(target){if(!target?.value||mode!=="radio")return;radioLocateFrame++;locateOnOpen=false;radioGuideAnchor={kind:target.kind,value:target.value};metroGuideTarget=null;guideSelected=null;availableOnly=false;categoryFilter=languageFilter="";radioNetworkFilter="";radioCountry=radioRegion=radioGenre=radioLanguage=radioDecade="";if(search)search.value="";write("dk-kinehall.radio.network.v1","");render();}
@@ -1235,19 +1235,12 @@ async function metroRadioTile(previous,exclude=[]){
  const [state]=await Promise.all([metroRadioPending,loadWorldRadio().catch(()=>{})]);
  const local=(Array.isArray(state?.rows)?state.rows:[]).filter(r=>r.radio&&r.id&&!r.offAir&&!r.guidePending&&Number(r.count)>0),world=worldRadioRows.filter(r=>r.id&&!r.offAir),rows=[...local,...world];
  if(!rows.length)return null;
- const blocked=new Set([previous,...(Array.isArray(exclude)?exclude:[]),...metroRadioHistory]);const fresh=rows.filter(r=>!blocked.has("radio:"+r.id));const pool=fresh.length?fresh:rows.filter(r=>"radio:"+r.id!==previous);const eligible=pool.length?pool:rows;
- const worldPool=eligible.filter(r=>r.internetRadio),localPool=eligible.filter(r=>!r.internetRadio),favourites=eligible.filter(r=>window.DKCollections?.radioHas(r.id)),recentIds=new Set(recent.filter(r=>r.radio).map(r=>r.id)),listened=eligible.filter(r=>recentIds.has(r.id));
- const roll=Math.random(),source=roll<.65&&worldPool.length?worldPool:roll<.8&&localPool.length?localPool:roll<.92&&favourites.length?favourites:listened.length?listened:eligible;
- const likely=r=>!r.internetRadio||Boolean(validURL(r.logo||""))&&(metroRadioLogoMiss.get(validURL(r.logo||""))||0)<=Date.now();
- const choose=list=>list.length?list[Math.floor(Math.random()*list.length)]:null;
- const preferred=source.filter(likely),first=choose(preferred)||choose(source);
- const alternatives=eligible.filter(r=>r.id!==first.id&&likely(r)),second=choose(alternatives.filter(r=>r.internetRadio===first.internetRadio))||choose(alternatives),third=choose(alternatives.filter(r=>r.id!==second?.id&&r.internetRadio!==first.internetRadio))||choose(alternatives.filter(r=>r.id!==second?.id));
- // A failed station logo must never be displayed as another station's artwork.
- // Keep selection and image together; try a small bounded set before the icon.
- const candidates=[first,second,third].filter(Boolean);
- const selected=await Promise.any(candidates.map(async row=>{const src=await (row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row));if(!validRadioArt(src))throw Error("Station artwork unavailable");return {row,src};})).catch(()=>({row:first,src:""})),row=selected.row,src=selected.src;
+ // Choose the station first, then load only its artwork. Logo speed and
+ // availability must never bias the probability of selecting a station.
+ const row=builtin.pickStation(rows,r=>r?.id?"radio:"+r.id:"",previous);if(!row)return null;
+ let src="";try{const candidate=await (row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row));if(validRadioArt(candidate))src=candidate;}catch(_){}
  let blob=null;try{if(src){const m=/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml|avif));base64,(.+)$/.exec(src);if(m)blob=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]});}}catch(_){}
- const key="radio:"+row.id;metroRadioHistory.push(key);if(metroRadioHistory.length>40)metroRadioHistory.shift();
+ const key="radio:"+row.id;
  return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,fallbackArtwork:!blob,radioArtwork:blob?src:""},blob};
 }
 // Record explicitly tuned stations in the existing active-profile recent history.
@@ -1324,8 +1317,7 @@ async function tuneMetroRadio(selection,releasePreview){
  finally{metroTuning=false;}
 }
 let metroTVCache=[],metroTVAt=0,metroTVPending=null,metroSourceWarmup=null;const metroTVFailed=new Map();
-const rotationStorage=window.DKProfile.key("dk-kinehall.live.rotation.v2");
-let rotationState=read(rotationStorage,null);
+// Station rotation no longer uses a persisted seeded order.
 // Prepare public sources from Home without requiring the guide to be opened.
 function warmMetroSources(){
  if(metroSourceWarmup)return metroSourceWarmup;
@@ -1426,8 +1418,7 @@ const healthTimer=setInterval(()=>void healthTick(),2500);
 window.addEventListener("pagehide",()=>clearInterval(healthTimer),{once:true});
 async function nextMetroTV(previous){
  const rows=await metroTVRows(),now=Date.now(),available=rows.filter(r=>now-(metroTVFailed.get(builtin.rotationKey(r))||0)>180000);
- if(!available.length)return null;const picked=builtin.pickRotation(available,rotationState,previous);if(!picked)return null;
- rotationState=picked.state;write(rotationStorage,rotationState);return picked.row;
+ return builtin.pickStation(available,builtin.rotationKey,previous);
 }
 function metroTVFail(row){if(row)metroTVFailed.set(builtin.rotationKey(row),Date.now());while(metroTVFailed.size>30000)metroTVFailed.delete(metroTVFailed.keys().next().value);}
 function matchesTunedTV(playing,row){return !!(playing?.liveChannel&&!playing.radio&&playing.tuned?.kind===row.kind&&playing.tuned?.value===row.value);}
