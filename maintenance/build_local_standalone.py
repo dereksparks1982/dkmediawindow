@@ -27,7 +27,14 @@ def main():
         raise SystemExit("Working local launcher/runtime not found")
     data = Path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share"))) / "dk-kinehall"
     missing = []
-    with tempfile.TemporaryDirectory(prefix="dk-standalone-") as temp:
+    out.parent.mkdir(parents=True,exist_ok=True)
+    # Stage on the destination filesystem, not the quota-limited /tmp.
+    # All temporary data is disposable; the working installation is read-only.
+    print("Build filesystem:",out.parent,flush=True)
+    print("Free space: %.2f GiB"%(shutil.disk_usage(out.parent).free/1024**3),flush=True)
+    os.environ["TMPDIR"]=str(out.parent)
+    tempfile.tempdir=str(out.parent)
+    with tempfile.TemporaryDirectory(prefix=".dk-standalone-",dir=out.parent) as temp:
         work = Path(temp)
         repo = work / "source"
         run("git","clone","--quiet","--depth","1","--filter=blob:none","--sparse","--branch","main",
@@ -54,6 +61,9 @@ def main():
         runtime=work/"runtime"
         runtime.mkdir()
         run("tar","-xzf",packed,"-C",runtime)
+        packed.unlink()
+        for part in (stage/"_internal").glob("runtime.tar.gz.*"):
+            part.unlink()
         app=runtime/"resources/app"
         bin=app/"bin"
         lib=app/"lib"
@@ -171,29 +181,58 @@ def main():
             if hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()!=row["sha"]:
                 missing.append("artwork hash "+row["name"])
         # Repack and update the original executable's archive identity.
-        archive=work/"candidate.tar.gz"
-        run("tar","-czf",archive,"-C",runtime,".")
-        newsha=digest(archive)
         payload=(stage/"DK Kinehall").read_bytes()
         if payload.count(oldsha.encode())!=1:
             raise RuntimeError("Launcher cache ID does not match working archive")
-        out.mkdir(parents=True)
-        (out/"_internal").mkdir()
-        target=out/"DK Kinehall"
+        candidate=work/"candidate"
+        internal=candidate/"_internal"
+        internal.mkdir(parents=True)
+        # Stream compressed bytes directly to Git-compatible chunks; no
+        # complete compressed intermediate file, and no partial output exposed.
+        print("Compressing directly into runtime parts...",flush=True)
+        sha=hashlib.sha256()
+        limit=70*1024*1024
+        index=0
+        remaining=0
+        part=None
+        with subprocess.Popen(["tar","-czf","-","-C",str(runtime),"."],stdout=subprocess.PIPE) as proc:
+            try:
+                while chunk:=proc.stdout.read(1024*1024):
+                    sha.update(chunk)
+                    offset=0
+                    while offset<len(chunk):
+                        if remaining==0:
+                            if part is not None: part.close()
+                            part=(internal/("runtime.tar.gz.%03d"%index)).open("wb")
+                            index+=1
+                            remaining=limit
+                        count=min(remaining,len(chunk)-offset)
+                        part.write(chunk[offset:offset+count])
+                        remaining-=count
+                        offset+=count
+            except BaseException:
+                proc.kill()
+                raise
+            finally:
+                if part is not None: part.close()
+                proc.stdout.close()
+            if proc.wait()!=0:
+                raise RuntimeError("Runtime compression failed; no candidate published")
+        if index<2:
+            raise RuntimeError("Unexpected runtime archive size")
+        newsha=sha.hexdigest()
+        target=candidate/"DK Kinehall"
         target.write_bytes(payload.replace(oldsha.encode(),newsha.encode(),1))
         target.chmod(0o755)
-        with archive.open("rb") as f:
-            i=0
-            while chunk:=f.read(70*1024*1024):
-                (out/"_internal"/("runtime.tar.gz.%03d"%i)).write_bytes(chunk)
-                i+=1
-        shutil.copytree(app/"docs",out/"docs")
-        shutil.copytree(repo/"desktop",out/"desktop")
+        shutil.copytree(app/"docs",candidate/"docs")
+        shutil.copytree(repo/"desktop",candidate/"desktop")
         for name in ("library-host.cjs","codec-host.cjs","dvr-center.cjs"):
-            copy(desktop/name,out/"desktop"/name)
+            copy(desktop/name,candidate/"desktop"/name)
         report={"missing":sorted(set(missing)),"archive_sha256":newsha,
                 "status":"candidate only; graphical acceptance and complete redistribution licence review required"}
-        (out/"BUILD_REPORT.json").write_text(json.dumps(report,indent=2)+"\n")
+        (candidate/"BUILD_REPORT.json").write_text(json.dumps(report,indent=2)+"\n")
+        if out.exists(): raise RuntimeError("Candidate destination appeared during build")
+        candidate.rename(out)
         print("Candidate built:",out)
         print("Archive SHA256:",newsha)
         print("Missing dependencies:",len(report["missing"]))
