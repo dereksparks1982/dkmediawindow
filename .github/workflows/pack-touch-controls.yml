@@ -1,4 +1,4 @@
-name: Pack shared glass controls and scoped show tools
+name: Pack rounded glass buttons and scoped show tools
 on:
   push:
     branches: [main]
@@ -26,6 +26,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- docs/player-smoked-glass.css docs/index.html docs/episode-metadata.js docs/library-store.js docs/library-home.js docs/library.html desktop/library-host.cjs 'DK Kinehall' _internal BUILD_REPORT.json
-          git commit -m 'Publish shared glass controls and show-scoped credits and metadata'
+          git commit -m 'Publish rounded glass button edges and scoped show tools'
           git push origin HEAD:main
           test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"

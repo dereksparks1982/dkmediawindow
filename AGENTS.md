@@ -165,3 +165,7 @@ Repair unnumbered TV records programme-wide from explicit filename codes, season
 
 ## Show-scoped tools and uniform glass controls (owner-mandated)
 Inside a TV series, Cast & Crew and Metadata Manager must show only that series across its seasons. At top-level retain collection-wide tools. Render actual provider portraits when available; never invent portraits. Use one uniform distribution of original seek-adjacent buttons with no separate Next/CC gap. Apply the exact approved Black Smoked Glass button artwork used by top and bottom rows; preserve glyphs, size, order, slider and other rows. Compact show-prefixed 101/102 codes resolve to S01E01/S01E02 in confirmed TV context.
+
+
+## Glass edge finish (owner-mandated)
+All controls painted with the approved glass button artwork must clip the border image and background to the rounded glass silhouette. No rectangular protrusions. Preserve existing sizes, spacing, glyphs, artwork, semantic state colours and non-glass controls. Apply the shared finish to every use of that artwork.

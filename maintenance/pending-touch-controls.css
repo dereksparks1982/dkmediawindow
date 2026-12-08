@@ -18,6 +18,9 @@
  html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])) {
   background:#080808 var(--dk-glass-surface)!important;color:#fff!important;
   border-color:transparent!important;border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch!important;
+  /* Border images ignore border-radius: clip the actual painted surface. */
+  border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
+  background-clip:padding-box!important;
   box-shadow:none!important;text-shadow:0 1px 2px #000!important;
  }
  /* Preserve explicit personal colours as a narrow highlight, not a flat fill. */
@@ -152,6 +155,9 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
   background:#080808 var(--dk-glass-surface)!important;
   border-color:transparent!important;
   border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch!important;
+  /* Border images ignore border-radius: clip the actual painted surface. */
+  border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
+  background-clip:padding-box!important;
   box-shadow:none!important;text-shadow:0 1px 2px #000!important;
  }
  }
