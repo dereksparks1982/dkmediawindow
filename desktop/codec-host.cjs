@@ -1909,8 +1909,8 @@ function ttHam24(bytes){
 const TT_ACCENTS=["","\u0300","\u0301","\u0302","\u0303","\u0304","\u0306","\u0307","\u0308",null,"\u030a","\u0327",null,"\u030b","\u0328","\u030c"];
 // Default Latin G2 printable subset, ETSI EN 300 706 table 37. Unassigned and standalone diacritic cells are not substituted.
 const TT_LATIN_G2=Object.freeze({"32":" ","33":"¡","34":"¢","35":"£","36":"$","37":"¥","38":"#","39":"§","40":"¤","41":"‘","42":"“","43":"«","44":"←","45":"↑","46":"→","47":"↓","48":"°","49":"±","50":"²","51":"³","52":"×","53":"µ","54":"¶","55":"·","56":"÷","57":"’","58":"”","59":"»","60":"¼","61":"½","62":"¾","63":"¿","80":"—","81":"¹","82":"®","83":"©","84":"™","85":"♪","86":"€","87":"‰","88":"α","92":"⅛","93":"⅜","94":"⅝","95":"⅞","96":"Ω","97":"Æ","98":"Đ","99":"ª","100":"Ħ","102":"Ĳ","103":"Ŀ","104":"Ł","105":"Ø","106":"Œ","107":"º","108":"Þ","109":"Ŧ","110":"Ŋ","111":"ŉ","112":"ĸ","113":"æ","114":"đ","115":"ð","116":"ħ","117":"ı","118":"ĳ","119":"ŀ","120":"ł","121":"ø","122":"œ","123":"ß","124":"þ","125":"ŧ","126":"ŋ","127":"■"});
-function ttEnhancementCells(packets){
- const out={};let row=0;
+function ttEnhancementCells(packets,charset=null){
+ const out={};let row=0,active=charset;
  for(let dc=0;dc<16;dc++){
   const packet=packets?.[dc];if(!packet)break;
   for(const triplet of packet){
@@ -1920,19 +1920,20 @@ function ttEnhancementCells(packets){
    const address=triplet&63,mode=(triplet>>>6)&31,data=triplet>>>11;
    if(address>=40){
     if(mode===31)return out;
-    if(mode===1||mode===4)row=address===40?24:address-40;
-    else if(mode===7&&address===63)row=0;
+    if(mode===1||mode===4){const next=address===40?24:address-40;if(next!==row)active=charset;row=next;}
+    else if(mode===7&&address===63){if(row!==0)active=charset;row=0;}
     else if(mode>=16)return out;
     continue;
    }
-   if(mode===8)return out; // modified character-set designation
+   if(mode===8){active=ttCharset(data);if(!active)return out;continue;} // modified character-set designation
    if(data<32||row===0&&address<8)continue;
-   if(mode===15){const glyph=TT_LATIN_G2[data];if(glyph!==undefined)out[row*40+address]=glyph;continue;}
+   if(mode===9){out[row*40+address]=active?.glyphs?.[data]||(data===127?"■":String.fromCharCode(data));continue;}
+   if(mode===15){const glyph=(active?.g2||TT_LATIN_G2)[data];if(glyph!==undefined)out[row*40+address]=glyph;continue;}
    if(mode<16)continue;
    const mark=TT_ACCENTS[mode&15];
    if(mark===null)continue;
    if(mark&&!((data>=65&&data<=90)||(data>=97&&data<=122)))continue;
-   const glyph=mode===16&&data===42?"@":(String.fromCharCode(data)+(mark||"")).normalize("NFC");
+   const glyph=mode===16&&data===42?"@":((active?.glyphs?.[data]||String.fromCharCode(data))+(mark||"")).normalize("NFC");
    out[row*40+address]=glyph;
   }
  }
@@ -1948,9 +1949,69 @@ function ttDisplayRow(bytes,prefix=0){
 // Copyright (C) 2007 Vincent Penne; ProjectX decoder (c) 2001-2005 dvb.matt.
 // LGPL-2.1-or-later; see THIRD_PARTY_NOTICES.md.
 const TT_NATIONAL=[{"35":"£","36":"$","64":"@","91":"«","92":"½","93":"»","94":"^","95":"#","96":"-","123":"¼","124":"¦","125":"¾","126":"÷"},{"35":"é","36":"ï","64":"à","91":"ë","92":"ê","93":"ù","94":"î","95":"#","96":"è","123":"â","124":"ô","125":"û","126":"ç"},{"35":"#","36":"¤","64":"É","91":"Ä","92":"Ö","93":"Å","94":"Ü","95":"_","96":"é","123":"ä","124":"ö","125":"å","126":"ü"},{"35":"#","36":"ů","64":"č","91":"ť","92":"ž","93":"ý","94":"í","95":"ř","96":"é","123":"á","124":"ě","125":"ú","126":"š"},{"35":"#","36":"$","64":"§","91":"Ä","92":"Ö","93":"Ü","94":"^","95":"_","96":"°","123":"ä","124":"ö","125":"ü","126":"ß"},{"35":"ç","36":"$","64":"¡","91":"á","92":"é","93":"í","94":"ó","95":"ú","96":"¿","123":"ü","124":"ñ","125":"è","126":"à"},{"35":"£","36":"$","64":"é","91":"°","92":"ç","93":"»","94":"^","95":"#","96":"ù","123":"à","124":"ò","125":"è","126":"ì"},{"35":"#","36":"¤","64":"Ţ","91":"Â","92":"Ş","93":"Ă","94":"Î","95":"ı","96":"ţ","123":"â","124":"ş","125":"ă","126":"î"}];
-function ttText(cells,subset,overlays=null,row=0){
+// ETSI EN 300 706 V1.2.1 tables 32, 33, 36, 38–43.
+// Character codes are mapped to Unicode; bitmap glyph shapes are not reproduced.
+const TT_OPTION_CODES=[35,36,64,91,92,93,94,95,96,123,124,125,126];
+const ttOption=s=>Object.fromEntries(TT_OPTION_CODES.map((code,i)=>[code,Array.from(s)[i]]));
+const TT_EXTRA_NATIONAL={
+ polish:ttOption("#ńąŻŚŁćóężśłź"),
+ turkish:ttOption("₺ğİŞÖÇÜĞışöçü"),
+ estonian:ttOption("#õŠÄÖŽÜÕšäöžü"),
+ baltic:ttOption("#$ŠėęŽčūšąųžį"),
+ southSlavic:ttOption("#ËČĆŽĐŠëčćžđš"),
+ romanian:ttOption("#¤ŢÂŞĂÎıţâşăî"),
+ english:ttOption("£$@←½→↑#—¼‖¾÷"),
+ italian:ttOption("£$é°ç→↑#ùàòèì"),
+};
+const TT_LATIN_OPTIONS={0:TT_EXTRA_NATIONAL.english,1:TT_NATIONAL[4],2:TT_NATIONAL[2],3:TT_EXTRA_NATIONAL.italian,4:TT_NATIONAL[1],5:TT_NATIONAL[5],6:TT_NATIONAL[3],8:TT_EXTRA_NATIONAL.polish,9:TT_NATIONAL[4],10:TT_NATIONAL[2],11:TT_EXTRA_NATIONAL.italian,12:TT_NATIONAL[1],14:TT_NATIONAL[3],16:TT_EXTRA_NATIONAL.english,17:TT_NATIONAL[4],18:TT_NATIONAL[2],19:TT_EXTRA_NATIONAL.italian,20:TT_NATIONAL[1],21:TT_NATIONAL[5],22:TT_EXTRA_NATIONAL.turkish,29:TT_EXTRA_NATIONAL.southSlavic,31:TT_EXTRA_NATIONAL.romanian,33:TT_NATIONAL[4],34:TT_EXTRA_NATIONAL.estonian,35:TT_EXTRA_NATIONAL.baltic,38:TT_NATIONAL[3],54:TT_EXTRA_NATIONAL.turkish};
+const ttAlphabet=(s,extra={})=>({...Object.fromEntries(Array.from(s,(v,i)=>[64+i,v])),...extra});
+const TT_CYRILLIC_1=ttAlphabet("ЧАБЦДЕФГХИЈКЛМНОПЌРСТУВЃЉЊЗЋЖЂШЏчабцдефгхијклмнопќрстувѓљњзћжђш■");
+const TT_CYRILLIC_2=ttAlphabet("ЮАБЦДЕФГХИЙКЛМНОПЯРСТУЖВЬЪЗШЭЩЧЫюабцдефгхийклмнопярстужвьъзшэщч■",{38:"ы"});
+const TT_CYRILLIC_3=ttAlphabet("ЮАБЦДЕФГХИЙКЛМНОПЯРСТУЖВЬІЗШЄЩЧЇюабцдефгхийклмнопярстужвьізшєщч■",{38:"ї"});
+const TT_GREEK=ttAlphabet("ΪΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ΄ΣΤΥΦΧΨΩΊΫάέήίϋαβγδεζηθικλμνξοπρςστυφχψωϊύόώ■",{60:"«",62:"»"});
+const TT_CYRILLIC_G2={...TT_LATIN_G2,89:"Ł",90:"ł",91:"ß",92:"⅛",93:"⅜",94:"⅝",95:"⅞",...Object.fromEntries(Array.from("DEFGIJKLNQRSUVWZdefgijklnqrsuvwz",(v,i)=>[96+i,v]))};
+delete TT_CYRILLIC_G2[38];delete TT_CYRILLIC_G2[40];
+const TT_GREEK_G2={...TT_LATIN_G2,33:"a",34:"b",36:"e",37:"h",38:"i",40:":",43:"k",53:"m",54:"n",55:"p",59:"t",63:"×",80:"?",89:"Ι",90:"Ύ",91:"Ω"};
+for(const [i,c] of Array.from("CDFGJLQRSUVWYZΆΉcdfgjlqrsuvwyzΈ■").entries())TT_GREEK_G2[96+i]=c;
+function ttCharset(code){
+ if(Object.hasOwn(TT_LATIN_OPTIONS,code))return {glyphs:TT_LATIN_OPTIONS[code],g2:TT_LATIN_G2};
+ if(code===32)return {glyphs:TT_CYRILLIC_1,g2:TT_CYRILLIC_G2};
+ if(code===36)return {glyphs:TT_CYRILLIC_2,g2:TT_CYRILLIC_G2};
+ if(code===37)return {glyphs:TT_CYRILLIC_3,g2:TT_CYRILLIC_G2};
+ if(code===55)return {glyphs:TT_GREEK,g2:TT_GREEK_G2};
+ return null;
+}
+function ttDesignation(unit,magazine){
+ const dc=ttHam(unit[4]);if(dc!==0&&dc!==4)return null;
+ const a=ttHam24(unit.subarray(5,8)),b=ttHam24(unit.subarray(8,11));
+ // Only basic text-page format 1 / magazine-wide text designations.
+ if(a<0||b<0||(a&127)!==0)return null;
+ return {dc,primary:(a>>>7)&127,secondary:((a>>>14)&15)|((b&7)<<4)};
+}
+function ttPageCharset(cache,entry){
+ const mag=Number(entry.page[0])&7;
+ const d=entry.designation?.[0]||entry.designation?.[4]||cache.designations?.[mag]?.[0]||cache.designations?.[mag]?.[4];
+ const primary=d?ttCharset(d.primary):null;
+ return {primary:primary||{glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],g2:d?{}:TT_LATIN_G2},secondary:d?ttCharset(d.secondary):null};
+}
+function ttSecondaryCells(display,secondary){
+ const out={};if(!secondary)return out;
+ for(let y=0;y<display.length;y++){
+  let alternate=false,graphics=false;
+  for(let x=0;x<display[y].length;x++){
+   const c=display[y][x];
+   if(c===27){alternate=!alternate;continue;}
+   if(c<=7)graphics=false;
+   else if(c>=16&&c<=23)graphics=true;
+   if(!alternate||c<32||graphics&&(c<=63||c>=96))continue;
+   out[y*40+x]=secondary.glyphs[c]||(c===127?"■":String.fromCharCode(c));
+  }
+ }
+ return out;
+}
+function ttText(cells,subset,overlays=null,row=0,glyphOverride=null){
  let text="",graphics=false,conceal=false;
- const glyphs=TT_NATIONAL[subset]||TT_NATIONAL[0];
+ const glyphs=glyphOverride||TT_NATIONAL[subset]||TT_NATIONAL[0];
  for(let x=0;x<cells.length;x++){
   const c=cells[x],overlay=overlays?.[row*40+x];
   if(c<32){if(c<=7){graphics=false;conceal=false;}else if(c>=16&&c<=23){graphics=true;conceal=false;}else if(c===24)conceal=true;text+=conceal?" ":overlay||" ";continue;}
@@ -1974,7 +2035,7 @@ function ttEditorialLinks(unit,mag){
  }
  return links;
 }
-function ttBroadcastCache(){return {tail:Buffer.alloc(0),pes:Buffer.alloc(0),cc:null,mag:Array(8).fill(null),pages:new Map(),serial:false,revision:0,ended:false};}
+function ttBroadcastCache(){return {tail:Buffer.alloc(0),pes:Buffer.alloc(0),cc:null,mag:Array(8).fill(null),designations:Array.from({length:8},()=>({})),pages:new Map(),serial:false,revision:0,ended:false};}
 function ttLine(cache,unit){
  if(unit.length!==44||unit[1]!==0xe4)return;
  const a=ttHam(unit[2]),b=ttHam(unit[3]);if(a<0||b<0)return;
@@ -1988,11 +2049,15 @@ function ttLine(cache,unit){
   const key=page+"."+sub;
   let entry=cache.pages.get(key);
   if(!entry)entry={page,sub,rows:Array(25).fill(""),display:Array.from({length:25},()=>Array(40).fill(32)),revision:0};
-  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));entry.enhancements=[];entry.links=[];}
+  if(n[3]&8){entry.rows.fill("");entry.display=Array.from({length:25},()=>Array(40).fill(32));entry.enhancements=[];entry.links=[];entry.designation={};}
   entry.subset=(n[7]>>>1)&7;entry.display[0]=ttDisplayRow(unit.subarray(12),8);entry.rows[0]=ttText(entry.display[0],entry.subset);entry.revision=++cache.revision;
   cache.pages.delete(key);cache.pages.set(key,entry);
   while(cache.pages.size>256){const oldest=cache.pages.keys().next().value;cache.pages.delete(oldest);for(let i=0;i<8;i++)if(cache.mag[i]===oldest)cache.mag[i]=null;}
   cache.mag[mag]=key;
+ }else if(row===28||row===29){
+  const d=ttDesignation(unit,row===29);if(!d)return;
+  if(row===29){cache.designations||=Array.from({length:8},()=>({}));const previous=cache.designations[mag][d.dc];if(JSON.stringify(previous)===JSON.stringify(d))return;cache.designations[mag][d.dc]=d;for(const e of cache.pages.values())if((Number(e.page[0])&7)===mag)e.revision=++cache.revision;}
+  else {const e=cache.pages.get(cache.mag[mag]);if(!e)return;e.designation||={};if(JSON.stringify(e.designation[d.dc])!==JSON.stringify(d)){e.designation[d.dc]=d;e.revision=++cache.revision;}}
  }else if(row===27){
   const entry=cache.pages.get(cache.mag[mag]);if(!entry)return;
   const links=ttEditorialLinks(unit,mag);if(links===null)return;
@@ -2053,8 +2118,9 @@ function broadcastTeletextSnapshot(cache,page,sub){
  if(!cache)return null;
  const list=Array.from(cache.pages.values(),e=>({page:e.page,sub:e.sub})).sort((a,b)=>a.page.localeCompare(b.page)||a.sub.localeCompare(b.sub));
  const entry=cache.pages.get(page+"."+sub)||(sub?null:Array.from(cache.pages.values()).reverse().find(e=>e.page===page));
- const overlays=entry?ttEnhancementCells(entry.enhancements):{};
- return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map((row,y)=>ttText(row,entry.subset,overlays,y)).join("\n"),links:entry.links||[],overlays,glyphs:TT_NATIONAL[entry.subset]||TT_NATIONAL[0],display:entry.display.map(row=>row.slice(0,40))}:null};
+ const charset=entry?ttPageCharset(cache,entry):null;
+ const overlays=entry?{...ttSecondaryCells(entry.display,charset.secondary),...ttEnhancementCells(entry.enhancements,charset.primary)}:{};
+ return {list,ended:cache.ended,entry:entry?{page:entry.page,sub:entry.sub,revision:entry.revision,body:entry.display.map((row,y)=>ttText(row,entry.subset,overlays,y,charset.primary.glyphs)).join("\n"),links:entry.links||[],overlays,glyphs:charset.primary.glyphs,display:entry.display.map(row=>row.slice(0,40))}:null};
 }
 
 function serve(req,res) {

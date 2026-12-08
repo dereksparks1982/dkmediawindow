@@ -379,3 +379,8 @@ Native audio queues now support a ten-band graphic equalizer at 31 Hz through 16
 ### VLC-C03 native embedded audio stream selection, metadata and ReplayGain controls (2026-12-07)
 
 Native audio queues now enumerate embedded audio streams, select a stream using a file-local mpv option with source and transition-epoch validation, and display bounded allowlisted metadata (including ReplayGain tags). Advanced ReplayGain exposes preamp, fallback gain and optional clipping with native readback; fallback gain may apply when ReplayGain is inactive. 16 extracted mock assertions and host/renderer syntax checks passed. Reference: https://mpv.io/manual/stable/ . Real runtime acceptance, file-local restoration and audio continuity remain to be tested. No dependencies or main layout changes.
+
+
+### VLC-C04 teletext language designation and secondary alphabets (2026-12-07)
+
+Implement X/28 and M/29 basic text designation packets, page precedence over magazine defaults, Latin national option expansion, Cyrillic and Greek G0/G2 selection, secondary G0 switching with ESC, and X/26 G0 and modified charset selection. Both text and graphical views consume the selected glyph mapping. Source: ETSI EN 300 706 V1.2.1 clauses 15.2–15.3 and tables 32–43 (https://www.etsi.org/deliver/etsi_en/300700_300799/300706/01.02.01_60/en_300706v010201p.pdf). Arabic/Hebrew, DRCS, full enhanced colour and object rendering remain open. No tests run or added in this implementation-only batch.
