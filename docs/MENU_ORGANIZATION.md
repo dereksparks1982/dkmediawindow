@@ -1,3 +1,7 @@
+# Current menu design contract (2026-12-08)
+
+Current owner-approved palette is DK Purple with black glass fallback artwork and gold semantic accents; preserve geometry and customisation. The single close X must sit wholly inside each existing purple/gold banner. Preserve original close/cancel guards, keep Back in its owning category and do not duplicate actions. See AGENTS.md and PROJECT_AUDIT_2026-12-08.md UI-01 to UI-03 for implementation and installed acceptance requirements. Older descriptions below are historical, not permission to restore old artwork or palettes.
+
 # Menu organization
 
 Library Settings: Playback, Picture Settings, Audio, Subtitles, General, Tools. Tools groups Server, Network, DVD & Disc, Media Conversion, Media Editing, Recording, Broadcast Tools, and Add-ons & Extensions. Server contains power, Scan Library, Library Management, Maintenance, Diagnostic Centre and the existing viewer controls. Maintenance holds metadata refresh and trash; Scan Library has one primary Settings location. Back navigates to the owning category. The direct Server shortcut remains.
