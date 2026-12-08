@@ -87,23 +87,14 @@ def pin_to_dock():
         print("Launcher registered; GNOME dock does not allow automatic pinning.")
         return False
 
-def install(app_dir, first_launch=False):
+def install(app_dir):
     app_dir = app_dir.expanduser().resolve()
-    legacy = app_dir / "DK Kinehall"
-    binary = app_dir / "DK Media Window"
-    if not binary.is_file():
-        binary = legacy
+    binary = app_dir / "DK Kinehall"
     icons = app_dir / "docs" / "icons"
     source_icon = icons / "dk-media-player-512.png"
     if not binary.is_file() or not source_icon.is_file() or source_icon.read_bytes()[:24] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x02\x00\x00\x00\x02\x00":
         raise SystemExit("Existing DK Kinehall executable or approved icon is missing.")
     home = Path.home()
-    icon = home / ".local" / "share" / "icons" / "hicolor" / "512x512" / "apps" / (APP_ICON_NAME + ".png")
-    menu_launcher = home / ".local" / "share" / "applications" / DESKTOP_ID
-    content = launcher_entry(binary, icon, app_dir)
-    if first_launch and icon.is_file() and menu_launcher.is_file() and icon.read_bytes() == source_icon.read_bytes() and menu_launcher.read_text() == content:
-        optional("gio", "set", "-t", "string", str(binary), "metadata::custom-icon", icon.as_uri())
-        return
     for size in (16, 24, 32, 48, 64, 96, 128, 192, 256, 512):
         source = icons / ("dk-media-player-%d.png" % size)
         if not source.is_file():
@@ -117,8 +108,7 @@ def install(app_dir, first_launch=False):
     content = launcher_entry(binary, icon, app_dir)
     project_launcher = app_dir / "DK Kinehall.desktop"
     menu_launcher = home / ".local" / "share" / "applications" / DESKTOP_ID
-    if binary == legacy:
-        write_launcher(project_launcher, content)
+    write_launcher(project_launcher, content)
     write_launcher(menu_launcher, content)
     # Migrate favourites before removing the obsolete desktop entries.
     migrated = pin_to_dock()
@@ -130,15 +120,14 @@ def install(app_dir, first_launch=False):
                 old_launcher.unlink()
     result = optional("gio", "set", "-t", "string", str(binary), "metadata::custom-icon", icon.as_uri())
     print("Executable icon in Files:", "set" if result and result.returncode == 0 else "not supported by this desktop")
-    if binary == legacy:
-        optional("gio", "set", "-t", "string", str(project_launcher), "metadata::trusted", "true")
+    optional("gio", "set", "-t", "string", str(project_launcher), "metadata::trusted", "true")
     optional("update-desktop-database", str(menu_launcher.parent))
     optional("gtk-update-icon-cache", "-f", "-t",
              str(home / ".local" / "share" / "icons" / "hicolor"))
     print("Approved DK icon installed for the original Chromium application's launcher and dock.")
-    print("Programme entry point:", binary)
+    print("Project launcher:", project_launcher)
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--first-launch"):
-        raise SystemExit("Usage: install_linux_icon.py PATH_TO_EXISTING_PLAYER [--first-launch]")
-    install(Path(sys.argv[1]), first_launch=len(sys.argv) == 3)
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: install_linux_icon.py PATH_TO_EXISTING_PLAYER")
+    install(Path(sys.argv[1]))

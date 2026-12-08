@@ -1,0 +1,148 @@
+/* DK Media Window — owner-approved Black Smoked Glass player finish.
+ * First semantic layer retains white queue cards, gold stars and special indicators.
+ * Player-only stylesheet; existing native inputs, event handlers and geometry remain.
+ * Original button and toggle masters are reused directly, not regenerated. */
+@layer dk-semantic-controls, dk-smoked-glass-player, dk-purple-palette, dk-metro-controls;
+@layer dk-smoked-glass-player {
+ html.dk-standalone body:has(#page-player) {
+  --dk-glass-button: url("./assets/themes/black-glass/future-controls/button.webp");
+  --dk-glass-knob: url("./assets/themes/black-glass/future-controls/toggle.webp");
+  --dk-glass-surface: linear-gradient(180deg,#353535 0%,#171717 23%,#080808 52%,#151515 85%,#414141 100%);
+  --dk-glass-panel: linear-gradient(180deg,#252525,#101010 65%,#191919);
+  --dk-glass-rim:#888;
+ }
+ @media (forced-colors:none) {
+ /* Nine-slice glass: retain the curved ends, stretch only the central strip.
+    border-image-width paints inside the existing border box without reflow. */
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions) > button:not([hidden]),
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])) {
+  background:#080808 var(--dk-glass-surface)!important;color:#fff!important;
+  border-color:transparent!important;border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch!important;
+  box-shadow:none!important;text-shadow:0 1px 2px #000!important;
+ }
+ /* Preserve explicit personal colours as a narrow highlight, not a flat fill. */
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions)>button[data-dk-personal-colour="custom"]{
+  box-shadow:inset 0 0 0 2px var(--dk-personal-custom,transparent)!important;
+ }
+ /* Small transport buttons use the same black glass material; keep all glyphs. */
+ html.dk-standalone body:has(#page-player) .screen .controls :is(button.icon-btn,summary.icon-btn):not(:is(#recordVideo,.dk-chapter-marker)){
+  background:#080808 var(--dk-glass-surface)!important;color:#fff!important;
+  border-color:#777!important;border-image:none!important;
+  box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #aaa6,0 1px 3px #0008!important;
+ }
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions,.playback-settings-panel,dialog,.screen .controls) :is(button,a.btn,summary.icon-btn):not(:is(:disabled,.dk-colour-preset,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-chapter-marker,.item-play,.remove,.queue-grip)):is(:hover,:focus-visible,[aria-pressed="true"],[aria-expanded="true"]){
+  outline:1px solid #e1e1e1!important;outline-offset:-3px!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important}
+ html.dk-standalone body:has(#page-player) .screen .controls #mute:not(.is-muted){color:#fff!important}
+ html.dk-standalone body:has(#page-player) .screen .controls .volume #volumeValue{color:#fff!important}
+ html.dk-standalone body:has(#page-player) .screen .controls #recordVideo,
+ html.dk-standalone body:has(#page-player) .dk-metro-player-actions > :is([data-action="record"],[data-dk-personal-action="record"])[aria-pressed="true"]{
+  background:linear-gradient(#9d3943,#451014 50%,#771d29)!important;border-image:none!important;border-color:#cd5a65!important;color:#fff!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls #recordVideo[aria-pressed="true"]{background:linear-gradient(#ec535d,#a31624 50%,#c22f3d)!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu){background:var(--dk-glass-panel)!important;color:#fff!important;border-color:#666!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog) :is(.dk-dialog-banner,.dk-unified-titlebar,.dk-discover-details-head){background:var(--dk-glass-surface)!important;color:#fff!important;border-color:#777!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,#page-player) select{background:#101010 var(--dk-glass-surface)!important;color:#fff!important;border-color:#888!important;accent-color:#ddd!important}
+ html.dk-standalone body:has(#page-player) input[type="search"]{background:#fff!important;color:#161616!important;border-color:#999!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog) input:is([type="checkbox"],[type="radio"]){accent-color:#aaa!important}
+ /* Native sliders retain real progress and chapter positions. The track is a
+    silver/black bevel; thumb crops the actual right-hand knob of toggle.webp. */
+ html.dk-standalone body:has(#page-player) .screen .controls #seek{--glass-progress:var(--dk-seek-progress,0%)}
+ html.dk-standalone body:has(#page-player) .screen .controls #volume{--glass-progress:var(--dk-volume-progress,0%)}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){
+  -webkit-appearance:none!important;appearance:none!important;background:transparent!important;accent-color:#ccc!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-runnable-track{
+  height:7px!important;border-radius:5px!important;
+  background:linear-gradient(180deg,#fff5,transparent 42%,#0008 61%,#fff3),linear-gradient(90deg,#aaa 0%,#aaa var(--glass-progress),#1c1c1c var(--glass-progress),#1c1c1c 100%)!important;
+  box-shadow:inset 0 0 0 1px #777!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{
+  -webkit-appearance:none!important;appearance:none!important;width:16px!important;height:16px!important;margin-top:-4.5px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;
+  background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important;
+  box-shadow:0 1px 3px #000b!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume):hover::-webkit-slider-thumb{filter:brightness(1.25)}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-track{height:7px!important;border-radius:5px!important;background:linear-gradient(#555,#111,#444)!important;box-shadow:inset 0 0 0 1px #777!important}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-progress{height:7px!important;border-radius:5px!important;background:linear-gradient(#d0d0d0,#777,#aaa)!important}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important}
+ }
+}
+
+/* Owner-approved control order: playback, utilities, then volume at the end.
+ * DOM order also gives keyboard and screen-reader users the same sequence. */
+@layer dk-smoked-glass-player {
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .extras>.volume{margin-inline-start:clamp(8px,1.2cqw,18px);}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy{--dk-now-title-size:20px;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy :is(#nowTitle,#nowSource){font-size:var(--dk-now-title-size)!important;line-height:1.2;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy #nowSource{font-weight:750!important;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-source-line{max-width:100%;min-width:0;}
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:44px;gap:var(--dk-control-gap,6px);}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){touch-action:none;cursor:pointer;}
+}
+ /* Touch sizing remains outside forced-colour styling, with no new controls. */
+@layer dk-semantic-controls {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite):not([hidden]){
+  width:var(--dk-touch-target,44px)!important;height:var(--dk-touch-target,44px)!important;min-width:var(--dk-touch-target,44px)!important;min-height:var(--dk-touch-target,44px)!important;touch-action:manipulation;
+ }
+}
+@layer dk-smoked-glass-player {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:var(--dk-touch-target,44px);--dk-control-gap:var(--dk-touch-gap,6px);flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras){max-width:100%;flex-wrap:wrap!important;justify-content:center!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume){min-height:var(--dk-touch-target,44px)!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row .volume input{width:clamp(90px,12cqw,150px);}
+ @media (forced-colors:none) {
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{width:26px!important;height:26px!important;margin-top:-9.5px!important;}
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:26px!important;height:26px!important;}
+ }
+}
+
+/* Glass knob, yellow played portion: do not confuse volume with seek. */
+@layer dk-smoked-glass-player {
+ @media(forced-colors:none){
+ html.dk-standalone body:has(#page-player) .screen .controls #seek::-webkit-slider-runnable-track{background:linear-gradient(180deg,#fff4,transparent 42%,#0005 61%,#fff3),linear-gradient(90deg,#ffda36 0%,#ffda36 var(--dk-seek-progress,0%),#1c1c1c var(--dk-seek-progress,0%),#1c1c1c 100%)!important;}
+ html.dk-standalone body:has(#page-player) .screen .controls #seek::-moz-range-progress{background:#ffda36!important;}
+ }
+}
+
+/* Owner-approved touch sizing: only playback buttons next to the seek bar.
+   Keep header, footer, button order and seek track unchanged. */
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{
+ --dk-control-size:clamp(52px,5.2cqw,60px)!important;
+ --dk-control-gap:clamp(10px,1.1cqw,14px)!important;
+ flex-wrap:wrap!important;justify-content:center!important;gap:var(--dk-control-gap)!important;
+ overflow:visible!important;padding-block:4px;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras){
+ flex:0 1 auto;max-width:100%;min-width:0;flex-wrap:wrap!important;
+ justify-content:center!important;gap:var(--dk-control-gap)!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.volume>.icon-btn,.player-bar-settings>summary,#recordVideo){
+ box-sizing:border-box!important;min-width:var(--dk-control-size)!important;
+ min-height:var(--dk-control-size)!important;height:var(--dk-control-size)!important;touch-action:manipulation;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.transport>.icon-btn,.volume>.icon-btn,.player-bar-settings>summary,.extras>.icon-btn:not(#subtitleToggle,#floatPlayer)){
+ width:var(--dk-control-size)!important;flex:0 0 var(--dk-control-size)!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player-bar-settings{
+ flex:0 0 var(--dk-control-size)!important;min-width:var(--dk-control-size)!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(#subtitleToggle,#floatPlayer,#recordVideo){
+ width:auto!important;flex:0 0 auto!important;padding-inline:9px!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .volume{
+ flex:0 1 auto;min-width:0;gap:var(--dk-control-gap)!important;margin-inline-start:0;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .volume input{
+ width:clamp(84px,12cqw,150px)!important;min-height:44px!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.player-tool-icon,.speaker-icon,.dk-transport-glyph,.subtitle-cc){
+ width:26px!important;height:26px!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .transport .skip-ten .seek-ten-icon{
+ width:34px!important;height:34px!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(#subtitleToggle,#floatPlayer,#volumeValue){
+ font-size:.85rem!important;
+}

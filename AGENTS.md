@@ -151,5 +151,5 @@ This is a permanent owner instruction. Read and obey it at the start of every de
 Full VLC parity implementation must continue without waiting for local/manual/hardware testing. Commit and publish implemented features, count implementation separately from verification, record untested features honestly and fix issues reported during the owner's daily use. Do not stall subsequent builds solely for missing local tests; keep automated checks proportionate. This does not permit claiming unverified acceptance or ignoring actual known packaging failures. GitHub remains the sole source of truth.
 
 
-## Downloaded programme launcher (owner-mandated, 2026-12-08)
-The visible native entry point is DK Media Window. Retain the approved Black Glass icon; automatically register the desktop identity and file icon on first launch without external downloads or manual setup. Keep the technical legacy executable compatible and hidden in ordinary Nautilus view. Do not claim that Linux ZIP extraction preserves desktop-specific icon metadata. Do not reintroduce a generic legacy-named public entry point.
+## Owner direction (2026-12-08)
+Installer and fresh-extraction icon work deferred. Retain existing Projects programme and legacy technical executable path. Enlarge only playback controls adjacent to seek bar, with 52–60px touch targets and 10–14px spacing; allow wrapping when required. Preserve top and bottom button rows, colour and button order. Local testing is not a publication gate.

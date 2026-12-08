@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compatibility shortcut only. The native DK Media Window executable is preferred.
+# Compatibility shortcut only. The executable is the normal entry point.
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-exec "$root/DK Media Window" "$@"
+cd -- "$root"
+exec "$root/DK Kinehall" "$@"

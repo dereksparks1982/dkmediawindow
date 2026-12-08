@@ -21,7 +21,7 @@ Local playback does not require an account, subscription or internet connection.
 
 ## Installation and updates
 
-Download the repository ZIP, extract it, and double-click **DK Media Window** (the native executable). The approved Black Glass icon is bundled and registered automatically on first launch on supported GNOME desktops. Ubuntu Files may display a generic executable icon until first launch because its per-file icon metadata is not stored in a ZIP. The complete owner-uploaded runtime is included; clean-machine graphical validation remains outstanding. See the [Linux installation guide](docs/PORTABLE_LINUX.md).
+See the [Linux installation guide](docs/PORTABLE_LINUX.md). A fully verified fresh-install distribution package is not currently published.
 
 ### Update an existing installation
 
