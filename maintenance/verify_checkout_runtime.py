@@ -27,7 +27,14 @@ def verify(root):
         with tarfile.open(fileobj=packed, mode="r:gz") as archive:
             members = {m.name.removeprefix("./"): m for m in archive.getmembers()}
             problems = []
-            for name in ("electron", "resources/app/bin/ffmpeg", "resources/app/bin/ffprobe"):
+            # The shipped runtime, not an existing user's machine, must supply
+            # these engines. A missing engine is a release-blocking defect.
+            for name in ("electron", "resources/app/bin/ffmpeg", "resources/app/bin/ffprobe",
+                         "resources/app/bin/yt-dlp", "resources/app/bin/dk-kinehall-p2p",
+                         "resources/app/bin/dk-atsc", "resources/app/bin/dk-scte35",
+                         "resources/app/bin/bsdtar", "resources/app/bin/python3",
+                         "resources/app/jellyfin/runtime/jellyfin",
+                         "resources/app/digital-audio/bin/mpv"):
                 member = members.get(name)
                 if not member or not member.isfile() or not member.mode & 0o111 or archive.extractfile(member).read(4) != b"\x7fELF":
                     problems.append("missing or invalid executable: " + name)
@@ -40,9 +47,20 @@ def verify(root):
                 src = root / rel
                 if not src.is_file() or not member or not member.isfile() or archive.extractfile(member).read() != src.read_bytes():
                     problems.append("missing or stale packed source: " + rel)
+            import json
+            manifest = json.loads((root / "docs/assets/channel_logos/manifest.json").read_text())
+            for row in manifest["files"]:
+                name = "resources/app/docs/assets/channel_logos/builtin/" + row["name"]
+                member = members.get(name)
+                if not member or not member.isfile() or member.size != row["size"]:
+                    problems.append("missing bundled artwork: " + name)
+                    continue
+                data = archive.extractfile(member).read()
+                if hashlib.sha1(b"blob " + str(len(data)).encode() + b"\\0" + data).hexdigest() != row["sha"]:
+                    problems.append("invalid bundled artwork: " + name)
             if problems:
                 raise RuntimeError("\n".join(problems))
-    print("Repository archive identity, core executables and selected source parity passed.")
+    print("Repository archive identity, required executable inventory, artwork and selected source parity passed.")
     print("Clean-machine graphical launch and full feature acceptance still required.")
 
 if __name__ == "__main__":

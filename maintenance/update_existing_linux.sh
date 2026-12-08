@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Canonical updater; --checkout prepares a downloaded repository in place.
+# Canonical existing-installation updater. A downloaded checkout launches directly.
 set -euo pipefail
 
 DEFAULT_APP="$HOME/DKLab/Projects/DK Media Window"
@@ -9,7 +9,11 @@ CHECKOUT=0
 if [[ "${1:-}" == "--checkout" ]]; then
   [[ $# == 2 && -d "$2" ]] || { echo "Usage: update_existing_linux.sh --checkout DIRECTORY" >&2; exit 2; }
   APP="$(cd -- "$2" && pwd -P)"
-  CHECKOUT=1
+  # A checkout is already a distribution, not an installer. Never update,
+  # compile, fetch dependencies or touch another installation on first launch.
+  cd -- "$APP"
+  [[ -x "./DK Kinehall" ]] || { echo "Missing executable DK Media Window launcher." >&2; exit 1; }
+  exec "./DK Kinehall"
 elif [[ $# != 0 ]]; then
   echo "Unknown argument. Use --checkout DIRECTORY or no arguments." >&2; exit 2
 fi

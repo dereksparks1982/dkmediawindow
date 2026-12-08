@@ -249,8 +249,8 @@ class DVRCenter{
  }
  changed(){this.save();if(!this.home?.isDestroyed())this.home.webContents.send("dk-dvr:changed");}
  tools(){
-  const youtube=[path.join(this.toolDir,"yt-dlp"),path.join(this.app.getAppPath(),"bin","yt-dlp"),binaryFromPath("yt-dlp")].find(executable)||"";
-  const p2p=[path.join(this.toolDir,"dk-kinehall-p2p"),path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p")].find(executable)||"";
+  const youtube=[path.join(this.app.getAppPath(),"bin","yt-dlp"),path.join(this.toolDir,"yt-dlp"),binaryFromPath("yt-dlp")].find(executable)||"";
+  const p2p=[path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p"),path.join(this.toolDir,"dk-kinehall-p2p")].find(executable)||"";
   return {youtube:!!youtube,p2p:!!p2p,youtubePath:youtube,p2pPath:p2p};
  }
  list(){

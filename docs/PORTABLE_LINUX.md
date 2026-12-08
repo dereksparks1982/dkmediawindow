@@ -26,15 +26,9 @@ While a video or stream is open, right-click the playing picture and choose **Me
 
 ## Downloaded repository: first run
 
-The repository contains a launcher and split Chromium runtime. A previous installation is not a prerequisite for the new checkout preparation path. From a complete downloaded/extracted repository, run:
+The intended standalone distribution requires only downloading the complete Linux ZIP, extracting it and double-clicking the **DK Kinehall** executable (the current on-disk launcher for DK Media Window). The executable unpacks its local, tracked runtime automatically. No updater, terminal command, compiler, Git checkout, package-manager installation or first-run dependency download belongs on this path. The legacy Start DK Media Window.sh shortcut simply opens the same executable.
 
-```bash
-bash "Start DK Media Window.sh"
-```
-
-This delegates to the same canonical updater with `--checkout`, using only the downloaded repository as the core source. It verifies and synchronises the bundled runtime in place, with backup/rollback. Optional online providers and helper provisioning can require connectivity and supported OS tools. No existing DK Media Window installation or separate DK Media Plus checkout is required for the core path.
-
-**Acceptance remains open:** the tracked raw executable and archive must themselves be current and launch on a clean supported Linux desktop without this preparation step. Check the repository archive with `python3 maintenance/verify_checkout_runtime.py .`. The new preparation path is not a claim that the archive is already current or that every native capability is bundled. Do not delete a working installation for testing.
+**Current distribution status: incomplete.** The tracked runtime still needs its full native dependency payload and current source packaged and verified on a clean supported Linux desktop. Do not describe this repository snapshot as a complete standalone distribution until that work is done. An existing installation may have tools which are absent from the repository archive; that is not evidence of standalone completeness. Online media services naturally require connectivity.
 
 ## New Live TV guide and recording controls
 
