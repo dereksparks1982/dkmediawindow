@@ -460,7 +460,7 @@ html.dk-standalone body .dk-cinema-collapsed #dkCinemaSidebar :is(.dk-cinema-nav
 /* Portrait defaults for collection artwork; the two history shelves
    have their own landscape overrides at the end of this stylesheet. */
 .library-card .library-poster{box-sizing:border-box;width:100%;height:auto!important;min-height:0!important;max-height:none!important;flex:none!important;aspect-ratio:2/3!important;}
-.library-card .library-poster img{object-fit:contain!important;object-position:center!important;}
+.library-card .library-poster img{object-fit:cover!important;object-position:center!important;}
 html.dk-standalone .dk-cinema .library-posters{grid-template-columns:repeat(var(--dk-poster-columns,5),minmax(0,1fr));}
 
 /* Match the active queue's red hover outline on Library navigation actions.
@@ -1848,7 +1848,7 @@ html.dk-standalone body .dk-cinema-collapsed #dkCinemaSidebar #dkSidebarServerLi
 
 /* Visible gold viewing progress on all movie and television artwork. */
 html.dk-standalone .library-card .library-progress,.dk-cinema .library-progress{height:8px!important;background:#111820!important;z-index:5!important;box-shadow:0 -1px 3px #0009;pointer-events:none}
-.library-progress>span{background:#a855f7!important;box-shadow:0 0 4px #a855f777}
+.library-progress>span{background:#d0d0d0!important;box-shadow:0 0 4px #d0d0d077}
 .dk-duplicate-dialog{width:min(850px,90vw);max-height:85vh;overflow:auto}
 .dk-duplicate-list{max-height:58vh;overflow:auto;padding:6px}
 .dk-duplicate-group{padding:10px 8px;border-bottom:1px solid #7893ad}
@@ -1866,7 +1866,7 @@ html.dk-standalone body:has(.library-shell) #libraryStatus.library-status:empty,
 html.dk-standalone body:has(.library-shell) #libraryStatus.library-status.dk-status-active{padding-bottom:22px!important;overflow:hidden}
 #libraryStatus.dk-status-active::after{
  content:"";position:absolute;bottom:0;left:0;height:6px;width:var(--dk-status-progress,32%);
- background:#a855f7;border-radius:0 3px 3px 0;box-shadow:0 0 6px #a855f766;
+ background:#d0d0d0;border-radius:0 3px 3px 0;box-shadow:0 0 6px #d0d0d066;
  animation:dk-status-activity 1.8s ease-in-out infinite alternate;
 }
 #libraryStatus.dk-status-active.dk-status-determinate::after{animation:none;transition:width .2s ease}
@@ -1972,7 +1972,7 @@ html.dk-standalone main.dk-start-active>#libraryStatus.dk-cinema-idle{display:no
 
 /* The favorite is a sibling of the full-card open button, above its hit area. */
 html.dk-standalone body .library-card>.dk-favorite-star{position:absolute;top:5px;left:5px;right:auto;z-index:12;display:grid;place-items:center;width:27px;height:27px;min-width:0;min-height:0;padding:0;margin:0;border:1px solid #fff8;border-radius:0;background:#17171cdb;color:#fff;font-size:21px;line-height:1;cursor:pointer;pointer-events:auto;box-shadow:none}
-html.dk-standalone body .library-card>.dk-favorite-star[aria-pressed="true"]{color:#a855f7;border-color:#a855f7}html.dk-standalone body .library-card>.dk-favorite-star:focus-visible{outline:2px solid white;outline-offset:2px}
+html.dk-standalone body .library-card>.dk-favorite-star[aria-pressed="true"]{color:#d0d0d0;border-color:#d0d0d0}html.dk-standalone body .library-card>.dk-favorite-star:focus-visible{outline:2px solid white;outline-offset:2px}
 
 /* Cinema previews remain within existing card geometry. */
 .dk-cinema-trailer-hover{position:absolute;inset:0;visibility:hidden;display:grid;place-items:center;background:#070709;overflow:hidden;z-index:3;pointer-events:none}
@@ -1989,7 +1989,7 @@ html.dk-standalone body .library-card>.dk-favorite-star[aria-pressed="true"]{col
 .dk-cinema-trailer-hover.dk-trailer-playing{visibility:visible}
 
 /* Library movie details only; no dashboard styling. */
-.dk-personal-movie-panel,.dk-related-movies{margin:12px 0}.dk-personal-rating{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.dk-personal-rating [data-rating]{color:#a855f7;font-size:20px;min-width:32px}.dk-related-movie-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}.dk-related-movie{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal}.dk-related-movie .helper{margin:4px 0 0}
+.dk-personal-movie-panel,.dk-related-movies{margin:12px 0}.dk-personal-rating{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.dk-personal-rating [data-rating]{color:#d0d0d0;font-size:20px;min-width:32px}.dk-related-movie-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}.dk-related-movie{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal}.dk-related-movie .helper{margin:4px 0 0}
 
 .dk-local-movie-extras{margin:12px 0}.dk-local-extra-button{display:block;margin:6px 0;text-align:left;white-space:normal}
 
@@ -2000,7 +2000,7 @@ html.dk-standalone body .library-card>.dk-favorite-star[aria-pressed="true"]{col
 .dk-library-filter-dialog{width:min(760px,92vw);max-height:88vh;overflow:auto;background:#202020;color:#fff;border:1px solid #777;padding:18px}.dk-library-filter-dialog::backdrop{background:#000a}.dk-library-filter-form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.dk-library-filter-form .select{min-width:140px;flex:1 1 170px}.dk-library-history-list{max-height:55vh;overflow:auto}.dk-library-history-row{display:flex;gap:8px;align-items:center;padding:8px;border-bottom:1px solid #555}.dk-library-history-row>div{flex:1;min-width:0}.dk-library-history-row .helper{margin:4px 0}
 
 /* Artwork dialog only; no dashboard or library card styling. */
-.dk-art-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.dk-art-comparison-panel{min-width:0;border:1px solid #777;padding:10px}.dk-art-comparison-panel h3{margin:0 0 8px}.dk-art-comparison-panel .dk-art-preview{max-height:32vh}.dk-art-comparison-panel .helper{overflow-wrap:anywhere}.dk-art-dropzone{border:1px dashed #888;padding:10px;margin:10px 0}.dk-art-dropzone p{margin:0 0 8px}.dk-art-drop-active{outline:2px solid #a855f7;outline-offset:-2px}.dk-online-art-grid[data-aspect=wide]{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}@media(max-width:520px){.dk-art-comparison{grid-template-columns:1fr}}
+.dk-art-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.dk-art-comparison-panel{min-width:0;border:1px solid #777;padding:10px}.dk-art-comparison-panel h3{margin:0 0 8px}.dk-art-comparison-panel .dk-art-preview{max-height:32vh}.dk-art-comparison-panel .helper{overflow-wrap:anywhere}.dk-art-dropzone{border:1px dashed #888;padding:10px;margin:10px 0}.dk-art-dropzone p{margin:0 0 8px}.dk-art-drop-active{outline:2px solid #d0d0d0;outline-offset:-2px}.dk-online-art-grid[data-aspect=wide]{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}@media(max-width:520px){.dk-art-comparison{grid-template-columns:1fr}}
 
 /* Match the approved Home preview arrows, without altering Home itself. */
 html.dk-standalone body .dk-shelf-scroll-wrap button.dk-shelf-scroll-arrow{box-sizing:border-box!important;display:grid;place-items:center!important;width:52px!important;min-width:52px!important;max-width:52px!important;height:52px!important;min-height:52px!important;max-height:52px!important;padding:0!important;margin:0!important;border:1px solid #ffffff40!important;border-radius:2px!important;background:#151515c9!important;background-image:none!important;color:#fff!important;box-shadow:none!important;text-shadow:none!important;line-height:1!important;touch-action:manipulation}
@@ -2048,7 +2048,7 @@ html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-epi
 
 /* Unified local film/episode information: compact primary controls, separate management and technical file dialog. */
 html body dialog.dk-unified-media-info{width:min(820px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:calc(100vh - 40px);box-sizing:border-box}
-html body dialog.dk-unified-media-info h2:first-of-type,html body .dk-discover-details-dialog .dk-discover-details-head{background:#7935b8!important;color:white!important;padding:10px 14px}
+html body dialog.dk-unified-media-info h2:first-of-type,html body .dk-discover-details-dialog .dk-discover-details-head{background:#262626!important;color:white!important;padding:10px 14px}
 html body .dk-discover-details-dialog .dk-discover-details-head h2{color:white!important}
 html.dk-standalone body:has(.library-shell) dialog.dk-unified-media-info .dk-media-detail-actions{display:flex!important;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
 html body dialog.dk-unified-media-info .dk-media-detail-actions>button,html body dialog.dk-unified-media-info .dk-detail-extra-actions>button{width:auto!important;min-width:0!important;flex:0 1 auto!important;padding:7px 12px!important;min-height:36px}
@@ -2068,10 +2068,10 @@ html.dk-standalone body .dk-cinema #dkCinemaHero .dk-hero-next.dk-hero-previous{
 
 /* Metadata activity sits above each card without changing its geometry. */
 .library-card:has(>.dk-metadata-progress){position:relative}
-.dk-metadata-progress{position:absolute;top:0;left:0;right:0;height:5px;background:#321b43;z-index:25;pointer-events:none;overflow:hidden}
-.dk-metadata-progress>span{display:block;height:100%;background:#a855f7;transition:width .18s ease}
-.dk-metadata-progress[data-state="failed"]>span{background:#c978e8}
-html body dialog.dk-unified-media-info .dk-unified-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#7935b8;color:#fff;box-sizing:border-box;width:100%;clear:both;padding:10px 14px;margin:0 0 14px}
+.dk-metadata-progress{position:absolute;top:0;left:0;right:0;height:5px;background:#222222;z-index:25;pointer-events:none;overflow:hidden}
+.dk-metadata-progress>span{display:block;height:100%;background:#d0d0d0;transition:width .18s ease}
+.dk-metadata-progress[data-state="failed"]>span{background:#e04b54}
+html body dialog.dk-unified-media-info .dk-unified-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#262626;color:#fff;box-sizing:border-box;width:100%;clear:both;padding:10px 14px;margin:0 0 14px}
 html body dialog.dk-unified-media-info .dk-unified-titlebar h2:first-of-type{flex:1;min-width:0;margin:0!important;padding:0!important;background:transparent!important;color:#fff!important;overflow-wrap:anywhere}
 html body dialog.dk-unified-media-info .dk-unified-titlebar :is(.dk-unified-title-close,.dk-movie-details-close),html body .dk-discover-details-head .dk-discover-details-close{position:static!important;flex:0 0 36px;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;display:grid;place-items:center;padding:0!important;margin:0!important;align-self:center;box-sizing:border-box;color:#fff!important}
 html body dialog.dk-unified-media-info>.dk-detail-poster:not([hidden]){float:left;margin:0 14px 8px 0}
@@ -2089,3 +2089,10 @@ html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-browse-actions>.
 html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden])){flex-wrap:nowrap;align-items:center!important;gap:8px 16px;}
 html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden]))>.dk-library-title-actions{flex:1 1 0;min-width:0;justify-content:flex-end;flex-wrap:wrap;}
 @media(max-width:520px){html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden])){flex-wrap:wrap;}}
+
+/* Full-bleed artwork within the established portrait/landscape poster box. */
+html.dk-standalone body .library-card .library-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;object-position:center!important;}
+html.dk-standalone body .library-poster{overflow:hidden;}
+html.dk-standalone body #libraryStatus.dk-status-active::after{background:#ffda36;box-shadow:0 0 6px #ffda3666;}
+html.dk-standalone body .dk-metadata-progress>span{background:#ffda36;}
+html.dk-standalone body .dk-metadata-progress[data-state="failed"]>span{background:#e04b54;}

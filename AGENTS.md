@@ -123,3 +123,7 @@ Retire the purple player-control finish in favour of the approved Black Smoked G
 
 ## Player touch and control grouping (2026-12-08)
 Owner approved Black Smoked Glass player appearance. Keep playback buttons contiguous, utilities next, complete volume group last (mute, slider, percent), in actual DOM order. Mouse wheel over volume slider adjusts 5 percentage points per vertical wheel event via existing setVolume, no window scrolling or duplicate handling; preserve native keyboard/touch inputs and existing output limit. Episode code/title same font size as show title, bold, inline with independent stars. Use at least 44px touch targets where practical, larger thumbs and unboxed accessible stars in tablet mode; retain automatic density/posture support and allow wrapping on narrow touch screens.
+
+
+## Owner visual corrections (2026-12-08)
+Default purple controls and highlights are retired programme-wide in favour of black smoked glass and silver selection/hover/focus edges. Keep explicit wallpaper choices, gold favourite/watched indicators, white search and queues, red semantic warnings. Played progress is yellow (#ffda36), glass seek thumb retained. Poster artwork must fill its entire established poster area, using cover rather than distorting aspect ratio; keep title area and watched corner unchanged. Advanced TV/Movies Filters belong in the existing browse button row, with view switches at far right; wrap only when width requires it. Preserve touch targets and layout settings.

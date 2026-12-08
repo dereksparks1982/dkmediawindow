@@ -1,10 +1,10 @@
 (()=>{"use strict";
 const key="dk-kinehall.appearance.v1",soundKey="dk-kinehall.startup-chime.v1",navKey="dk-kinehall.home-button.v1";
-const themes={metro:"Metro (Windows 8 inspired)",sapphire:"Midnight Sapphire",obsidian:"Obsidian",emerald:"Emerald Noir",violet:"Imperial Violet",purple:"DK Purple (program-wide)"};
+const themes={metro:"Metro (Windows 8 inspired)",sapphire:"Midnight Sapphire",obsidian:"Obsidian",emerald:"Emerald Noir",violet:"Imperial Violet",purple:"Black Smoked Glass"};
 const read=(k,f)=>{try{return localStorage.getItem(k)||f;}catch(_){return f;}},write=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
 const migration="dk-kinehall.metro-default.v1";if(read(migration,"")!=="yes"){write(key,"metro");write(migration,"yes");}
 const theme=()=>Object.hasOwn(themes,read(key,"purple"))?read(key,"purple"):"purple";
-const windowsMigration="dk-kinehall.windows-purple.v3";if(read(windowsMigration,"")!=="yes"){let old={};try{old=JSON.parse(read(navKey,"{}"))||{};}catch(_){}write(navKey,JSON.stringify({...old,color:"#7935b8"}));write(windowsMigration,"yes");}
+const windowsMigration="dk-kinehall.windows-purple.v3";if(read(windowsMigration,"")!=="yes"){let old={};try{old=JSON.parse(read(navKey,"{}"))||{};}catch(_){}write(navKey,JSON.stringify({...old,color:"#262626"}));write(windowsMigration,"yes");}
 // One-time program-wide palette migration. Only colour fields change.
 const purpleResetKey="dk-media-window.purple-default.v2";
 function resetPurpleColours(storage){
@@ -16,6 +16,14 @@ function resetPurpleColours(storage){
  storage.setItem(key,"purple");storage.setItem(purpleResetKey,"yes");return true;
 }
 try{resetPurpleColours(localStorage);}catch(_){}
+ // Preserve the old stored palette identifier; migrate only retired colour values.
+ try{const marker="dk-media-window.glass-migration.v1";if(localStorage.getItem(marker)!=="yes"){
+ const roots=["dk-kinehall.home.metro.v3","dk-kinehall.home.metro.v2","dk-kinehall.experimental.tiles.v1","dk-kinehall.sidebar.metro.v1","dk-kinehall.home-button.v1","dk-media-window.personalisation.player.v1","dk-media-window.personalisation.secondary.v1","dk-media-window.appearance.tokens.v1"];
+ const old=new Set(["#7935b8","#a855f7","#9659cb","#c084fc","#d8b4fe","#7436b5"]);
+ const clear=v=>{if(v&&typeof v==="object")for(const k of Object.keys(v)){if(["color","colour","background","accent","highlight","border"].includes(k)&&typeof v[k]==="string"&&old.has(v[k].toLowerCase()))delete v[k];else clear(v[k]);}};
+ for(const k of Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(k=>typeof k==="string"&&roots.some(root=>k.includes(root)))){try{const v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==="object"){clear(v);localStorage.setItem(k,JSON.stringify(v));}}catch(_){}}
+ localStorage.setItem(marker,"yes");}}catch(_){}
+
 const nav=()=>{try{const p=JSON.parse(read(navKey,"{}"));return {color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color:"",size:["small","medium","large"].includes(p.size)?p.size:"medium"};}catch(_){return {color:"",size:"medium"};}};
 function apply(){const r=document.documentElement,selected=theme();/* Purple changes colours only: retain the approved Metro geometry, menus and personalised rows. */r.dataset.dkAppearance=selected==="purple"?"metro":selected;if(selected==="purple")r.dataset.dkPalette="purple";else delete r.dataset.dkPalette;const n=nav();r.dataset.dkHomeSize=n.size;if(n.color){r.style.setProperty("--dk-home-custom",n.color);const rgb=[1,3,5].map(i=>parseInt(n.color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);r.style.setProperty("--dk-home-ink",.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?"#101722":"#ffffff");}else{r.style.removeProperty("--dk-home-custom");r.style.removeProperty("--dk-home-ink");}}
 const soundEnabled=()=>read(soundKey,"on")!=="off";let played=false,playing=false;

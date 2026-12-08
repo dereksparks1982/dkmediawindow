@@ -55,3 +55,6 @@ See [LOCAL_UPDATE.md](LOCAL_UPDATE.md). Use only maintenance/update_existing_lin
 
 ## Visual identity update (2026-12-08)
 Owner directs retirement of purple control finish in favour of the approved Black Smoked Glass tile material. First implementation targets the video player, reusing the archived button and toggle artwork. Keep existing geometry, white searches and queues, gold favourites and semantic red state indicators. Library and other surfaces follow the same visual direction when implemented; no automatic layout redesign.
+
+
+Black Smoked Glass default extends across the programme: no default purple button fill or selection edges; yellow progress, full-bleed poster artwork, white search and gold watched/favourite indicators. Advanced filter controls share the library browse row. Retain established layout and touch support.

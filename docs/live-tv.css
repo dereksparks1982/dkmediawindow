@@ -282,10 +282,10 @@ html.dk-standalone #liveTvPanel .dk-radio-autoplay[aria-pressed="false"]{backgro
 #liveTvPanel .dk-guide-video-info>strong{font-size:clamp(15px,2vw,24px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #liveTvPanel .dk-guide-video-status{font-size:13px;color:#ddd;overflow-wrap:anywhere}
 #liveTvPanel .dk-guide-video-actions{display:flex;flex-wrap:wrap;gap:5px}
-html.dk-standalone #liveTvPanel :is(.dk-classic-row,.dk-live-card).dk-station-tuned{outline:3px solid #a855f7!important;outline-offset:-3px;box-shadow:inset 5px 0 #a855f7!important}
+html.dk-standalone #liveTvPanel :is(.dk-classic-row,.dk-live-card).dk-station-tuned{outline:3px solid #d0d0d0!important;outline-offset:-3px;box-shadow:inset 5px 0 #d0d0d0!important}
 html.dk-standalone #liveTvPanel .dk-classic-row.dk-station-selected:not(.dk-station-tuned){outline:2px solid #fff!important;outline-offset:-2px}
-html.dk-standalone #liveTvPanel .dk-classic-row.dk-station-tuned .dk-classic-station{background:#30213f!important;color:#fff!important}
-html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#a855f7!important}
+html.dk-standalone #liveTvPanel .dk-classic-row.dk-station-tuned .dk-classic-station{background:#202020!important;color:#fff!important}
+html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#d0d0d0!important}
 @media(max-height:600px){#liveTvPanel .dk-guide-video-slot{width:clamp(125px,20vw,220px)}}
 
 /* App-first Radio workspace. The original TV guide and Home grid are not changed. */
@@ -298,21 +298,21 @@ html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#a855f
 #liveTvPanel.dk-radio-page>.dk-live-grid:not(.dk-classic-active):not(.dk-live-list)>.dk-radio-card{padding:12px;gap:10px;aspect-ratio:auto!important}
 #liveTvPanel.dk-radio-page .dk-radio-card .dk-live-watch{min-height:44px}
 #liveTvPanel.dk-radio-page .dk-radio-card .dk-live-save{min-height:40px;min-width:40px}
-#liveTvPanel.dk-radio-page .dk-radio-now{color:#e7d4ff!important}
+#liveTvPanel.dk-radio-page .dk-radio-now{color:#efefef!important}
 .dk-radio-recent-shelf[hidden],.dk-radio-mini[hidden]{display:none!important}
 .dk-radio-recent-shelf{padding:8px 4px 4px;min-width:0}
 .dk-radio-recent-shelf h3{font-size:16px;margin:0 0 8px;color:#f2eaff}
 .dk-radio-recent-track{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
-.dk-radio-recent-card{display:flex;flex:0 0 124px;flex-direction:column;gap:6px;align-items:stretch;text-align:left;padding:8px;background:#30213f;color:white;border:1px solid #51465b;border-radius:10px;cursor:pointer}
+.dk-radio-recent-card{display:flex;flex:0 0 124px;flex-direction:column;gap:6px;align-items:stretch;text-align:left;padding:8px;background:#202020;color:white;border:1px solid #555555;border-radius:10px;cursor:pointer}
 .dk-radio-recent-art{height:56px;display:grid;place-items:center;overflow:hidden;border-radius:6px;background:#211b29}
 .dk-radio-recent-art :is(img,svg),.dk-radio-mini-art :is(img,svg){width:100%;height:100%;object-fit:contain}
 .dk-radio-recent-card strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
-.dk-radio-mini{display:flex;flex:0 0 auto;gap:10px;align-items:center;background:#30213f;color:white;border-top:1px solid #654579;padding:10px;min-width:0}
+.dk-radio-mini{display:flex;flex:0 0 auto;gap:10px;align-items:center;background:#202020;color:white;border-top:1px solid #555555;padding:10px;min-width:0}
 .dk-radio-mini-art{width:54px;height:48px;flex:none;border-radius:8px;background:#211b29;display:grid;place-items:center;overflow:hidden}
 .dk-radio-mini-info{min-width:0;flex:1;display:grid;gap:4px}
 .dk-radio-mini-info>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dk-radio-mini-info>span{color:#dec4ff;font-size:13px}
-.dk-radio-mini-action{background:#7935b8;color:#fff;border:1px solid #a855f7;border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer;font-weight:650}
+.dk-radio-mini-info>span{color:#e5e5e5;font-size:13px}
+.dk-radio-mini-action{background:#262626;color:#fff;border:1px solid #d0d0d0;border-radius:8px;min-height:44px;padding:6px 12px;cursor:pointer;font-weight:650}
 .dk-radio-mini-action[hidden]{display:none!important}
 @media(max-width:560px){.dk-radio-mini{flex-wrap:wrap;gap:6px}.dk-radio-mini-info{flex-basis:calc(100% - 70px)}.dk-radio-mini-action{flex:1 1 auto}.dk-radio-recent-card{flex-basis:108px}}
 
@@ -324,22 +324,22 @@ html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#a855f
  grid-auto-rows:max-content;align-items:start;align-content:start;gap:16px 12px!important;padding:10px!important
 }
 .dk-radio-poster-card{position:relative;display:grid;grid-template-rows:auto 2.6em 1.3em;gap:4px;min-width:0;width:100%;box-sizing:border-box;align-self:start}
-.dk-radio-poster-face{position:relative;aspect-ratio:2/3;min-width:0;overflow:hidden;border-radius:7px;background:#211c29;border:1px solid #4d4257}
+.dk-radio-poster-face{position:relative;aspect-ratio:2/3;min-width:0;overflow:hidden;border-radius:7px;background:#211c29;border:1px solid #454545}
 .dk-radio-poster-tune{position:absolute;inset:0;display:grid!important;place-items:center;width:100%;height:100%;min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#211c29!important;color:white!important;cursor:pointer;touch-action:pan-y}
 .dk-radio-poster-art{position:absolute;inset:14% 7% 18%;display:grid;place-items:center;overflow:hidden}
 #liveTvPanel .dk-radio-poster-art :is(img,svg){display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
-.dk-radio-poster-play{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#7935b8;color:#fff;font-size:20px;padding-left:2px;box-sizing:border-box}
-#liveTvPanel .dk-radio-poster-star,#liveTvPanel .dk-radio-poster-more{position:absolute;top:6px;width:38px;height:38px;min-width:0!important;min-height:0!important;padding:0!important;display:grid!important;place-items:center;border:1px solid #9b8da9!important;border-radius:5px!important;background:#17141de8!important;color:#fff!important;font-size:24px;line-height:1;cursor:pointer}
+.dk-radio-poster-play{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#262626;color:#fff;font-size:20px;padding-left:2px;box-sizing:border-box}
+#liveTvPanel .dk-radio-poster-star,#liveTvPanel .dk-radio-poster-more{position:absolute;top:6px;width:38px;height:38px;min-width:0!important;min-height:0!important;padding:0!important;display:grid!important;place-items:center;border:1px solid #a0a0a0!important;border-radius:5px!important;background:#17141de8!important;color:#fff!important;font-size:24px;line-height:1;cursor:pointer}
 .dk-radio-poster-star{left:6px}.dk-radio-poster-more{right:6px}
-#liveTvPanel .dk-radio-poster-star[aria-pressed="true"]{color:#c084fc!important;border-color:#c084fc!important}
+#liveTvPanel .dk-radio-poster-star[aria-pressed="true"]{color:#e2e2e2!important;border-color:#e2e2e2!important}
 .dk-radio-poster-title{font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:white;overflow-wrap:anywhere}
-.dk-radio-poster-detail{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9b8d7}
-.dk-radio-poster-state{position:absolute;left:7px;bottom:calc(4.2em + 8px);background:#17141de8;color:#d8b4fe;border:1px solid #a855f7;border-radius:4px;padding:3px 5px;font-size:10px;font-weight:750;pointer-events:none}
+.dk-radio-poster-detail{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c5c5c5}
+.dk-radio-poster-state{position:absolute;left:7px;bottom:calc(4.2em + 8px);background:#17141de8;color:#ededed;border:1px solid #d0d0d0;border-radius:4px;padding:3px 5px;font-size:10px;font-weight:750;pointer-events:none}
 .dk-radio-poster-state[hidden]{display:none!important}
-.dk-radio-poster-card.dk-station-tuned .dk-radio-poster-face{outline:3px solid #a855f7;outline-offset:-3px}
-.dk-radio-poster-menu{width:min(360px,90vw);padding:16px;background:#24202c;color:white;border:1px solid #76549a;border-radius:12px;box-sizing:border-box}
+.dk-radio-poster-card.dk-station-tuned .dk-radio-poster-face{outline:3px solid #d0d0d0;outline-offset:-3px}
+.dk-radio-poster-menu{width:min(360px,90vw);padding:16px;background:#24202c;color:white;border:1px solid #626262;border-radius:12px;box-sizing:border-box}
 .dk-radio-poster-menu::backdrop{background:#0008}.dk-radio-poster-menu h3{margin:0 0 12px}
-.dk-radio-poster-menu-action{display:block;width:100%;min-height:44px;margin:6px 0;padding:8px;border:1px solid #665078;border-radius:7px;color:#fff;background:#30213f;cursor:pointer}
+.dk-radio-poster-menu-action{display:block;width:100%;min-height:44px;margin:6px 0;padding:8px;border:1px solid #555555;border-radius:7px;color:#fff;background:#202020;cursor:pointer}
 #liveTvPanel .dk-radio-recent-card{width:124px!important;min-width:124px!important;max-width:124px!important;flex:0 0 124px!important;box-sizing:border-box;overflow:hidden}
 #liveTvPanel .dk-radio-recent-art{position:relative;width:100%;height:68px;min-width:0;overflow:hidden}
 #liveTvPanel .dk-radio-recent-art :is(img,svg){position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
@@ -363,11 +363,11 @@ html.dk-standalone #liveTvPanel .dk-station-tuned .dk-station-onair{color:#a855f
 .dk-page-jump{width:min(360px,90vw)}.dk-page-jump-form{display:grid;gap:10px}
 
 /* Radio Guide: distinguish selected tile destination from confirmed playback. */
-html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-selected{outline:3px solid var(--dk-accent,#a855f7)!important;outline-offset:-3px;background:#38264b!important;}
-html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-tuned{outline:3px solid #c084fc!important;outline-offset:-3px;background:#402952!important;box-shadow:inset 6px 0 #a855f7!important;}
-html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-playing .dk-live-watch{background:#6b21a8!important;color:#fff!important;font-weight:800;}
-html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-onair{display:inline-block;margin-inline-start:.6em;color:#e9d5ff!important;font-weight:800;}
-html.dk-standalone #liveTvPanel.dk-radio-page .dk-radio-poster-state{font-weight:800;color:#fff;background:#6b21a8;}
+html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-selected{outline:3px solid var(--dk-accent,#d0d0d0)!important;outline-offset:-3px;background:#292929!important;}
+html.dk-standalone #liveTvPanel.dk-radio-page :is(.dk-radio-card,.dk-radio-poster-card).dk-station-tuned{outline:3px solid #e2e2e2!important;outline-offset:-3px;background:#303030!important;box-shadow:inset 6px 0 #d0d0d0!important;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-playing .dk-live-watch{background:#393939!important;color:#fff!important;font-weight:800;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-station-onair{display:inline-block;margin-inline-start:.6em;color:#f0f0f0!important;font-weight:800;}
+html.dk-standalone #liveTvPanel.dk-radio-page .dk-radio-poster-state{font-weight:800;color:#fff;background:#393939;}
 
 /* Radio mini-player only: complete station text, with its own favourite. */
 #liveTvPanel .dk-radio-mini-left .dk-radio-mini-info{flex:0 1 auto;min-width:0}
