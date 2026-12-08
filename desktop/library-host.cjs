@@ -11,7 +11,7 @@ const VERSION="1.292.0";
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
 let isoJob=null;
-const isoTool="/usr/bin/bsdtar";
+const isoTool=path.join(app.getAppPath(),"bin","bsdtar");
 function isoCancel(){if(!isoJob)return false;isoJob.controller.abort();return true;}
 function isoStatus(){return {available:executableExists(isoTool),busy:!!isoJob,phase:isoJob?.phase||"Ready"};}
 function isoAssert(job){if(job.controller.signal.aborted)throw Error("ISO operation cancelled");}
@@ -26,7 +26,7 @@ async function isoHeader(file){
 function isoRun(job,args,{discard=false}={}){
  isoAssert(job);
  return new Promise((resolve,reject)=>{
-  const {spawn}=require("node:child_process"),child=spawn(isoTool,args,{shell:false,stdio:["ignore",discard?"ignore":"pipe","pipe"],signal:job.controller.signal});
+  const {spawn}=require("node:child_process"),child=spawn(isoTool,args,{env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib")},shell:false,stdio:["ignore",discard?"ignore":"pipe","pipe"],signal:job.controller.signal});
   let out=[],size=0,err="",settled=false;
   const finish=(e,value)=>{if(settled)return;settled=true;clearTimeout(timer);e?reject(e):resolve(value);};
   const timer=setTimeout(()=>{child.kill("SIGKILL");finish(Error("ISO operation timed out"));},2*60*60*1000);timer.unref?.();
@@ -55,7 +55,7 @@ async function isoDigest(file,job){
 async function isoAction(event,action,options){
  if(!["create","inspect","extract","verify"].includes(action))throw Error("Unknown ISO operation");
  if(isoJob)throw Error("Another ISO operation is running");
- if(!executableExists(isoTool))throw Error("ISO engine unavailable: install Ubuntu libarchive-tools");
+ if(!executableExists(isoTool))throw Error("Bundled ISO engine unavailable");
  const expected=String(options?.expected||"").trim().toLowerCase();if(expected&&!/^[a-f0-9]{64}$/.test(expected))throw Error("Expected checksum must be 64 hexadecimal characters");
  const label=String(options?.label||"DK_KINEHALL").trim().toUpperCase().replace(/[^A-Z0-9_]/g,"_").slice(0,32)||"DK_KINEHALL";
  const job={owner:event.sender.id,controller:new AbortController(),phase:"Choosing files"};isoJob=job;let staging=null;
@@ -2326,8 +2326,8 @@ for start in range(0,len(lines),32):
 `;
 function translationPaths(pair){
   if(!["en-ru","ru-en","en-ar","ar-en","ru-ar","ar-ru"].includes(pair))throw Error("Unsupported translation direction");
-  const root=path.join(process.env.XDG_DATA_HOME||path.join(app.getPath("home"),".local","share"),"dk-kinehall","translation-runtime");
-  const python=path.join(root,"bin","python3");
+  const root=path.join(app.getAppPath(),"translation-runtime");
+  const python=path.join(app.getAppPath(),"bin","python3");
   const model=path.join(root,"models",pair);
   const ready=[path.join(root,"READY.json"),python,path.join(model,"model","model.bin"),path.join(model,"source.model"),path.join(model,"target.model")].every(p=>fs.existsSync(p));
   return {python,model,ready};
@@ -2346,7 +2346,7 @@ function translateLocal(event,pair,lines,ticket){
       throw Error("Invalid subtitle translation input");
   return new Promise((resolve,reject)=>{
     const child=spawn(runtime.python,["-I","-c",translationWorker,runtime.model],{
-      shell:false,stdio:["pipe","pipe","pipe"],env:{...process.env,LD_LIBRARY_PATH:"",PYTHONNOUSERSITE:"1",OMP_NUM_THREADS:"2",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1"}
+      shell:false,stdio:["pipe","pipe","pipe"],env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib"),PYTHONNOUSERSITE:"1",OMP_NUM_THREADS:"2",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1"}
     });
     const job={child};translationJob=job;
     let pending="",result=[],failed=false,totalBytes=0;
@@ -2786,7 +2786,7 @@ function generateVoiceover(event,pair,rows,ticket,profile="default",progressive=
   return new Promise((resolve,reject)=>{
     let child;
     try{child=spawn(runtime.python,["-I","-c",voiceoverWorker,runtime.model,JSON.stringify(runtime.voices),output,progressive?"1":"0"],{
-      shell:false,stdio:["pipe","pipe","pipe"],env:{...process.env,LD_LIBRARY_PATH:"",PYTHONNOUSERSITE:"1",OMP_NUM_THREADS:"2",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1"}
+      shell:false,stdio:["pipe","pipe","pipe"],env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib"),PYTHONNOUSERSITE:"1",OMP_NUM_THREADS:"2",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1"}
     });}catch(error){fs.rmSync(dir,{recursive:true,force:true});reject(error);return;}
     const preview={dir,output,ticket,size:0,token:randomBytes(24).toString("hex"),streams:new Set(),exporting:false,discarded:false,complete:false,chunks:new Map()};
     const job={child,cancelled:false,preview,progressive,priorityIndex:Math.floor(position/30)};voiceoverJob=job;
@@ -2841,7 +2841,7 @@ function generateVoiceover(event,pair,rows,ticket,profile="default",progressive=
 let asrJob=null;
 const ASR_LIMIT=10800,ASR_BYTES=8*1024*1024;
 function asrPaths(){
-  const root=path.join(process.env.XDG_DATA_HOME||path.join(app.getPath("home"),".local","share"),"dk-kinehall","speech-runtime");
+  const root=path.join(app.getAppPath(),"speech-runtime");
   const cli=path.join(root,"bin","whisper-cli"),model=path.join(root,"models","ggml-base.bin");
   const ffmpeg=path.join(app.getAppPath(),"bin","ffmpeg"),ffprobe=path.join(app.getAppPath(),"bin","ffprobe");
   let ready=false;
@@ -3161,8 +3161,8 @@ rows.sort(key=lambda r:r[0])
 print(json.dumps({"rows":rows,"unassigned":unassigned},separators=(",",":")),flush=True)
 `;
 function diarizationPaths(){
-  const base=path.join(process.env.XDG_DATA_HOME||path.join(app.getPath("home"),".local","share"),"dk-kinehall","translation-runtime");
-  const python=path.join(base,"bin","python3"),root=path.join(base,"diarization");
+  const base=path.join(app.getAppPath(),"translation-runtime");
+  const python=path.join(app.getAppPath(),"bin","python3"),root=path.join(base,"diarization");
   const ffmpeg=path.join(app.getAppPath(),"bin","ffmpeg"),ffprobe=path.join(app.getAppPath(),"bin","ffprobe");
   let ready=false;
   try{
@@ -3490,7 +3490,7 @@ function viewerProcessRecord(){
 const networkDiagPort=8097;
 let networkDiagBusy=false;
 function networkDiagTool(){
- for(const file of [path.join(app.getAppPath(),"bin","tshark"),"/usr/bin/tshark","/usr/local/bin/tshark"]){
+ for(const file of [path.join(app.getAppPath(),"bin","tshark")]){
   try{fs.accessSync(file,fs.constants.X_OK);if(fs.statSync(file).isFile())return file;}catch(_){}
  }
  return null;
@@ -3727,7 +3727,7 @@ function jfSync(refresh=false){
 }
 async function jfStart(){
   if(jfStarting||jfStopping||jfClosing||jfState||!jfEnabled()||jellyfinConfig()||process.platform!=="linux")return;
-  const executable=path.join(app.getPath("home"),".local","share","dk-kinehall","jellyfin","runtime","jellyfin");
+  const executable=path.join(app.getAppPath(),"jellyfin","runtime","jellyfin");
   try{fs.accessSync(executable,fs.constants.X_OK);}catch(_){return;}
   jfStarting=true;let state=null,unlock=null;
   try{
@@ -3872,7 +3872,7 @@ async function jfDiagnostics(){
  const state=jfState,external=!!jellyfinConfig(),enabled=jfEnabled(),alive=!!jfAlive(state);
  facts.enabled=enabled;facts.external=external;facts.runningProcess=alive;facts.port=alive?state.port:null;
  facts.folderCount=getLibrarySources().length;
- const executable=path.join(app.getPath("home"),".local","share","dk-kinehall","jellyfin","runtime","jellyfin");
+ const executable=path.join(app.getAppPath(),"jellyfin","runtime","jellyfin");
  function executableExists(file){try{fs.accessSync(file,fs.constants.X_OK);return fs.statSync(file).isFile();}catch(_){return false;}}
  facts.runtimeExecutable=executableExists(executable);
  add("runtime",external?"information":facts.runtimeExecutable?"passed":"problem",facts.runtimeExecutable);
@@ -6128,7 +6128,7 @@ except Exception as e:
 let foreignAddonChain=Promise.resolve();
 function foreignAddonAction(action,arg=""){
   const task=foreignAddonChain.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
-    require("node:child_process").execFile("/usr/bin/python3",["-I","-c",foreignAddonWorker,path.join(app.getPath("userData"),"foreign-addons-v1"),action,arg],{maxBuffer:16*1024*1024,timeout:120000},(error,out)=>{
+    require("node:child_process").execFile(path.join(app.getAppPath(),"bin","python3"),["-I","-c",foreignAddonWorker,path.join(app.getPath("userData"),"foreign-addons-v1"),action,arg],{maxBuffer:16*1024*1024,timeout:120000},(error,out)=>{
       if(error)return reject(Error("Add-on package operation failed"));
       try{const report=JSON.parse(out);if(report.error)reject(Error(report.error));else resolve(report);}catch(e){reject(e);}
     });
@@ -6305,7 +6305,7 @@ function startLuaExtension(source,name,installedId=null,packageData=null){
   const packageDir=pkg?fs.mkdtempSync(path.join(app.getPath("temp"),"dk-lua-package-")):null;
   const cleanPackage=()=>{if(packageDir)try{fs.rmSync(packageDir,{recursive:true,force:true});}catch(_){}};
   if(packageDir)env.DK_LUA_PACKAGE_DIR=packageDir;
-  let child;try{child=spawn("/usr/bin/python3",["-I",worker],{shell:false,stdio:["pipe","pipe","pipe"],env});}catch(error){cleanPackage();throw error;}
+  let child;try{child=spawn(path.join(app.getAppPath(),"bin","python3"),["-I",worker],{shell:false,stdio:["pipe","pipe","pipe"],env});}catch(error){cleanPackage();throw error;}
   const session={id:randomBytes(16).toString("hex"),installedId,child,busy:true,title:String(name||"Lua"),author:"",version:"",menu:new Map(),dialogs:new Map(),dialogSerial:0,capabilities:new Set(),pendingEvents:new Map(),stopping:false,message:"",waitTimer:null,waitResolve:null,stopTimer:null};
   luaExtensions.set(session.id,session);luaLastError="";
   const finish=error=>{
@@ -6352,7 +6352,7 @@ function tabletPosture(){
   const finish=value=>{if(done)return;done=true;clearTimeout(timer);postureCache=value;postureAt=Date.now();resolve(value);};
   const unknown=()=>finish({mode:"unknown",source:"native-unavailable"});
   try{
-   child=spawn("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","tablet-posture.py")],{stdio:["ignore","pipe","ignore"],windowsHide:true});
+   child=spawn(path.join(app.getAppPath(),"bin","python3"),["-I",path.join(app.getAppPath(),"docs","tablet-posture.py")],{stdio:["ignore","pipe","ignore"],windowsHide:true});
    timer=setTimeout(()=>{child.kill("SIGKILL");unknown();},1500);
    child.stdout.setEncoding("utf8");child.stdout.on("data",chunk=>{output+=chunk;if(output.length>2048){child.kill("SIGKILL");unknown();}});
    child.once("error",unknown);

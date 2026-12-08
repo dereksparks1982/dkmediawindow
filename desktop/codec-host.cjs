@@ -107,7 +107,7 @@ async function nativeBlurayDirectory(source,playlist=-1){
  if(!source?.bluray||process.platform!=="linux")return [];
  try{
   verifyDVD(source);
-  const rows=JSON.parse(await processOutput("/usr/bin/python3",["-I","-c",blurayDirectoryPython,source.path,path.join(app.getAppPath(),"lib"),String(playlist)],30000,1024*1024));
+  const rows=JSON.parse(await processOutput(binary("python3"),["-I","-c",blurayDirectoryPython,source.path,path.join(app.getAppPath(),"lib"),String(playlist)],30000,1024*1024));
   verifyDVD(source);return normalizeNativeBluray(rows);
  }catch(_){return [];}
 }
@@ -323,7 +323,7 @@ async function dvdNativeDirectory(source,menus=false){
  if(source.folder||source.bluray||source.audioCD||source.legacyVideoCD||process.platform!=="linux")return {titles:[],menus:[]};
  try{
   verifyDVD(source);
-  const raw=JSON.parse(await processOutput("/usr/bin/python3",["-I","-c",dvdIFOPython,source.path,path.join(app.getAppPath(),"lib"),menus?"menus":"titles"],menus?30000:12000,4*1024*1024));
+  const raw=JSON.parse(await processOutput(binary("python3"),["-I","-c",dvdIFOPython,source.path,path.join(app.getAppPath(),"lib"),menus?"menus":"titles"],menus?30000:12000,4*1024*1024));
   verifyDVD(source);
   const titles=typeof raw?.titles==="string"&&raw.titles.length<=4096?dvdTitleTable(Buffer.from(raw.titles,"base64")):[],rows=[];
   if(menus&&Array.isArray(raw?.menus))for(const item of raw.menus.slice(0,100)){
@@ -388,7 +388,7 @@ async function readCDText(source){
   if(!source?.audioCD||process.platform!=="linux")return {};
   try{
     verifyDVD(source);
-    const result=JSON.parse(await processOutput("/usr/bin/python3",["-I","-c",cdTextPython,source.path,path.join(app.getAppPath(),"lib")],12000,128*1024));
+    const result=JSON.parse(await processOutput(binary("python3"),["-I","-c",cdTextPython,source.path,path.join(app.getAppPath(),"lib")],12000,128*1024));
     return result&&typeof result==="object"&&!Array.isArray(result)?result:{};
   }catch(_){return {};}
 }
@@ -720,7 +720,7 @@ function closeDVDVM(){
  try{s.child.kill("SIGKILL");}catch(_){}
 }
 function nativeDVDVM(source,owner){
- const child=spawn("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs",source.bluray?"bluray-hdmv-session.py":"dvdnav-session.py"),source.path,path.join(app.getAppPath(),"lib"),binary("ffmpeg")],{stdio:["pipe","pipe","pipe"],env:codecEnvironment(),windowsHide:true});
+ const child=spawn(binary("python3"),["-I",path.join(app.getAppPath(),"docs",source.bluray?"bluray-hdmv-session.py":"dvdnav-session.py"),source.path,path.join(app.getAppPath(),"lib"),binary("ffmpeg")],{stdio:["pipe","pipe","pipe"],env:codecEnvironment(),windowsHide:true});
  const s={source,owner,child,pending:null,buffer:"",idle:null,timer:null};dvdVM=s;
  const fail=()=>{if(dvdVM===s)closeDVDVM();};
  child.once("error",fail);child.once("exit",fail);child.stdin.on("error",fail);child.stderr.resume();
@@ -809,6 +809,7 @@ function opticalX11Ready(platform,env){
 function opticalRuntimeEnv(){
  const env={...process.env,LC_ALL:"C"};
  for(const key of ["LD_PRELOAD","LD_AUDIT","LD_LIBRARY_PATH","VLC_PLUGIN_PATH","VLC_DATA_PATH","PYTHON_VLC_LIB_PATH","PYTHON_VLC_MODULE_PATH","PYTHONPATH","PYTHONHOME"])delete env[key];
+ env.LD_LIBRARY_PATH=path.join(app.getAppPath(),"lib");
  return env;
 }
 let opticalProbe=null;
@@ -817,7 +818,7 @@ async function continuousDiscProbe(event){
  if(!opticalX11Ready(process.platform,process.env))return {available:false,reason:"Continuous optical playback requires Linux X11."};
  if(!opticalProbe)opticalProbe=(async()=>{
   try{
-   const output=await processOutput("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),"--probe"],8000,8192,opticalRuntimeEnv());
+   const output=await processOutput(binary("python3"),["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),"--probe"],8000,8192,opticalRuntimeEnv());
    const msg=JSON.parse(output);
    if(msg.ok!==true)return {available:false,reason:String(msg.error||"LibVLC initialization failed").slice(0,240)};
    const r=msg.result;
@@ -841,7 +842,7 @@ async function continuousDiscStart(event,id,rect){
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
  // Use the same isolated system library environment as preflight.
  const env=opticalRuntimeEnv();
- const child=spawn("/usr/bin/python3",["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.bluray?"bluray":"dvdnav",source.path,String(xid)],{stdio:["pipe","pipe","pipe"],env,shell:false});
+ const child=spawn(binary("python3"),["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.bluray?"bluray":"dvdnav",source.path,String(xid)],{stdio:["pipe","pipe","pipe"],env,shell:false});
  const s={child,source,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
  continuousDisc=s;
  const fail=()=>{if(continuousDisc===s)closeContinuousDisc();};
@@ -1802,7 +1803,7 @@ async function systemBlurayCapabilities(event,id){
  try{
   verifyDVD(source);
   // Empty search directory forces the shared capability probe to use the system library, never the private decoder bundle.
-  const raw=await processOutput("/usr/bin/python3",["-I","-c",blurayCapabilitiesPython,source.path,"/dev/null"],15000,8192,opticalRuntimeEnv());
+  const raw=await processOutput(binary("python3"),["-I","-c",blurayCapabilitiesPython,source.path,"/dev/null"],15000,8192,opticalRuntimeEnv());
   if(!onlyWindow(event))return null;
   verifyDVD(source);return normalizeBlurayCapabilities(JSON.parse(raw));
  }catch(_){return null;}finally{opticalDiscChecks.delete(source);}
@@ -1815,7 +1816,7 @@ async function blurayCapabilities(id){
  blurayCapabilitiesBusy=true;
  try{
   verifyDVD(source);
-  const result=JSON.parse(await processOutput("/usr/bin/python3",["-I","-c",blurayCapabilitiesPython,source.path,path.join(app.getAppPath(),"lib")],15000,8192));
+  const result=JSON.parse(await processOutput(binary("python3"),["-I","-c",blurayCapabilitiesPython,source.path,path.join(app.getAppPath(),"lib")],15000,8192));
   verifyDVD(source);return normalizeBlurayCapabilities(result);
  }finally{blurayCapabilitiesBusy=false;}
 }

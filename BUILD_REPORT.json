@@ -1,0 +1,10 @@
+{
+  "missing": [],
+  "archive_sha256": "8974155ca2608a751aa567448802abb4e9b95c635e20edca57ae6617ef90a938",
+  "status": "candidate only; graphical acceptance and complete redistribution licence review required",
+  "distribution_approved": false,
+  "publication_blockers": [
+    "Clean supported Linux installation with no previously installed optional engines",
+    "Redistribution and corresponding-source review of native libraries, models and artwork"
+  ]
+}
