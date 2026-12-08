@@ -4633,7 +4633,7 @@ function verifyProfessionalAudio(probe,plan){
 
 function conversionTimecodeProbe(file){
  return new Promise((resolve,reject)=>{
-  audioExtractChild=require("node:child_process").execFile(path.join(app.getAppPath(),"bin","ffprobe"),["-v","error","-protocol_whitelist","file","-format_whitelist","mov,matroska,webm,avi,asf,mpeg,mpegts,flv,ogg,mxf,rm,dv,gxf,lxf,nut,wtv,flic,h264,hevc,vc1,mpegvideo,ivf,roq,ser,fits,apng,gif,aiff,au,caf,ac3,wv,tta,mp3,wav,eac3,gsm,g722,codec2,mjpeg,dts,mlp,truehd,aptx,aptx_hd,flac,adx,alp,apm,argo_asf,voc,mmf,rso,sox,w64,ircam,ast,sbc,g723_1,loas,kvag,spdif","-show_format","-show_streams","-of","json",file],{env:tvCodecEnv(),timeout:30000,maxBuffer:4*1024*1024},(err,out)=>{if(err)return reject(Error("Timecode inspection failed"));try{resolve(JSON.parse(out));}catch(e){reject(e);}});
+  audioExtractChild=require("node:child_process").execFile(path.join(app.getAppPath(),"bin","ffprobe"),["-v","error","-protocol_whitelist","file","-format_whitelist","mov,matroska,webm,avi,asf,mpeg,mpegts,flv,ogg,mxf,rm,dv,gxf,lxf,nut,wtv,flic,h264,hevc,vc1,mpegvideo,ivf,obu,roq,ser,fits,apng,gif,aiff,au,caf,ac3,wv,tta,mp3,wav,eac3,gsm,g722,codec2,mjpeg,dts,mlp,truehd,aptx,aptx_hd,flac,adx,alp,apm,argo_asf,voc,mmf,rso,sox,w64,ircam,ast,sbc,g723_1,loas,kvag,spdif","-show_format","-show_streams","-of","json",file],{env:tvCodecEnv(),timeout:30000,maxBuffer:4*1024*1024},(err,out)=>{if(err)return reject(Error("Timecode inspection failed"));try{resolve(JSON.parse(out));}catch(e){reject(e);}});
  });
 }
 
@@ -4782,6 +4782,7 @@ const expandedAudioConversionProfiles={
  }
 };
 const historicalConversionProfiles={
+ "es_av1_obu":{"ext":"obu","muxer":"obu","encoder":"libaom-av1","codec":"av1","pixel":"yuv420p","demuxer":"obu","extra":["-cpu-used","6","-crf","30","-b:v","0"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"ivf_av1":{"ext":"ivf","muxer":"ivf","encoder":"libaom-av1","codec":"av1","pixel":"yuv420p","demuxer":"ivf","extra":["-cpu-used","6","-crf","30","-b:v","0"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"ivf_vp8":{"ext":"ivf","muxer":"ivf","encoder":"libvpx","codec":"vp8","pixel":"yuv420p","demuxer":"ivf","extra":["-deadline","good","-cpu-used","4","-crf","15","-b:v","2M"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"ivf_vp9":{"ext":"ivf","muxer":"ivf","encoder":"libvpx-vp9","codec":"vp9","pixel":"yuv420p","demuxer":"ivf","extra":["-deadline","good","-cpu-used","4","-crf","32","-b:v","0"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},
  "es_mjpeg":{"ext":"mjpg","muxer":"mjpeg","encoder":"mjpeg","codec":"mjpeg","pixel":"yuvj420p","demuxer":"mjpeg","extra":["-q:v","4"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"es_mpeg1":{"ext":"m1v","muxer":"mpeg1video","encoder":"mpeg1video","codec":"mpeg1video","pixel":"yuv420p","demuxer":"mpegvideo","extra":["-r","25","-q:v","4"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"es_mpeg2":{"ext":"m2v","muxer":"mpeg2video","encoder":"mpeg2video","codec":"mpeg2video","pixel":"yuv420p","demuxer":"mpegvideo","extra":["-r","25","-q:v","4"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"es_h264":{"ext":"h264","muxer":"h264","encoder":"libx264","codec":"h264","pixel":"yuv420p","demuxer":"h264","extra":["-preset","fast","-crf","23"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},"es_hevc":{"ext":"hevc","muxer":"hevc","encoder":"libx265","codec":"hevc","pixel":"yuv420p","demuxer":"hevc","extra":["-preset","fast","-crf","23","-x265-params","pools=1:frame-threads=1:log-level=error"],"videoOnly":true,"verifyAll":true,"verifyPixel":true},
  "wmv1":{"ext":"wmv","muxer":"asf","encoder":"wmv1","codec":"wmv1","pixel":"yuv420p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
  "svq1":{"ext":"mov","muxer":"mov","encoder":"svq1","codec":"svq1","pixel":"yuv410p","audio":"pcm_s16le","extra":[],"verifyAll":true,"verifyPixel":true},
@@ -5329,7 +5330,7 @@ async function extractAudio(event,format,profile={},id){
   if(copy){const muxer=videoFormats[format][0];options=["-map","0:V:0","-map","0:a?","-map","0:s?","-c","copy","-map_metadata","0","-map_chapters","0",...(["mp4","mov"].includes(format)?["-movflags","+faststart"]:[]),"-f",muxer];}
   let flicTrack="0:V:0";
   if(flic&&selection){const index=Number(profile.videoTrack??-1),track=index===-1?selection.tracks.find(st=>st.type==="video"):selection.tracks.find(st=>st.type==="video"&&st.index===index);if(!track)throw Error("No selected video track");flicTrack="0:"+track.index;}
-  if(selection&&!flic){if(historical?.muxer==="dv"&&Number(profile.audioTrack)===-3)throw Error("DV preset accepts a single stereo audio track");options=conversionTrackOptions(selection,profile,video,format,options,copy);}
+  if(selection&&!flic){if(historical?.muxer==="dv"&&Number(profile.audioTrack)===-3)throw Error("DV preset accepts a single stereo audio track");options=conversionTrackOptions(selection,historical?.videoOnly?{...profile,audioTrack:-2,subtitleTrack:-2}:profile,video,format,options,copy);}
   const results=[];
   for(const [index,job] of jobs.entries()){
    if(jfClosing||conversionJob.cancelled)break;

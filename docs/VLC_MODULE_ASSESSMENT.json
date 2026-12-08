@@ -28,9 +28,10 @@
     "status": "partial",
     "evidence": [
       "desktop/tests/broadcast-network.cjs",
-      "desktop/tests/vlc-srt-output.cjs"
+      "desktop/tests/vlc-srt-output.cjs",
+      "desktop/codec-host.cjs"
     ],
-    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified."
+    "notes": "Existing broadcast-worker integration harness; protocol-specific output configuration and actual receiver compatibility remain open. Shared broadcast output inventory validation added; receiver operation remains unverified. Single-file MJPEG HTTP response now advertises the actual multipart type and boundary, including HEAD."
   },
   "access_output_livehttp": {
     "status": "research",
@@ -211,7 +212,7 @@
       "docs/player.js",
       "desktop/tests/vlc-native-format-batch.cjs"
     ],
-    "notes": "Optional libaom AV1 MKV encode preset and native software decoder fallback; requires runtime encoder/decoder availability. Source integration and system FFmpeg format fixtures are not installed DK verification."
+    "notes": "Optional libaom AV1 MKV encode preset and native software decoder fallback; requires runtime encoder/decoder availability. Source integration and system FFmpeg format fixtures are not installed DK verification. Added optional AV1 low-overhead OBU and IVF export through libaom, with inventory gating and full decode and codec/pixel checks."
   },
   "araw": {
     "status": "partial",
@@ -1318,7 +1319,7 @@
       "desktop/codec-host.cjs",
       "docs/player.js"
     ],
-    "notes": "Implemented HTTP multipart Motion JPEG output via FFmpeg mpjpeg, fixed boundary, local IPv4 listener, existing receiver caps and authenticated-by-random-route media selection. Single local video, no audio, bounded 720p/10 fps. Scheduled single-file channels and profile settings supported. Installed runtime and VLC interoperability not verified."
+    "notes": "Implemented HTTP multipart Motion JPEG output via FFmpeg mpjpeg, fixed boundary, local IPv4 listener, existing receiver caps and authenticated-by-random-route media selection. Single local video, no audio, bounded 720p/10 fps. Scheduled single-file channels and profile settings supported. Installed runtime and VLC interoperability not verified. Corrected actual single-file GET/HEAD response MIME type and boundary and added encoder availability preflight; installed interoperability still unverified."
   },
   "mux_ogg": {
     "status": "partial",
@@ -1461,11 +1462,13 @@
     "notes": "Alternate FFmpeg packaging target: ac3/eac3. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Added native 5.1 surround encoding profiles with exact output layout/rate checks and system FFmpeg synthetic decode evidence; installed verification and independent VLC module equivalence remain open."
   },
   "packetizer_av1": {
-    "status": "research",
+    "status": "partial",
     "evidence": [
-      "maintenance/prepare_desktop_codecs.py"
+      "maintenance/prepare_desktop_codecs.py",
+      "desktop/library-host.cjs",
+      "docs/player.js"
     ],
-    "notes": "Alternate FFmpeg packaging target: av1. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness."
+    "notes": "Alternate FFmpeg packaging target: av1. Source declares the relevant inventory requirement; actual installed presence, decode and VLC-specific module equivalence are unverified. Decoder inventory does not establish packetizer behavior, timestamp handling or bitstream correctness. Added native AV1 low-overhead OBU and IVF video-only export through libaom and FFmpeg with runtime inventory gating, full decoding and codec/pixel verification before publication. This is a partial alternate output path, not an independent VLC packetizer; installed runtime unverified."
   },
   "packetizer_copy": {
     "status": "partial",
@@ -2291,9 +2294,11 @@
   "vpx": {
     "status": "partial",
     "evidence": [
-      "desktop/tests/codec-policy.cjs"
+      "desktop/tests/codec-policy.cjs",
+      "desktop/library-host.cjs",
+      "docs/player.js"
     ],
-    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
+    "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified. Added optional VP8 and VP9 video-only IVF export, with inventory gating and full decode and codec/pixel checks."
   },
   "wall": {
     "status": "partial",

@@ -2643,6 +2643,10 @@ function broadcastOutputAvailable(destination,muxers,protocols){
 async function broadcastOutputPreflight(destination){
  const [muxers,protocols]=await Promise.all(["-muxers","-protocols"].map(option=>processOutput(binary("ffmpeg"),["-hide_banner",option],8000)));
  if(!broadcastOutputAvailable(destination,muxers,protocols))throw Error("Bundled stream output is unavailable");
+ if(destination.protocol==="mjpeg"){
+  const encoders=await processOutput(binary("ffmpeg"),["-hide_banner","-encoders"],8000);
+  if(!/^\s*V[A-Z.]{5}\s+mjpeg\s/m.test(encoders))throw Error("Bundled Motion JPEG encoder unavailable");
+ }
 }
 function broadcastSnapshot(job=broadcast){
  if(!job)return {phase:"idle"};
@@ -3012,7 +3016,7 @@ async function serveBroadcastHTTP(job,source,args,identity){
  const listener=http.createServer(async(req,res)=>{
   if(req.url!==job.destination.route||!["GET","HEAD"].includes(req.method)){res.writeHead(404);res.end();return;}
   if(!["waiting","sending"].includes(job.phase)||!ownsBroadcast(job)){res.writeHead(503);res.end();return;}
-  const headers={"Content-Type":"video/mp2t","Cache-Control":"no-store","Accept-Ranges":"none"};
+  const headers={"Content-Type":job.destination.protocol==="mjpeg"?"multipart/x-mixed-replace; boundary=dkframe":"video/mp2t","Cache-Control":"no-store","Accept-Ranges":"none","X-Content-Type-Options":"nosniff"};
   if(req.method==="HEAD"){res.writeHead(200,headers);res.end();return;}
   if(req.headers.range&&!/^bytes=0-$/.test(req.headers.range)){res.writeHead(416);res.end();return;}
   if(job.httpClients.size>=4||allBroadcasts().reduce((sum,j)=>sum+(j.httpClients?.size||0),0)>=4){res.writeHead(503,{"Retry-After":"3"});res.end();return;}
