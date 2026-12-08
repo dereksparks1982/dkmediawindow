@@ -36,7 +36,7 @@
  html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions,.playback-settings-panel,dialog,.screen .controls) :is(button,a.btn,summary.icon-btn):not(:is(:disabled,.dk-colour-preset,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-chapter-marker,.item-play,.remove,.queue-grip)):is(:hover,:focus-visible,[aria-pressed="true"],[aria-expanded="true"]){
   outline:1px solid #e1e1e1!important;outline-offset:-3px!important;
  }
- html.dk-standalone body:has(#page-player) .screen .controls :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important}
+ html.dk-standalone body:has(#page-player) .screen .controls #mute.is-muted{color:#ff5555!important}
  html.dk-standalone body:has(#page-player) .screen .controls #mute:not(.is-muted){color:#fff!important}
  html.dk-standalone body:has(#page-player) .screen .controls .volume #volumeValue{color:#fff!important}
  html.dk-standalone body:has(#page-player) .screen .controls #recordVideo,
@@ -188,7 +188,7 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
   opacity:.32;mix-blend-mode:screen;
  }
  /* Semantic states and original text/icons are kept independently. */
- html.dk-standalone #screenControls .buttons-row :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important;}
+ html.dk-standalone #screenControls .buttons-row #mute.is-muted{color:#ff5555!important;}
  html.dk-standalone #screenControls .buttons-row #mute:not(.is-muted){color:white!important;}
  }
 }
@@ -215,5 +215,14 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
   top:auto!important;
   bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + var(--dk-fullscreen-control-lift,0px))!important;
   box-sizing:border-box!important;
+ }
+}
+
+/* Fullscreen transport is inset from the visible picture, not the letterbox.
+   Play/Pause remains white whether playing, paused, hovered or focused. */
+@layer dk-semantic-controls {
+ @media(forced-colors:none){
+ html.dk-standalone body:has(#page-player) .screen #screenControls #playPause.icon-btn,
+ html.dk-standalone body:has(#page-player) .screen #screenControls #playPause.icon-btn:is(.is-playing,:hover,:active,:focus-visible){color:#fff!important;}
  }
 }

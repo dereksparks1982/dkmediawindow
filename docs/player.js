@@ -9971,7 +9971,12 @@
   const keepFullscreenControlsInView=()=>{
     const full=screen.classList.contains("desktop-fullscreen")||document.fullscreenElement===screen;
     const viewportBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
-    const lift=full?Math.max(0,Math.ceil(screen.getBoundingClientRect().bottom-viewportBottom)):0;
+    // Letterboxed video can end well above the fullscreen window's edge.
+    // Anchor the WHOLE seek/transport group to the actual visible picture.
+    const screenBottom=screen.getBoundingClientRect().bottom;
+    const picture=full?normalPictureBounds():null;
+    const visibleBottom=Math.min(screenBottom,viewportBottom,picture?.bottom??screenBottom);
+    const lift=full?Math.max(0,Math.ceil(screenBottom-visibleBottom)):0;
     const value=lift+"px";
     if(screen.style.getPropertyValue("--dk-fullscreen-control-lift")!==value)screen.style.setProperty("--dk-fullscreen-control-lift",value);
   };
@@ -10029,6 +10034,7 @@
   media.textTracks?.addEventListener?.("change",queueSubtitleLayout);
   media.textTracks?.addEventListener?.("addtrack",refreshSubtitlePosition);
   media.addEventListener("loadedmetadata",refreshSubtitlePosition);
+  media.addEventListener("resize",queueSubtitleLayout);
   const applySubtitleStyle=()=>{
     cueStyle.textContent=window.DKSubtitleText?.appearanceCSS(subtitleStyle)||"";
     refreshSubtitlePosition();
