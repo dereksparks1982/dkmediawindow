@@ -29,7 +29,7 @@ See the [Linux installation guide](docs/PORTABLE_LINUX.md). A fully verified fre
 bash -c 'set -o pipefail; curl -fsSL https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/main/maintenance/update_existing_linux.sh | bash'
 ```
 
-The updater handles shutdown, backup, synchronisation and restart of an existing installation.
+The maintainer updater installs an approved complete published runtime, handles shutdown, backup and restart, and leaves the existing installation unchanged if no approved payload is available.
 
 ## Getting started
 
