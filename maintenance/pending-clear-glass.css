@@ -1,0 +1,194 @@
+/* DK Media Window — owner-approved Black Smoked Glass player finish.
+ * First semantic layer retains white queue cards, gold stars and special indicators.
+ * Player-only stylesheet; existing native inputs, event handlers and geometry remain.
+ * Original button and toggle masters are reused directly, not regenerated. */
+@layer dk-semantic-controls, dk-smoked-glass-player, dk-purple-palette, dk-metro-controls;
+@layer dk-smoked-glass-player {
+ html.dk-standalone body:has(#page-player) {
+  --dk-glass-button: url("./assets/themes/black-glass/future-controls/button.webp");
+  --dk-glass-knob: url("./assets/themes/black-glass/future-controls/toggle.webp");
+  --dk-glass-surface: linear-gradient(180deg,#353535 0%,#171717 23%,#080808 52%,#151515 85%,#414141 100%);
+  --dk-glass-panel: linear-gradient(180deg,#252525,#101010 65%,#191919);
+  --dk-glass-rim:#888;
+ }
+ @media (forced-colors:none) {
+ /* Nine-slice glass: retain the curved ends, stretch only the central strip.
+    border-image-width paints inside the existing border box without reflow. */
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions) > button:not([hidden]),
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])) {
+  background:rgba(15,15,15,.12)!important;color:#fff!important;
+  border-color:transparent!important;border-image:none!important;
+  /* Border images ignore border-radius: clip the actual painted surface. */
+  border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
+  background-clip:padding-box!important;
+  box-shadow:none!important;text-shadow:0 1px 2px #000!important;
+ }
+ /* Preserve explicit personal colours as a narrow highlight, not a flat fill. */
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions)>button[data-dk-personal-colour="custom"]{
+  box-shadow:inset 0 0 0 2px var(--dk-personal-custom,transparent)!important;
+ }
+ /* Small transport buttons use the same black glass material; keep all glyphs. */
+ html.dk-standalone body:has(#page-player) .screen .controls :is(button.icon-btn,summary.icon-btn):not(:is(#recordVideo,.dk-chapter-marker)){
+  background:rgba(15,15,15,.12)!important;color:#fff!important;
+  border-color:#777!important;border-image:none!important;
+  box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #aaa6,0 1px 3px #0008!important;
+ }
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions,.playback-settings-panel,dialog,.screen .controls) :is(button,a.btn,summary.icon-btn):not(:is(:disabled,.dk-colour-preset,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-chapter-marker,.item-play,.remove,.queue-grip)):is(:hover,:focus-visible,[aria-pressed="true"],[aria-expanded="true"]){
+  outline:1px solid #e1e1e1!important;outline-offset:-3px!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important}
+ html.dk-standalone body:has(#page-player) .screen .controls #mute:not(.is-muted){color:#fff!important}
+ html.dk-standalone body:has(#page-player) .screen .controls .volume #volumeValue{color:#fff!important}
+ html.dk-standalone body:has(#page-player) .screen .controls #recordVideo,
+ html.dk-standalone body:has(#page-player) .dk-metro-player-actions > :is([data-action="record"],[data-dk-personal-action="record"])[aria-pressed="true"]{
+  background:linear-gradient(#9d3943,#451014 50%,#771d29)!important;border-image:none!important;border-color:#cd5a65!important;color:#fff!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls #recordVideo[aria-pressed="true"]{background:linear-gradient(#ec535d,#a31624 50%,#c22f3d)!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu){background:var(--dk-glass-panel)!important;color:#fff!important;border-color:#666!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog) :is(.dk-dialog-banner,.dk-unified-titlebar,.dk-discover-details-head){background:var(--dk-glass-surface)!important;color:#fff!important;border-color:#777!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,#page-player) select{background:#101010 var(--dk-glass-surface)!important;color:#fff!important;border-color:#888!important;accent-color:#ddd!important}
+ html.dk-standalone body:has(#page-player) input[type="search"]{background:#fff!important;color:#161616!important;border-color:#999!important}
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog) input:is([type="checkbox"],[type="radio"]){accent-color:#aaa!important}
+ /* Native sliders retain real progress and chapter positions. The track is a
+    silver/black bevel; thumb crops the actual right-hand knob of toggle.webp. */
+ html.dk-standalone body:has(#page-player) .screen .controls #seek{--glass-progress:var(--dk-seek-progress,0%)}
+ html.dk-standalone body:has(#page-player) .screen .controls #volume{--glass-progress:var(--dk-volume-progress,0%)}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){
+  -webkit-appearance:none!important;appearance:none!important;background:transparent!important;accent-color:#ccc!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-runnable-track{
+  height:7px!important;border-radius:5px!important;
+  background:linear-gradient(180deg,#fff5,transparent 42%,#0008 61%,#fff3),linear-gradient(90deg,#aaa 0%,#aaa var(--glass-progress),#1c1c1c var(--glass-progress),#1c1c1c 100%)!important;
+  box-shadow:inset 0 0 0 1px #777!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{
+  -webkit-appearance:none!important;appearance:none!important;width:16px!important;height:16px!important;margin-top:-4.5px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;
+  background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important;
+  box-shadow:0 1px 3px #000b!important;
+ }
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume):hover::-webkit-slider-thumb{filter:brightness(1.25)}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-track{height:7px!important;border-radius:5px!important;background:linear-gradient(#555,#111,#444)!important;box-shadow:inset 0 0 0 1px #777!important}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-progress{height:7px!important;border-radius:5px!important;background:linear-gradient(#d0d0d0,#777,#aaa)!important}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important}
+ }
+}
+
+/* Owner-approved control order: playback, utilities, then volume at the end.
+ * DOM order also gives keyboard and screen-reader users the same sequence. */
+@layer dk-smoked-glass-player {
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .extras>.volume{margin-inline-start:clamp(8px,1.2cqw,18px);}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy{--dk-now-title-size:20px;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy :is(#nowTitle,#nowSource){font-size:var(--dk-now-title-size)!important;line-height:1.2;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy #nowSource{font-weight:750!important;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-source-line{max-width:100%;min-width:0;}
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:44px;gap:var(--dk-control-gap,6px);}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){touch-action:none;cursor:pointer;}
+}
+ /* Touch sizing remains outside forced-colour styling, with no new controls. */
+@layer dk-semantic-controls {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite):not([hidden]){
+  width:var(--dk-touch-target,44px)!important;height:var(--dk-touch-target,44px)!important;min-width:var(--dk-touch-target,44px)!important;min-height:var(--dk-touch-target,44px)!important;touch-action:manipulation;
+ }
+}
+@layer dk-smoked-glass-player {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:var(--dk-touch-target,44px);--dk-control-gap:var(--dk-touch-gap,6px);flex-wrap:wrap!important;overflow:visible!important;justify-content:space-between!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras){max-width:100%;flex-wrap:wrap!important;justify-content:space-between!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume){min-height:var(--dk-touch-target,44px)!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row .volume input{width:clamp(90px,12cqw,150px);}
+ @media (forced-colors:none) {
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{width:26px!important;height:26px!important;margin-top:-9.5px!important;}
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:26px!important;height:26px!important;}
+ }
+}
+
+/* Glass knob, yellow played portion: do not confuse volume with seek. */
+@layer dk-smoked-glass-player {
+ @media(forced-colors:none){
+ html.dk-standalone body:has(#page-player) .screen .controls #seek::-webkit-slider-runnable-track{background:linear-gradient(180deg,#fff4,transparent 42%,#0005 61%,#fff3),linear-gradient(90deg,#ffda36 0%,#ffda36 var(--dk-seek-progress,0%),#1c1c1c var(--dk-seek-progress,0%),#1c1c1c 100%)!important;}
+ html.dk-standalone body:has(#page-player) .screen .controls #seek::-moz-range-progress{background:#ffda36!important;}
+ }
+}
+
+/* Only the seek-adjacent buttons: original artwork, slightly larger,
+   distributed across the available width. */
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{
+ --dk-control-size:48px!important;--dk-control-gap:8px!important;
+ width:100%;box-sizing:border-box;flex-wrap:wrap!important;
+ justify-content:space-between!important;gap:var(--dk-control-gap)!important;overflow:visible!important;
+}
+/* Flatten the two layout wrappers, not their buttons. A single flex row
+   distributes every control equally, including the Next-to-CC boundary. */
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras):not([hidden]){
+ display:contents!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .volume{
+ margin-inline-start:0!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.volume>.icon-btn,.player-bar-settings>summary,#recordVideo){
+ min-width:48px!important;min-height:48px!important;height:48px!important;touch-action:manipulation;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.transport>.icon-btn,.volume>.icon-btn,.player-bar-settings>summary,.extras>.icon-btn:not(#subtitleToggle,#floatPlayer)){
+ width:48px!important;flex:0 0 48px!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player-bar-settings{
+ flex:0 0 48px!important;min-width:48px!important;
+}
+
+/* One distribution for all individual controls, preserving original glyphs.
+   Use the very same approved glass artwork as the top and bottom rows. */
+@layer dk-semantic-controls {
+ html.dk-standalone #screenControls>.buttons-row{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;
+  flex-wrap:wrap!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row>:is(.transport,.extras):not([hidden]){
+  display:contents!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.extras>.player-bar-settings,.extras>.volume){
+  margin:0!important;flex-shrink:0!important;
+ }
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn:not(#floatPlayer),.player-bar-settings>summary,.volume>.icon-btn){
+  width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
+ }
+ @media(forced-colors:none){
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo){
+  background:rgba(15,15,15,.12)!important;
+  border-color:transparent!important;
+  border-image:none!important;
+  /* Border images ignore border-radius: clip the actual painted surface. */
+  border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
+  background-clip:padding-box!important;
+  box-shadow:none!important;text-shadow:0 1px 2px #000!important;
+ }
+ }
+}
+
+/* The exact approved glass artwork supplies a complete transparent-centre rim.
+   Paint it in a non-interactive mask, never over the actual button content. */
+@layer dk-semantic-controls {
+ @media(forced-colors:none){
+ html.dk-standalone body:has(#page-player) .screen>.controls{background:rgba(15,15,15,.10)!important;}
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions)>button:not([hidden]),
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])),
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo){
+  position:relative;isolation:isolate;background:rgba(15,15,15,.12)!important;
+  border-color:transparent!important;border-image:none!important;
+  border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
+  box-shadow:none!important;
+ }
+ html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions)>button:not([hidden])::after,
+ html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden]))::after,
+ html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo)::after{
+  content:"";position:absolute;inset:0;box-sizing:border-box;pointer-events:none;
+  border-radius:inherit;clip-path:inset(0 round 19px / 47%);
+  border:0 solid transparent;padding:4px;
+  border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch;
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+  opacity:.95;
+ }
+ /* Semantic states and original text/icons are kept independently. */
+ html.dk-standalone #screenControls .buttons-row :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important;}
+ html.dk-standalone #screenControls .buttons-row #mute:not(.is-muted){color:white!important;}
+ }
+}

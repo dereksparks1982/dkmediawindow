@@ -71,7 +71,7 @@ def main():
                         progress(15+60*received/max(1,total),"Downloading changed files")
                 if out.stat().st_size!=item["size"] or digest(out)!=item["sha"]: raise RuntimeError("Blob mismatch: "+rel)
                 out.chmod(mode)
-            progress(75,"Verifying complete runtime")
+            progress(75,"Verifying published runtime and changed files")
             def candidate(rel): return stage/rel if rel in changed else root/rel
             report=json.loads(candidate("BUILD_REPORT.json").read_text())
             if report.get("missing")!=[]: raise RuntimeError("Missing published components")
@@ -81,7 +81,12 @@ def main():
             for rel in parts:
                 with candidate(rel).open("rb") as f:
                     while b:=f.read(1024*1024): h.update(b)
-            if h.hexdigest()!=report["archive_sha256"] or h.hexdigest().encode() not in candidate("DK Kinehall").read_bytes(): raise RuntimeError("Runtime checksum mismatch")
+            runtime_launcher=report.get("runtime_launcher","DK Kinehall")
+            if runtime_launcher not in ("DK Kinehall",".dk-runtime-launcher") or runtime_launcher not in files: raise RuntimeError("Invalid runtime launcher")
+            if h.hexdigest()!=report["archive_sha256"] or h.hexdigest().encode() not in candidate(runtime_launcher).read_bytes(): raise RuntimeError("Runtime checksum mismatch")
+            if report.get("runtime_overlay_schema")==1:
+                manifest=json.loads(candidate("runtime-overrides.json").read_text())
+                if manifest.get("schema")!=1 or not all(p in files and p.startswith(("docs/","desktop/")) for p in manifest.get("files",[])): raise RuntimeError("Incomplete published override files")
             obsolete=[str(p.relative_to(root)) for p in (root/"_internal").glob("runtime.tar.gz.*") if str(p.relative_to(root)) not in files]
             for rel in ("DK Media Window",".hidden"):
                 # Retire only the abandoned launcher experiment's exact known files.

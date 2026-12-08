@@ -18,7 +18,7 @@ def stop(local):
                 stat=(p/"stat").read_text().rsplit(")",1)[1].split()
                 if stat[0]=="Z": continue
                 command=b" ".join(args).decode(errors="replace").lower()
-                player=exe==str(local/"DK Kinehall") or (Path(exe).name.lower()=="electron" and any(
+                player=exe in (str(local/"DK Kinehall"),str(local/".dk-runtime-launcher")) or (Path(exe).name.lower()=="electron" and any(
                     x in exe.lower() or x in command for x in ("dk-kinehall","dk kinehall","dk media window")))
                 # The bundled server runs from Electron's extracted runtime, not
                 # necessarily the historical ~/.local/share/jellyfin directory.
@@ -58,7 +58,7 @@ def verify(candidate):
         with p.open("rb") as f:
             while chunk:=f.read(1024*1024): sha.update(chunk)
     digest=sha.hexdigest()
-    if digest!=report["archive_sha256"] or digest.encode() not in (candidate/"DK Kinehall").read_bytes():
+    if digest!=report["archive_sha256"] or digest.encode() not in (candidate/report.get("runtime_launcher","DK Kinehall")).read_bytes():
         raise RuntimeError("Candidate launcher/archive checksum mismatch")
     print("Archive identity verified:",digest,flush=True)
     with tempfile.TemporaryDirectory(dir=candidate.parent,prefix=".dk-check-") as tmp:

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#350307">
+<meta name="description" content="DK Media Window: web and standalone local video and music player.">
+<meta name="application-name" content="DK Media Window">
+<title>DK Media Window | Web</title>
+<link rel="manifest" href="./manifest.webmanifest?v=20261117-3">
+<link rel="icon" href="./icons/favicon.ico?v=dk-smoked-glass-v1" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=dk-smoked-glass-v1">
+<link rel="stylesheet" href="./player-smoked-glass.css?v=9-clear-perimeter">
+<link rel="stylesheet" href="./player.css?v=1.358.0-glassprogress2">
+<link rel="stylesheet" href="./sleep-timer.css?v=20261130-a">
+<script src="./mkv-tracks.js?v=20261125-codecs4" defer></script>
+<script src="./mkv-chapters.js?v=20261126-features1" defer></script>
+<script src="./window-controls.js?v=20261127-controls-cleanup" defer></script>
+<script src="./mkv-webm.js?v=20261125-webm5" defer></script>
+<script src="./mkv-mp4.js?v=20261125-scan12" defer></script>
+<script src="./audio-tracks.js?v=1.196.0" defer></script>
+<script src="./mkv-audio.js?v=20261130-signed-audio" defer></script>
+<script src="./mkv-subtitles.js?v=20261117-5" defer></script>
+<script src="./pgs-subtitles.js?v=20261203-pgs110" defer></script>
+<script src="./vobsub.js?v=20261125-vobsub3" defer></script>
+<script src="./subtitle-text.js?v=1.274.0" defer></script>
+<script src="./subtitle-sync.js?v=20261130-vlc-four" defer></script>
+<script src="./seek-preview.js?v=20261116-1" defer></script>
+<script src="./jellyfin-artwork.js?v=20261116-1" defer></script>
+<script src="./mkv-cover.js?v=20261125-art" defer></script>
+<script src="./queue-artwork.js?v=20261125-art" defer></script>
+<script src="./episode-metadata.js?v=20261203-metro151b" defer></script>
+<script src="./profile-context.js?v=1.192.0"></script>
+<script defer src="./library-store.js?v=1.297.0"></script>
+<script src="./library-collections.js?v=1.237.0" defer></script>
+<script src="./native-file.js?v=20261126-native-discovery2" defer></script>
+<script src="./local-artwork.js?v=20261125-folder10" defer></script>
+<script src="./metadata-ui.js?v=20261126-library11" defer></script>
+<script src="./artwork-recovery.js?v=20261126-episode-title3" defer></script>
+<script src="./queue-hover.js?v=20261116-1" defer></script>
+<script src="./i18n.js?v=1.193.0" defer></script>
+<script src="./queue-autoplay.js?v=20261201-library-play-now1" defer></script>
+<script src="./folder-access.js?v=20261129-native-video-audit" defer></script>
+<script src="./codec-playback.js?v=1.334.0" defer></script>
+<script src="./segment-skip.js?v=20261204-custom169" defer></script>
+<script src="./audio-output.js?v=20261127-surround" defer></script>
+<script defer src="./button-sound.js?v=6-retiredsound1"></script>
+<script src="./dvd-menu-navigation.js?v=20261130-dvd-browser" defer></script>
+<script src="./picture-orientation.js?v=20261130-rotate-mirror" defer></script>
+<script src="./playback-pitch.js?v=20261130-pitch" defer></script>
+<script src="./playback-statistics.js?v=1.334.0" defer></script>
+<script src="./episode-continuity.js?v=20261130-tv-auto" defer></script>
+<script src="./audio-channel-mode.js?v=20261130-vlc-stereo-ui-grouping" defer></script>
+<script src="./stereo-widener.js?v=20261130-vlc-width1" defer></script>
+<script src="./room-spatializer.js?v=20261130-room1" defer></script>
+<script src="./video-posterize.js?v=20261130-posterize1" defer></script>
+<script src="./video-gradient-edges.js?v=20261130-gradient1" defer></script>
+<script src="./video-grain.js?v=20261201-grain1" defer></script>
+<script src="./video-wave-distortion.js?v=20261201-wave1" defer></script>
+<script src="./video-logo-overlay.js?v=20261201-logo-marquee2" defer></script>
+<script src="./external-audio.js?v=1.277.0" defer></script>
+<script src="./audio-replaygain.js?v=20261201-replaygain1" defer></script>
+<script src="./network-sources.js?v=20261201-network-bundle1" defer></script>
+<script src="./network-playlist.js?v=1.275.0" defer></script>
+<link rel="stylesheet" href="./appearance.css?v=1.358.0-layoutfix1-purpleclick2-watchedyear1-goldaccents1-unboxedstars1-compactmenu1-glassprogress2">
+<script src="./appearance.js?v=1.358.0-layoutfix1-purpleclick2-glassprogress2" defer></script>
+<link rel="stylesheet" href="./audio-visualizers.css?v=147">
+<script src="./audio-visualizers.js?v=154c" defer></script>
+<link rel="stylesheet" href="./metro-media-preview.css?v=1.215.0">
+<script src="./metro-media-preview.js?v=1.215.0" defer></script>
+<script src="./bluray-chapter-browser.js?v=1.234.0" defer></script>
+<script defer src="./compact-menus.js?v=1"></script>
+<script src="./player.js?v=1.359.0-navigation1-scan-next-vlc2-liveasr1-channelstep1-liveasr2-archiveaudio1-effects24-compactmenu1-opticaladjust1-nativeeq1-streamgain1-mjpegout1-retiredsound1-wheelvolume1" defer></script>
+<link rel="stylesheet" href="./colour-picker.css?v=1.248.0">
+<script defer src="./colour-picker.js?v=1.248.0"></script>
+<script defer src="./secondary-personalisation.js?v=1.254.0-compactmenu1"></script>
+<script src="./personalisation-layout.js?v=1.215.0" defer></script>
+<script src="./player-personalisation.js?v=1.235.0-compactmenu1" defer></script>
+<script src="./sleep-timer.js?v=20261130-a" defer></script>
+<script defer src="./ui-dismiss.js?v=1.220.0"></script>
+<script src="./playback-settings-layer.js?v=1.215.0" defer></script>
+<link rel="stylesheet" href="./control-density.css?v=1.225.0">
+<script defer src="./control-density.js?v=1.215.0"></script>
+<script defer src="./notification-history.js?v=1.215.0"></script>
+<script defer src="./personalisation-appearance.js?v=1.231.0-purpleclick2-glassprogress2"></script>
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+<a class="brand" href="./library.html" aria-label="DK Media Window home"><img class="brandmark" src="./icons/dk-media-player-128.png?v=dk-smoked-glass-v1" width="45" height="45" alt="" decoding="async"><span class="brandname"><span class="dk-brand-red">DK</span> <span class="dk-brand-white">Media</span> <span class="dk-brand-blue">Window</span></span></a>
+<nav id="dkApplicationMenu" class="dk-application-menu" aria-label="Application menu" hidden></nav>
+<div class="header-tools"><button type="button" class="btn ghost dk-metro-quick" id="dkMetroOpen" aria-label="Open files" title="Open files"><svg class="dk-metro-top-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M2 5h8l2 3h10v13H2z M4 10v9h16v-9z"/></svg><span>Open files</span></button><button type="button" class="btn ghost dk-metro-quick" id="dkMetroQueue" aria-label="Up Next" title="Up Next" aria-expanded="false"><svg class="dk-metro-top-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M2 3h20v4H2z M2 10h14v4H2z M2 17h10v4H2z M17 10l6 5-6 5z"/></svg><span>Up Next</span></button><button type="button" class="btn ghost dk-metro-quick" id="dkMetroMore" aria-label="More" title="More" aria-expanded="false"><svg class="dk-metro-top-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M4 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z M20 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>More</span></button><button type="button" class="btn ghost" id="returnToLibrary" aria-label="Windows" title="Windows"><svg class="dk-metro-top-icon" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path d="M28.5 15.5 L64 46.3 L99.5 15.5 L99.5 61.1 L87.8 61.1 L87.8 38 L64 59.5 L40.2 38 L40.2 61.1 L28.5 61.1 Z M28.5 112.5 L64 81.7 L99.5 112.5 L99.5 66.9 L87.8 66.9 L87.8 90 L64 68.5 L40.2 90 L40.2 66.9 L28.5 66.9 Z M10 64 L64 62.5 L118 64 L64 65.5 Z" fill="currentColor"/></svg><span>Windows</span></button><input type="hidden" id="languageSelect" value="en"></div>
+</header>
+<main>
+<section class="page" id="page-player">
+<div class="main-grid">
+<div>
+<div class="panel">
+<div class="screen empty" id="screen" aria-label="Media player and file drop area">
+<video id="media" playsinline preload="metadata" aria-label="Selected video"></video>
+<canvas id="pgsOverlay" class="mkv-pgs-overlay" hidden aria-hidden="true"></canvas>
+<div id="volumeOverlay" class="volume-overlay" aria-live="off" aria-hidden="true">Volume 100%</div>
+<div class="audio-art" aria-hidden="true">♫</div>
+<div class="empty-screen"><div class="empty-icon" aria-hidden="true"><img src="./icons/dk-media-player-512.png?v=dk-smoked-glass-v1" alt="" width="144" height="144" decoding="async"></div><h2 id="emptyTitle">Ready when you are</h2><p id="emptyDescription">Choose a video or music file from this device.</p><div class="empty-actions"><button type="button" class="btn primary" id="openEmpty">Open files</button><button type="button" class="btn ghost" id="restoreMedia" hidden>Restore last file</button></div><p id="restoreHint" class="file-hint" hidden></p><p class="file-hint">You can also drag media files onto this window.</p></div>
+<div class="controls" id="screenControls" aria-label="Playback controls">
+<div class="seek-row"><time id="currentTime">0:00</time><div class="seek-track"><input id="seek" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="Playback position" disabled><div id="seekPreview" class="seek-preview" hidden aria-hidden="true"><video id="previewFrame" muted playsinline preload="none" tabindex="-1" aria-hidden="true" hidden></video><span id="previewTime">0:00</span></div></div><time id="duration">0:00</time></div>
+<div class="buttons-row" style="display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;">
+<div class="transport" style="display:contents!important;"><button type="button" class="icon-btn" id="previous" aria-label="Previous media" title="Previous">⏮</button><button type="button" class="icon-btn skip-ten" id="rewind10" aria-label="Rewind 10 seconds" title="Rewind 10 seconds" disabled><svg class="seek-ten-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g><path d="M9 12.2A14 14 0 1 1 7.6 26.6" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"/><path d="M9 5.5v6.7h6.7" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round"/></g><text x="20" y="21" text-anchor="middle" dominant-baseline="central">10</text></svg></button><button type="button" class="icon-btn big" id="playPause" aria-label="Play" title="Play or pause">⏸</button><button type="button" class="icon-btn skip-ten" id="forward10" aria-label="Forward 10 seconds" title="Forward 10 seconds" disabled><svg class="seek-ten-icon" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g transform="translate(40 0) scale(-1 1)"><path d="M9 12.2A14 14 0 1 1 7.6 26.6" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round"/><path d="M9 5.5v6.7h6.7" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round"/></g><text x="20" y="21" text-anchor="middle" dominant-baseline="central">10</text></svg></button><button type="button" class="icon-btn" id="stop" aria-label="Stop" title="Stop">■</button><button type="button" class="icon-btn" id="next" aria-label="Next media" title="Next">⏭</button></div>
+<button type="button" class="icon-btn dk-player-record-button" id="recordVideo" aria-label="Record video only" title="Record only the playing video and audio (no desktop or controls)" aria-pressed="false" disabled><span class="dk-record-dot" aria-hidden="true"></span><span id="recordVideoTime" class="dk-record-time" hidden>0:00</span></button>
+<!-- Lucide 0.456.0 icon artwork (ISC; see LUCIDE-LICENSE.txt). -->
+<div class="extras" style="display:contents!important;"><button type="button" class="icon-btn player-tool-button subtitle-toggle" id="subtitleToggle" aria-label="Turn subtitles on" title="Turn subtitles on" aria-pressed="false" disabled><svg class="subtitle-cc" viewBox="0 0 24 20" aria-hidden="true" focusable="false"><rect x="1" y="2" width="22" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 7.1a3 3 0 1 0 0 5.8M19 7.1a3 3 0 1 0 0 5.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="subtitle-state">Off</span></button><details class="playback-settings player-bar-settings" data-settings-location="player-bar">
+<summary class="icon-btn player-tool-button" role="button" aria-label="Playback settings" title="Playback settings">
+<svg class="player-tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 3h4l.6 2.3c.5.2 1 .5 1.5.9l2.3-.7 2 3.5-1.7 1.6a7 7 0 0 1 0 2.8l1.7 1.6-2 3.5-2.3-.7c-.5.4-1 .7-1.5.9L14 21h-4l-.6-2.3a7 7 0 0 1-1.5-.9l-2.3.7-2-3.5 1.7-1.6a7 7 0 0 1 0-2.8L3.6 9l2-3.5 2.3.7c.5-.4 1-.7 1.5-.9L10 3Z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span class="visually-hidden">Playback settings</span>
+</summary>
+<div class="playback-settings-panel" id="playerSettingsPanel">
+<div class="player-settings-section"><strong>Subtitles</strong>
+<label for="subtitleTrackSelect">Subtitle track</label>
+<select id="subtitleTrackSelect" aria-label="Subtitle track" disabled><option value="off">Subtitles off</option></select>
+<button type="button" class="btn ghost small player-settings-load" id="addSubtitles">＋ Load subtitles…</button>
+<label for="dkAdjacentSubtitles">Local subtitle files</label><select id="dkAdjacentSubtitles" disabled><option value="">Choose local subtitle…</option></select><button type="button" class="btn ghost small" id="dkRefreshAdjacentSubtitles">Find local subtitles again</button>
+<span class="helper" id="subtitleLabel" role="status" aria-live="polite">No external subtitles</span>
+<div class="subtitle-sync-controls" role="group" aria-label="Subtitle delay">
+<span class="subtitle-delay-caption">Delay</span>
+<button type="button" class="btn small subtitle-sync-button" id="subtitleDelayEarlier" title="Show subtitles 0.25 seconds earlier" aria-label="Show subtitles 0.25 seconds earlier" disabled>−</button>
+<output id="subtitleDelayValue" class="subtitle-delay-value" aria-live="polite">0.00 s</output>
+<button type="button" class="btn small subtitle-sync-button" id="subtitleDelayLater" title="Show subtitles 0.25 seconds later" aria-label="Show subtitles 0.25 seconds later" disabled>+</button>
+<button type="button" class="btn small subtitle-delay-reset" id="subtitleDelayReset" aria-label="Reset subtitle delay" title="Reset subtitle delay" disabled>Reset</button><select id="subtitleDelayStep" class="select" aria-label="Subtitle delay step"><option value="0.05">50 ms</option><option value="0.25" selected>250 ms</option><option value="1">1 s</option></select>
+</div><label for="dkSubtitleRate">Subtitle timing speed</label><select id="dkSubtitleRate"><option value="0.5">0.5×</option><option value="0.8">0.8×</option><option value="0.95904">25 → 23.976 fps</option><option value="0.96">25 → 24 fps</option><option value="1" selected>Normal (1×)</option><option value="1.0416666666666667">24 → 25 fps</option><option value="1.0427093760427093">23.976 → 25 fps</option><option value="1.25">1.25×</option><option value="2">2×</option></select><p class="helper">For text and decoded bitmap subtitles; does not retime burned-in captions.</p></div>
+<div class="player-settings-section"><strong>Playback</strong>
+<label for="rate">Playback speed</label>
+<select id="rate" class="select" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="0.9">0.9×</option><option value="1" selected>1×</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option><option value="2.5">2.5×</option><option value="3">3×</option></select>
+<p class="helper">Audio at extreme speeds depends on the playback engine.</p>
+<label for="dkJumpShort">Short seek interval</label><select id="dkJumpShort"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option></select>
+<label for="dkJumpMedium">Medium seek interval</label><select id="dkJumpMedium"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option></select>
+<label for="dkJumpLong">Long seek interval</label><select id="dkJumpLong"><option value="90">90 seconds</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option></select>
+<p class="helper">Additional jumps are in the Playback and right-click menus. Assign their shortcuts in General → Player hotkeys. The normal 10-second buttons and arrow keys are unchanged.</p>
+<label class="dk-preserve-pitch"><input type="checkbox" id="dkPreservePitch" checked> Preserve voice pitch when changing speed</label>
+<p class="helper" id="dkPreservePitchNote">Keeps voices natural at different speeds when supported by the playback engine.</p>
+<label for="playbackFormat">Playback format</label>
+<select id="playbackFormat"><option value="auto">Automatic</option><option value="original">Original (no conversion)</option><option value="mp4">MP4 (H.264/AAC)</option><option value="webm">WebM (VP9/Opus)</option></select>
+<label><input id="playbackHardware" type="checkbox" checked> Prefer hardware acceleration</label>
+<label><input id="playbackRemember" type="checkbox" checked> Remember format preference</label>
+<label><input id="removeWatched" type="checkbox" checked> Remove watched videos from Up Next</label>
+<p id="playbackFormatNote">MP4 and WebM currently use compatible MKV remuxing, not full transcoding. Changes apply to the next opened file.</p>
+</div>
+</div></details><button type="button" class="icon-btn player-tool-button dk-parity-button" id="dkRepeatToggle" aria-label="Repeat" title="Repeat" aria-pressed="false" hidden><svg class="player-tool-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></svg></button><button type="button" class="icon-btn player-tool-button dk-parity-button" id="dkShuffleToggle" aria-label="Shuffle" title="Shuffle" aria-pressed="false" hidden><svg class="player-tool-icon" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /><path d="m18 2 4 4-4 4" /><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /><path d="m18 14 4 4-4 4" /></svg></button><button type="button" class="icon-btn player-tool-button dk-text-tool" id="chapters" aria-label="Select chapters" title="Select chapters" disabled>Chapters</button><button type="button" class="icon-btn player-tool-button dk-text-tool" id="floatPlayer" aria-label="Float player" title="Float or dock the video">Float</button><button type="button" class="icon-btn player-tool-button" id="theaterMode" aria-label="Theatre Mode" title="Theatre Mode" aria-pressed="false" hidden><svg class="player-tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><rect x="5" y="8" width="14" height="8" rx="1" fill="currentColor"/></svg></button><button type="button" class="icon-btn player-tool-button" id="pip" aria-label="Picture in picture" title="Picture in picture"><svg class="player-tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="1.7" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11.5" width="7" height="5.5" rx=".6" fill="currentColor"/></svg></button><button type="button" class="icon-btn player-tool-button" id="fullscreen" aria-label="Fullscreen" title="Fullscreen"><svg class="player-tool-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="volume"><button type="button" class="icon-btn volume-icon-button" id="mute" aria-label="Mute" title="Mute"><svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="speaker-body" d="M2.5 9H7L12 5V19L7 15H2.5Z" fill="currentColor"/><path class="speaker-waves" d="M15 8.5Q18 12 15 15.5M17.5 5.5Q23 12 17.5 18.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="speaker-off" d="M15 9L21 15M21 9L15 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><input type="range" class="range" id="volume" min="0" max="100" value="100" step="1" aria-label="Volume"><output id="volumeValue" for="volume">100%</output></div></div>
+</div>
+</div>
+<div id="chapterPicker" class="dk-chapter-picker" role="dialog" aria-label="Select chapters" hidden><div class="dk-chapter-heading"><strong>Chapters</strong><button type="button" id="closeChapters" aria-label="Close chapters" title="Close chapters">×</button></div><div id="chapterEntries" class="dk-chapter-entries"></div></div>
+<div id="playerContextMenu" class="player-context-menu" role="menu" aria-label="Video options" hidden></div>
+<div id="mediaInfo" class="media-info" role="dialog" aria-label="Media information" hidden>
+  <button id="closeMediaInfo" type="button" aria-label="Close media information" class="media-info-close">×</button>
+  <h2>Media information</h2>
+  <dl id="mediaInfoDetails"></dl>
+  <section id="mediaStats" class="dk-media-stats" aria-labelledby="mediaStatsHeading">
+    <h3 id="mediaStatsHeading">Playback statistics</h3>
+    <dl id="mediaStatsDetails" aria-live="off"></dl>
+    <p class="dk-media-stats-note">Sampled times and mean frame rate cover observations while this panel is open. Decoder totals may include earlier playback. Unreported values are not assumed to be zero.</p>
+    <button id="resetMediaStats" type="button">Reset sampled statistics</button>
+  </section>
+</div>
+</div>
+<div class="now-playing"><div class="dk-now-copy"><div class="dk-now-title-line"><div class="media-title" id="nowTitle">Nothing playing</div><button type="button" id="dkNowFavourite" title="Add to Favourites" aria-label="Add to Favourites" aria-pressed="false" hidden>☆</button></div><div class="dk-now-source-line"><div class="media-subtitle" id="nowSource">Select media to get started</div><button type="button" id="dkEpisodeFavourite" aria-label="Add episode to Favourites" aria-pressed="false" hidden>☆</button></div></div><span class="badge" id="kindBadge">Ready</span></div>
+<div role="status" aria-live="polite" id="status" class="info-status"></div>
+<div class="dk-metro-player-actions" aria-label="Player app bar"><button type="button" data-action="library" aria-label="Library" title="Library"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 3h5v18H2zM9 3h5v18H9zM16 4l4-1 4 17-4 1z"/></svg><span class="dk-metro-action-label">Library</span></button><button type="button" data-action="guide" aria-label="TV Guide" title="Find current channel in TV Guide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 3h20v18H2z M4 5v3h16V5z M4 10v3h4v-3z M10 10v3h10v-3z M4 15v4h4v-4z M10 15v4h10v-4z" fill-rule="evenodd"/></svg><span class="dk-metro-action-label">Guide</span></button><button type="button" data-action="picture" aria-label="Picture" title="Picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 4h18v14H3z M5 6v10h14V6z M8 19h8v2H8z"/></svg><span class="dk-metro-action-label">Picture</span></button><button type="button" data-action="audio" aria-label="Audio" title="Audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 9h3v6H2zM7 5h3v14H7zM12 2h3v20h-3zM17 6h3v12h-3zM22 10h2v4h-2z"/></svg><span class="dk-metro-action-label">Audio</span></button><button type="button" data-action="record" aria-label="Record" title="Record"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg><span class="dk-metro-action-label">Record</span></button></div>
+</div>
+</div>
+<aside class="panel" aria-label="Playlist"><div class="sidebar-top"><div class="sidebar-title"><h2>Up Next</h2><span class="count" id="queueCount">0 items</span></div><div class="sidebar-actions"><button type="button" class="btn ghost" id="addQueueFiles">＋ Add files</button><button type="button" class="btn ghost" id="clearQueue">Clear queue</button></div></div><div class="sidebar-play-order" role="group" aria-label="Queue playback order"><button type="button" class="btn ghost small" id="shuffleQueue" aria-pressed="false" title="Shuffle upcoming videos">Shuffle</button><button type="button" class="btn ghost small" id="loopQueue" aria-label="Loop: Off" title="Repeat mode: Off">Loop: Off</button></div><ol class="queue" id="queue"><li class="queue-empty">Your playlist is empty. Add a file to begin.</li></ol><div class="folder-access" aria-label="Media folder access">
+  <div class="folder-actions">
+    <button type="button" class="btn ghost" id="selectFolder">Choose folder</button>
+    <button type="button" class="btn ghost" id="reopenFolder" hidden>Reopen folder</button>
+    <button type="button" class="btn ghost" id="forgetFolder" hidden>Forget folder</button>
+    <button type="button" class="btn" id="playerServer" hidden><span>Server</span><span id="playerServerLight" aria-hidden="true" data-state="unknown"></span></button>
+  </div>
+  <p id="folderStatus" role="status" aria-live="polite">No folder selected</p>
+</div></aside>
+</div>
+</section>
+</main>
+
+</div>
+<input type="file" id="filePicker" class="hidden-file" multiple aria-label="Choose media files">
+<input type="file" id="folderFallback" class="hidden-file" webkitdirectory directory multiple aria-label="Choose a media folder">
+<input type="file" id="subtitlePicker" class="hidden-file" accept=".srt,.vtt,.ass,.ssa,.sub,.smi,.sami,.mpl,.mpl2,.sbv,.ttml,.dfxp,.xml,.lrc,.pjs,.aqt,.mpsub,.rt,.jss,.vplayer,.utf,.webvtt,.txt,.psb,.dks,text/vtt,application/x-subrip" aria-label="Choose subtitle file">
+</body>
+</html>

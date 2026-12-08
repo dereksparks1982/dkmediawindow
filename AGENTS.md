@@ -169,3 +169,7 @@ Inside a TV series, Cast & Crew and Metadata Manager must show only that series 
 
 ## Glass edge finish (owner-mandated)
 All controls painted with the approved glass button artwork must clip the border image and background to the rounded glass silhouette. No rectangular protrusions. Preserve existing sizes, spacing, glyphs, artwork, semantic state colours and non-glass controls. Apply the shared finish to every use of that artwork.
+
+
+## Incremental publication (owner-mandated, 2026-12-08)
+Do not repack the complete runtime for UI, artwork or application-source updates. After the one-time stable-runtime migration, publish individual canonical files in docs/ and desktop/ directly to main and list them in runtime-overrides.json (existing entries remain). The bootstrap reads these local tracked files before the original Electron main entrypoint. Change the compressed engine archive only for actual native runtime changes; never run the old repack_touch_controls.py for ordinary changes. Maintain the single updater, progress percentages, graceful programme/private Jellyfin shutdown, and relaunch. Keep GitHub main authoritative; no local-only changes. The user approved clearer glass with continuous perimeter artwork, preserving current layout and symbols.

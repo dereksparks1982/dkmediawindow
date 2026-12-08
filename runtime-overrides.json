@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "files": [
+    "docs/index.html",
+    "docs/player-smoked-glass.css",
+    "docs/episode-metadata.js",
+    "docs/library-store.js",
+    "docs/library-home.js",
+    "docs/library.html",
+    "desktop/library-host.cjs"
+  ]
+}
