@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Update existing project from public GitHub main; no login, full ZIP or local build."""
-import hashlib, json, os, shutil, stat, subprocess, sys, tempfile, urllib.request, urllib.parse, fcntl, runpy
+import hashlib, json, os, shutil, stat, subprocess, sys, tempfile, urllib.request, urllib.parse, fcntl, runpy, time
 from pathlib import Path, PurePosixPath
 
 root=Path(sys.argv[1]).expanduser().resolve(strict=True)
@@ -27,8 +27,18 @@ def target(rel):
         if parent.is_symlink(): raise RuntimeError("Symlink parent: "+str(parent))
     if dst.is_symlink() or (dst.exists() and not dst.is_file()): raise RuntimeError("Unexpected path: "+rel)
     return dst
+last_progress=None
+def progress(percent, message):
+    global last_progress
+    percent=max(0,min(100,int(percent)))
+    key=(percent,message)
+    if key!=last_progress:
+        print(f"[{percent:3d}%] {message}",flush=True)
+        last_progress=key
+
 def main():
     if not (root/"DK Kinehall").is_file(): raise RuntimeError("Existing programme not found")
+    progress(0,"Checking GitHub main")
     head=metadata(api+"/branches/main")["commit"]
     revision=head["sha"]
     tree=metadata(api+"/git/trees/"+head["commit"]["tree"]["sha"]+"?recursive=1")
@@ -41,17 +51,27 @@ def main():
         with tempfile.TemporaryDirectory(prefix=".dk-update-",dir=root.parent) as td:
             stage=Path(td)/"incoming"; back=Path(td)/"rollback"
             changed=[]; modes=[]
-            for rel,item in files.items():
+            inventory=list(files.items())
+            progress(2,"Comparing local files with GitHub")
+            for i,(rel,item) in enumerate(inventory,1):
                 dst=target(rel); mode=int(item["mode"][-3:],8)
                 if dst.is_file() and dst.stat().st_size==item["size"] and digest(dst)==item["sha"]:
                     if stat.S_IMODE(dst.stat().st_mode)!=mode: modes.append((rel,mode))
-                    continue
+                else: changed.append(rel)
+                progress(2+13*i/max(1,len(inventory)),"Comparing local files with GitHub")
+            total=sum(files[p]["size"] for p in changed)
+            received=0
+            progress(15,"Downloading changed files")
+            for rel in changed:
+                item=files[rel]; mode=int(item["mode"][-3:],8)
                 out=stage/rel; out.parent.mkdir(parents=True,exist_ok=True)
                 with get(raw+"/"+revision+"/"+urllib.parse.quote(rel,safe="/")) as f,out.open("wb") as o:
-                    shutil.copyfileobj(f,o,1024*1024)
+                    while block:=f.read(1024*1024):
+                        o.write(block); received+=len(block)
+                        progress(15+60*received/max(1,total),"Downloading changed files")
                 if out.stat().st_size!=item["size"] or digest(out)!=item["sha"]: raise RuntimeError("Blob mismatch: "+rel)
-                out.chmod(mode); changed.append(rel)
-                if rel.startswith("_internal/"): print("Received",rel,flush=True)
+                out.chmod(mode)
+            progress(75,"Verifying complete runtime")
             def candidate(rel): return stage/rel if rel in changed else root/rel
             report=json.loads(candidate("BUILD_REPORT.json").read_text())
             if report.get("missing")!=[]: raise RuntimeError("Missing published components")
@@ -70,11 +90,15 @@ def main():
                     if rel==".hidden" and (root/rel).read_text()=="DK Kinehall\nStart DK Media Window.sh\nDK Kinehall.desktop\n": obsolete.append(rel)
             print("Changed files:",len(changed),"downloaded bytes:",sum(files[p]["size"] for p in changed),flush=True)
             if not (changed or modes or obsolete):
-                print("Already up to date."); return
+                progress(100,"Already up to date."); return
             stop=runpy.run_path(str(candidate("maintenance/accept_local_standalone.py")))["stop"]
+            progress(85,"Stopping DK Media Window and private Jellyfin")
             stop(root)
+            progress(88,"Both stopped; installing verified files")
             moved=[]; installed=[]; oldmodes=[]
             try:
+                install_count=len(changed)+len(obsolete)+len(modes)
+                finished=0
                 for rel in changed+obsolete:
                     dst=target(rel)
                     if dst.exists():
@@ -84,6 +108,8 @@ def main():
                         # Preserve the existing executable inode and icon metadata.
                         shutil.copy2(stage/rel,dst)
                     else: dst.unlink()
+                    finished+=1
+                    progress(88+8*finished/max(1,install_count),"Installing verified files")
                 for rel,mode in modes:
                     dst=target(rel); oldmodes.append((rel,stat.S_IMODE(dst.stat().st_mode))); dst.chmod(mode)
             except BaseException:
@@ -92,6 +118,7 @@ def main():
                     if rel not in moved: (root/rel).unlink(missing_ok=True)
                 for rel in reversed(moved): shutil.copy2(back/rel,root/rel)
                 raise
+            progress(96,"Preserving rollback outside project")
             if moved:
                 archives=Path.home()/"DKLab/Archives/DK Media Window"
                 archives.mkdir(parents=True,exist_ok=True)
@@ -99,8 +126,12 @@ def main():
                 shutil.move(str(back),str(dest/"files"))
             log=Path(os.environ.get("XDG_STATE_HOME",str(Path.home()/".local/state")))/"dk-media-window/startup.log"
             log.parent.mkdir(parents=True,exist_ok=True)
+            progress(98,"Reopening DK Media Window; private Jellyfin starts with programme if enabled")
             with log.open("ab") as f:
-                subprocess.Popen([str(root/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=root,env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop"},stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)
+                process=subprocess.Popen([str(root/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=root,env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop"},stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)
+            time.sleep(2)
+            if process.poll() not in (None,0): raise RuntimeError("Files updated but launcher exited unsuccessfully; see "+str(log))
+            progress(100,"Update installed; programme launch requested")
             print("Local programme synchronised to GitHub:",revision,flush=True)
             print("Programme launch requested; log:",log,flush=True)
 if __name__=="__main__":

@@ -113,9 +113,13 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{
  width:100%;box-sizing:border-box;flex-wrap:wrap!important;
  justify-content:space-between!important;gap:var(--dk-control-gap)!important;overflow:visible!important;
 }
-html.dk-standalone body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras){
- flex:1 1 max-content;max-width:100%;min-width:0;flex-wrap:wrap!important;
- justify-content:space-between!important;gap:var(--dk-control-gap)!important;
+/* Flatten the two layout wrappers, not their buttons. A single flex row
+   distributes every control equally, including the Next-to-CC boundary. */
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras):not([hidden]){
+ display:contents!important;
+}
+html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .volume{
+ margin-inline-start:0!important;
 }
 html.dk-standalone body:has(#page-player) .screen .controls .buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.volume>.icon-btn,.player-bar-settings>summary,#recordVideo){
  min-width:48px!important;min-height:48px!important;height:48px!important;touch-action:manipulation;

@@ -153,3 +153,7 @@ Full VLC parity implementation must continue without waiting for local/manual/ha
 
 ## Owner direction (2026-12-08)
 Installer and fresh-extraction icon work deferred. Retain existing Projects programme and legacy technical executable path. Enlarge only playback controls adjacent to seek bar, to 48px, distributed end to end with at least 8px gaps. Preserve original artwork, glyphs, colours, slider dimensions and button order; no redesign. Volume remains at the far right; allow wrapping when required. Preserve top and bottom button rows, colour and button order. Local testing is not a publication gate.
+
+
+## Uniform player button spacing and update progress (owner-mandated, 2026-12-08)
+The gap between Next and CC must equal all other inter-button gaps. Distribute the original 48px controls in one flex layout while preserving their artwork, order, volume group, slider and other rows. The canonical updater must show a 0–100% progress indicator with byte-based download progress, stop the programme and its private bundled Jellyfin before replacing files, and automatically relaunch afterwards (Jellyfin starts according to existing server setting). Do not stop external Jellyfin instances. No repeated installations or credentials.

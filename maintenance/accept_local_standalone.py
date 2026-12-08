@@ -20,7 +20,16 @@ def stop(local):
                 command=b" ".join(args).decode(errors="replace").lower()
                 player=exe==str(local/"DK Kinehall") or (Path(exe).name.lower()=="electron" and any(
                     x in exe.lower() or x in command for x in ("dk-kinehall","dk kinehall","dk media window")))
-                server=Path(exe).name=="jellyfin" and exe.startswith(str(private)+"/")
+                # The bundled server runs from Electron's extracted runtime, not
+                # necessarily the historical ~/.local/share/jellyfin directory.
+                argv=[os.fsdecode(a) for a in args if a]
+                private_data=any(a=="--datadir" and i+1<len(argv) and
+                    Path(argv[i+1]).parts[-2:]==("jellyfin-private","data") and
+                    Path(argv[i+1]).is_absolute() and
+                    Path(argv[i+1]).is_relative_to(Path.home())
+                    for i,a in enumerate(argv))
+                bundled=exe.endswith("/resources/app/jellyfin/runtime/jellyfin")
+                server=Path(exe).name=="jellyfin" and (exe.startswith(str(private)+"/") or (bundled and private_data))
                 if player or server: found[int(p.name)]=(stat[19], "server" if server else "player")
             except (OSError,IndexError): pass
         return found
