@@ -99,3 +99,7 @@ Movies/TV collection grid/card and list view controls belong on the far right of
 
 ## Shared tile editing standard (owner-approved, 2026-12-08)
 The Library sidebar's direct-editing system is the programme standard. Both Windows screen and sidebar must use DKMetroSidebar.createTileEditor for pointer capture, drag threshold, floating tile, target feedback, cancellation and click suppression, sharing existing resize/packing helpers. Do not require edit mode. Keep independent saved layouts, tile sizes, section geometry, live media and original click actions. Geometry-specific adapters are allowed; do not fork the gesture controller.
+
+
+## Owner acceptance and live tile hover (2026-12-08)
+Owner tested 875630c locally and reports the shared sidebar tile editor feels much better. Keep it as standard. All automatically rotating live tiles hold their displayed item while hovered and for at least ten seconds after mouse/pen departure, on both surfaces. Explicit arrows, actual Player state, removal of unavailable media and pinned Continue Watching rules remain distinct.
