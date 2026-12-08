@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),{tunerAvailable}=require("../live-tv-sources.js");
+const local=new Set(["adapter0/frontend0"]),hosts=new Set(["192.168.1.2"]);
+for(const r of [{kind:"url",value:"https://example.org/live"},{kind:"virtual",value:"movies"}])assert.equal(tunerAvailable(r,new Set(),new Set()),true);
+assert.equal(tunerAvailable({kind:"atsc",value:"adapter0/frontend0|3.1"},local,hosts),true);
+assert.equal(tunerAvailable({kind:"atsc",value:"adapter0/frontend0|3.1"},new Set(),hosts),false);
+assert.equal(tunerAvailable({kind:"tuner",host:"192.168.1.2"},local,hosts),true);
+assert.equal(tunerAvailable({kind:"tuner",host:"192.168.1.3"},local,hosts),false);
+assert.equal(tunerAvailable({kind:"tuner"},local,hosts),false);
+console.log("Automatic hardware eligibility passed.");

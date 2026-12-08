@@ -107,3 +107,7 @@ Owner tested 875630c locally and reports the shared sidebar tile editor feels mu
 
 ## Uniform station selection (owner-approved, 2026-12-08)
 Radio and Live TV must use the same unbiased pickStation/randomIndex algorithm, backed by crypto.getRandomValues and rejection sampling, not Math.random, seeded playlist order, weighting or artwork races. Each eligible unique station other than the immediately displayed station has equal probability; allow the sole station if there are no alternatives. Keep existing availability/failure filters and manual history navigation. Choose artwork only after selection; no logo must not change station identity. Do not alter rotation intervals or hover hold.
+
+
+## Automatic TV hardware eligibility (2026-12-08)
+Never automatically choose cached antenna stations when their DVB frontend is absent, inaccessible or its ATSC helper unavailable. Revalidate hardware on every random selection, independently of the catalogue cache; only choose network tuner channels with a recently discovered host. Do not scan or tune to test device presence. Keep saved channel lists, manual actions, My TV and IPTV. A connected tuner without a signal cannot reliably be inferred from presence alone; retain playback failure cooldown.

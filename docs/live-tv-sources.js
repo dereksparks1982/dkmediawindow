@@ -35,11 +35,16 @@ function randomIndex(size,fill=values=>globalThis.crypto.getRandomValues(values)
  do{fill(values);}while(values[0]>=limit);
  return values[0]%size;
 }
+function tunerAvailable(row,localDevices,networkHosts){
+ if(row.kind==="atsc")return localDevices.has(String(row.value).split("|")[0]);
+ if(row.kind==="tuner")return !!row.host&&networkHosts.has(String(row.host));
+ return true;
+}
 function pickStation(rows,keyOf,previous="",fill){
  const unique=new Map();for(const row of rows||[]){const key=keyOf(row);if(key&&!unique.has(key))unique.set(key,row);}
  if(!unique.size)return null;
  const alternatives=[...unique].filter(([key])=>key!==previous),pool=alternatives.length?alternatives:[...unique];
  return pool[randomIndex(pool.length,fill)][1];
 }
-return Object.freeze({sources,states,stateSource,decorate,merge,due,previewDurationMs,rotationKey,pickRotation,randomIndex,pickStation});
+return Object.freeze({sources,states,stateSource,decorate,merge,due,previewDurationMs,rotationKey,pickRotation,randomIndex,pickStation,tunerAvailable});
 });

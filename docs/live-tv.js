@@ -1337,7 +1337,7 @@ async function metroTVRows(){
   try{const devices=await bridge.liveTvLocalTuners();for(const d of devices.filter(x=>x.accessible).slice(0,4)){const device="adapter"+d.adapter+"/frontend"+d.frontend;try{const state=await bridge.liveTvAtscRun("cached",device);for(const c of state.channels||[])if(c.number&&c.name)rows.push({kind:"atsc",value:device+"|"+c.number,name:c.name});}catch(_){}}}catch(_){}
   for(const c of [...recent,...saved,...imported,...tuner,...builtinRows.us,...builtinRows.state,...builtinRows.free,...builtinRows.worldwide,...directory]){
    if(c.radio||c.offAir||c.kind==="virtual"||c.kind==="atsc")continue;
-   if(c.kind==="tuner"&&c.id)rows.push({kind:"tuner",value:c.id,name:c.name});
+   if(c.kind==="tuner"&&c.id)rows.push({kind:"tuner",value:c.id,name:c.name,host:c.host||""});
    else if(validURL(c.url))rows.push({kind:"url",value:c.url,name:c.name||"Live TV",headers:c.httpHeaders||null});
   }
   const seen=new Set();metroTVCache=rows.filter(r=>r.value&&r.name&&!seen.has(r.kind+":"+r.value)&&seen.add(r.kind+":"+r.value));metroTVAt=Date.now();return metroTVCache;
@@ -1416,8 +1416,22 @@ async function healthTick(){
 }
 const healthTimer=setInterval(()=>void healthTick(),2500);
 window.addEventListener("pagehide",()=>clearInterval(healthTimer),{once:true});
+// Hardware eligibility is rechecked on each automatic selection, independently of catalogue cache.
+let metroNetworkInventory={at:0,hosts:new Set(),pending:null};
+async function metroHardwareInventory(rows){
+ const local=new Set();if(rows.some(r=>r.kind==="atsc"))try{
+  const [devices,ready]=await Promise.all([bridge.liveTvLocalTuners(),bridge.liveTvAtscStatus?.()]);
+  if(ready)for(const d of devices||[])if(d.accessible)local.add("adapter"+d.adapter+"/frontend"+d.frontend);
+ }catch(_){}
+ const state=metroNetworkInventory;
+ if(rows.some(r=>r.kind==="tuner")&&Date.now()-state.at>=30000){
+  if(!state.pending)state.pending=Promise.resolve().then(()=>bridge.liveTvDiscover()).then(devices=>{state.hosts=new Set((devices||[]).map(d=>String(d.host)));}).catch(()=>{state.hosts=new Set();}).finally(()=>{state.at=Date.now();state.pending=null;});
+  await state.pending;
+ }
+ return {local,hosts:state.hosts};
+}
 async function nextMetroTV(previous){
- const rows=await metroTVRows(),now=Date.now(),available=rows.filter(r=>now-(metroTVFailed.get(builtin.rotationKey(r))||0)>180000);
+ const rows=await metroTVRows(),hardware=await metroHardwareInventory(rows),now=Date.now(),available=rows.filter(r=>builtin.tunerAvailable(r,hardware.local,hardware.hosts)&&now-(metroTVFailed.get(builtin.rotationKey(r))||0)>180000);
  return builtin.pickStation(available,builtin.rotationKey,previous);
 }
 function metroTVFail(row){if(row)metroTVFailed.set(builtin.rotationKey(row),Date.now());while(metroTVFailed.size>30000)metroTVFailed.delete(metroTVFailed.keys().next().value);}
