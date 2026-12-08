@@ -1,10 +1,12 @@
 {
   "missing": [],
-  "archive_sha256": "3251ba11062deed227b8df5312f2287aac7d19a95699bc52736a1e56ff4e2f65",
-  "status": "Published development build; local graphical acceptance and redistribution review pending",
+  "archive_sha256": "7bdc25cb9c461b28186872cbc4df2aca085c568e7c8b445d1acd7a811ee7bda2",
+  "status": "Published stable runtime with individually updated programme files; local graphical validation pending",
   "distribution_approved": false,
   "publication_blockers": [
     "Clean supported Linux installation with no previously installed optional engines",
     "Redistribution and corresponding-source review of native libraries, models and artwork"
-  ]
+  ],
+  "runtime_overlay_schema": 1,
+  "runtime_launcher": ".dk-runtime-launcher"
 }
