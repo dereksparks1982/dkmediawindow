@@ -1207,6 +1207,23 @@
       }
       positionPgsOverlay();
       pgsCanvas.hidden = false;
+      // Only reposition bitmap captions that would cross the actual seek row.
+      // positionPgsOverlay restores original geometry before each calculation.
+      if(!screen.classList.contains("ui-hidden")&&frame.height>0){
+        const control=byId("screenControls"),row=control?.querySelector(".seek-row");
+        const bar=row?.getBoundingClientRect(),canvas=pgsCanvas.getBoundingClientRect();
+        const regions=Array.isArray(frame.regions)?frame.regions.map(layer=>({y:layer.ref.y,h:layer.ref.crop?.height||layer.object.height})):
+          Number.isFinite(frame.y)&&Number.isFinite(frame.bitmapHeight)?[{y:frame.y,h:frame.bitmapHeight}]:[];
+        if(bar?.height&&canvas.height&&regions.length&&getComputedStyle(control).visibility!=="hidden"&&getComputedStyle(control).display!=="none"){
+          const low=Math.max(...regions.map(x=>x.y+x.h)),high=Math.min(...regions.map(x=>x.y));
+          const overlap=canvas.top+low/frame.height*canvas.height-(bar.top-8);
+          if(overlap>0){
+            const limit=Math.max(0,canvas.top+high/frame.height*canvas.height-screen.getBoundingClientRect().top);
+            const shift=Math.min(overlap,limit);
+            pgsCanvas.style.top=(parseFloat(pgsCanvas.style.top)-shift)+"px";
+          }
+        }
+      }
     } catch (error) {
       pgsCanvas.hidden = true;
       status("Couldn't display PGS subtitles.");
@@ -9948,13 +9965,68 @@
   for(const [key,options] of Object.entries(subtitleStyleOptions))if(Object.hasOwn(options,savedSubtitleStyle[key]))subtitleStyle[key]=savedSubtitleStyle[key];
   const cueStyle=document.createElement("style");document.head.append(cueStyle);
   const applyCueAppearance=window.DKSubtitleText?.cueAppearance(),observedSubtitleTracks=new WeakSet();
+  const raisedCues=new Map();
+  // Correct for the real visible viewport in native fullscreen; never move
+  // the video itself. Set the inset before measuring subtitle clearance.
+  const keepFullscreenControlsInView=()=>{
+    const full=screen.classList.contains("desktop-fullscreen")||document.fullscreenElement===screen;
+    const viewportBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:window.innerHeight;
+    const lift=full?Math.max(0,Math.ceil(screen.getBoundingClientRect().bottom-viewportBottom)):0;
+    const value=lift+"px";
+    if(screen.style.getPropertyValue("--dk-fullscreen-control-lift")!==value)screen.style.setProperty("--dk-fullscreen-control-lift",value);
+  };
+  const seekBoundary=()=>{
+    const row=controls.querySelector(".seek-row");
+    if(!row||screen.classList.contains("ui-hidden")||screen.classList.contains("empty")||screen.classList.contains("stopped")||!media.videoWidth||!media.videoHeight)return null;
+    const style=getComputedStyle(controls),rect=row.getBoundingClientRect();
+    if(style.visibility==="hidden"||style.display==="none"||Number(style.opacity)===0||!rect.height)return null;
+    return rect.top-8;
+  };
+  const normalPictureBounds=()=>{
+    const rect=media.getBoundingClientRect();
+    if(!rect.width||!rect.height||!media.videoWidth||!media.videoHeight)return null;
+    if(pictureGeometry)return rect;
+    const scale=screen.classList.contains("fit-cover")?Math.max(rect.width/media.videoWidth,rect.height/media.videoHeight):Math.min(rect.width/media.videoWidth,rect.height/media.videoHeight);
+    const height=media.videoHeight*scale;
+    return {top:rect.top+(rect.height-height)/2,bottom:rect.top+(rect.height+height)/2,height};
+  };
+  const restoreCue=(cue,original)=>{
+    for(const [key,value] of Object.entries(original))if(cue[key]!==value)cue[key]=value;
+  };
+  const raiseCue=(cue,bounds,boundary)=>{
+    if(!bounds||boundary===null||boundary>=bounds.bottom||cue.vertical||!("line" in cue))return;
+    const maxLine=Math.max(5,Math.min(99,100*(boundary-bounds.top)/bounds.height));
+    // Explicit captions already placed above the seek bar stay where they are.
+    if(cue.snapToLines&&typeof cue.line==="number"&&cue.line>=0&&cue.line*6+6<=maxLine)return;
+    if(!cue.snapToLines&&typeof cue.line==="number"&&cue.line+(cue.lineAlign==="end"?0:6)<=maxLine)return;
+    if(cue.snapToLines&&typeof cue.line==="number"&&cue.line<0&&100+(cue.line+1)*6<=maxLine)return;
+    raisedCues.set(cue,{snapToLines:cue.snapToLines,line:cue.line,lineAlign:cue.lineAlign});
+    cue.snapToLines=false;cue.line=maxLine;cue.lineAlign="end";
+  };
   refreshSubtitlePosition=()=>{
+    keepFullscreenControlsInView();
+    for(const [cue,original] of raisedCues)try{restoreCue(cue,original);}catch(_){}
+    raisedCues.clear();
+    const boundary=seekBoundary(),bounds=normalPictureBounds();
     for(const track of subtitleTracks()){
       if(!observedSubtitleTracks.has(track)){observedSubtitleTracks.add(track);track.addEventListener?.("cuechange",refreshSubtitlePosition);}
       if(track.mode==="disabled")continue;
       for(const cue of Array.from(track.cues||[]))try{applyCueAppearance?.(cue,subtitleStyle);}catch(_){}
+      if(track.mode==="showing")for(const cue of Array.from(track.activeCues||[]))try{raiseCue(cue,bounds,boundary);}catch(_){}
     }
+    syncPgsOverlay();
   };
+  let subtitleLayoutFrame=0;
+  const queueSubtitleLayout=()=>{
+    if(subtitleLayoutFrame)return;
+    subtitleLayoutFrame=requestAnimationFrame(()=>{subtitleLayoutFrame=0;refreshSubtitlePosition();});
+  };
+  new MutationObserver(queueSubtitleLayout).observe(screen,{attributes:true,attributeFilter:["class"]});
+  if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queueSubtitleLayout);observer.observe(screen);observer.observe(controls);}
+  document.addEventListener("fullscreenchange",queueSubtitleLayout);
+  window.addEventListener("resize",queueSubtitleLayout);
+  window.visualViewport?.addEventListener("resize",queueSubtitleLayout);
+  media.textTracks?.addEventListener?.("change",queueSubtitleLayout);
   media.textTracks?.addEventListener?.("addtrack",refreshSubtitlePosition);
   media.addEventListener("loadedmetadata",refreshSubtitlePosition);
   const applySubtitleStyle=()=>{

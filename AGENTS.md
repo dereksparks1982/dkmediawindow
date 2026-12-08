@@ -173,3 +173,7 @@ All controls painted with the approved glass button artwork must clip the border
 
 ## Incremental publication (owner-mandated, 2026-12-08)
 Do not repack the complete runtime for UI, artwork or application-source updates. After the one-time stable-runtime migration, publish individual canonical files in docs/ and desktop/ directly to main and list them in runtime-overrides.json (existing entries remain). The bootstrap reads these local tracked files before the original Electron main entrypoint. Change the compressed engine archive only for actual native runtime changes; never run the old repack_touch_controls.py for ordinary changes. Maintain the single updater, progress percentages, graceful programme/private Jellyfin shutdown, and relaunch. Keep GitHub main authoritative; no local-only changes. The user approved clearer glass with continuous perimeter artwork, preserving current layout and symbols.
+
+
+## Clear glass, subtitles and fullscreen controls
+The entire playback overlay and each button face and perimeter must be genuinely see-through with readable original glyphs. Never extend video into the surrounding chrome or letterbox. Subtitle placement remains normal while controls are hidden or below the picture; when the seek row would overlap captions, raise the captions just above it and restore their original positions when hidden. Do not resize the video. Both native and browser fullscreen must keep the full control row above the bottom viewport edge. Use individual canonical override updates, never a routine runtime repack.

@@ -16,7 +16,7 @@
     border-image-width paints inside the existing border box without reflow. */
  html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions) > button:not([hidden]),
  html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])) {
-  background:rgba(15,15,15,.12)!important;color:#fff!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.015) 40%,rgba(255,255,255,.025) 75%,rgba(255,255,255,.09))!important;color:#fff!important;
   border-color:transparent!important;border-image:none!important;
   /* Border images ignore border-radius: clip the actual painted surface. */
   border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
@@ -29,7 +29,7 @@
  }
  /* Small transport buttons use the same black glass material; keep all glyphs. */
  html.dk-standalone body:has(#page-player) .screen .controls :is(button.icon-btn,summary.icon-btn):not(:is(#recordVideo,.dk-chapter-marker)){
-  background:rgba(15,15,15,.12)!important;color:#fff!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.015) 40%,rgba(255,255,255,.025) 75%,rgba(255,255,255,.09))!important;color:#fff!important;
   border-color:#777!important;border-image:none!important;
   box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #aaa6,0 1px 3px #0008!important;
  }
@@ -152,7 +152,7 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
  }
  @media(forced-colors:none){
  html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo){
-  background:rgba(15,15,15,.12)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.015) 40%,rgba(255,255,255,.025) 75%,rgba(255,255,255,.09))!important;
   border-color:transparent!important;
   border-image:none!important;
   /* Border images ignore border-radius: clip the actual painted surface. */
@@ -167,28 +167,53 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
    Paint it in a non-interactive mask, never over the actual button content. */
 @layer dk-semantic-controls {
  @media(forced-colors:none){
- html.dk-standalone body:has(#page-player) .screen>.controls{background:rgba(15,15,15,.10)!important;}
+ html.dk-standalone body:has(#page-player) .screen>#screenControls{background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;}
  html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions)>button:not([hidden]),
  html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden])),
  html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo){
-  position:relative;isolation:isolate;background:rgba(15,15,15,.12)!important;
+  position:relative;isolation:isolate;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.015) 40%,rgba(255,255,255,.025) 75%,rgba(255,255,255,.09))!important;
   border-color:transparent!important;border-image:none!important;
   border-radius:19px / 47%!important;clip-path:inset(0 round 19px / 47%)!important;
-  box-shadow:none!important;
+  box-shadow:inset 0 0 0 1px #ffffff70,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff45!important;
+  color:#fff!important;text-shadow:0 1px 2px #000,0 0 4px #000!important;
  }
  html.dk-standalone body:has(#page-player) :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions)>button:not([hidden])::after,
  html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog,.dk-player-personal-menu) :is(button,a.btn,summary.btn):not(:is(.dk-colour-preset,.dk-colour-swatch,.dk-favorite-star,.dk-queue-favorite,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-metro-tile,.dk-cinema-nav-button,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.remove,.queue-grip,.item-play,[hidden]))::after,
  html.dk-standalone #screenControls>.buttons-row :is(.transport>.icon-btn,.extras>.icon-btn,.player-bar-settings>summary,.volume>.icon-btn):not(#recordVideo)::after{
   content:"";position:absolute;inset:0;box-sizing:border-box;pointer-events:none;
   border-radius:inherit;clip-path:inset(0 round 19px / 47%);
-  border:0 solid transparent;padding:4px;
-  border-image:var(--dk-glass-button) 47% 16% fill / 47% 19px / 0 stretch;
-  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-  mask-composite:exclude;
-  opacity:.95;
+  border:1px solid transparent;padding:0;
+  border-image:var(--dk-glass-button) 47% 16% / 47% 19px / 0 stretch;
+  /* Unfilled original full-perimeter artwork, with no opaque black ring. */
+  opacity:.32;mix-blend-mode:screen;
  }
  /* Semantic states and original text/icons are kept independently. */
  html.dk-standalone #screenControls .buttons-row :is(#playPause.is-playing,#mute.is-muted){color:#ff5555!important;}
  html.dk-standalone #screenControls .buttons-row #mute:not(.is-muted){color:white!important;}
+ }
+}
+
+/* Every surface of the playback overlay is clear, including the volume
+   group. Do not make the rest of the window transparent or resize video. */
+@layer dk-semantic-controls {
+ @media(forced-colors:none){
+ html.dk-standalone body:has(#page-player) #screenControls :is(.seek-row,.buttons-row,.transport,.extras,.volume,.seek-track){
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
+ }
+ html.dk-standalone body:has(#page-player) #screenControls :is(button.icon-btn,summary.icon-btn):not(:is(#recordVideo,.dk-chapter-marker)){
+  border-color:transparent!important;
+  box-shadow:inset 0 0 0 1px #ffffff70,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff45!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.015) 40%,rgba(255,255,255,.025) 75%,rgba(255,255,255,.09))!important;
+  text-shadow:0 1px 2px #000,0 0 4px #000!important;
+ }
+ html.dk-standalone #screenControls :is(button.icon-btn,summary.icon-btn) svg{filter:drop-shadow(0 1px 1px #000b);}
+ html.dk-standalone #screenControls .seek-row time,html.dk-standalone #screenControls #volumeValue{text-shadow:0 1px 3px #000,0 0 3px #000;}
+ }
+ /* Safe inset for both actual browser fullscreen and native desktop fullscreen.
+    The normal window's positions and existing automatic hiding remain intact. */
+ html.dk-standalone body:has(#page-player) .screen:is(:fullscreen,.desktop-fullscreen)>#screenControls{
+  top:auto!important;
+  bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + var(--dk-fullscreen-control-lift,0px))!important;
+  box-sizing:border-box!important;
  }
 }
