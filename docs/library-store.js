@@ -205,6 +205,8 @@ function classify(name,relative=name){
     episode:parsed.episode,episodeTitle:parsed.episodeTitle||"",
     year:parsed.year||null
   };
+  const contextual=globalThis.DKMediaMetadata?.contextualEpisode?.(name,relative);
+  if(contextual)return {kind:"tv",title:contextual.series,series:contextual.series,season:contextual.season,episode:contextual.episode,episodeTitle:contextual.episodeTitle||"",year:contextual.year||null};
   // TV libraries are often stored as Show / Season 1 / 01 - Title.mkv,
   // without S01E01 in the filename. Use folder context, not the mere fact
   // that a name starts with a number (which may be a movie).
@@ -288,10 +290,16 @@ function goldenGunIdentity(row){
 // Correct already-indexed episodes without changing stable IDs or playback history.
 function repairKnownEpisode(row){
  if(!row||row.userHidden||row.manualClassification||row.manualMatch||row.manualFields)return row;
- const known=globalThis.DKMediaMetadata?.knownSeriesEpisode?.(row.filename,row.nativePath||row.relative);
+ let known=globalThis.DKMediaMetadata?.knownSeriesEpisode?.(row.filename,row.nativePath||row.relative);
+ if(!known&&row.kind==="tv"&&!(Number(row.episode)>0)&&!knownFeatureSpecial(row.filename,row.relative)){
+   const parsed=classify(row.filename,row.relative||row.nativePath||row.filename);
+   const hint=globalThis.DKMediaMetadata?.contextualEpisode?.(row.filename,row.relative||row.nativePath,row.series);
+   if(parsed?.kind==="tv"&&Number(parsed.episode)>0)known={series:parsed.series,season:parsed.season,episode:parsed.episode,year:parsed.year||row.year||null,episodeTitle:parsed.episodeTitle};
+   else if(hint&&Number(hint.episode)>0)known={...hint,year:hint.year||row.year||null};
+ }
  if(!known)return row;
  if(row.kind==="tv"&&row.title===known.series&&row.series===known.series&&Number(row.season)===known.season&&Number(row.episode)===known.episode&&Number(row.year)===known.year&&(!row.verifiedClassification||row.verifiedClassification.series===known.series&&Number(row.verifiedClassification.season)===known.season&&Number(row.verifiedClassification.episode)===known.episode))return row;
- return {...row,kind:"tv",title:known.series,series:known.series,season:known.season,episode:known.episode,year:known.year,episodeTitle:"",
+ return {...row,kind:"tv",title:known.series,series:known.series,season:known.season,episode:known.episode,year:known.year,episodeTitle:known.episodeTitle||row.episodeTitle||"",
    verifiedClassification:null,classificationProvider:null,classificationReview:false,featureClassification:null,jellyfinIdentity:null,localizations:null,
    metadataVerified:false,episodeDetails:null,episodeDescription:null,movieMetadataVerified:false,movieDetails:null,movieProvider:null,
    categoryPending:true,categoryScanAt:0,metadataScanAt:0,seriesMetadataScanAt:0};
@@ -552,8 +560,8 @@ function classifyAssigned(file){
   return {kind:"movie",title,year:null,series:null,season:null,episode:null,episodeTitle:""};
  }
  if(file.category==="tv"&&info.kind!=="tv"){
-  const parts=String(file.relative||file.filename).split("/"),series=(parts.length>1?parts[0]:info.title).replace(/[._]+/g," ").trim();
-  return {kind:"tv",title:series,series,season:0,episode:0,episodeTitle:info.title.replace(/^v\d+\s*d\d+\s*[-: ]*/i,""),year:null};
+  const parts=String(file.relative||file.filename).split("/"),seasonAt=parts.slice(0,-1).findIndex(p=>/^(?:season|series|сезон|s)[ ._-]*\d{1,2}\b/i.test(p)),series=(seasonAt>0?parts[seasonAt-1]:parts.length>1?parts[0]:info.title).replace(/[._]+/g," ").trim();
+  return {kind:"tv",title:series,series,season:seasonAt>=0?Number(parts[seasonAt].match(/\d+/)?.[0])||0:0,episode:0,episodeTitle:info.title.replace(/^v\d+\s*d\d+\s*[-: ]*/i,""),year:null};
  }
  return info;
 }
@@ -637,7 +645,7 @@ async function ingestNative(scan){
        !Number.isFinite(file.size)||!Number.isFinite(file.modified))
       continue;
     let previous=old.get(file.id);const corrected=repairKnownEpisode(previous),repaired=corrected!==previous;previous=corrected;
-    if(!repaired&&file.reusedVerification&&previous&&!previous.missing&&!previous.unavailable&&!previous.libraryExcluded&&!previous.resetArchived&&!previous.scopeExcluded&&previous.nativePath===file.nativePath&&previous.nativeRoot===file.root&&previous.size===file.size&&previous.modified===file.modified&&previous.fileNode===file.fileNode&&previous.volumeIdentity===file.volumeIdentity&&previous.sourceId===(file.sourceId||null)){seen.add(file.id);continue;}
+    if(!repaired&&file.reusedVerification&&previous&&!(previous.kind==="tv"&&!(Number(previous.episode)>0))&&!previous.missing&&!previous.unavailable&&!previous.libraryExcluded&&!previous.resetArchived&&!previous.scopeExcluded&&previous.nativePath===file.nativePath&&previous.nativeRoot===file.root&&previous.size===file.size&&previous.modified===file.modified&&previous.fileNode===file.fileNode&&previous.volumeIdentity===file.volumeIdentity&&previous.sourceId===(file.sourceId||null)){seen.add(file.id);continue;}
     let info=classifyAssigned(file);
     if(!info)continue;
     seen.add(file.id);

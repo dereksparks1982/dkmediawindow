@@ -1281,6 +1281,10 @@ async function verifyMediaCategory(row,isCancelled=()=>false){
   }catch(_){}
  }
  if(isCancelled())return row;
+ if(row.kind==="tv"&&!(Number(row.episode)>0)&&(!result||result.ambiguous||result.kind!=="tv")&&navigator.onLine&&artworkFinder?.classifyMedia){
+   const alternative=await artworkFinder.classifyMedia(row.filename,{seriesHint:row.series,episodeOnly:true,episodeTitle:row.episodeTitle||"",seasonHint:Number(row.season)>0?Number(row.season):null,seriesYear:Number(row.year)||null});
+   if(alternative?.kind==="tv"&&!alternative.ambiguous)result=alternative;
+ }
  if((!result||result.ambiguous)&&navigator.onLine&&artworkFinder?.classifyMedia){const alternative=await artworkFinder.classifyMedia(row.filename,{seriesHint:row.kind==="tv"?row.series:""});if(alternative&&!alternative.ambiguous&&alternative.exactArchive===true){const {exactArchive,...verified}=alternative;result=verified;}else if(!result)result=alternative;}
  if(isCancelled())return row;
  if(result&&staleSequenceResult(row,result))result=null;
@@ -3368,8 +3372,8 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
       if(!cancelled&&(full||counts.added||counts.updated||counts.missing||merged)){flushMaintenanceCatalogue();await render();}
       if(!cancelled&&!controller.signal.aborted&&manual&&navigator.onLine){
         const eligibleRows=()=>store.entries().then(rows=>rows.filter(row=>row.source==="native"&&selectedRoots.has(row.nativeRoot)&&!store.excludedDiscovery(row)&&!row.missing&&!row.unavailable&&!row.userHidden&&!row.scopeExcluded&&!row.resetArchived&&connectedLibraryItem(row)));
-        const candidates=(await eligibleRows()).filter(row=>!row.manualClassification&&!row.manualMatch&&!row.manualFields&&!row.verifiedClassification&&
-          (full||row.categoryPending||scanChanged(row,prior.get(row.id)))&&
+        const candidates=(await eligibleRows()).filter(row=>!row.manualClassification&&!row.manualMatch&&!row.manualFields&&(!row.verifiedClassification||row.kind==="tv"&&!Number(row.episode))&&
+          (full||row.categoryPending||scanChanged(row,prior.get(row.id))||row.kind==="tv"&&!Number(row.episode)&&(!row.categoryScanAt||Date.now()-row.categoryScanAt>=SCAN_RETRY_MS))&&
           (row.kind==="tv"&&!Number(row.episode)||row.kind==="movie"&&window.DKMediaMetadata?.parseFilename(row.filename)?.type==="episode"));
         let lastCategoryProgress=0;
         for(let i=0;i<candidates.length&&!controller.signal.aborted&&navigator.onLine;i++){

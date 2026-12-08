@@ -68,6 +68,43 @@
   const n=normalize(title).replace(/^\d{1,2} /,"").replace(/^abbott and costello (?:collection|complete collection) /,"abbott and costello ");
   return abbottAliases.get(n+":"+year)||null;
  }
+ // Explicit episode codes and contextual numeric filenames only. Never
+ // assign an episode from directory order or guess from a title's numbers.
+ function contextualEpisode(name,relative="",seriesHint=""){
+   const stem=String(name||"").split(/[\\/]/).pop().replace(/\.[^.]+$/,"");
+   const text=stem.replace(/[._]+/g," ").replace(/[\[\]()]/g," ").trim();
+   const dirs=String(relative||"").split(/[\\/]/).slice(0,-1).filter(Boolean);
+   const seasonFolder=/^(?:season|series|сезон|s)\s*[-_. ]*0*(\d{1,2})(?:\b|$)/i;
+   let folderSeason=null,folderSeries="";
+   for(let i=dirs.length-1;i>=0;i--){
+     const m=seasonFolder.exec(dirs[i]);if(m){folderSeason=Number(m[1]);folderSeries=dirs[i-1]||"";break;}
+   }
+   const clean=value=>String(value||"").replace(/[._]+/g," ").replace(/^[\s:–—-]+|[\s:–—-]+$/g,"").trim();
+   const hint=clean(seriesHint||folderSeries);
+   const safe=(series,season,episode,title)=>{
+     series=clean(series);const y=/\s+\(?((?:19|20)\d{2})\)?$/.exec(series);
+     if(y)series=series.slice(0,y.index).trim();
+     if(series.length<2||!Number.isInteger(season)||!(season>=0&&season<=99||season>=1900&&season<=2099)||!Number.isInteger(episode)||episode<1||episode>999)return null;
+     title=clean(title).replace(/(?:^|\s)(?:2160p|1080p|720p|480p|4k|bluray|web[ -]?dl|webrip|x26[45]|h26[45]|hevc|aac|remux)(?:\b.*)?$/i,"").trim();
+     return {type:"episode",series,season,episode,year:y?Number(y[1]):null,episodeTitle:title.slice(0,140)};
+   };
+   const code=/(?:^|[\s:-])(?:s(?:eason)?\s*0*(\d{1,4})[\s:-]*e(?:pisode|p)?\s*0*(\d{1,3})|(\d{1,2})\s*x\s*0*(\d{1,3}))(?=$|[\s:–—-])/i.exec(text);
+   if(code){
+     const prefix=clean(text.slice(0,code.index));
+     if(!prefix&&!hint)return null;
+     if(code[3]&&/(?:^|\s)(?:19\d{2}|20\d{2}|2160p|1080p|720p|480p|4k|uhd|bluray|web[ -]?dl|webrip|x26[45]|h26[45])(?=\s|$)/i.test(prefix))return null;
+     if(/^in the grey(?:\s|$)/i.test(prefix))return null;
+     return safe(prefix||hint,Number(code[1]||code[3]),Number(code[2]||code[4]),text.slice(code.index+code[0].length));
+   }
+   if(folderSeason===null||!hint)return null;
+   let rest=text;
+   // A series prefix is optional when the season is explicit in the path.
+   const escaped=hint.replace(/[.*+?^$()|[\]\\]/g,"\\ function parseFilename(name,{keepSequence=false}={}){");
+   rest=rest.replace(new RegExp("^"+escaped+"[\\s:–—-]+","i"),"");
+   const indexed=/^(?:episode|ep|e)?[\s:-]*0*(\d{1,3})(?=$|[\s:–—-])/i.exec(rest);
+   if(!indexed)return null;
+   return safe(hint,folderSeason,Number(indexed[1]),rest.slice(indexed[0].length));
+ }
  function parseFilename(name,{keepSequence=false}={}){
    const known=knownSeriesEpisode(name);if(known)return known;
    const text=cleanTitle(name);
@@ -94,6 +131,7 @@
          ...(episodeTitle?{episodeTitle:episodeTitle.slice(0,140)}:{})};
      return null;
    }
+   const contextual=contextualEpisode(name);if(contextual)return contextual;
    const withoutTags=text.replace(/\s+(?:2160p|1080p|720p|480p|4k|uhd|hdr10?|dv|bluray|blu ray|brrip|bdrip|dvdrip|webrip|web dl|web rip|h26[45]|x26[45]|hevc|av1|ddp|dts|aac|ac3)(?:\b.*)?$/i,"").trim();
    // Strip collection labels before identifying the release year.
    // Bond collections sometimes put the year BEFORE the actual movie title.
@@ -587,13 +625,27 @@
    }
    // Compare independent movie and television identities. Do not infer an
    // episode number from the folder or from a matching series title alone.
-   async function classifyMedia(filename,{seriesHint=""}={}){
+   async function classifyMedia(filename,{seriesHint="",episodeOnly=false,episodeTitle="",seasonHint=null,seriesYear=null}={}){
      if(!enabled())return null;
      const info=parseFilename(filename);
      if(!info)return null;
      if(info.type==="episode"){
        const tv=await tvEpisode(info);
        return tv?.title?{kind:"tv",title:info.series,series:info.series,season:info.season,episode:info.episode,episodeTitle:tv.title,year:info.year,provider:tv.provider}:null;
+     }
+     // Existing TV records with title-only names use an independent TV
+     // lookup; movie-provider outages must not prevent episode repair.
+     if(episodeOnly&&seriesHint){
+       const show=findShow({series:seriesHint,year:seriesYear||null},await request(TV+"/search/shows?q="+encodeURIComponent(seriesHint)));
+       if(!show)return null;
+       const episodes=await request(TV+"/shows/"+show.id+"/episodes?specials=1");
+       if(!Array.isArray(episodes))return null;
+       const sn=normalize(seriesHint);
+       const strip=value=>{const n=normalize(value);return n.startsWith(sn+" ")?n.slice(sn.length+1):n;};
+       const names=new Set([strip(info.title),strip(episodeTitle)].filter(n=>n&&n!==sn));
+       const hits=episodes.filter(x=>x&&names.has(normalize(x.name))&&Number.isInteger(x.season)&&x.season>=0&&Number.isInteger(x.number)&&x.number>=1&&x.number<=999&&(seasonHint===null||x.season===seasonHint));
+       if(hits.length!==1)return hits.length>1?{ambiguous:true}:null;
+       const ep=hits[0];return {kind:"tv",title:show.name,series:show.name,season:ep.season,episode:ep.number,episodeTitle:ep.name,year:Number(String(show.premiered||"").slice(0,4))||null,provider:"TVmaze"};
      }
      const query=info.title, norm=normalize(query);
      const archive=archiveFilms[norm+":"+info.year];if(archive)return {kind:"movie",title:archive.title,year:archive.year,series:null,season:null,episode:null,episodeTitle:"",provider:"Cinemeta",exactArchive:true};
@@ -641,5 +693,5 @@
    }
    return {find,series,searchSeries,episodeTitle,classifyMedia,clear};
  }
- return {normalize,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
+ return {normalize,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
 });
