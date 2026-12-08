@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register the approved MW monogram for the existing Chromium player.
+"""Register the approved Black Glass window for the existing Chromium player.
 
 Creates a Linux application launcher; never replaces or rebuilds the ELF.
 """
@@ -66,7 +66,7 @@ def pin_to_dock():
         print("GNOME favorites not modified because format is unknown.")
         return
     # Migrate the old dock favorite in place, preserving the user's order.
-    # Changing the desktop ID forces GNOME to resolve the NEW MW monogram
+    # Changing the desktop ID forces GNOME to resolve the Black Glass window icon
     # instead of recycling the old opaque icon texture from its cache.
     revised = []
     for entry in favorites:
@@ -77,7 +77,7 @@ def pin_to_dock():
     if DESKTOP_ID not in revised:
         revised.append(DESKTOP_ID)
     if revised == favorites:
-        print("DK Media Window already pinned using the MW monogram.")
+        print("DK Media Window already pinned using the Black Glass window icon.")
         return
     updated = optional("gsettings", "set", "org.gnome.shell", "favorite-apps", repr(revised))
     if updated and updated.returncode == 0:
@@ -114,7 +114,7 @@ def install(app_dir):
         icon, palette = calendar.icon_for(home)
         print("Calendar icon:", palette)
     except Exception as error:
-        print("Calendar icon unavailable; using packaged MW icon:", error)
+        print("Calendar icon unavailable; using packaged Black Glass icon:", error)
     content = launcher_entry(binary, icon, app_dir)
     project_launcher = app_dir / "DK Kinehall.desktop"
     menu_launcher = home / ".local" / "share" / "applications" / DESKTOP_ID

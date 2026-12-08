@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the four owner-approved Kinehall images. Python standard library only."""
+"""Stage the approved Black Glass window and existing transport textures."""
 from pathlib import Path
 import struct, zlib, re, math, sys
 import importlib.util
@@ -122,30 +122,34 @@ class Art:
         return png(w,h,output)
 
 
-# Use the approved single-colour MW vector master for every raster size.
-# Preserve existing asset names and all six transport button textures.
-@lru_cache(maxsize=1)
-def calendar_module():
-    master=Path(__file__).resolve().parents[1]/"docs"/"seasonal-icon.py"
-    spec=importlib.util.spec_from_file_location("dk_seasonal_icon",master)
-    calendar=importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(calendar)
-    return calendar
+# The approved window raster is the sole active icon master.
+@lru_cache(maxsize=2)
+def glass_master(master):
+    art=Art(master)
+    # Preserve the full black canvas rather than stripping dark corners.
+    art.edges=[(0,art.w-1)]*art.h
+    return art
 
-def metro_icon(n):
-    return calendar_module().render_png("standard",n)
+def metro_icon(n,source_root=None):
+    root=Path(source_root) if source_root is not None else Path(__file__).resolve().parents[1]
+    master=root/"assets"/"images"/"dk-media-player-1024.png"
+    if n==1024:
+        return master.read_bytes()
+    if n==512:
+        return master.with_name("dk-media-player-512.png").read_bytes()
+    return glass_master(master).render(n,n)
 
 def stage(source,docs):
-    source=Path(source)/"assets/images"; docs=Path(docs)
+    root=Path(source); source=root/"assets/images"; docs=Path(docs)
     icons=docs/"icons"; buttons=docs/"images"/"faceted-buttons"
     icons.mkdir(parents=True,exist_ok=True); buttons.mkdir(parents=True,exist_ok=True)
     sizes=set(SIZES)
     for file in icons.glob("*.png"):
         m=re.fullmatch(r"(?:dk-media-player|favicon|apple-touch-icon|icon)[-_](\d+)\.png",file.name)
         if m and 8<=int(m[1])<=1024: sizes.add(int(m[1]))
-    calendar=calendar_module()
-    variants={n:calendar.render_png("standard",n) for n in sorted(sizes)}
-    (icons/"mw-monogram.svg").write_bytes(calendar.MASTER.read_bytes())
+    variants={n:metro_icon(n,root) for n in sorted(sizes)}
+    # The retired vector is retained in the theme archive only.
+    (icons/"mw-monogram.svg").unlink(missing_ok=True)
     for n,data in variants.items():
         (icons/f"dk-media-player-{n}.png").write_bytes(data)
         for prefix in ("favicon","apple-touch-icon","icon"):
@@ -165,7 +169,7 @@ def stage(source,docs):
         art=Art(source/MASTERS[color],button=True)
         (buttons/f"{color}.png").write_bytes(art.render(480,144,button=True))
         (buttons/f"{color}-square.png").write_bytes(art.render(144,144,button=True,square=True))
-    print("Approved MW monogram, ICO and six existing button textures staged.")
+    print("Approved Black Glass window icon, ICO and six existing button textures staged.")
 
 if __name__=="__main__":
     if len(sys.argv)!=3: raise SystemExit("Usage: stage_faceted_art.py SOURCE_ROOT DOCS")

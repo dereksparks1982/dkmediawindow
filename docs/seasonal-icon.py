@@ -13,7 +13,7 @@ import sys
 import tempfile
 import zlib
 
-# Historical holiday palettes; the monogram uses one accent per holiday.
+# Retain the historical calendar schedule for separately approved seasonal artwork.
 PALETTES = {
     "standard": ("#24262e", "#a855f7", "#24262e"),
     "christmas": ("#b91c2b", "#16834a", "#ffffff"),
@@ -85,80 +85,25 @@ def palette_for(now,enabled=True):
     return "standard"
 
 # Mirrored M/W and tapered mirror line share one filled vector master.
-MASTER=Path(__file__).resolve().parent/"assets"/"mw-monogram.svg"
 SIG=b"\x89PNG\r\n\x1a\n"
-@lru_cache(maxsize=1)
-def master_geometry():
-    import xml.etree.ElementTree as ET
-    root=ET.parse(MASTER).getroot()
-    p=root.find("{http://www.w3.org/2000/svg}path")
-    assert root.attrib["viewBox"]=="0 0 128 128"
-    tokens=re.findall(r"[MLZ]|-?\d+(?:\.\d+)?",p.attrib["d"])
-    polygons=[]; current=None; i=0
-    while i<len(tokens):
-        op=tokens[i]; i+=1
-        if op=="M":
-            assert current is None
-            current=[(float(tokens[i]),float(tokens[i+1]))]; i+=2
-        elif op=="L":
-            assert current is not None
-            current.append((float(tokens[i]),float(tokens[i+1]))); i+=2
-        elif op=="Z":
-            assert current is not None and len(current)>=3
-            polygons.append(current); current=None
-        else:
-            raise ValueError("Unsupported mirrored MW vector command")
-    assert current is None
-    return p.attrib["fill"],polygons
+ICON_ROOT=Path(__file__).resolve().parent/"icons"
 
-def icon_colour(palette):
-    if palette=="standard":return master_geometry()[0]
-    # Single-colour variants; bright orange is more legible than black at Halloween.
-    if palette=="halloween":return PALETTES[palette][0]
-    if palette=="christmas":return "#22c55e"
-    return PALETTES[palette][1]
-
-@lru_cache(maxsize=24)
-def coverage(size):
-    _,polygons=master_geometry()
-    scale=size*4/128
-    n=size*4
-    edges=[]
-    for poly in polygons:
-        pts=[(x*scale,y*scale) for x,y in poly]
-        edges.append(list(zip(pts,pts[1:]+pts[:1])))
-    mask=bytearray()
-    counts=[0]*size
-    for sy in range(n):
-        y=sy+.5; spans=[]
-        for poly in edges:
-            xs=sorted(x1+(y-y1)*(x2-x1)/(y2-y1) for (x1,y1),(x2,y2) in poly if min(y1,y2)<=y<max(y1,y2))
-            for a,b in zip(xs[::2],xs[1::2]):
-                left=max(0,math.ceil(a-.5));right=min(n,math.ceil(b-.5))
-                if right>left:spans.append((left,right))
-        merged=[]
-        for a,b in sorted(spans):
-            if merged and a<=merged[-1][1]:merged[-1]=(merged[-1][0],max(merged[-1][1],b))
-            else:merged.append((a,b))
-        for a,b in merged:
-            for x in range(a//4,(b-1)//4+1):
-                counts[x]+=min(b,4*x+4)-max(a,4*x)
-        if sy%4==3:
-            mask.extend((v*255+8)//16 for v in counts);counts=[0]*size
-    return bytes(mask)
+def approved_icon_path(palette,size):
+    if palette not in PALETTES:
+        raise ValueError("Unknown calendar palette")
+    # Future seasonal Black Glass artwork can be installed separately.
+    # Until approved, retain the standard window rather than the retired MW.
+    if palette!="standard":
+        variant=ICON_ROOT/"seasonal"/("%s-%d.png"%(palette,size))
+        if variant.is_file():
+            return variant
+    return ICON_ROOT/("favicon-32.png" if size==32 else "dk-media-player-%d.png"%size)
 
 def render_png(palette,size=256):
-    if palette=="standard" and size in (32,128,180,192,256,512):
-        path=Path(__file__).resolve().parent/"icons"/("favicon-32.png" if size==32 else "dk-media-player-%d.png"%size)
-        return path.read_bytes()
-    rgb=bytes.fromhex(icon_colour(palette)[1:])
-    mask=coverage(size);raw=bytearray()
-    for y in range(size):
-        raw.append(0)
-        for alpha in mask[y*size:(y+1)*size]:raw.extend(rgb+bytes([alpha]))
-    def chunk(kind,data):
-        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
-    return SIG+chunk(b"IHDR",struct.pack(">IIBBBBB",size,size,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw,6))+chunk(b"IEND",b"")
+    data=approved_icon_path(palette,size).read_bytes()
+    if not data.startswith(SIG) or struct.unpack(">II",data[16:24])!=(size,size):
+        raise ValueError("Invalid approved icon dimensions")
+    return data
 
 def atomic_write(target,data,mode=0o644):
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -181,9 +126,12 @@ def preference(home):
 def icon_for(home,now=None,enabled=None):
     enabled=preference(home) if enabled is None else enabled
     palette=palette_for(now or dt.datetime.now(),enabled)
-    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v9-smoked-glass-"+palette+".png")
-    if not target.is_file():
-        atomic_write(target,render_png(palette))
+    if approved_icon_path(palette,256)==approved_icon_path("standard",256):
+        palette="standard"
+    target=home/".local"/"share"/"icons"/"hicolor"/"256x256"/"apps"/("dk-media-window-calendar-v10-black-glass-"+palette+".png")
+    data=render_png(palette)
+    if not target.is_file() or target.read_bytes()!=data:
+        atomic_write(target,data)
     return target,palette
 
 def refresh(home,enabled=None):
@@ -230,17 +178,9 @@ def self_test():
         assert palette_for(dt.datetime(2026,12,5,hour))=="standard"
         assert palette_for(dt.datetime(2026,12,24,hour),False)=="standard"
         assert palette_for(dt.datetime(2026,12,24,hour))=="christmas"
-    assert master_geometry()[0]=="#A855F7"
-    _,polygons=master_geometry()
-    assert len(polygons)==3
-    assert [(x,128-y) for x,y in polygons[0]]==polygons[1]
-    assert max(y for _,y in polygons[0])<min(y for _,y in polygons[2])
-    assert max(y for _,y in polygons[2])<min(y for _,y in polygons[1])
-    mask=coverage(128)
-    assert mask[64*128+64]>0 and mask[60*128+64]==0 and mask[67*128+64]==0
-    assert coverage(32)[0]==0 and 255 in coverage(32)
-    assert all(0<=v<=255 for v in coverage(32))
-    assert render_png("christmas",32)!=render_png("standard",32)
+    assert approved_icon_path("standard",256).name=="dk-media-player-256.png"
+    if not (ICON_ROOT/"seasonal"/"christmas-32.png").is_file():
+        assert render_png("christmas",32)==render_png("standard",32)
     for key in PALETTES:
         png=render_png(key,32)
         assert png.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack(">II",png[16:24])==(32,32)
