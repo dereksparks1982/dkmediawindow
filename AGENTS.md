@@ -111,3 +111,7 @@ Radio and Live TV must use the same unbiased pickStation/randomIndex algorithm, 
 
 ## Automatic TV hardware eligibility (2026-12-08)
 Never automatically choose cached antenna stations when their DVB frontend is absent, inaccessible or its ATSC helper unavailable. Revalidate hardware on every random selection, independently of the catalogue cache; only choose network tuner channels with a recently discovered host. Do not scan or tune to test device presence. Keep saved channel lists, manual actions, My TV and IPTV. A connected tuner without a signal cannot reliably be inferred from presence alone; retain playback failure cooldown.
+
+
+## Canonical updater (mandatory, 2026-12-08)
+Follow docs/LOCAL_UPDATE.md; use maintenance/update_existing_linux.sh only. Never regenerate or ship the retired Maglite/flashlight WAV or six faceted button textures. Keep approved chime and Black Glass icon; preserve rollback, profiles, installed codecs and technical paths. Update the compact continuation breadcrumb after each build. Local execution is not implied by source commit.

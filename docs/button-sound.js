@@ -1,10 +1,8 @@
 (() => {
   "use strict";
   if(!window.DKStandalone&&!window.DKLibraryBridge?.internalPages)return;
-  const key="dk-kinehall.button-sound.v1",toneKey="dk-kinehall.button-tone.v1";
+  const key="dk-kinehall.button-sound.v1";
   let enabled=true,last=-Infinity;
-  const sound=new Audio(new URL("./assets/sound/button-click.wav",document.baseURI).href);
-  sound.preload="auto";sound.volume=.32;
   const read=()=>{try{enabled=localStorage.getItem(key)!=="off";}catch(_){}return enabled;};
   const set=value=>{enabled=!!value;try{localStorage.setItem(key,enabled?"on":"off");}catch(_){}};
   // Last startup note, original 440 Hz fundamental and harmonic envelope.
@@ -16,13 +14,12 @@
     return data;
   };
   const toneURL=URL.createObjectURL(new Blob([makeChime()],{type:"audio/wav"})),chime=new Audio(toneURL);chime.preload="auto";chime.volume=1;
-  const tone=()=>{try{return localStorage.getItem(toneKey)==="flashlight"?"flashlight":"chime";}catch(_){return "chime";}};
-  const setTone=value=>{if(!["flashlight","chime"].includes(value))return;try{localStorage.setItem(toneKey,value);}catch(_){}};
-  const preview=()=>{if(!read())return;const selected=tone()==="flashlight"?sound:chime;try{selected.currentTime=0;void selected.play().catch(()=>{});}catch(_){}};
+  const tone=()=>"chime",setTone=()=>{};
+  const preview=()=>{if(!read())return;try{chime.currentTime=0;void chime.play().catch(()=>{});}catch(_){}};
   read();
   window.DKButtonSound=Object.freeze({enabled:read,set,tone,setTone,preview});
   window.addEventListener("pagehide",event=>{if(!event.persisted)URL.revokeObjectURL(toneURL);});
-  window.addEventListener("storage",event=>{if(event.key===key){read();const input=document.getElementById("buttonSoundEnabled");if(input)input.checked=enabled;}if(event.key===toneKey){const input=document.getElementById("buttonSoundTone");if(input)input.value=tone();}});
+  window.addEventListener("storage",event=>{if(event.key===key){read();const input=document.getElementById("buttonSoundEnabled");if(input)input.checked=enabled;}});
   document.addEventListener("change",event=>{if(event.target?.id==="buttonSoundEnabled")set(event.target.checked);},true);
   const play=()=>{
     if(!read()||performance.now()-last<50)return;

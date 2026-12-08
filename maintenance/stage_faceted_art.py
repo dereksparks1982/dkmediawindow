@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the approved Black Glass window and existing transport textures."""
+"""Stage only the approved Black Glass window icons."""
 from pathlib import Path
 import struct, zlib, re, math, sys
 import importlib.util
@@ -151,8 +151,8 @@ def metro_icon(n,source_root=None):
 
 def stage(source,docs):
     root=Path(source); source=root/"assets/images"; docs=Path(docs)
-    icons=docs/"icons"; buttons=docs/"images"/"faceted-buttons"
-    icons.mkdir(parents=True,exist_ok=True); buttons.mkdir(parents=True,exist_ok=True)
+    icons=docs/"icons"
+    icons.mkdir(parents=True,exist_ok=True)
     sizes=set(SIZES)
     for file in icons.glob("*.png"):
         m=re.fullmatch(r"(?:dk-media-player|favicon|apple-touch-icon|icon)[-_](\d+)\.png",file.name)
@@ -175,11 +175,7 @@ def stage(source,docs):
     ico=header+b"".join(entries)+b"".join(data for _,data in frames)
     (icons/"favicon.ico").write_bytes(ico)
     for file in icons.glob("*.ico"): file.write_bytes(ico)
-    for color in ("white","blue","red"):
-        art=Art(source/MASTERS[color],button=True)
-        (buttons/f"{color}.png").write_bytes(art.render(480,144,button=True))
-        (buttons/f"{color}-square.png").write_bytes(art.render(144,144,button=True,square=True))
-    print("Approved Black Glass window icon, ICO and six existing button textures staged.")
+    print("Approved Black Glass window icons and ICO staged.")
 
 if __name__=="__main__":
     if len(sys.argv)!=3: raise SystemExit("Usage: stage_faceted_art.py SOURCE_ROOT DOCS")

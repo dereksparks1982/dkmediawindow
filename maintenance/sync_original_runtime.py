@@ -17,11 +17,14 @@ import tempfile
 
 from codec_bundle import CodecBundle, InstalledCodecBundle
 from library_bundle import LibraryBundle
-from stage_faceted_art import stage as stage_faceted_art
-from stage_button_sound import stage as stage_button_sound
+from stage_faceted_art import stage as stage_window_icons
 
 CHUNK = 70 * 1024 * 1024
 PREFIX = "resources/app/docs/"
+RETIRED_WEB_FILES = {"assets/sound/button-click.wav"} | {
+    "images/faceted-buttons/" + colour + suffix + ".png"
+    for colour in ("blue", "white", "red") for suffix in ("", "-square")
+}
 
 def verify_player_settings(html):
     """Prevent legacy top-header playback controls from shipping again.
@@ -92,8 +95,9 @@ def sync(root, codec_source=None):
         raise RuntimeError("Original desktop runtime, launcher or docs missing")
     source_root = codec_source if codec_source is not None else root
     stage_standalone_background(source_root, docs)
-    stage_faceted_art(source_root, docs)
-    stage_button_sound(source_root, docs)
+    stage_window_icons(source_root, docs)
+    for retired in RETIRED_WEB_FILES:
+        (docs / retired).unlink(missing_ok=True)
     docs_map = {file.relative_to(docs).as_posix(): file
                 for file in docs.rglob("*") if file.is_file()}
     codec_bundle = CodecBundle(source_root)
@@ -113,10 +117,8 @@ def sync(root, codec_source=None):
                 "library.html","library-home.css","library-home.js","experimental.js","experimental.css","appearance.js","appearance.css","metro-sidebar.js","metro-sidebar.css",
                 "dvr-center.js","dvr-center.css",
                 "library-store.js","native-file.js","images/tricolour-mosaic.png",
-                "button-sound.js","assets/sound/button-click.wav",
-                "icons/dk-media-player-512.png","icons/dk-media-player-128.png","icons/dk-media-player-256.png","icons/favicon.ico",
-                "images/faceted-buttons/blue.png","images/faceted-buttons/white.png","images/faceted-buttons/red.png",
-                "images/faceted-buttons/blue-square.png","images/faceted-buttons/white-square.png","images/faceted-buttons/red-square.png"}
+                "button-sound.js",
+                "icons/dk-media-player-512.png","icons/dk-media-player-128.png","icons/dk-media-player-256.png","icons/favicon.ico"}
     # Owner-approved utility artwork must be present and verified in the archive.
     required.update({"assets/local-utility-art/studio.webp", "assets/local-utility-art/dvr.webp", "assets/local-utility-art/settings.webp", "assets/local-utility-art/server.webp"})
     required.update({"assets/local-utility-art/player.webp", "assets/local-utility-art/livetv.webp", "assets/local-utility-art/radio.webp"})
@@ -149,6 +151,9 @@ def sync(root, codec_source=None):
                     existing.discard(name)
                     continue
                 relative = name[len(PREFIX):] if name.startswith(PREFIX) else ""
+                if relative in RETIRED_WEB_FILES:
+                    existing.discard(name)
+                    continue
                 if entry.isfile() and name == "resources/app/bin/dk-atsc" and library_bundle.dvb_binary:
                     continue # replaced by the newly compiled helper below
                 if library_bundle.scte35_binary and name in (
@@ -243,6 +248,8 @@ def sync(root, codec_source=None):
             codec_bundle.assert_ready()
             codec_bundle.add_entries(after, existing)
         with tarfile.open(updated, "r:gz") as archive:
+            if any(member.name.removeprefix("./") in {PREFIX + name for name in RETIRED_WEB_FILES} for member in archive.getmembers()):
+                raise RuntimeError("Retired interface assets remain in runtime")
             verify_player_settings(
                 archive.extractfile("./" + PREFIX + "index.html").read())
             for name in required:

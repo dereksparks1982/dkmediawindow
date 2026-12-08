@@ -47,3 +47,7 @@ Not just five workspace links or a list of converter presets. A usable first pub
 - Build on explicit owner direction; larger functional batches, targeted reads/diffs, short checkpoint, one main branch, sparse CI use. Do not repeatedly retrieve the entire repository or old roadmap. Prioritise concrete changes; report exact commit, source/build/install/test status and progress.
 - Source commits are not installation, tests are not automatic owner approval, and owner approval is not proof of verified runtime parity. Distinguish local update, codec payload release and public marketing. Keep release gates accurate, no fabricated checks.
 - Permanent UI/profile/scan rules live in AGENTS.md. Latest actionable audit: PROJECT_AUDIT_2026-12-08.md. Existing detailed roadmaps remain cumulative; this document sets direction and precedence for milestones, not a replacement for their detailed requirements.
+
+
+## Canonical local update and maintenance
+See [LOCAL_UPDATE.md](LOCAL_UPDATE.md). Use only maintenance/update_existing_linux.sh on main; preserve backup/rollback, existing technical identities and user data. Never rebuild retired assets. Keep approved chime and Black Glass icon. Owner confirmed the shared sidebar editor is substantially better; retain it as the standard. Both live station surfaces use the same unbiased sampler, hover hold plus ten-second grace and hardware availability checks.

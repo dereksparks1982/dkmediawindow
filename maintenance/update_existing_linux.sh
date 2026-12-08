@@ -9,7 +9,7 @@ APP="${DK_KINEHALL_DIR:-$DEFAULT_APP}"
 if [[ ! -f "$APP/DK Kinehall" ||
       ! -f "$APP/_internal/runtime.tar.gz.000" ||
       ! -f "$APP/docs/index.html" ]]; then
-  echo "ERROR: Existing DK Kinehall installation not found at: $APP" >&2
+  echo "ERROR: Existing DK Media Window installation not found at: $APP" >&2
   exit 1
 fi
 
@@ -60,7 +60,7 @@ cleanup() {
       cp -a -- "$BACKUP/docs" "$APP/docs"
       cp -a -- "$BACKUP/_internal" "$APP/_internal"
       cp -a -- "$BACKUP/DK Kinehall" "$APP/DK Kinehall"
-      echo "Previous DK Kinehall installation restored." >&2
+      echo "Previous DK Media Window installation restored." >&2
     fi
     if (( stopped )); then
       echo "Attempting to reopen the previous installation..." >&2
@@ -72,10 +72,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "Fetching DK Kinehall source from GitHub main..."
+echo "Fetching DK Media Window source from GitHub main..."
 git clone --quiet --depth 1 --filter=blob:none --sparse --branch main \
   https://github.com/dereksparks1982/dkmediawindow.git "$WORK/repo"
-git -C "$WORK/repo" sparse-checkout set docs maintenance desktop assets/images assets/sound
+git -C "$WORK/repo" sparse-checkout set docs maintenance desktop assets/images
 
 # A normal installed-player update always synchronizes all application code.
 # Owner acceptance does not depend on test completion. Replace codecs only
@@ -182,9 +182,9 @@ for group in ("player", "broadcast", "server"):
             except ProcessLookupError:
                 pass
         if time.monotonic() >= deadline:
-            sys.exit("ERROR: Kinehall " + group + " did not stop; update aborted without changing installed files.")
+            sys.exit("ERROR: DK Media Window " + group + " did not stop; update aborted without changing installed files.")
         time.sleep(.25)
-print("DK Kinehall, broadcast worker and private Jellyfin stopped.")
+print("DK Media Window, broadcast worker and private Jellyfin stopped.")
 PYTHON
 
 stopped=1
@@ -196,7 +196,7 @@ backup_ready=1
 
 echo "Updating player resources and staging the approved Black Glass window artwork..."
 # Preserve installed icon paths until the artwork staging routine generates
-# the approved Metro icon sizes and existing button artwork.
+# the approved Black Glass icon sizes.
 python3 - "$WORK/repo/docs" "$APP/docs" <<'PYTHON'
 from pathlib import Path
 from shutil import copy2
@@ -255,7 +255,7 @@ fi
 echo "Registering the Black Glass icon for the desktop and dock..."
 python3 "$WORK/repo/maintenance/install_linux_icon.py" "$APP"
 
-echo "SUCCESS: DK Media Window updated with Black Glass artwork."
+echo "SUCCESS: DK Media Window updated."
 echo "Backup: $BACKUP"
 
 # Open the original desktop player once the update and icon registration

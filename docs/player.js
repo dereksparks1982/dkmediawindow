@@ -11038,10 +11038,7 @@
     soundInput.checked=window.DKButtonSound?.enabled()!==false;
     const soundCaption=document.createElement("span");soundCaption.textContent="Button click sound";
     soundLabel.append(soundInput,soundCaption);buttonSoundSection.append(soundLabel);
-    const toneLabel=document.createElement("label"),toneSelect=document.createElement("select");toneLabel.textContent="Interface sound ";toneSelect.id="buttonSoundTone";
-    for(const [value,label] of [["chime","Startup chime (third note)"],["flashlight","Original flashlight click"]]){const option=document.createElement("option");option.value=value;option.textContent=label;toneSelect.append(option);}
-    toneSelect.value=window.DKButtonSound?.tone()||"chime";toneLabel.append(toneSelect);buttonSoundSection.append(toneLabel);panel.append(buttonSoundSection);
-    toneSelect.addEventListener("change",()=>{window.DKButtonSound?.setTone(toneSelect.value);window.DKButtonSound?.preview();});
+    panel.append(buttonSoundSection);
     soundInput.addEventListener("change",()=>window.DKButtonSound?.set(soundInput.checked));
     const allowedSections=()=>[
       buttonSoundSection,
