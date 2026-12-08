@@ -16,6 +16,10 @@ import zipfile
 MODELS = {
     "en-ru": "opus-2020-02-11.zip",
     "ru-en": "opus-2020-02-26.zip",
+    "en-ar": "https://object.pouta.csc.fi/Tatoeba-MT-models/eng-ara/opus-2020-07-03.zip",
+    "ar-en": "opus-2019-12-18.zip",
+    "ru-ar": "https://object.pouta.csc.fi/Tatoeba-MT-models/rus-ara/opus-2020-07-03.zip",
+    "ar-ru": "https://object.pouta.csc.fi/Tatoeba-MT-models/ara-rus/opus-2020-07-03.zip",
 }
 BASE = "https://object.pouta.csc.fi/OPUS-MT-models/"
 MAX_DOWNLOAD = 600 * 1024 * 1024
@@ -78,13 +82,14 @@ def main():
         venv.EnvBuilder(with_pip=True).create(root)
         python = root/"bin/python3"
         subprocess.run([str(python),"-m","pip","--disable-pip-version-check","--no-input","install",
-                        "--only-binary=:all:","ctranslate2==4.6.0","sentencepiece==0.2.0","PyYAML==6.0.2"],check=True)
-        manifest = {"engine":"CTranslate2 4.6.0","tokenizer":"SentencePiece 0.2.0","models":{}}
+                        "--only-binary=:all:","ctranslate2==4.9.2","sentencepiece==0.2.3","PyYAML==6.0.4"],check=True)
+        subprocess.run([str(python),"-c","import ctranslate2, sentencepiece, yaml; print(ctranslate2.__version__)"],check=True)
+        manifest = {"engine":"CTranslate2 4.9.2","tokenizer":"SentencePiece 0.2.3","models":{}}
         for pair, filename in MODELS.items():
             print(f"Preparing OPUS-MT {pair} (INT8)...",flush=True)
             with tempfile.TemporaryDirectory(prefix="dk-opus-",dir=root.parent) as work:
                 work = Path(work)
-                url = BASE+pair+"/"+filename
+                url = filename if filename.startswith("https://") else BASE+pair+"/"+filename
                 checksum = download(url,work/"model.zip")
                 extracted = work/"source"
                 extracted.mkdir()

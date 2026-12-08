@@ -16,7 +16,7 @@ fi
 bash "$WORK/repo/maintenance/install_live_captions_linux.sh"
 python3 "$WORK/repo/maintenance/install_translation_linux.py" --install
 TR="$DATA/translation-runtime"
-"$TR/bin/python3" -m pip --disable-pip-version-check install --only-binary=:all: sherpa-onnx numpy
+"$TR/bin/python3" -m pip --disable-pip-version-check install --only-binary=:all: sherpa-onnx==1.13.8 numpy
 if [[ ! -f "$TR/diarization/READY.json" ]]; then
   mkdir -p "$WORK/diarization"
   BASE=https://github.com/k2-fsa/sherpa-onnx/releases/download
