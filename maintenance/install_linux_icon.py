@@ -9,10 +9,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from desktop_identity import APP_ID, DESKTOP_ID
 
 # New identity bypasses GNOME's cached black-corner icon.
-DESKTOP_ID = "dk-kinehall-metro-gold.desktop"
-OLD_DESKTOP_IDS = ("dk-kinehall.desktop", "dk-kinehall-approved.desktop", "dk-kinehall-faceted.desktop")
+OLD_DESKTOP_IDS = ("dk-kinehall-metro-gold.desktop", "dk-kinehall.desktop", "dk-kinehall-approved.desktop", "dk-kinehall-faceted.desktop")
 APP_ICON_NAME = "dk-media-window-smoked-glass-v1"
 
 def optional(*args):
@@ -32,14 +32,14 @@ def launcher_entry(binary, icon, app_dir):
         "Name=DK Media Window",
                 "Comment=Your window into everything media",
         "Comment[ru]=Проигрыватель фильмов, сериалов и музыки",
-        "Exec=" + quoted(binary) + " --class=dk-kinehall %F",
+        "Exec=" + quoted(binary) + " --class=" + APP_ID + " %F",
         "Path=" + str(app_dir),
         "Icon=" + str(icon),
         "Terminal=false",
         "Categories=AudioVideo;Video;Audio;Player;",
         "MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/x-ms-wmv;video/mp2t;video/ogg;application/mxf;video/x-flic;video/x-nsv;video/vnd.vivo;video/vnd.radgamettools.smacker;video/vnd.radgamettools.bink;video/x-mjpeg;",
         "StartupNotify=true",
-        "StartupWMClass=dk-kinehall",
+        "StartupWMClass=" + APP_ID,
         "",
     ))
 
@@ -57,14 +57,14 @@ def pin_to_dock():
     current = optional("gsettings", "get", "org.gnome.shell", "favorite-apps")
     if not current or current.returncode:
         print("GNOME dock preferences unavailable; launcher is registered.")
-        return
+        return False
     try:
         favorites = [] if current.stdout.strip() == "@as []" else ast.literal_eval(current.stdout.strip())
         if not isinstance(favorites, list) or not all(isinstance(s, str) for s in favorites):
             raise ValueError("Unexpected GNOME favorites")
     except (ValueError, SyntaxError):
         print("GNOME favorites not modified because format is unknown.")
-        return
+        return False
     # Migrate the old dock favorite in place, preserving the user's order.
     # Changing the desktop ID forces GNOME to resolve the Black Glass window icon
     # instead of recycling the old opaque icon texture from its cache.
@@ -78,12 +78,14 @@ def pin_to_dock():
         revised.append(DESKTOP_ID)
     if revised == favorites:
         print("DK Media Window already pinned using the Black Glass window icon.")
-        return
+        return True
     updated = optional("gsettings", "set", "org.gnome.shell", "favorite-apps", repr(revised))
     if updated and updated.returncode == 0:
         print("DK Media Window pinned to GNOME dock.")
+        return True
     else:
         print("Launcher registered; GNOME dock does not allow automatic pinning.")
+        return False
 
 def install(app_dir):
     app_dir = app_dir.expanduser().resolve()
@@ -108,12 +110,13 @@ def install(app_dir):
     menu_launcher = home / ".local" / "share" / "applications" / DESKTOP_ID
     write_launcher(project_launcher, content)
     write_launcher(menu_launcher, content)
-    # Remove only the outdated DK Kinehall launcher, never anyone else's apps.
-    for old_id in OLD_DESKTOP_IDS:
+    # Migrate favourites before removing the obsolete desktop entries.
+    migrated = pin_to_dock()
+    for old_id in OLD_DESKTOP_IDS if migrated else ():
         old_launcher = menu_launcher.with_name(old_id)
         if old_launcher.exists():
             previous = old_launcher.read_text(encoding="utf-8", errors="replace")
-            if "Name=DK Kinehall" in previous and "StartupWMClass=dk-kinehall" in previous:
+            if ("Name=DK Kinehall\n" in previous or "Name=DK Media Window\n" in previous) and "StartupWMClass=dk-kinehall\n" in previous:
                 old_launcher.unlink()
     result = optional("gio", "set", "-t", "string", str(binary), "metadata::custom-icon", icon.as_uri())
     print("Executable icon in Files:", "set" if result and result.returncode == 0 else "not supported by this desktop")
@@ -121,7 +124,6 @@ def install(app_dir):
     optional("update-desktop-database", str(menu_launcher.parent))
     optional("gtk-update-icon-cache", "-f", "-t",
              str(home / ".local" / "share" / "icons" / "hicolor"))
-    pin_to_dock()
     print("Approved DK icon installed for the original Chromium application's launcher and dock.")
     print("Project launcher:", project_launcher)
 

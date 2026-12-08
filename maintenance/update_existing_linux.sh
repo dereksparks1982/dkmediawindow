@@ -37,7 +37,7 @@ launch_player() {
     (
       cd -- "$APP"
       # Do not pass the updater's lock descriptor to the detached app.
-      nohup "./DK Kinehall" </dev/null >>"$LOG_DIR/startup.log" 2>&1 9>&- &
+      CHROME_DESKTOP=org.dksoftworks.dkmediawindow.desktop nohup "./DK Kinehall" --class=org.dksoftworks.dkmediawindow </dev/null >>"$LOG_DIR/startup.log" 2>&1 9>&- &
     )
   else
     echo "WARNING: DK Media Window launcher is not executable." >&2
@@ -124,6 +124,7 @@ verify_player_settings((root / "docs" / "index.html").read_bytes())
 print("Source packaging checks passed.")
 PYTHON
 python3 "$WORK/repo/maintenance/tests/test_startup_bootstrap.py"
+python3 "$WORK/repo/maintenance/tests/test_desktop_identity.py"
 python3 "$WORK/repo/maintenance/tests/test_black_glass_staging.py"
 
 # Prepare and check source before taking the working application offline.

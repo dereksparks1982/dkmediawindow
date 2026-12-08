@@ -6,6 +6,8 @@ The existing Go launcher uses a SHA-256 runtime ID for cache invalidation.
 """
 from pathlib import Path
 import hashlib
+import json
+from desktop_identity import DESKTOP_ID, CLASS_SWITCH, DESKTOP_NAME, patch_main_identity, patch_package_identity
 import io
 import os
 import shutil
@@ -153,17 +155,17 @@ def sync(root, codec_source=None):
                         "resources/app/bin/dk-scte35",
                         "resources/app/third-party/VideoLAN-SCTE35-LICENSE.txt"):
                     continue # replaced by the newly compiled inspector below
-                if entry.isfile() and name == "resources/app/main.cjs":
+                if entry.isfile() and name == "resources/app/package.json":
+                    data = patch_package_identity(before.extractfile(entry).read())
+                    entry.size = len(data)
+                    after.addfile(entry, io.BytesIO(data))
+                elif entry.isfile() and name == "resources/app/main.cjs":
                     # The window icon was already configured, but Ubuntu's dock
                     # could not associate the app with our registered launcher.
                     # Set a consistent X11 WM_CLASS without changing the player.
                     host = before.extractfile(entry).read()
-                    switch = b'app.commandLine.appendSwitch("class", "dk-kinehall");'
-                    anchor = b'app.setAppUserModelId("org.dksoftworks.dk-kinehall");'
-                    if switch not in host:
-                        if host.count(anchor) != 1:
-                            raise RuntimeError("Original Chromium window identity marker not found")
-                        host = host.replace(anchor, anchor + b"\n" + switch, 1)
+                    host = patch_main_identity(host)
+                    switch = CLASS_SWITCH
                     autoplay = b'app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");'
                     if autoplay not in host:
                         host = host.replace(switch, switch + b"\n" + autoplay, 1)
@@ -246,7 +248,9 @@ def sync(root, codec_source=None):
             for name in required:
                 assert archive.extractfile("./" + PREFIX + name).read() == docs_map[name].read_bytes(), name
             host = archive.extractfile("./resources/app/main.cjs").read()
-            assert b'app.commandLine.appendSwitch("class", "dk-kinehall");' in host
+            assert CLASS_SWITCH in host and DESKTOP_NAME in host
+            package = json.loads(archive.extractfile("./resources/app/package.json").read())
+            assert package["desktopName"] == DESKTOP_ID
             assert b'app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");' in host
             assert b'dk-media-player-512.png' in host
             assert b'library.html' in host
