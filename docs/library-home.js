@@ -5468,7 +5468,7 @@ function continueTileRows(){return orderedContinueRows().filter(r=>!r.missing&&!
 function selectContinueTileRows(pool,previous,direction=1){
  if(!pool.length)return [];
  const index=pool.findIndex(r=>"episode-item:"+r.id===previous);
- const next=index<0?0:(index+(direction<0?-1:1)+pool.length)%pool.length;
+ const next=index<0?0:direction===0?index:(index+(direction<0?-1:1)+pool.length)%pool.length;
  return [pool[next]];
 }
 window.DKContinueTileHead=()=>{const row=continueTileRows()[0];return row?JSON.stringify([row.id,continueStartStamp(row)]):"";};

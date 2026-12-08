@@ -1245,8 +1245,7 @@ async function metroRadioTile(previous,exclude=[]){
  // A failed station logo must never be displayed as another station's artwork.
  // Keep selection and image together; try a small bounded set before the icon.
  const candidates=[first,second,third].filter(Boolean);
- const attempts=await Promise.all(candidates.map(async row=>({row,src:await (row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row))})));
- const selected=attempts.find(x=>validRadioArt(x.src))||{row:first,src:""},row=selected.row,src=selected.src;
+ const selected=await Promise.any(candidates.map(async row=>{const src=await (row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row));if(!validRadioArt(src))throw Error("Station artwork unavailable");return {row,src};})).catch(()=>({row:first,src:""})),row=selected.row,src=selected.src;
  let blob=null;try{if(src){const m=/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml|avif));base64,(.+)$/.exec(src);if(m)blob=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]});}}catch(_){}
  const key="radio:"+row.id;metroRadioHistory.push(key);if(metroRadioHistory.length>40)metroRadioHistory.shift();
  return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,fallbackArtwork:!blob,radioArtwork:blob?src:""},blob};
