@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Maintainer-only: build a portable candidate from the working Linux installation.
+Never copy the user's library, credentials, preferences or media. Never overwrite it.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys, sysconfig, tarfile, tempfile
+from pathlib import Path
+
+def run(*args, **kwargs):
+    return subprocess.run([str(a) for a in args], check=True, **kwargs)
+
+def digest(file):
+    with file.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+def copy(source, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, target)
+
+def main():
+    local = Path(sys.argv[1]).expanduser().resolve()
+    out = Path(sys.argv[2]).expanduser().resolve()
+    if out.exists():
+        raise SystemExit("Candidate destination already exists: " + str(out))
+    launcher = local / "DK Kinehall"
+    parts = sorted((local / "_internal").glob("runtime.tar.gz.*"))
+    if not launcher.is_file() or not parts:
+        raise SystemExit("Working local launcher/runtime not found")
+    data = Path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share"))) / "dk-kinehall"
+    missing = []
+    with tempfile.TemporaryDirectory(prefix="dk-standalone-") as temp:
+        work = Path(temp)
+        repo = work / "source"
+        run("git","clone","--quiet","--depth","1","--filter=blob:none","--sparse","--branch","main",
+            "https://github.com/dereksparks1982/dkmediawindow.git",repo)
+        run("git","-C",repo,"sparse-checkout","set","docs","desktop","maintenance","assets/images")
+        stage = work/"stage"
+        stage.mkdir()
+        copy(launcher,stage/"DK Kinehall")
+        for part in parts:
+            copy(part,stage/"_internal"/part.name)
+        shutil.copytree(repo/"docs",stage/"docs")
+        # The installed local artwork is a legitimate input, not user media.
+        for dest in (stage/"docs/assets/channel_logos/builtin",):
+            src=local/"docs/assets/channel_logos/builtin"
+            if src.is_dir():
+                shutil.copytree(src,dest,dirs_exist_ok=True)
+        # Synchronise current source into a disposable copy of the working archive.
+        run(sys.executable,repo/"maintenance/sync_original_runtime.py",stage,repo)
+        packed=work/"original.tar.gz"
+        with packed.open("wb") as f:
+            for part in sorted((stage/"_internal").glob("runtime.tar.gz.*")):
+                with part.open("rb") as src: shutil.copyfileobj(src,f)
+        oldsha=digest(packed)
+        runtime=work/"runtime"
+        runtime.mkdir()
+        run("tar","-xzf",packed,"-C",runtime)
+        app=runtime/"resources/app"
+        bin=app/"bin"
+        lib=app/"lib"
+        bin.mkdir(exist_ok=True)
+        lib.mkdir(exist_ok=True)
+        def binary(name, candidates):
+            target=bin/name
+            if not target.is_file():
+                src=next((Path(p) for p in candidates if p and Path(p).is_file()),None)
+                if src is None:
+                    missing.append(name)
+                    return
+                copy(src,target)
+            target.chmod(0o755)
+        for name in ("yt-dlp","dk-kinehall-p2p"):
+            binary(name,[data/"tools"/name,shutil.which(name)])
+        for name in ("bsdtar","tshark"):
+            binary(name,[shutil.which(name)])
+        # Private CPython and standard library, not a link back to /usr/bin.
+        pyver="python%d.%d"%sys.version_info[:2]
+        binary("python3",[sys.executable])
+        stdlib=Path(sysconfig.get_path("stdlib"))
+        shutil.copytree(stdlib,lib/pyver,dirs_exist_ok=True,symlinks=False,
+                        ignore=shutil.ignore_patterns("__pycache__","site-packages","dist-packages","test","tests"))
+        # Copy only dedicated distributed runtime assets, never server data/config.
+        def subtree(source,dest):
+            if source.is_dir():
+                shutil.copytree(source,dest,dirs_exist_ok=True,symlinks=False,
+                                ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
+            elif not dest.is_dir():
+                missing.append(str(source))
+        for sub in ("runtime","source","licenses"):
+            subtree(data/"jellyfin"/sub,app/"jellyfin"/sub)
+        subtree(data/"speech-runtime",app/"speech-runtime")
+        tr=data/"translation-runtime"
+        for sub in ("models","diarization"):
+            subtree(tr/sub,app/"translation-runtime"/sub)
+        for name in ("READY.json","THIRD_PARTY_NOTICES.txt"):
+            if (tr/name).is_file(): copy(tr/name,app/"translation-runtime"/name)
+            elif not (app/"translation-runtime"/name).is_file(): missing.append(str(tr/name))
+        for site in (tr/"lib").glob("python*/site-packages"):
+            if site.parent.name != pyver:
+                missing.append("Translation Python ABI mismatch: "+site.parent.name+" vs "+pyver)
+                continue
+            shutil.copytree(site,lib/pyver/"site-packages",dirs_exist_ok=True,symlinks=False,
+                            ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
+        # Gather linked native libraries (except host glibc/loader and drivers).
+        # Existing private codecs are never overwritten.
+        skip=re.compile(r"^(ld-linux|lib(?:c|m|pthread|dl|rt|resolv|util|nss_[^.]+)\.so(?:\.|$))")
+        def elf(path):
+            try:
+                with path.open("rb") as f: return f.read(4)==b"\x7fELF"
+            except OSError: return False
+        queue=[p for p in app.rglob("*") if p.is_file() and elf(p)]
+        seen=set()
+        env={**os.environ,"LD_LIBRARY_PATH":str(lib)}
+        while queue:
+            p=queue.pop()
+            if p in seen: continue
+            seen.add(p)
+            result=subprocess.run(["ldd",str(p)],env=env,capture_output=True,text=True)
+            for line in result.stdout.splitlines():
+                match=re.search(r"^\s*(\S+)\s+=>\s+(/\S+)",line)
+                if not match:
+                    if "=> not found" in line: missing.append(p.name+": "+line.strip())
+                    continue
+                name,source=match.groups()
+                if skip.match(name) or Path(source).is_relative_to(runtime): continue
+                target=lib/name
+                if not target.exists():
+                    copy(Path(source),target)
+                    queue.append(target)
+        # Update the actual packed native bridges, not merely the loose sources.
+        desktop=app/"desktop"
+        host=desktop/"library-host.cjs"
+        codec=desktop/"codec-host.cjs"
+        dvr=desktop/"dvr-center.cjs"
+        h=host.read_text()
+        h=h.replace('const isoTool="/usr/bin/bsdtar";','const isoTool=path.join(app.getAppPath(),"bin","bsdtar");')
+        h=h.replace('ISO engine unavailable: install Ubuntu libarchive-tools','Bundled ISO engine unavailable')
+        for name in ("speech-runtime","translation-runtime"):
+            h=h.replace('path.join(process.env.XDG_DATA_HOME||path.join(app.getPath("home"),".local","share"),"dk-kinehall","'+name+'")',
+                        'path.join(app.getAppPath(),"'+name+'")')
+        h=h.replace('path.join(root,"bin","python3")','path.join(app.getAppPath(),"bin","python3")')
+        h=h.replace('path.join(base,"bin","python3")','path.join(app.getAppPath(),"bin","python3")')
+        h=h.replace('path.join(app.getPath("home"),".local","share","dk-kinehall","jellyfin","runtime","jellyfin")',
+                    'path.join(app.getAppPath(),"jellyfin","runtime","jellyfin")')
+        h=h.replace('"/usr/bin/python3"','path.join(app.getAppPath(),"bin","python3")')
+        h=h.replace(',"/usr/bin/tshark","/usr/local/bin/tshark"','')
+        h=h.replace('env:{...process.env,LD_LIBRARY_PATH:"",PYTHONNOUSERSITE','env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib"),PYTHONNOUSERSITE')
+        h=h.replace('spawn(isoTool,args,{shell:false,','spawn(isoTool,args,{env:{...process.env,LD_LIBRARY_PATH:path.join(app.getAppPath(),"lib")},shell:false,')
+        host.write_text(h)
+        codec.write_text(codec.read_text().replace('"/usr/bin/python3"','binary("python3")'))
+        d=dvr.read_text()
+        d=d.replace('[path.join(this.app.getAppPath(),"bin","yt-dlp"),path.join(this.toolDir,"yt-dlp"),binaryFromPath("yt-dlp")]','[path.join(this.app.getAppPath(),"bin","yt-dlp")]')
+        d=d.replace('[path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p"),path.join(this.toolDir,"dk-kinehall-p2p")]','[path.join(this.app.getAppPath(),"bin","dk-kinehall-p2p")]')
+        dvr.write_text(d)
+        for name in ("ffmpeg","ffprobe","dk-atsc","dk-scte35","yt-dlp","dk-kinehall-p2p","bsdtar","python3"):
+            if not (bin/name).is_file(): missing.append("packed bin/"+name)
+        for path in ("jellyfin/runtime/jellyfin","digital-audio/bin/mpv","speech-runtime/bin/whisper-cli",
+                     "speech-runtime/models/ggml-base.bin","translation-runtime/READY.json"):
+            if not (app/path).is_file(): missing.append("packed "+path)
+        manifest=json.loads((repo/"docs/assets/channel_logos/manifest.json").read_text())
+        for row in manifest["files"]:
+            p=app/"docs/assets/channel_logos/builtin"/row["name"]
+            if not p.is_file(): missing.append("artwork "+row["name"]); continue
+            content=p.read_bytes()
+            if hashlib.sha1(b"blob "+str(len(content)).encode()+b"\0"+content).hexdigest()!=row["sha"]:
+                missing.append("artwork hash "+row["name"])
+        # Repack and update the original executable's archive identity.
+        archive=work/"candidate.tar.gz"
+        run("tar","-czf",archive,"-C",runtime,".")
+        newsha=digest(archive)
+        payload=(stage/"DK Kinehall").read_bytes()
+        if payload.count(oldsha.encode())!=1:
+            raise RuntimeError("Launcher cache ID does not match working archive")
+        out.mkdir(parents=True)
+        (out/"_internal").mkdir()
+        target=out/"DK Kinehall"
+        target.write_bytes(payload.replace(oldsha.encode(),newsha.encode(),1))
+        target.chmod(0o755)
+        with archive.open("rb") as f:
+            i=0
+            while chunk:=f.read(70*1024*1024):
+                (out/"_internal"/("runtime.tar.gz.%03d"%i)).write_bytes(chunk)
+                i+=1
+        shutil.copytree(app/"docs",out/"docs")
+        shutil.copytree(repo/"desktop",out/"desktop")
+        for name in ("library-host.cjs","codec-host.cjs","dvr-center.cjs"):
+            copy(desktop/name,out/"desktop"/name)
+        report={"missing":sorted(set(missing)),"archive_sha256":newsha,
+                "status":"candidate only; graphical acceptance and complete redistribution licence review required"}
+        (out/"BUILD_REPORT.json").write_text(json.dumps(report,indent=2)+"\n")
+        print("Candidate built:",out)
+        print("Archive SHA256:",newsha)
+        print("Missing dependencies:",len(report["missing"]))
+        for item in report["missing"][:35]: print(" -",item)
+        if len(report["missing"])>35: print("Full list in BUILD_REPORT.json")
+        print("Existing installation unchanged. Candidate not published.")
+        return 1 if missing else 0
+
+if __name__=="__main__":
+    sys.exit(main())
