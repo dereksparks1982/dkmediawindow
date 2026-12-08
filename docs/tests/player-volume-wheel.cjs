@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),root=path.join(__dirname,"..");
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),js=fs.readFileSync(path.join(root,"player.js"),"utf8"),css=fs.readFileSync(path.join(root,"player-smoked-glass.css"),"utf8");
+assert(html.indexOf('id="fullscreen"')<html.indexOf('id="volume"'));assert.equal(html.match(/id="volume"/g).length,1);
+assert(css.includes('--dk-now-title-size:20px'));assert(css.includes('var(--dk-touch-target,44px)'));
+let cb,opts,values=[];const slider={disabled:false,addEventListener(k,v,o){assert.equal(k,"wheel");cb=v;opts=o;}};
+const start=js.indexOf('  volumeSlider.addEventListener("wheel"'),end=js.indexOf('  screen.addEventListener("wheel"',start);assert(start>=0&&end>start);
+new Function("volumeSlider","volumePercent","setVolume",js.slice(start,end))(slider,79,v=>values.push(v));
+let prevented=0,stopped=0;const event={deltaY:-1,preventDefault(){prevented++;},stopPropagation(){stopped++;}};
+cb(event);cb({...event,deltaY:1});cb({...event,ctrlKey:true});slider.disabled=true;cb(event);
+assert.deepEqual(values,[84,74]);assert.equal(prevented,2);assert.equal(stopped,2);assert.equal(opts.passive,false);
+console.log("Player volume wheel, order and touch source contracts passed.");

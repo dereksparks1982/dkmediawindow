@@ -119,3 +119,7 @@ Follow docs/LOCAL_UPDATE.md; use maintenance/update_existing_linux.sh only. Neve
 
 ## Black Smoked Glass player appearance (owner direction, 2026-12-08)
 Retire the purple player-control finish in favour of the approved Black Smoked Glass material matching live tiles. Use actual `docs/assets/themes/black-glass/future-controls/button.webp` and `toggle.webp`; preserve rounded edges on variable-width controls and use the circular toggle knob for seek/volume. Player-only first pass in `docs/player-smoked-glass.css`; do not redesign layouts or change native input/transport behaviour. White search/queue, gold favourite stars, red semantic state indicators. Keep original theme assets and personal settings. Extend other surfaces as directed.
+
+
+## Player touch and control grouping (2026-12-08)
+Owner approved Black Smoked Glass player appearance. Keep playback buttons contiguous, utilities next, complete volume group last (mute, slider, percent), in actual DOM order. Mouse wheel over volume slider adjusts 5 percentage points per vertical wheel event via existing setVolume, no window scrolling or duplicate handling; preserve native keyboard/touch inputs and existing output limit. Episode code/title same font size as show title, bold, inline with independent stars. Use at least 44px touch targets where practical, larger thumbs and unboxed accessible stars in tablet mode; retain automatic density/posture support and allow wrapping on narrow touch screens.

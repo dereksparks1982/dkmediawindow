@@ -69,3 +69,31 @@
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important}
  }
 }
+
+/* Owner-approved control order: playback, utilities, then volume at the end.
+ * DOM order also gives keyboard and screen-reader users the same sequence. */
+@layer dk-smoked-glass-player {
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .extras>.volume{margin-inline-start:clamp(8px,1.2cqw,18px);}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy{--dk-now-title-size:20px;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy :is(#nowTitle,#nowSource){font-size:var(--dk-now-title-size)!important;line-height:1.2;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-copy #nowSource{font-weight:750!important;}
+ html.dk-standalone body:has(#page-player) .now-playing .dk-now-source-line{max-width:100%;min-width:0;}
+ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:44px;gap:var(--dk-control-gap,6px);}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){touch-action:none;cursor:pointer;}
+}
+ /* Touch sizing remains outside forced-colour styling, with no new controls. */
+@layer dk-semantic-controls {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite):not([hidden]){
+  width:var(--dk-touch-target,44px)!important;height:var(--dk-touch-target,44px)!important;min-width:var(--dk-touch-target,44px)!important;min-height:var(--dk-touch-target,44px)!important;touch-action:manipulation;
+ }
+}
+@layer dk-smoked-glass-player {
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row{--dk-control-size:var(--dk-touch-target,44px);--dk-control-gap:var(--dk-touch-gap,6px);flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row>:is(.transport,.extras){max-width:100%;flex-wrap:wrap!important;justify-content:center!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume){min-height:var(--dk-touch-target,44px)!important;}
+ html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls .buttons-row .volume input{width:clamp(90px,12cqw,150px);}
+ @media (forced-colors:none) {
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{width:26px!important;height:26px!important;margin-top:-9.5px!important;}
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:26px!important;height:26px!important;}
+ }
+}

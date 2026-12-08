@@ -7394,6 +7394,14 @@
     write(store.volume, volumePercent);saveOutputVolume();
     showVolumeOverlay();
   };
+  // A wheel over the volume range is a volume gesture, never page scrolling.
+  // Reuse the existing output limit, persistence, mute and overlay logic.
+  volumeSlider.addEventListener("wheel", event => {
+    if (!event.deltaY || event.ctrlKey || event.defaultPrevented || volumeSlider.disabled) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setVolume(volumePercent + (event.deltaY < 0 ? 5 : -5));
+  }, {passive:false});
   screen.addEventListener("wheel", event => {
     if (!current() || !event.deltaY || event.defaultPrevented || event.ctrlKey) return;
     // Menus and settings live inside the video screen. Leave their native
