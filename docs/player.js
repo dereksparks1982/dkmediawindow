@@ -156,6 +156,7 @@
   const episodeFlow=window.DKEpisodeContinuity?.create(10)||null;
   const queuedEpisode=item=>{
     if(!item||item.kind!=="file")return null;
+    if(item.libraryEpisode)return item.libraryEpisode;
     const parsed=window.DKMediaMetadata?.parseFilename(item.metadataFilename||item.name||"");
     return parsed?.type==="episode"?{
       kind:"tv",series:parsed.series,season:parsed.season,episode:parsed.episode
@@ -440,7 +441,7 @@
     const eligible=r=>r&&!r.missing&&!r.unavailable&&!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&!/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"");
     const norm=s=>String(s||"").normalize("NFKC").trim().toLocaleLowerCase();
     const movieKey=r=>identity(r)||r.id;
-    const tvKey=r=>norm(r.series||r.title);
+    const tvKey=r=>norm(r.series||r.title).replace(/[._]+/g," ").replace(/\s+/g," ");
     const validEpisode=r=>Number.isInteger(Number(r.season))&&Number(r.season)>0&&Number.isInteger(Number(r.episode))&&Number(r.episode)>0;
     const episodeOrder=(a,b)=>Number(a.season)-Number(b.season)||Number(a.episode)-Number(b.episode);
     const filmOrder=(a,b)=>(Number(a.year)||9999)-(Number(b.year)||9999)||String(a.movieDetails?.releaseDate||"").localeCompare(String(b.movieDetails?.releaseDate||""))||String(a.title||"").localeCompare(String(b.title||""));
@@ -457,10 +458,7 @@
       const tv=available.filter(r=>r.kind==="tv"&&validEpisode(r)&&tvKey(r));
       const same=tv.filter(r=>tvKey(r)===tvKey(finished)&&episodeOrder(r,finished)>0).sort(episodeOrder);
       if(same.length)return same[0];
-      const other=new Map();
-      for(const r of tv)if(tvKey(r)!==tvKey(finished)){const k=tvKey(r);if(!other.has(k))other.set(k,[]);other.get(k).push(r);}
-      const shows=[...other.values()].map(list=>{const slots=chooseSlot(list,r=>Number(r.season)+":"+Number(r.episode),episodeOrder);return slots.find(unwatched)?.[0]||slots[0]?.[0];}).filter(Boolean);
-      return pick(shows);
+      return null; // Never substitute another television series.
     }
     if(finished.kind!=="movie")return null;
     const movies=available.filter(r=>r.kind==="movie");
@@ -477,62 +475,63 @@
     return pick((fresh.length?fresh:other).map(slot=>slot[0]));
   }
 
-  async function suggestAfterEnd(completed){
+  async function suggestAfterEnd(completed,knownEpisode=null){
     if(!window.DKLibraryBridge?.internalPages||completed.kind!=="file"||completed.audio||completed.file?.dvdToken||!window.DKLibraryStore)return;
     cancelNextCountdown();const ticket=recommendationEpoch;
-    const valid=()=>ticket===recommendationEpoch&&(current()===completed||!current())&&(!current()||state.current===state.queue.length-1);
+    const valid=()=>ticket===recommendationEpoch&&(current()===completed||!current())&&(!!knownEpisode||!current()||state.current===state.queue.length-1);
     try{
       await completed.historyWrites?.catch(()=>{});
       if(!valid())return;
       const store=window.DKLibraryStore,rows=await store.entries();
       if(!valid())return;
-      const finished=rows.find(r=>r.id===(completed.libraryId||completed.file?.nativeId))||rows.find(r=>completed.file?.nativePath&&r.nativePath===completed.file.nativePath);
+      const catalogued=rows.find(r=>r.id===(completed.libraryId||completed.file?.nativeId))||rows.find(r=>completed.file?.nativePath&&r.nativePath===completed.file.nativePath);
+      const finished=catalogued?.kind==="tv"&&Number(catalogued.season)>0&&Number(catalogued.episode)>0?catalogued:knownEpisode||queuedEpisode(completed)||catalogued;
       if(!finished)return;
       const collections=window.DKCollections;
       collections?.reload?.();collections?.rebuildLocal(rows);
       const row=chooseEndRecommendation(rows,finished,collections?.groups()||[],r=>collections?.movieIdentity(r)||r.id);
-      if(!row)return;
-      const automaticEpisode=!!window.DKEpisodeContinuity?.sequential(finished,row);
+      if(!row){if(finished.kind==="tv"){episodeFlow?.reset();status("No later episode of "+finished.series+" found in the available library.");}return;}
+      const automaticEpisode=finished.kind==="tv";
+      const flowRow=r=>({...r,series:String(r.series||r.title||"").normalize("NFKC").trim().toLocaleLowerCase().replace(/[._]+/g," ").replace(/\s+/g," ")});
+      const confirmationRequired=automaticEpisode&&(episodeFlow?.count||0)>=10;
       const startSuggestedEpisode=async automatic=>{
         if(!valid())return cancelNextCountdown();
         cancelNextCountdown();
         if(!automatic)episodeFlow?.reset();
-        await openFromLibrary(row.id);
+        await openFromLibrary(row.id,false,automaticEpisode);
         const playing=current();
         if(!playing||String(playing.libraryId||playing.file?.nativeId||"")!==String(row.id))return;
-        if(automatic){
-          const result=episodeFlow.acceptAutomatic(finished,row);
-          if(result.checkin)requestWatchCheckin(playing);
-        }
+        if(automatic&&automaticEpisode)episodeFlow?.acceptAutomatic(flowRow(finished),flowRow(row));
       };
       const overlay=document.createElement("div");overlay.id="dkEndRecommendation";overlay.className="dk-next-countdown";
       overlay.innerHTML='<div class="dk-next-card" role="dialog" aria-modal="false"><strong></strong><img class="dk-recommend-art" hidden alt=""><span class="dk-next-title"></span><p class="dk-recommend-description"></p><progress max="30" value="30"></progress><span class="dk-next-clock" role="status"></span><div class="dk-next-actions"><button type="button" class="btn primary" data-next-play></button><button type="button" class="btn" data-next-cancel></button></div></div>';
       const t=(en,ru)=>byId("languageSelect").value==="ru"?ru:en;
-      const card=overlay.firstElementChild;card.querySelector("strong").textContent=t("Up Next","Далее");
+      const card=overlay.firstElementChild;card.querySelector("strong").textContent=confirmationRequired?t("Still watching?","Вы ещё смотрите?"):t("Up Next","Далее");
       card.querySelector(".dk-next-title").textContent=row.kind==="tv"?row.series+" · S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0")+(row.episodeTitle?" · "+row.episodeTitle:""):(row.title||row.filename)+(row.year?" ("+row.year+")":"");
       card.querySelector(".dk-recommend-description").textContent=(row.kind==="tv"?row.episodeDetails?.overview||row.episodeDetails?.description:row.movieDetails?.overview||row.movieDetails?.description)||t("Would you like to watch this next?","Хотите посмотреть это далее?");
       const play=card.querySelector("[data-next-play]"),dismiss=card.querySelector("[data-next-cancel]");
-      play.textContent=t("Play now","Воспроизвести");dismiss.textContent=automaticEpisode?"Cancel autoplay":t("Dismiss","Закрыть");
+      play.textContent=confirmationRequired?t("Yes, keep watching","Да, продолжить"):t("Play now","Воспроизвести");dismiss.textContent=confirmationRequired?t("Stop now","Остановить"):automaticEpisode?"Cancel autoplay":t("Dismiss","Закрыть");
       play.onclick=()=>{void startSuggestedEpisode(false);};
-      dismiss.onclick=cancelNextCountdown;
+      dismiss.onclick=()=>{cancelNextCountdown();if(automaticEpisode)episodeFlow?.reset();};
       overlay.addEventListener("click",e=>{if(e.target===overlay)cancelNextCountdown();e.stopPropagation();});
       overlay.addEventListener("dblclick",e=>e.stopPropagation());
       screen.append(overlay);
-      const deadline=Date.now()+(automaticEpisode?10000:30000);
-      card.querySelector("progress").max=automaticEpisode?10:30;
-      if(automaticEpisode)card.querySelector(".dk-recommend-description").textContent=
-        "The next episode will play automatically. Cancel to stop autoplay.";
+      const timedAutoplay=automaticEpisode&&!confirmationRequired;
+      const deadline=Date.now()+(timedAutoplay?10000:30000);
+      card.querySelector("progress").max=timedAutoplay?10:30;
+      if(automaticEpisode)card.querySelector(".dk-recommend-description").textContent=confirmationRequired?
+        "Confirm to continue. No further episode will start without your response.":"The next episode will play automatically. Cancel to stop autoplay.";
       const tick=()=>{
         if(!valid())return cancelNextCountdown();
         const remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));
         if(!remaining){
-          if(automaticEpisode)void startSuggestedEpisode(true);
-          else cancelNextCountdown();
+          if(timedAutoplay)void startSuggestedEpisode(true);
+          else {cancelNextCountdown();if(confirmationRequired)episodeFlow?.reset();}
           return;
         }
         card.querySelector("progress").value=remaining;
         card.querySelector(".dk-next-clock").textContent=
-          (automaticEpisode?"Starting in ":t("Closes in ","Закроется через "))+remaining+t(" s"," с");
+          (timedAutoplay?"Starting in ":t("Closes in ","Закроется через "))+remaining+t(" s"," с");
       };
       nextCountdown={recommendation:row.id,timer:setInterval(tick,100)};tick();
       void (async()=>{try{const art=await store.artwork(row.id)||(row.kind==="tv"?await store.artwork("tv-series:"+String(row.series||"").normalize("NFKC").toLowerCase()):null);if(art?.blob&&valid()&&overlay.isConnected){const url=URL.createObjectURL(art.blob);overlay.dataset.artUrl=url;const image=card.querySelector("img");image.src=url;image.hidden=false;}}catch(_){}})();
@@ -2911,7 +2910,7 @@
         libraryId:artData?.libraryId||(window.DKLibraryBridge?.internalPages&&
           String(file.nativeId||"").startsWith("native:")?file.nativeId:null),
         historyDuration:Number(artData?.libraryDuration)||0,
-        episodeTitle:artData?.episodeTitle||"",
+        episodeTitle:artData?.episodeTitle||"",libraryEpisode:artData?.libraryEpisode||null,
         // Metadata-only name for Show/Season 1/01 - Title layouts.
         // The actual media file, handle, MIME and decoder path are unchanged.
         metadataFilename:artData?.metadataFilename||file.name,
@@ -6805,6 +6804,21 @@
     }
     delete state.resume[completed.key];
     write(store.resume, state.resume);
+    // Series continuity is independent of unrelated pending queue entries.
+    const finishedEpisode=queuedEpisode(completed);
+    if(window.DKLibraryBridge?.internalPages&&finishedEpisode&&playbackOrder.loop!=="one"){
+      clearWatchCheckin();
+      resetSeamlessAudio();
+      if(playbackSettings.removeWatched){
+        state.queue.splice(state.current,1);
+        if(codecPlayback?.isActive(completed))void codecPlayback.stop();
+        idle();
+        releaseArtwork(completed);releaseCompatible(completed);releaseNetwork(completed);
+        URL.revokeObjectURL(completed.src);
+      }else{updateButtons();renderQueue();}
+      void suggestAfterEnd(completed,finishedEpisode);
+      return;
+    }
     if (playbackOrder.loop === "one") {
       state.stopped = false;
       if(codecPlayback?.isActive(completed)) {
@@ -10385,7 +10399,8 @@
       Math.abs(Number(key.slice(prefix.length))-Number(row.modified))<=1&&Number.isFinite(Number(value))&&Number(value)>0);
     return matches.length===1?Number(matches[0][1]):0;
   };
-  const openFromLibrary = async (selectionId=null,queueOnly=false) => {
+  const openFromLibrary = async (selectionId=null,queueOnly=false,episodeContinuation=false) => {
+    if(!queueOnly&&!episodeContinuation)episodeFlow?.reset();
     const params=new URLSearchParams(window.location.search);
     const external=params.get("externalItem");
     if(!selectionId&&external&&window.DKLibraryBridge?.externalSelection){
@@ -10409,6 +10424,7 @@
         await window.DKLibraryStore.setUnavailable(row.id,true);if(queueOnly)throw Error("File unavailable");status(window.DKLocale?.pair("File moved or unavailable. Return to Library and choose Locate File.","Файл перемещён или недоступен. Вернитесь в медиатеку и найдите файл.")||"File moved or unavailable. Return to Library and choose Locate File.");return true;
       }
       const savedPosition=libraryResumePosition(row,legacyLibraryResume(row));
+      const libraryEpisode=row.kind==="tv"?{kind:"tv",series:row.series||row.title,season:row.season,episode:row.episode,id:row.id}:null;
       const metadataFilename=row.kind==="tv"&&
         window.DKMediaMetadata?.parseFilename(row.filename)?.type!=="episode"?
         row.series+".S"+String(row.season).padStart(2,"0")+
@@ -10424,6 +10440,7 @@
           item.historyDuration=Math.max(item.historyDuration||0,Number(row.duration)||0);
           item.episodeTitle=row.episodeTitle||item.episodeTitle||"";
           item.metadataFilename=metadataFilename;
+          item.libraryEpisode=libraryEpisode;
           if(index===state.current&&!state.stopped&&!media.ended&&item.historyReady){
             if(media.paused)playCurrent();
           }else{
@@ -10442,7 +10459,7 @@
 
       addFiles([selected.file],[selected.handle],queueOnly?"queue":"play-now",{
         libraryId:id,libraryPosition:savedPosition,libraryDuration:row.duration||0,libraryHistoryReset:!!(row.completed||row.watchResetAt),
-        episodeTitle:row.episodeTitle||"",metadataFilename,
+        episodeTitle:row.episodeTitle||"",metadataFilename,libraryEpisode,
         nativeSrc:selected.src||null
       });
       if(queueOnly){if(existingLibraryIndex(row)<0)throw Error("Queue insertion failed");return {state:"added"};}
