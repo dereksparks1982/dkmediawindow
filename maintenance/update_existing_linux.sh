@@ -7,7 +7,7 @@ APP="${DK_KINEHALL_DIR:-$DEFAULT_APP}"
 if [[ "${1:-}" == "--checkout" ]]; then
   [[ $# == 2 && -d "$2" ]] || exit 2
   cd -- "$2"
-  exec "./DK Kinehall"
+  exec "./DK Media Window"
 fi
 [[ $# == 0 ]] || { echo "Unexpected arguments" >&2; exit 2; }
 [[ -x "$APP/DK Kinehall" ]] || { echo "Existing program not found: $APP" >&2; exit 1; }
@@ -30,6 +30,6 @@ if r.get("missing") != [] or r.get("distribution_approved") is not True:
     raise SystemExit("Published runtime is not approved; existing installation preserved.")
 PY
 git -C "$WORK/repo" sparse-checkout init --no-cone
-git -C "$WORK/repo" sparse-checkout set --no-cone '/DK Kinehall' '/BUILD_REPORT.json' '/_internal/' '/docs/' '/maintenance/accept_local_standalone.py'
+git -C "$WORK/repo" sparse-checkout set --no-cone '/DK Media Window' '/DK Kinehall' '/.hidden' '/BUILD_REPORT.json' '/_internal/' '/docs/' '/maintenance/'
 git -C "$WORK/repo" checkout --quiet main
 python3 "$WORK/repo/maintenance/accept_local_standalone.py" "$WORK/repo" --install "$APP"

@@ -116,7 +116,7 @@ for pair in ("en-ru","ru-en","en-ar","ar-en","ru-ar","ar-ru"):
 
 def install(candidate,local):
     backup=local/(".dk-standalone-backup-"+time.strftime("%Y%m%d-%H%M%S"))
-    names=("docs","_internal","DK Kinehall")
+    names=("docs","_internal","DK Kinehall","DK Media Window",".hidden","maintenance","BUILD_REPORT.json")
     with (local/".dk-update.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         with tempfile.TemporaryDirectory(dir=local,prefix=".dk-install-") as tmp:
@@ -142,7 +142,7 @@ def install(candidate,local):
     log=Path(os.environ.get("XDG_STATE_HOME",str(Path.home()/".local/state")))/"dk-media-window/startup.log"
     log.parent.mkdir(parents=True,exist_ok=True)
     with log.open("ab") as f:
-        subprocess.Popen([str(local/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=local,
+        subprocess.Popen([str(local/"DK Media Window")],cwd=local,
                          env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop"},
                          stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)
     print("Local launcher started; startup log:",log,flush=True)
