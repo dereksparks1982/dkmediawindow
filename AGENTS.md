@@ -127,3 +127,7 @@ Owner approved Black Smoked Glass player appearance. Keep playback buttons conti
 
 ## Owner visual corrections (2026-12-08)
 Default purple controls and highlights are retired programme-wide in favour of black smoked glass and silver selection/hover/focus edges. Keep explicit wallpaper choices, gold favourite/watched indicators, white search and queues, red semantic warnings. Played progress is yellow (#ffda36), glass seek thumb retained. Poster artwork must fill its entire established poster area, using cover rather than distorting aspect ratio; keep title area and watched corner unchanged. Advanced TV/Movies Filters belong in the existing browse button row, with view switches at far right; wrap only when width requires it. Preserve touch targets and layout settings.
+
+
+## Mandatory clean-checkout distribution (2026-12-08)
+No part of the programme may depend on a previous local installation. A fresh downloaded repo must launch the current complete programme normally, with its own runtime, required native payload and assets. Existing local updates may preserve user data but must not define the release payload. The temporary checkout preparation mode uses the canonical updater; it does not satisfy the final direct-launch gate. Run `maintenance/verify_checkout_runtime.py` against the tracked archive and verify on a clean supported Linux user/device before declaring acceptance. Never mark this verified based on source checks alone.

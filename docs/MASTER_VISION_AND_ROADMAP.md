@@ -58,3 +58,7 @@ Owner directs retirement of purple control finish in favour of the approved Blac
 
 
 Black Smoked Glass default extends across the programme: no default purple button fill or selection edges; yellow progress, full-bleed poster artwork, white search and gold watched/favourite indicators. Advanced filter controls share the library browse row. Retain established layout and touch support.
+
+
+## Mandatory self-contained repository distribution (owner requirement, 2026-12-08)
+The owner rejects any distribution that depends on a pre-existing installation. A fresh complete repository download must run the current programme on supported Linux, using the repository's own launcher, runtime, native codecs, assets and required helpers; a previous local copy must not supply missing components. No manual rebuild or developer-specific directory may be required for normal launch. A checkout preparation path exists as an interim measure; it is not final acceptance. Publish current checksum-verified packed runtime on main, verify source parity, then prove direct launch and ordinary playback in a clean user environment with no old installation, caches, companion repositories or developer-specific paths. Explicit OS requirements and online-service connectivity are separate from previous-installation dependence. Release gate remains false until this is proven and owner accepts. Fix packaging before further expansion.

@@ -1,15 +1,22 @@
 #!/usr/bin/env bash
-# Update the ORIGINAL installed DK Kinehall Chromium player from main.
-# No compilation, custom GitHub Actions, or replacement application.
+# Canonical updater; --checkout prepares a downloaded repository in place.
 set -euo pipefail
 
 DEFAULT_APP="$HOME/DKLab/Projects/DK Media Window"
 [[ -d "$DEFAULT_APP" ]] || DEFAULT_APP="$HOME/DKLab/Projects/DK Kinehall"
 APP="${DK_KINEHALL_DIR:-$DEFAULT_APP}"
+CHECKOUT=0
+if [[ "${1:-}" == "--checkout" ]]; then
+  [[ $# == 2 && -d "$2" ]] || { echo "Usage: update_existing_linux.sh --checkout DIRECTORY" >&2; exit 2; }
+  APP="$(cd -- "$2" && pwd -P)"
+  CHECKOUT=1
+elif [[ $# != 0 ]]; then
+  echo "Unknown argument. Use --checkout DIRECTORY or no arguments." >&2; exit 2
+fi
 if [[ ! -f "$APP/DK Kinehall" ||
       ! -f "$APP/_internal/runtime.tar.gz.000" ||
       ! -f "$APP/docs/index.html" ]]; then
-  echo "ERROR: Existing DK Media Window installation not found at: $APP" >&2
+  echo "ERROR: Complete DK Media Window launcher, runtime and docs are required at: $APP" >&2
   exit 1
 fi
 
@@ -72,10 +79,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "Fetching DK Media Window source from GitHub main..."
-git clone --quiet --depth 1 --filter=blob:none --sparse --branch main \
-  https://github.com/dereksparks1982/dkmediawindow.git "$WORK/repo"
-git -C "$WORK/repo" sparse-checkout set docs maintenance desktop assets/images
+if (( CHECKOUT )); then
+  echo "Preparing DK Media Window from this downloaded repository..."
+  # All core inputs are from the checkout itself, never another installation.
+  for folder in docs maintenance desktop assets/images; do
+    [[ -d "$APP/$folder" ]] || { echo "Incomplete repository: $folder" >&2; exit 1; }
+    mkdir -p -- "$WORK/repo/$(dirname -- "$folder")"
+    cp -a -- "$APP/$folder" "$WORK/repo/$folder"
+  done
+else
+  echo "Fetching DK Media Window source from GitHub main..."
+  git clone --quiet --depth 1 --filter=blob:none --sparse --branch main \
+    https://github.com/dereksparks1982/dkmediawindow.git "$WORK/repo"
+  git -C "$WORK/repo" sparse-checkout set docs maintenance desktop assets/images
+fi
 
 # A normal installed-player update always synchronizes all application code.
 # Owner acceptance does not depend on test completion. Replace codecs only
@@ -93,7 +110,11 @@ PYTHON
 then
   python3 "$WORK/repo/maintenance/fetch_release_codecs.py" "$WORK/repo"
 else
-  echo "Retaining installed codec binaries; synchronizing all application components."
+  if (( CHECKOUT )); then
+    echo "Using codec payload from downloaded repository; verifying during synchronization."
+  else
+    echo "Retaining installed codec binaries; synchronizing all application components."
+  fi
 fi
 
 # Abort before touching the installed player if the source is incomplete.
@@ -129,14 +150,21 @@ python3 "$WORK/repo/maintenance/tests/test_black_glass_staging.py"
 
 # Prepare and check source before taking the working application offline.
 echo "Preparing verified Live TV channel artwork..."
-python3 "$WORK/repo/maintenance/install_live_tv_artwork.py" "$WORK/repo/docs" "$APP/docs"
+if ! python3 "$WORK/repo/maintenance/install_live_tv_artwork.py" "$WORK/repo/docs" "$APP/docs"; then
+  if (( CHECKOUT )); then
+    echo "WARNING: Optional online channel logo import unavailable; continuing with bundled artwork." >&2
+  else
+    exit 1
+  fi
+fi
 
 # Stop only the current user's installed Kinehall and private Jellyfin.
 # Do not update a running Electron runtime or a live Jellyfin database.
-python3 - "$APP" <<'PYTHON'
+python3 - "$APP" "$CHECKOUT" <<'PYTHON'
 import os, signal, sys, time
 from pathlib import Path
 app = Path(sys.argv[1]).resolve()
+checkout = sys.argv[2] == "1"
 private = Path.home() / ".local/share/dk-kinehall/jellyfin"
 def processes():
     found = {}
@@ -158,6 +186,11 @@ def processes():
                  or "dk-kinehall" in command or "dk kinehall" in command))
             worker = player and b"--dk-kinehall-broadcast-worker" in args
             server = exe.startswith(str(private) + "/") and Path(exe).name == "jellyfin"
+            if checkout:
+                # Never terminate another installation or shared server just to prepare a checkout.
+                player = exe == str(app / "DK Kinehall") or (player and str(app).lower() in command)
+                worker = player and b"--dk-kinehall-broadcast-worker" in args
+                server = False
             if player or server:
                 found[int(proc.name)] = (stat[19], "broadcast" if worker else "player" if player else "server")
         except (OSError, IndexError):
@@ -255,7 +288,11 @@ fi
 echo "Registering the Black Glass icon for the desktop and dock..."
 python3 "$WORK/repo/maintenance/install_linux_icon.py" "$APP"
 
-echo "SUCCESS: DK Media Window updated."
+if (( CHECKOUT )); then
+  echo "SUCCESS: Downloaded DK Media Window prepared."
+else
+  echo "SUCCESS: DK Media Window updated."
+fi
 echo "Backup: $BACKUP"
 
 # Open the original desktop player once the update and icon registration

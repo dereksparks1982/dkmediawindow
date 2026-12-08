@@ -1,4 +1,4 @@
-# DK Kinehall standalone Linux
+# DK Media Window standalone Linux
 
 The current standalone edition uses the approved DK Kinehall interface in a bundled Chromium/Electron runtime. The separate Qt/libmpv source in `native/` is not the installed edition described here.
 
@@ -11,7 +11,7 @@ python3 - <<'PY'
 import urllib.request
 import subprocess
 
-url = "https://raw.githubusercontent.com/dereksparks1982/dkkinehall/main/maintenance/update_existing_linux.sh"
+url = "https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/main/maintenance/update_existing_linux.sh"
 
 with urllib.request.urlopen(url, timeout=30) as response:
     subprocess.run(["bash"], input=response.read(), check=True)
@@ -24,9 +24,17 @@ The updater synchronizes the Player, Library and native bridge in the existing i
 
 While a video or stream is open, right-click the playing picture and choose **Media information**. The same information dialog contains a live **Playback statistics** section for current position, buffering, dropped frames and measured output frame rate where the playback decoder exposes those values. Network throughput and stream bitrate appear when existing network metrics are available; unknown values display **Not reported**. No separate overlay, player window, browser, account or codec installation is required. Closing the dialog stops its statistics refresh. Actual decoder metrics depend on the source and installed backend.
 
-## New installations
+## Downloaded repository: first run
 
-A fully verified standalone distribution package is not currently published in this repository. The existing-installation updater is not a fresh installer. No separate preview installation is required for routine updates.
+The repository contains a launcher and split Chromium runtime. A previous installation is not a prerequisite for the new checkout preparation path. From a complete downloaded/extracted repository, run:
+
+```bash
+bash "Start DK Media Window.sh"
+```
+
+This delegates to the same canonical updater with `--checkout`, using only the downloaded repository as the core source. It verifies and synchronises the bundled runtime in place, with backup/rollback. Optional online providers and helper provisioning can require connectivity and supported OS tools. No existing DK Media Window installation or separate DK Media Plus checkout is required for the core path.
+
+**Acceptance remains open:** the tracked raw executable and archive must themselves be current and launch on a clean supported Linux desktop without this preparation step. Check the repository archive with `python3 maintenance/verify_checkout_runtime.py .`. The new preparation path is not a claim that the archive is already current or that every native capability is bundled. Do not delete a working installation for testing.
 
 ## New Live TV guide and recording controls
 
