@@ -384,3 +384,8 @@ Native audio queues now enumerate embedded audio streams, select a stream using 
 ### VLC-C04 teletext language designation and secondary alphabets (2026-12-07)
 
 Implement X/28 and M/29 basic text designation packets, page precedence over magazine defaults, Latin national option expansion, Cyrillic and Greek G0/G2 selection, secondary G0 switching with ESC, and X/26 G0 and modified charset selection. Both text and graphical views consume the selected glyph mapping. Source: ETSI EN 300 706 V1.2.1 clauses 15.2–15.3 and tables 32–43 (https://www.etsi.org/deliver/etsi_en/300700_300799/300706/01.02.01_60/en_300706v010201p.pdf). Arabic/Hebrew, DRCS, full enhanced colour and object rendering remain open. No tests run or added in this implementation-only batch.
+
+
+### VLC-C05 HTTP multipart Motion JPEG output (2026-12-07)
+
+Implemented a dedicated mpjpeg stream output option with fixed multipart boundary, MJPEG encoding at 10 fps and a bounded 1280×720 canvas, video-only playback, existing file identity checks and inherited descriptors, HTTP receiver limits, local interface binding, stop handling, saved profiles and single-file scheduled channels. HTTP MPEG-TS and MJPEG cannot reserve the same local address/port simultaneously. Playlist-based MJPEG output is not supported. No separate tests run or added at owner request; real runtime availability and receiver interoperability remain unverified. Updated existing mux_mpjpeg assessment from research to partial.

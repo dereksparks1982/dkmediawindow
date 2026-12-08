@@ -1312,11 +1312,13 @@
     "notes": "MP4/WebM output selection and encoder capability detection; respective full demux/encoder/decoder profiles and runtime not verified."
   },
   "mux_mpjpeg": {
-    "status": "research",
+    "status": "partial",
     "evidence": [
-      "docs/VLC_COMPLETION_REGISTER.md"
+      "docs/VLC_COMPLETION_REGISTER.md",
+      "desktop/codec-host.cjs",
+      "docs/player.js"
     ],
-    "notes": "FFmpeg multipart JPEG muxer/demuxer evaluated on synthetic video; strict EOF decode failed. Profile intentionally excluded pending correct framing and validation. No implemented parity."
+    "notes": "Implemented HTTP multipart Motion JPEG output via FFmpeg mpjpeg, fixed boundary, local IPv4 listener, existing receiver caps and authenticated-by-random-route media selection. Single local video, no audio, bounded 720p/10 fps. Scheduled single-file channels and profile settings supported. Installed runtime and VLC interoperability not verified."
   },
   "mux_ogg": {
     "status": "partial",

@@ -2582,7 +2582,8 @@ const broadcastChannels=new Map();
 const activeBroadcast=job=>!!job&&(["scheduled","starting","waiting","sending","stopping"].includes(job.phase)||Boolean(job.repeatDays&&job.scheduleTimer));
 const ownsBroadcast=job=>job.id?broadcastChannels.get(job.id)===job:broadcast===job;
 const allBroadcasts=()=>[broadcast,...broadcastChannels.values()].filter(Boolean);
-const sameDestination=(a,b)=>a.protocol===b.protocol&&a.host===b.host&&a.port===b.port&&(a.protocol!=="rtsp"||a.route===b.route);
+const httpBroadcast=p=>p==="http"||p==="mjpeg";
+const sameDestination=(a,b)=>a.host===b.host&&a.port===b.port&&(httpBroadcast(a.protocol)&&httpBroadcast(b.protocol)||a.protocol===b.protocol&&(a.protocol!=="rtsp"||a.route===b.route));
 function reserveBroadcast(destination,except=null){
  const active=allBroadcasts().filter(j=>j!==except&&activeBroadcast(j));
  if(active.length>=4)throw Error("Four broadcast channels maximum");
@@ -2591,13 +2592,13 @@ function reserveBroadcast(destination,except=null){
 function newBroadcast(destination,extra={}){return {destination,phase:"starting",seconds:0,duration:null,speed:null,error:null,child:null,...extra};}
 function broadcastDestination(options){
  const protocol=options?.protocol,host=String(options?.host||"").trim(),port=Number(options?.port);
- if(!["udp","rtp","http","rtsp","srt","rist"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
- if(protocol==="http"){
+ if(!["udp","rtp","http","mjpeg","rtsp","srt","rist"].includes(protocol)||!Number.isInteger(port)||port<1||port>65535)throw Error("Enter a valid IPv4 destination and port");
+ if(httpBroadcast(protocol)){
   const interfaces=Object.values(os.networkInterfaces()).flat().filter(x=>x&&(x.family==="IPv4"||x.family===4)&&!x.internal);
   const bind=host&&host!=="auto"?host:interfaces.find(x=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(x.address))?.address||interfaces[0]?.address;
   if(!bind||require("node:net").isIP(bind)!==4||!interfaces.some(x=>x.address===bind))throw Error("Choose a local IPv4 interface");
-  const route="/stream/"+crypto.randomBytes(16).toString("hex")+".ts";
-  return {protocol,host:bind,port,route,url:"pipe:1",receiver:"http://"+bind+":"+port+route,muxer:"mpegts"};
+  const route="/stream/"+crypto.randomBytes(16).toString("hex")+(protocol==="mjpeg"?".mjpg":".ts");
+  return {protocol,host:bind,port,route,url:"pipe:1",receiver:"http://"+bind+":"+port+route,muxer:protocol==="mjpeg"?"mpjpeg":"mpegts"};
  }
  if(require("node:net").isIP(host)!==4)throw Error("Enter a valid IPv4 destination and port");
  if(protocol==="srt"){
@@ -2630,7 +2631,7 @@ function broadcastOutputAvailable(destination,muxers,protocols){
   if(match)for(const name of match[1].split(","))names.add(name);
  }
  if(!names.has(destination.muxer))return false;
- if(destination.protocol==="http")return true;
+ if(httpBroadcast(destination.protocol))return true;
  // FFmpeg has separate Input and Output inventories. Never accept an
  // input-only protocol as evidence that the sender is available.
  const output=String(protocols).split(/\r?\n/);
@@ -2761,7 +2762,8 @@ function restoreBroadcastSchedules(){
    if(!options||typeof options!=="object")throw Error("Invalid saved broadcast options");
    const playlist=recoverBroadcastPlaylist(row),{source,identity}=playlist[0];
    const destination=broadcastDestination(options);
-   if(destination.protocol==="http"&&typeof row.httpRoute==="string"&&/^\/stream\/[a-f0-9]{32}\.ts$/.test(row.httpRoute)){
+   if(destination.protocol==="mjpeg"&&playlist.length!==1)throw Error("MJPEG requires a single video source");
+   if(httpBroadcast(destination.protocol)&&typeof row.httpRoute==="string"&&new RegExp("^/stream/[a-f0-9]{32}"+(destination.protocol==="mjpeg"?"[.]mjpg":"[.]ts")+"$").test(row.httpRoute)){
     destination.route=row.httpRoute;destination.receiver="http://"+destination.host+":"+destination.port+destination.route;
    }
    reserveBroadcast(destination);
@@ -2830,6 +2832,7 @@ async function createBroadcastChannel(localPath,options,extraFiles=[],stillOpen=
  if(repeatDays&&(!startAt||!stopAt||stopAt>=shiftBroadcastDate(startAt,repeatDays)))throw Error("Recurring channels need a start and a stop before the next occurrence");
  const destination=broadcastDestination(options);
  reserveBroadcast(destination);
+ if(destination.protocol==="mjpeg"&&extraFiles.length)throw Error("MJPEG currently requires a single video source");
  const playlist=await inspectBroadcastPlaylist([localPath,...extraFiles],stillOpen),{source,identity}=playlist[0];
  if(!stillOpen())throw Error("Player closed");
  if(broadcastChannels.size>=20)throw Error("Remove an old channel first");
@@ -2838,7 +2841,7 @@ async function createBroadcastChannel(localPath,options,extraFiles=[],stillOpen=
  const job=newBroadcast(destination,{id:crypto.randomBytes(16).toString("hex"),name,sourceLabel:path.basename(source),startAt,stopAt,repeatDays,phase:"scheduled",playlist,playlistIndex:0});
  broadcastChannels.set(job.id,job);
  if(startAt){
-  job.savedSchedule={id:job.id,name,source,identity:broadcastIdentity(identity),playlist:playlist.map(entry=>({source:entry.source,identity:broadcastIdentity(entry.identity)})),options:{protocol:destination.protocol,host:options.host,port:destination.port,route:destination.route,offset:Number.isFinite(options.offset)?options.offset:0,audioIndex:Number.isInteger(options.audioIndex)?options.audioIndex:-1},httpRoute:destination.protocol==="http"?destination.route:null};
+  job.savedSchedule={id:job.id,name,source,identity:broadcastIdentity(identity),playlist:playlist.map(entry=>({source:entry.source,identity:broadcastIdentity(entry.identity)})),options:{protocol:destination.protocol,host:options.host,port:destination.port,route:destination.route,offset:Number.isFinite(options.offset)?options.offset:0,audioIndex:Number.isInteger(options.audioIndex)?options.audioIndex:-1},httpRoute:httpBroadcast(destination.protocol)?destination.route:null};
   try{saveBroadcastSchedules();}catch(error){broadcastChannels.delete(job.id);throw Error("Unable to save broadcast schedule: "+error.message);}
  }
  armBroadcastChannel(job,source,options,identity);
@@ -2967,7 +2970,7 @@ async function serveContinuousHTTP(job,options,caps){
  const listener=http.createServer((req,res)=>{
   if(req.url!==job.destination.route||!["GET","HEAD"].includes(req.method)){res.writeHead(404);res.end();return;}
   if(!ownsBroadcast(job)||!["waiting","sending"].includes(job.phase)){res.writeHead(503);res.end();return;}
-  const headers={"Content-Type":"video/mp2t","Cache-Control":"no-store","Accept-Ranges":"none"};
+  const headers={"Content-Type":job.destination.protocol==="mjpeg"?"multipart/x-mixed-replace; boundary=dkframe":"video/mp2t","Cache-Control":"no-store","Accept-Ranges":"none","X-Content-Type-Options":"nosniff"};
   if(req.method==="HEAD"){res.writeHead(200,headers);res.end();return;}
   if(req.headers.range&&!/^bytes=0-$/.test(req.headers.range)){res.writeHead(416);res.end();return;}
   if(allBroadcasts().reduce((sum,j)=>sum+(j.httpClients?.size||0),0)>=4){res.writeHead(503,{"Retry-After":"3"});res.end();return;}
@@ -3070,6 +3073,14 @@ async function runBroadcast(job,source,options,identity){
   if(!ownsBroadcast(job)||job.phase!=="starting")return broadcastSnapshot(job);
   if(!info.hasVideo&&!info.hasAudio)throw Error("No playable media");
   const at=Number.isFinite(options?.offset)?Math.max(0,Math.min(options.offset,info.duration?Math.max(0,info.duration-.5):0)):0;
+  if(destination.protocol==="mjpeg"){
+   if(!info.hasVideo)throw Error("MJPEG requires a video track");
+   // Bound CPU and bandwidth per receiver; no audio, no arbitrary filters or
+   // external references. The existing HTTP server owns the inherited file fd.
+   const args=["-hide_banner","-nostdin","-loglevel","error","-progress","pipe:1","-nostats","-re",...(at>0?["-ss",String(at)]:[]),"-protocol_whitelist","file,pipe","-i",source,"-map","0:"+info.videoStreamIndex,"-an","-sn","-dn","-vf","scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=10","-c:v","mjpeg","-pix_fmt","yuvj420p","-q:v","5","-threads","2","-f","mpjpeg","-boundary_tag","dkframe","-flush_packets","1","pipe:1"];
+   job.duration=info.duration===null?null:Math.max(0,info.duration-at);
+   await serveBroadcastHTTP(job,source,args,identity);return broadcastSnapshot(job);
+  }
   const index=Number.isInteger(options?.audioIndex)&&options.audioIndex>=0&&options.audioIndex<info.audioTracks.length?options.audioIndex:Math.max(0,info.audioTracks.findIndex(track=>track.default));
   const track=info.audioTracks[index];
   const copyVideo=info.videoCodec==="h264"&&/^(yuv420p|yuvj420p)$/.test(info.videoPixelFormat)&&at===0;
