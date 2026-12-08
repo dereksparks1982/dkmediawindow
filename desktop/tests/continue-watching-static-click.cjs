@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const m=read("docs/experimental.js"),l=read("docs/library-home.js");new vm.Script(m);new vm.Script(l);
+const launch=m.slice(m.indexOf("function launchTile("),m.indexOf("function live()",m.indexOf("function launchTile(")));
+const open=l.slice(l.indexOf("function openLiveTileMedia("),l.indexOf("async function metroMediaAction("));
+let live=false,active=true,allow=true,rows=[{id:"latest"},{id:"older"}],calls=[],previews=0;
+const openMedia=new Function("continueTileRows","openVideo","status",open+"return openLiveTileMedia")(()=>rows,r=>calls.push(r.id),s=>calls.push(s));
+const run=new Function("tiles","isLive","media","window","nodes","openMedia","launch","mount",launch+"return launchTile")(()=>[{id:"resume",live:active}],t=>live&&t?.live,new Map([["resume",{selection:{local:{id:"older"}}}]]),{DKLibraryMediaAvailable:()=>allow,DKMetroMediaPreview:{open:(_node,cb)=>{previews++;return cb();}}},new Map(),openMedia,id=>calls.push("NAV:"+id),true);
+const expect=value=>assert.equal(calls.at(-1),value);
+run("resume");expect("latest");live=true;run("resume");expect("older");active=false;run("resume");expect("latest");active=true;allow=false;run("resume");expect("latest");allow=true;run("resume",false);expect("latest");rows=[{id:"newest"}];run("resume");expect("newest");rows=[];run("resume");expect("No unfinished movies or episodes to continue.");assert.equal(previews,7);assert.ok(!calls.some(x=>x.startsWith("NAV:")));console.log("PASS Continue Watching navigation independent of live preview");

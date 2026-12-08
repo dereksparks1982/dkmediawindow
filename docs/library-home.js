@@ -2110,10 +2110,16 @@ window.DKHandleLiveShowClick=(event,selection)=>{
 };
 window.DKLiveTileUsesInformationCard=tileId=>["discover","dkNavLibrary","next","tabMovies","tabTV","dkNavWatch","dkNavCollections"].includes(tileId);
 function openLiveTileMedia(selection,tileId){
+ if(tileId==="resume"){
+  // Navigation is independent of artwork, hover preview and live tile settings.
+  const rows=continueTileRows(),row=rows.find(r=>r.id===selection?.local?.id)||rows[0];
+  if(row)return openVideo(row);
+  status("No unfinished movies or episodes to continue.",null,false);return;
+ }
  if(selection?.radioStationId)return window.DKLiveTV?.playMetroRadio(selection);
  const row=selection?.local&&catalogueItem(selection.local.id);
  if(window.DKLiveTileUsesInformationCard(tileId)){if(!row&&selection?.local)return;return openDiscoverDetails(row?{...selection,local:row}:selection,tileId);}
- if(row&&(tileId==="resume"||row.kind==="tv"))return openVideo(row);
+ if(row&&row.kind==="tv")return openVideo(row);
  return openDiscoverDetails(selection,tileId);
 }
 async function metroMediaAction(command,selection){
