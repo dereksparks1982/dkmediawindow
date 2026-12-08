@@ -97,7 +97,7 @@ else
 fi
 
 # Abort before touching the installed player if the source is incomplete.
-for resource in index.html player.js player.css playback-statistics.js playback-pitch.js button-sound.js mkv-tracks.js \
+for resource in index.html player.js player.css player-smoked-glass.css assets/themes/black-glass/future-controls/button.webp assets/themes/black-glass/future-controls/toggle.webp playback-statistics.js playback-pitch.js button-sound.js mkv-tracks.js \
                 mkv-subtitles.js pgs-subtitles.js vobsub.js i18n.js network-sources.js network-playlist.js \
                 library.html library-home.js discover-identity.js library-home.css library-store.js \
                 native-file.js live-tv.js live-tv.css library-collections.js segment-skip.js audio-output.js profiles.html profiles.js profiles.css profile-context.js seasonal-icon.py assets/channel_logos/manifest.json; do

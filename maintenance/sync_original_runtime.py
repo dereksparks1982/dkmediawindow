@@ -111,7 +111,7 @@ def sync(root, codec_source=None):
         codec_bundle.extra.update(candidate_entries(digital_candidate))
     library_bundle = LibraryBundle(source_root)
     library_bundle.prepare_dvb()
-    required = {"index.html","player.js","player.css","compact-menus.js","live-tile-engine.js","episode-continuity.js","audio-channel-mode.js","stereo-widener.js","room-spatializer.js","video-posterize.js","video-gradient-edges.js","video-grain.js","video-logo-overlay.js","network-sources.js","network-playlist.js","external-audio.js","audio-replaygain.js","mkv-tracks.js",
+    required = {"index.html","player.js","player.css","player-smoked-glass.css","assets/themes/black-glass/future-controls/button.webp","assets/themes/black-glass/future-controls/toggle.webp","compact-menus.js","live-tile-engine.js","episode-continuity.js","audio-channel-mode.js","stereo-widener.js","room-spatializer.js","video-posterize.js","video-gradient-edges.js","video-grain.js","video-logo-overlay.js","network-sources.js","network-playlist.js","external-audio.js","audio-replaygain.js","mkv-tracks.js",
                 "mkv-subtitles.js","pgs-subtitles.js","vobsub.js",
                 "queue-autoplay.js","folder-access.js","i18n.js",
                 "library.html","library-home.css","library-home.js","experimental.js","experimental.css","appearance.js","appearance.css","metro-sidebar.js","metro-sidebar.css",

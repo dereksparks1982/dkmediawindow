@@ -115,3 +115,7 @@ Never automatically choose cached antenna stations when their DVB frontend is ab
 
 ## Canonical updater (mandatory, 2026-12-08)
 Follow docs/LOCAL_UPDATE.md; use maintenance/update_existing_linux.sh only. Never regenerate or ship the retired Maglite/flashlight WAV or six faceted button textures. Keep approved chime and Black Glass icon; preserve rollback, profiles, installed codecs and technical paths. Update the compact continuation breadcrumb after each build. Local execution is not implied by source commit.
+
+
+## Black Smoked Glass player appearance (owner direction, 2026-12-08)
+Retire the purple player-control finish in favour of the approved Black Smoked Glass material matching live tiles. Use actual `docs/assets/themes/black-glass/future-controls/button.webp` and `toggle.webp`; preserve rounded edges on variable-width controls and use the circular toggle knob for seek/volume. Player-only first pass in `docs/player-smoked-glass.css`; do not redesign layouts or change native input/transport behaviour. White search/queue, gold favourite stars, red semantic state indicators. Keep original theme assets and personal settings. Extend other surfaces as directed.

@@ -51,3 +51,7 @@ Not just five workspace links or a list of converter presets. A usable first pub
 
 ## Canonical local update and maintenance
 See [LOCAL_UPDATE.md](LOCAL_UPDATE.md). Use only maintenance/update_existing_linux.sh on main; preserve backup/rollback, existing technical identities and user data. Never rebuild retired assets. Keep approved chime and Black Glass icon. Owner confirmed the shared sidebar editor is substantially better; retain it as the standard. Both live station surfaces use the same unbiased sampler, hover hold plus ten-second grace and hardware availability checks.
+
+
+## Visual identity update (2026-12-08)
+Owner directs retirement of purple control finish in favour of the approved Black Smoked Glass tile material. First implementation targets the video player, reusing the archived button and toggle artwork. Keep existing geometry, white searches and queues, gold favourites and semantic red state indicators. Library and other surfaces follow the same visual direction when implemented; no automatic layout redesign.
