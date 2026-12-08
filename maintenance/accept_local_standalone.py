@@ -66,12 +66,26 @@ def verify(candidate):
              "XDG_CONFIG_HOME":str(home/"config"),"XDG_DATA_HOME":str(home/"data"),"XDG_CACHE_HOME":str(home/"cache"),
              "LD_LIBRARY_PATH":str(app/"lib"),"LC_ALL":"C.UTF-8","HF_HUB_OFFLINE":"1","TRANSFORMERS_OFFLINE":"1",
              "PYTHONNOUSERSITE":"1","OMP_NUM_THREADS":"2"}
-        def check(name,exe,*args,extra=None):
+        failures=[]
+        def check(name,exe,*args,extra=None,expected_version=None):
             print("Checking "+name+"...",flush=True)
-            result=subprocess.run([str(exe),*args],env={**env,**(extra or {})},cwd=root,
-                stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace",timeout=90)
-            if result.returncode: raise RuntimeError(name+" failed:\n"+result.stdout[-3000:])
-            print("  OK",flush=True)
+            try:
+                result=subprocess.run([str(exe),*args],env={**env,**(extra or {})},cwd=root,
+                    stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace",timeout=180)
+                if expected_version is not None:
+                    # Jellyfin 10.11.11 Program.cs maps the command parser's
+                    # version request to ErrorParsingArguments (exit code 1).
+                    # Require the exact pinned version output; do not ignore
+                    # arbitrary nonzero exits or diagnostic output.
+                    ok=result.returncode in (0,1) and result.stdout.strip()==expected_version
+                else:
+                    ok=result.returncode==0
+                if not ok:
+                    raise RuntimeError("exit "+str(result.returncode)+": "+result.stdout[-3000:])
+                print("  OK",flush=True)
+            except (OSError,RuntimeError,subprocess.TimeoutExpired) as exc:
+                failures.append(name+": "+str(exc))
+                print("  FAILED: "+str(exc),flush=True)
         check("FFmpeg",bin/"ffmpeg","-version")
         check("FFprobe",bin/"ffprobe","-version")
         check("yt-dlp",bin/"yt-dlp","--version")
@@ -80,7 +94,7 @@ def verify(candidate):
         check("TShark",bin/"tshark","--version")
         digital=app/"digital-audio"
         check("mpv",digital/"bin/mpv","--version",extra={"LD_LIBRARY_PATH":str(digital/"lib")+":"+str(app/"lib")})
-        check("Jellyfin",app/"jellyfin/runtime/jellyfin","--version")
+        check("Jellyfin version",app/"jellyfin/runtime/jellyfin","--version",expected_version="Jellyfin.Server 10.11.11.0")
         check("Whisper",app/"speech-runtime/bin/whisper-cli","--help")
         check("Private Python, wheels and six offline translation models",bin/"python3","-I","-c",
               """import sys,pathlib,ctranslate2,sentencepiece,sherpa_onnx,numpy
@@ -96,7 +110,9 @@ for pair in ("en-ru","ru-en","en-ar","ar-en","ru-ar","ar-ru"):
     if pair.endswith("-ar"): tokens.insert(0,">>ara<<")
     assert engine.translate_batch([tokens],max_decoding_length=64)[0].hypotheses[0],pair
 """,str(app))
-    print("Standalone engine smoke checks passed. Full GUI acceptance is separate.",flush=True)
+        if failures:
+            raise RuntimeError("Standalone checks failed; local installation unchanged:\n"+"\n".join(failures))
+    print("Standalone engine smoke checks passed. Full GUI and server startup acceptance are separate.",flush=True)
 
 def install(candidate,local):
     backup=local/(".dk-standalone-backup-"+time.strftime("%Y%m%d-%H%M%S"))
