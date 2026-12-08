@@ -303,7 +303,7 @@
    if(tile){
     const spec=byId.get(tile.id),presetTile=presetBase(activePreset).groups.flatMap(g=>g.tiles).find(t=>t.id===tile.id)||makeTile(tile.id);if(tile.id==="libraryLiveTV"){const selected=displayedSelection(tile.id)?.tvChannel;const row=selected?{...selected,headers:selected.headers?{...selected.headers}:null}:null;action("Go to TV Guide",()=>openLiveTileGuide(row));action("Tune to Live Channel",()=>tuneLiveTile(row),!row||!window.DKLiveTV?.tuneMetroTV);}else if(tile.id==="libraryRadio"){const selected=displayedSelection(tile.id);const station=selected?.radioStationId?{...selected}:null;action("Go to Radio Guide",()=>openRadioTileGuide(station));action("Tune to Radio Station",()=>tuneRadioTile(station),!station||!window.DKLiveTV?.tuneMetroRadio);}else if(tile.id!=="dkNavLibrary")action("Open "+spec.label,()=>launchTile(tile.id,false));
     if(media.has(tile.id)&&tile.id==="dkNavLibrary"){const displayed=media.get(tile.id).selection;action("Open displayed title",()=>openMedia(displayed,tile.id));}else if(media.has(tile.id)&&tile.id==="showPlayer"){action("Stop playback",()=>void mediaAction("stop-player",media.get(tile.id).selection).then(()=>refreshOne(tile,true)));}else if(media.has(tile.id)&&!["libraryLiveTV","libraryRadio"].includes(tile.id))action("Open displayed title",()=>launchTile(tile.id,true));
-    if(!layout.locked&&!tile.locked){const r=current().get(tile.id);if(r)resizeMenu(menu,{width:r.w,height:r.h,maxWidth:groupLimit(groupFor(tile.id)),maxHeight:12,apply:(w,h)=>resizeTile(tile,w,h),close:closeMenu});action("Move tile",()=>{setEditing(true);nodes.get(tile.id)?.focus();});}
+    if(!layout.locked&&!tile.locked){const r=current().get(tile.id);if(r)resizeMenu(menu,{width:r.w,height:r.h,maxWidth:groupLimit(groupFor(tile.id)),maxHeight:12,apply:(w,h)=>resizeTile(tile,w,h),close:closeMenu});}
     const shown=displayedSelection(tile.id);
     if(shown?.local){
      action(shown.local.kind==="tv"?"View Episode Details":"View Movie Details",()=>void mediaAction("details",shown));
@@ -331,7 +331,7 @@
     action(layout.locked?"Unlock Home layout":"Lock Home layout",()=>{snapshot();layout.locked=!layout.locked;setEditing(false);save();paint();});
     if(!layout.locked){
     menu.append(el("div","dk-layout-menu-heading","LAYOUT OPTIONS · "+presetName(activePreset)));for(const [id,label] of Object.entries(presets))action((id===activePreset?"✓ ":"")+label,()=>switchPreset(id));if(Object.keys(named).length)menu.append(el("div","dk-layout-menu-heading","MY SAVED LAYOUTS"));for(const [id,entry] of Object.entries(named).sort((a,b)=>a[1].name.localeCompare(b[1].name)))action((id===activePreset?"✓ ":"")+entry.name,()=>switchPreset(id));action("Save Current Layout As…",()=>saveNamed());action("Duplicate Current Layout…",()=>saveNamed(true));if(named[activePreset]){action("Update Saved Layout",updateNamed);action("Rename Saved Layout…",renameNamed);action("Delete Saved Layout…",deleteNamed);}for(const [mode,label] of [["fill","Fill Window"],["proportional","Proportional Fit"],["manual","Manual size"]])action((fitMode()===mode?"✓ ":"")+label,()=>{fitOptions[activePreset]=mode;save();reflow();});for(const [size,label] of [[3,"Tight"],[6,"Normal"],[10,"Wide"]])action("Tile spacing: "+label,()=>{spacingOptions[activePreset]=size;save();reflow();});action("Restore Factory Defaults",resetFactory);action("Undo layout change",undoLast);const group=e.target.closest(".dk-metro-group")?.dataset.group;if(group){const g=layout.groups.find(x=>x.id===group);if(g){action("Rename section",()=>{sectionName("Rename section",g.name,name=>{snapshot();g.name=name;save();paint();});});action("Expand category sideways",()=>{if(groupCols(g)>=MAX_COLUMNS)return;snapshot();g.columns=Math.min(MAX_COLUMNS,groupCols(g)+2);save();reflow();});const i=layout.groups.indexOf(g);for(const [dir,label] of [[-1,"Move section earlier"],[1,"Move section later"]])if(i+dir>=0&&i+dir<layout.groups.length)action(label,()=>{snapshot();layout.groups.splice(i,1);layout.groups.splice(i+dir,0,g);save();paint();});if(layout.groups.length>1)action("Remove section",()=>removeGroup(g));}}action("Add section",newGroup);
-    action(editing?"Done editing":"Edit layout",()=>setEditing(!editing));action("Reset Home Layout",resetLayout);
+    action("Reset Home Layout",resetLayout);
     // Owner: new tile pinning is temporarily unavailable; existing layouts remain intact.
     for(const [theme,name] of [["app","Metro Obsidian"],["charcoal","Original Charcoal"],["slate","Midnight Slate"],["brushed","Brushed Charcoal"],["blue","Blue"],["violet","Violet"],["green","Green"],["purple-palms","Purple Palms"]])action((layout.theme===theme?"✓ ":"")+"Background: "+name,()=>{snapshot();layout.theme=theme;save();paint();});
     }
@@ -389,20 +389,14 @@
    }catch(_){if(generation!==tvGeneration)return;if(row)api.metroTVFail(row);stopTVPreview();previewRetry(900);}
   }
   const tvVisibility=()=>{if(document.hidden)stopTVPreview();else previewRetry(250);};document.addEventListener("visibilitychange",tvVisibility);
-  function startPointer(e,tile,node){
-   if(e.button!==0||layout.locked||tile.locked||drag||e.target.closest(".dk-metro-menu,.dk-tile-arrows,.dk-tile-favorite,.dk-library-tile-actions,[data-dk-show-link]"))return;
-   const resize=e.target.closest(".dk-metro-grip");if(resize)e.preventDefault();const positions=current(),r=positions.get(tile.id);if(!r)return;const group=groupFor(tile.id);
-   drag={id:tile.id,tile,node,pointer:e.pointerId,resize:!!resize,rect:r,group,startX:e.clientX,startY:e.clientY,old:{...tile},oldPriority:priority,oldColumns:group.columns,initialPositions:positions,originalTiles:group.tiles.map(t=>({t,old:{...t}})),expanded:false,scrollY:grid.scrollTop,scrollX:grid.scrollLeft,moved:false,frame:0,ghost:null,lastCell:"",bounds:node.getBoundingClientRect(),widths:new Map(layout.groups.map(g=>[g.id,groupCols(g)])),geometry:new Map([...groupNodes].map(([id,n])=>{const r=n.getBoundingClientRect(),section=n.parentElement.getBoundingClientRect(),cols=groupCols(layout.groups.find(g=>g.id===id)),scale=r.width/(n.offsetWidth||1)||1;return [id,{r,section,step:(r.width+gap*scale)/cols,row:(cell+gap)*scale,gap:gap*scale}];})),plan:null,point:null,scrollFrame:0,previewNodes:new Set()};node.setPointerCapture(e.pointerId);
+  function beginTileEdit(e,tile,node){
+   if(layout.locked||tile.locked||e.target.closest(".dk-metro-menu,.dk-tile-arrows,.dk-tile-favorite,.dk-library-tile-actions,[data-dk-show-link]"))return null;
+   const resize=e.target.closest(".dk-metro-grip");if(resize)e.preventDefault();const positions=current(),r=positions.get(tile.id);if(!r)return null;const group=groupFor(tile.id);
+   return {id:tile.id,tile,node,pointer:e.pointerId,resize:!!resize,rect:r,group,startX:e.clientX,startY:e.clientY,old:{...tile},oldPriority:priority,oldColumns:group.columns,initialPositions:positions,originalTiles:group.tiles.map(t=>({t,old:{...t}})),expanded:false,scrollY:grid.scrollTop,scrollX:grid.scrollLeft,moved:false,frame:0,ghost:null,lastCell:"",bounds:node.getBoundingClientRect(),widths:new Map(layout.groups.map(g=>[g.id,groupCols(g)])),geometry:new Map([...groupNodes].map(([id,n])=>{const r=n.getBoundingClientRect(),section=n.parentElement.getBoundingClientRect(),cols=groupCols(layout.groups.find(g=>g.id===id)),scale=r.width/(n.offsetWidth||1)||1;return [id,{r,section,step:(r.width+gap*scale)/cols,row:(cell+gap)*scale,gap:gap*scale}];})),plan:null,point:null,scrollFrame:0,previewNodes:new Set()};
   }
-  function movePointer(e){
-   if(!drag||e.pointerId!==drag.pointer)return;
-   const d=drag,scale=grid.getBoundingClientRect().width/(grid.offsetWidth||1)||1,dx=(e.clientX-d.startX)/scale+grid.scrollLeft-d.scrollX,dy=(e.clientY-d.startY)/scale+grid.scrollTop-d.scrollY;
-   if(!d.moved&&Math.hypot(dx,dy)<(d.resize?5:8))return;
-   if(!d.moved){d.moved=true;snapshot();d.node.classList.add("dk-metro-dragging");{const ghost=d.node.cloneNode(true);ghost.querySelectorAll("video,.dk-tile-arrows,.dk-metro-grip,.dk-tile-favorite,.dk-library-tile-actions").forEach(v=>v.remove());ghost.classList.add("dk-metro-floating");ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",margin:"0",pointerEvents:"none",zIndex:"10000"});dlg.append(ghost);d.ghost=ghost;}}
-   e.preventDefault();if(d.ghost){if(!d.resize)d.ghost.style.transform=`translate3d(${e.clientX-d.startX}px,${e.clientY-d.startY}px,0)`;}d.latest={dx,dy};if(!d.resize){d.point={x:e.clientX,y:e.clientY};if(!d.scrollFrame)dragFrame(d);return;}if(!d.frame)d.frame=requestAnimationFrame(()=>{d.frame=0;if(drag===d)applyPointer(d);});
-  }
+  const tileDelta=(d,e)=>{const scale=grid.getBoundingClientRect().width/(grid.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/scale+grid.scrollLeft-d.scrollX,dy:(e.clientY-d.startY)/scale+grid.scrollTop-d.scrollY};};
   function clearDropPreview(d){
-   d.targetSection?.classList.remove("dk-metro-section-target");d.targetSection=null;d.marker?.remove();d.marker=null;
+   d.targetSection?.classList.remove("dk-metro-section-target");d.targetSection=null;d.marker?.remove();d.marker=null;tileEditor.highlight(d,null);
    for(const n of d.previewNodes){n.style.removeProperty("translate");n.classList.remove("dk-metro-preview-shift");}d.previewNodes.clear();
   }
   function previewDrop(d){
@@ -419,36 +413,35 @@
    const own=dimensions(d.tile),x=Math.max(0,Math.min(Math.max(0,MAX_COLUMNS-own.w),target?d.initialPositions.get(target.id).x:Math.max(0,Math.round(rawX-(d.startX-d.bounds.left)/geo.step)))),y=target?d.initialPositions.get(target.id).y:Math.max(0,Math.min(bottom,Math.round(rawY-(d.startY-d.bounds.top)/geo.row)));
    const key=[group,x,y,target?.id||""].join(":");
    if(key!==d.dropKey){clearDropPreview(d);d.dropKey=key;d.plan=planTileDrop(layout,d.id,group,x,y,d.initialPositions,d.widths,target?.id);
-    if(d.plan){d.targetSection=groupNodes.get(group)?.parentElement;d.targetSection?.classList.add("dk-metro-section-target");d.marker=el("div","dk-metro-drop-placeholder");dlg.append(d.marker);
-     for(const [id,p] of d.plan.positions){if(id===d.id)continue;const orig=d.initialPositions.get(id),n=nodes.get(id),g=d.geometry.get(p.group);if(!orig||!n||!g||groupFor(id)?.id!==p.group)continue;const dx=(p.x-orig.x)*g.step,dy=(p.y-orig.y)*g.row;if(dx||dy){n.classList.add("dk-metro-preview-shift");n.style.translate=dx+"px "+dy+"px";d.previewNodes.add(n);}}
-    }
+    if(d.plan){d.targetSection=groupNodes.get(group)?.parentElement;d.targetSection?.classList.add("dk-metro-section-target");if(target)tileEditor.highlight(d,nodes.get(target.id));else{d.marker=el("div","dk-metro-drop-placeholder");dlg.append(d.marker);}}
    }
    if(d.plan&&d.marker){const p=d.plan.positions.get(d.id),g=d.geometry.get(p.group);Object.assign(d.marker.style,{left:g.r.left-(grid.scrollLeft-d.scrollX)+p.x*g.step+"px",top:g.r.top-scroll+p.y*g.row+"px",width:p.w*g.step-g.gap+"px",height:p.h*g.row-g.gap+"px"});}
   }
   function dragFrame(d){if(drag!==d||!d.moved||d.resize)return;const point=d.point,v=grid.getBoundingClientRect(),edge=65;if(point&&point.x>=v.left-20&&point.x<=v.right+20){const speed=point.y<v.top+edge?-Math.min(20,Math.max(0,(v.top+edge-point.y)/3)):point.y>v.bottom-edge?Math.min(20,Math.max(0,(point.y-v.bottom+edge)/3)):0;if(speed)grid.scrollTop+=speed;const hs=point.x<v.left+edge?-Math.min(20,Math.max(0,(v.left+edge-point.x)/3)):point.x>v.right-edge?Math.min(20,Math.max(0,(point.x-v.right+edge)/3)):0;if(hs>0&&grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-3&&!fitEnabled()){const limit=MAX_COLUMNS*columnStep;if(grid.scrollWidth<limit){if(!d.runway){d.runway=el("div","dk-metro-drag-runway");grid.append(d.runway);}d.runway.style.left=Math.min(limit,grid.scrollWidth+columnStep*2)+"px";}}if(hs)grid.scrollLeft+=hs;}
    previewDrop(d);d.scrollFrame=requestAnimationFrame(()=>{d.scrollFrame=0;dragFrame(d);});
   }
-  function applyPointer(d){if(!d.resize||!d.latest)return;const {dx,dy}=d.latest,size=resizeFromDrag(d.rect,dx,dy,columnStep,cell+gap,groupLimit(d.group),12),key=size.w+":"+size.h;if(key===d.lastCell)return;d.lastCell=key;clearDropPreview(d);d.plan=resizePlan(d.group.tiles,d.initialPositions,d.id,size.w,size.h,d.widths.get(d.group.id),groupLimit(d.group),12);if(!d.plan){if(d.ghost)d.ghost.style.opacity=".5";return;}
-   const r=d.plan.positions.get(d.id),g=d.geometry.get(d.group.id);if(!g)return;
-   if(d.ghost){d.ghost.style.opacity="";Object.assign(d.ghost.style,{left:g.r.left-(grid.scrollLeft-d.scrollX)+r.x*g.step+"px",top:g.r.top-(grid.scrollTop-d.scrollY)+r.y*g.row+"px",width:r.w*g.step-g.gap+"px",height:r.h*g.row-g.gap+"px"});}
-   for(const [id,next] of d.plan.positions){if(id===d.id)continue;const old=d.initialPositions.get(id),n=nodes.get(id);if(!old||!n)continue;const x=(next.x-old.x)*g.step,y=(next.y-old.y)*g.row;if(x||y){n.classList.add("dk-metro-preview-shift");n.style.translate=x+"px "+y+"px";d.previewNodes.add(n);}}
+  function applyPointer(d){if(!d.resize||!d.latest)return;const {dx,dy}=d.latest,size=resizeFromDrag(d.rect,dx,dy,columnStep,cell+gap,groupLimit(d.group),12),key=size.w+":"+size.h;if(key===d.lastCell)return;d.lastCell=key;
+   d.plan=resizePlan(d.group.tiles,d.initialPositions,d.id,size.w,size.h,d.widths.get(d.group.id),groupLimit(d.group),12);
+   // The sidebar previews actual grid cells rather than a separate resize ghost.
+   const sub=groupNodes.get(d.group.id),preview=d.plan?.positions||d.initialPositions;
+   sub.style.gridTemplateColumns="repeat("+(d.plan?.columns||d.widths.get(d.group.id))+", minmax(0,1fr))";
+   for(const t of d.group.tiles){const r=preview.get(t.id),n=nodes.get(t.id);if(r&&n){n.style.gridColumn=(r.x+1)+" / span "+r.w;n.style.gridRow=(r.y+1)+" / span "+r.h;}}
   }
-  function endPointer(e,cancel=false){
-   if(!drag||e&&e.pointerId!==drag.pointer)return;const d=drag;
-   if(d.frame){cancelAnimationFrame(d.frame);d.frame=0;}if(!cancel&&d.resize&&d.moved){if(e){const scale=grid.getBoundingClientRect().width/(grid.offsetWidth||1)||1;d.latest={dx:(e.clientX-d.startX)/scale+grid.scrollLeft-d.scrollX,dy:(e.clientY-d.startY)/scale+grid.scrollTop-d.scrollY};}applyPointer(d);}
-   if(d.scrollFrame)cancelAnimationFrame(d.scrollFrame);
-   if(!cancel&&!d.resize&&d.moved&&e){d.point={x:e.clientX,y:e.clientY};previewDrop(d);}
-   const before=new Map([...nodes].map(([id,n])=>[id,n.getBoundingClientRect()]));
-   clearDropPreview(d);d.runway?.remove();d.ghost?.remove();drag=null;d.node.classList.remove("dk-metro-dragging");
-   if(d.node.hasPointerCapture(d.pointer))d.node.releasePointerCapture(d.pointer);if(d.resize||d.moved)suppress=Date.now()+350;if(!d.moved)return;
-   if(cancel||!d.plan){for(const {t,old} of d.originalTiles){Object.assign(t,old);for(const k of ["x","y","w","h"])if(!(k in old))delete t[k];}if(d.oldColumns===undefined)delete d.group.columns;else d.group.columns=d.oldColumns;priority=d.oldPriority;undo.pop();reflow();return;}
-   if(!d.resize){const next=d.plan.layout;
-    // Keep existing live nodes attached to their own tile objects and move only the DOM nodes that change section.
-    const original=new Map(tiles().map(t=>[t.id,t]));for(const g of next.groups){const actual=layout.groups.find(x=>x.id===g.id);if(g.columns>6)actual.columns=g.columns;else delete actual.columns;actual.tiles=g.tiles.map(p=>{const t=original.get(p.id);Object.assign(t,{x:p.x,y:p.y});return t;});for(const t of actual.tiles){const n=nodes.get(t.id),sub=groupNodes.get(g.id);if(n.parentElement!==sub)sub.append(n);}}
-    priority=null;reflow();save();animateTilePositions(nodes,before);return;
+  const tileEditor=window.DKMetroSidebar.createTileEditor({
+   get:()=>drag,set:d=>{drag=d;},begin:beginTileEdit,delta:tileDelta,snapshot,suppress:until=>{suppress=until;},host:()=>dlg,draggingClass:"dk-metro-dragging",floatingClass:"dk-metro-floating",strip:"video,.dk-tile-arrows,.dk-metro-grip,.dk-tile-favorite,.dk-library-tile-actions",
+   move:(d,e,v)=>{d.latest=v;if(!d.resize){d.point={x:e.clientX,y:e.clientY};if(!d.scrollFrame)dragFrame(d);return;}if(!d.frame)d.frame=requestAnimationFrame(()=>{d.frame=0;if(drag===d)applyPointer(d);});},
+   beforeFinish:(d,e,cancel)=>{if(d.frame)cancelAnimationFrame(d.frame);if(d.scrollFrame)cancelAnimationFrame(d.scrollFrame);if(!cancel&&d.moved&&e){if(d.resize){d.latest=tileDelta(d,e);applyPointer(d);}else{d.point={x:e.clientX,y:e.clientY};previewDrop(d);}}const before=new Map([...nodes].map(([id,n])=>[id,n.getBoundingClientRect()]));clearDropPreview(d);d.runway?.remove();return before;},
+   finish:(d,e,cancel,before)=>{
+    if(cancel||!d.plan){undo.pop();reflow();return;}
+    if(!d.resize){const next=d.plan.layout;
+     // Keep original media nodes and independent section arrangements.
+     const original=new Map(tiles().map(t=>[t.id,t]));for(const g of next.groups){const actual=layout.groups.find(x=>x.id===g.id);if(g.columns>6)actual.columns=g.columns;else delete actual.columns;actual.tiles=g.tiles.map(p=>{const t=original.get(p.id);Object.assign(t,{x:p.x,y:p.y});return t;});for(const t of actual.tiles){const n=nodes.get(t.id),sub=groupNodes.get(g.id);if(n.parentElement!==sub)sub.append(n);}}
+     priority=null;reflow();save();animateTilePositions(nodes,before);return;
+    }
+    const target=d.plan.positions.get(d.id);if(target.w===d.rect.w&&target.h===d.rect.h){undo.pop();reflow();return;}applyResizePlan(d.tile,d.group,d.plan);reflow();save();animateTilePositions(nodes,before);
    }
-   const target=d.plan.positions.get(d.id);if(target.w===d.rect.w&&target.h===d.rect.h){undo.pop();return;}applyResizePlan(d.tile,d.group,d.plan);reflow();save();animateTilePositions(nodes,before);
-  }
+  });
+  function endPointer(e,cancel=false){tileEditor.end(e,cancel);}
   function paint(){
    stopTVPreview();for(const n of nodes.values())void window.DKMetroMediaPreview?.clear(n);closeMenu();dlg.dataset.theme=layout.theme;dlg.dataset.preset=presetStyle(activePreset);grid.replaceChildren();nodes.clear();groupNodes.clear();
    const ids=new Set(tiles().map(t=>t.id));for(const id of new Set([...media.keys(),...pending,...tileDue.keys()]))if(!ids.has(id)||!isLive(tiles().find(t=>t.id===id))){media.delete(id);tileHistory.delete(id);tileDue.delete(id);pending.delete(id);clearArt(id);tokens.set(id,(tokens.get(id)||0)+1);}
@@ -480,7 +473,7 @@
      node.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")hideTileControls(node,tile.id);});
      node.addEventListener("pointercancel",()=>hideTileControls(node,tile.id));
     }
-    node.addEventListener("pointerdown",e=>startPointer(e,tile,node));node.addEventListener("pointermove",movePointer);node.addEventListener("pointerup",e=>endPointer(e));node.addEventListener("pointercancel",e=>endPointer(e,true));node.addEventListener("lostpointercapture",e=>endPointer(e,true));
+    tileEditor.bind(node,tile);
     node.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();menuAt(e,tile);};
     drawMedia(tile.id);updateArrows(tile.id);
    }}

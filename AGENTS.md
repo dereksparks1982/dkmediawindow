@@ -95,3 +95,7 @@ Read [docs/NEXT_THREAD.md](docs/NEXT_THREAD.md) first in every new development c
 
 ## Owner-approved library toolbar placement (2026-12-08)
 Movies/TV collection grid/card and list view controls belong on the far right of the upper Viewing History, Watchlist, Cast & Crew, Metadata Manager and Playlists row, not the folder/scan action row. The Movies/TV Shows count stays left and vertically aligned with folder and scan buttons on the row below, with a real gap and responsive wrapping when unavoidable. Preserve existing per-section view state, independent Home shelf switches and all unrelated layouts.
+
+
+## Shared tile editing standard (owner-approved, 2026-12-08)
+The Library sidebar's direct-editing system is the programme standard. Both Windows screen and sidebar must use DKMetroSidebar.createTileEditor for pointer capture, drag threshold, floating tile, target feedback, cancellation and click suppression, sharing existing resize/packing helpers. Do not require edit mode. Keep independent saved layouts, tile sizes, section geometry, live media and original click actions. Geometry-specific adapters are allowed; do not fork the gesture controller.

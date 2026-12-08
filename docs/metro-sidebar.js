@@ -23,6 +23,29 @@ function normalizeProfiles(raw,ids,legacy){
  if(Object.hasOwn(out.layouts,raw?.active))out.active=raw.active;
  return out;
 }
+/* The sidebar's direct editing gesture is the shared controller for both surfaces.
+ * Layout adapters own grid geometry, persistence and media nodes, not pointer state. */
+function createTileEditor({get,set,begin,delta,snapshot,move,beforeFinish=()=>{},finish,suppress,host,draggingClass,floatingClass,strip}){
+ function highlight(d,node){if(d.target===node)return;d.target?.classList.remove("dk-tile-drop-target");d.target=node;node?.classList.add("dk-tile-drop-target");}
+ function start(e,tile,node){if(get()||e.button!==0)return;const d=begin(e,tile,node);if(!d)return;
+  Object.assign(d,{node,pointer:e.pointerId,startX:e.clientX,startY:e.clientY,bounds:node.getBoundingClientRect(),moved:false,ghost:null,target:null});set(d);node.setPointerCapture(d.pointer);
+ }
+ function motion(e){const d=get();if(!d||d.pointer!==e.pointerId)return;const v=delta(d,e);
+  if(!d.moved&&Math.hypot(v.dx,v.dy)<(d.resize?5:8))return;
+  if(!d.moved){snapshot();d.moved=true;d.node.classList.add(draggingClass);
+   if(!d.resize){const ghost=d.node.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));ghost.querySelectorAll(strip).forEach(n=>n.remove());ghost.classList.add(floatingClass);ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;const style=getComputedStyle(d.node);Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",margin:"0",backgroundColor:style.backgroundColor,color:style.color,pointerEvents:"none",zIndex:"10001"});host().append(ghost);d.ghost=ghost;}
+  }
+  e.preventDefault();if(d.ghost)d.ghost.style.transform="translate3d("+(e.clientX-d.startX)+"px,"+(e.clientY-d.startY)+"px,0)";move(d,e,v,highlight);
+ }
+ function end(e,cancel=false){const d=get();if(!d||e&&e.pointerId!==d.pointer)return;
+  const context=beforeFinish(d,e,cancel);
+  highlight(d,null);d.ghost?.remove();set(null);d.node.classList.remove(draggingClass);
+  if(d.node.hasPointerCapture(d.pointer))d.node.releasePointerCapture(d.pointer);
+  if(d.moved||d.resize)suppress(Date.now()+450);if(d.moved)finish(d,e,cancel,context);
+ }
+ function bind(node,tile){node.addEventListener("pointerdown",e=>start(e,tile,node));node.addEventListener("pointermove",motion);node.addEventListener("pointerup",e=>end(e));node.addEventListener("pointercancel",e=>end(e,true));node.addEventListener("lostpointercapture",e=>end(e,true));}
+ return {bind,end,highlight};
+}
 function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  if(!shell||!side||!nav||!bottom||typeof pack!=="function"||side.dataset.sidebarInstalled)return;
  side.dataset.sidebarInstalled="true";
@@ -112,31 +135,27 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   action("Reset sidebar layout",resetCurrent);
   document.body.append(menu);const br=b?.getBoundingClientRect(),fit=()=>{const mr=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||br?.left||8,innerWidth-mr.width-4))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||br?.bottom||8,innerHeight-mr.height-4))+"px";};window.DKCompactMenus?.tile(menu,{tile:!!t,sidebar:true,fit});fit();menu.querySelector("button:not([hidden])")?.focus();
  }
+ const editor=createTileEditor({
+  get:()=>drag,set:d=>{drag=d;},snapshot,suppress:until=>{suppress=until;},host:()=>document.body,draggingClass:"dk-sidebar-dragging",floatingClass:"dk-sidebar-floating",strip:"video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite",
+  begin:(e,id,b)=>{if(!active()||layout.locked||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return null;const t=tile(id),p=rects.get(id);if(!p||!t||t.locked)return null;return {b,t,p,scroll:side.scrollTop,resize:!!e.target.closest(".dk-sidebar-tile-grip"),old:{...t},priority:layout.priority,initial:new Map(rects)};},
+  delta:(d,e)=>{const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/zoom,dy:(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll};},
+  move:(d,e,{dx,dy},highlight)=>{if(!d.resize){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("button"),next=hit&&hit!==d.b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;highlight(d,next);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
+  beforeFinish:(d,e,cancel)=>{if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==d.b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;return {hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
+  finish:(d,e,cancel,{hit,target,before})=>{
+   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
+   if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
+   for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((e.clientX-bounds.left-(d.startX-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((e.clientY-bounds.top-(d.startY-d.bounds.top))/zoom/rowStep),0,bottom,0);}
+   layout.priority=d.t.id;draw();for(const item of layout.tiles){const p=rects.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}layout.priority=null;save();window.DKExperimental?.animateTilePositions(byId,before);
+  }
+ });
+ window.addEventListener("blur",()=>editor.end(null,true));
  for(const b of buttons){
   const ns="http://www.w3.org/2000/svg",glyph=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
   glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("aria-hidden","true");glyph.setAttribute("class","dk-sidebar-metro-glyph");
   path.setAttribute("fill","currentColor");path.setAttribute("fill-rule","evenodd");path.setAttribute("d",b.id==="dkNavHome"?"M177 387 563 313 563 606 177 606Z M606 306 1073 213 1073 606 606 606Z M177 643 563 643 563 973 177 903Z M606 643 1073 643 1073 1058 606 980Z M738 695 962 819 738 940Z":window.DKExperimental?.glyphs?.[b.id]||"M5 2l17 10L5 22z");if(b.id==="dkNavHome"){glyph.setAttribute("viewBox","0 0 1248 1248");path.setAttribute("fill","#fff");path.setAttribute("fill-rule","evenodd");}glyph.append(path);b.prepend(glyph);
   const src=engine.artURL(b.id);if(src){const surface=document.createElement("span"),art=document.createElement("img");surface.className="dk-sidebar-neon-surface";surface.hidden=true;surface.setAttribute("aria-hidden","true");art.className="dk-sidebar-neon-art";art.alt="";art.draggable=false;art.addEventListener("load",()=>{if(!art.naturalWidth||!art.naturalHeight)return;surface.style.setProperty("--dk-neon-ratio",String(art.naturalWidth/art.naturalHeight));surface.hidden=false;b.classList.add("dk-sidebar-neon-ready");},{once:true});art.addEventListener("error",()=>{surface.remove();b.classList.remove("dk-sidebar-neon-ready");},{once:true});surface.append(art);b.prepend(surface);art.src=src;}
   const handle=document.createElement("span");handle.className="dk-sidebar-tile-grip";handle.title="Drag to resize";handle.setAttribute("aria-hidden","true");b.append(handle);
-  b.addEventListener("pointerdown",e=>{if(!active()||layout.locked||e.button!==0||drag||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return;const t=tile(b.id),p=rects.get(b.id);if(!p||t.locked)return;drag={b,t,p,id:e.pointerId,x:e.clientX,y:e.clientY,scroll:side.scrollTop,resize:e.target===handle,old:{...t},priority:layout.priority,moved:false,initial:new Map(rects),bounds:b.getBoundingClientRect(),target:null,ghost:null};b.setPointerCapture(e.pointerId);});
-  b.addEventListener("pointermove",e=>{
-   const d=drag;if(!d||d.id!==e.pointerId||d.b!==b)return;const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,dx=(e.clientX-d.x)/zoom,dy=(e.clientY-d.y)/zoom+side.scrollTop-d.scroll;
-   if(!d.moved&&Math.hypot(dx,dy)<(d.resize?5:8))return;
-   if(!d.moved){snapshot();d.moved=true;b.classList.add("dk-sidebar-dragging");if(!d.resize){const ghost=b.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));ghost.querySelectorAll("video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite").forEach(n=>n.remove());ghost.classList.add("dk-sidebar-floating");ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",background:getComputedStyle(b).backgroundColor,color:getComputedStyle(b).color,pointerEvents:"none",zIndex:"10001"});document.body.append(ghost);d.ghost=ghost;}}
-   e.preventDefault();if(!d.resize){if(d.ghost)d.ghost.style.transform="translate3d("+(e.clientX-d.x)+"px,"+(e.clientY-d.y)+"px,0)";const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("button"),next=hit&&hit!==b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;if(d.target!==next){d.target?.classList.remove("dk-tile-drop-target");d.target=next;next?.classList.add("dk-tile-drop-target");}return;}
-   const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);
-  });
-  const finish=(e,cancel=false)=>{
-   const d=drag;if(!d||d.b!==b||e&&e.pointerId!==d.id)return;
-   const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;
-   const before=new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]));drag=null;d.target?.classList.remove("dk-tile-drop-target");d.ghost?.remove();b.classList.remove("dk-sidebar-dragging");if(b.hasPointerCapture(d.id))b.releasePointerCapture(d.id);
-   if(d.moved||d.resize)suppress=Date.now()+450;if(!d.moved)return;
-   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
-   if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
-   if(!d.resize){for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((e.clientX-bounds.left-(d.x-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((e.clientY-bounds.top-(d.y-d.bounds.top))/zoom/rowStep),0,bottom,0);}}
-   layout.priority=d.t.id;draw();for(const item of layout.tiles){const p=rects.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}layout.priority=null;save();if(!d.resize)window.DKExperimental?.animateTilePositions(byId,before);
-  };
-  b.addEventListener("pointerup",finish.bind(null));b.addEventListener("pointercancel",e=>finish(e,true));b.addEventListener("lostpointercapture",e=>finish(e,true));
+  editor.bind(b,b.id);
   b.addEventListener("contextmenu",e=>openMenu(e,b));b.addEventListener("keydown",e=>{if(e.key==="ContextMenu"||e.shiftKey&&e.key==="F10")openMenu(e,b);});
  }
  // Capture before the existing navigation callbacks, even on a cancelled drag.
@@ -257,5 +276,5 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  const liveTimer=setInterval(liveTick,500);document.addEventListener("visibilitychange",liveTick);new MutationObserver(liveTick).observe(shell,{attributes:true,attributeFilter:["class"]});window.addEventListener("pagehide",()=>{generation++;clearInterval(liveTimer);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);stopPreview();for(const id of faces.keys())clearFace(id);},{once:true});
  save();new ResizeObserver(draw).observe(wrap);new MutationObserver(draw).observe(shell,{attributes:true,attributeFilter:["class"]});new MutationObserver(draw).observe(root,{attributes:true,attributeFilter:["data-dk-appearance"]});window.addEventListener("resize",draw);draw();
 }
-return {attach,defaults,normalize,normalizeProfiles,cleanName};
+return {attach,defaults,normalize,normalizeProfiles,cleanName,createTileEditor};
 });

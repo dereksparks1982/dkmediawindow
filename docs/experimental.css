@@ -283,3 +283,7 @@ html body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627
 
 /* Smoked Glass artwork uses a black canvas at every tile aspect ratio. */
 #dkExperimental.dk-metro button.dk-metro-tile>.dk-utility-tile-art[src*="smokedglass"]{object-fit:contain;background:#000!important}
+
+/* Sidebar-standard direct tile editing: stable targets, no moving neighbours before drop. */
+#dkExperimental.dk-metro:not(.dk-metro-editing) button.dk-metro-tile:has(.dk-metro-grip){touch-action:none;}
+#dkExperimental.dk-metro button.dk-metro-tile.dk-tile-drop-target{outline:3px solid #fff!important;outline-offset:-3px!important;}
