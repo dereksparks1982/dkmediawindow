@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import urllib.error
 import venv
 import zipfile
 
@@ -24,6 +25,29 @@ MODELS = {
 BASE = "https://object.pouta.csc.fi/OPUS-MT-models/"
 MAX_DOWNLOAD = 600 * 1024 * 1024
 MAX_EXPANDED = 2 * 1024 * 1024 * 1024
+FALLBACKS = {
+    "en-ar": ["https://object.pouta.csc.fi/Tatoeba-MT-models/eng-ara/opus-2020-06-18.zip"],
+    "ru-ar": ["https://object.pouta.csc.fi/Tatoeba-MT-models/rus-ara/opus-2020-07-03.zip"],
+    "ar-ru": ["https://object.pouta.csc.fi/Tatoeba-MT-models/ara-rus/opus-2020-07-03.zip", "https://object.pouta.csc.fi/Tatoeba-MT-models/ara-rus/opus-2020-06-18.zip"],
+}
+
+def model_urls(pair):
+    name = MODELS[pair]
+    return [name if name.startswith("https://") else BASE+pair+"/"+name, *FALLBACKS.get(pair, [])]
+
+def probe_model(pair):
+    failures = []
+    for url in model_urls(pair):
+        try:
+            req = urllib.request.Request(url,headers={"Range":"bytes=0-3","User-Agent":"DK-Media-Window-maintainer"})
+            with urllib.request.urlopen(req,timeout=45) as res:
+                if not res.geturl().startswith("https://object.pouta.csc.fi/") or res.read(4) != b"PK\x03\x04":
+                    raise ValueError("Not a ZIP response")
+            print("Verified ZIP response: "+pair+" "+url,flush=True)
+            return url
+        except (OSError,ValueError) as exc:
+            failures.append(str(exc))
+    raise RuntimeError("No documented archive reachable for "+pair+": "+"; ".join(failures))
 
 def download(url, dest):
     digest = hashlib.sha256()
@@ -90,16 +114,16 @@ def main():
             marker = output/"MODEL.json"
             if marker.is_file() and all((output/n).is_file() for n in ("model/model.bin","source.model","target.model")):
                 row = json.loads(marker.read_text())
-                if row.get("source") == url:
+                if row.get("source") in model_urls(pair):
                     manifest["models"][pair] = row
                     print(f"Reusing verified staged {pair}",flush=True)
                     continue
             if output.exists():
                 raise RuntimeError("Unrecognised or outdated model directory; preserve it for inspection: "+str(output))
+            url = probe_model(pair)
             print(f"Preparing OPUS-MT {pair} (INT8)...",flush=True)
             with tempfile.TemporaryDirectory(prefix="dk-opus-",dir=root.parent) as work:
                 work = Path(work)
-                url = filename if filename.startswith("https://") else BASE+pair+"/"+filename
                 checksum = download(url,work/"model.zip")
                 extracted = work/"source"
                 extracted.mkdir()
