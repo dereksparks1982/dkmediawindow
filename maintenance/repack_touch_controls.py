@@ -13,7 +13,10 @@ oldhash = report["archive_sha256"]
 assert payload.count(oldhash.encode()) == 1
 assert len(parts)>=2 and [p.name for p in parts] == ["runtime.tar.gz.%03d" % i for i in range(len(parts))]
 targets = {"resources/app/docs/player-smoked-glass.css": root/"maintenance/pending-touch-controls.css",
-           "resources/app/docs/index.html": root/"maintenance/pending-touch-index.html"}
+           "resources/app/docs/index.html": root/"maintenance/pending-touch-index.html",
+           "resources/app/docs/episode-metadata.js": root/"maintenance/pending-episode-metadata.js",
+           "resources/app/docs/library-store.js": root/"maintenance/pending-library-store.js",
+           "resources/app/docs/library-home.js": root/"maintenance/pending-library-home.js"}
 with tempfile.TemporaryDirectory(dir=root.parent) as td:
     d = Path(td)
     archive = d/"old.tar.gz"

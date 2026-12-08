@@ -157,3 +157,7 @@ Installer and fresh-extraction icon work deferred. Retain existing Projects prog
 
 ## Uniform player button spacing and update progress (owner-mandated, 2026-12-08)
 The gap between Next and CC must equal all other inter-button gaps. Distribute the original 48px controls in one flex layout while preserving their artwork, order, volume group, slider and other rows. The canonical updater must show a 0–100% progress indicator with byte-based download progress, stop the programme and its private bundled Jellyfin before replacing files, and automatically relaunch afterwards (Jellyfin starts according to existing server setting). Do not stop external Jellyfin instances. No repeated installations or credentials.
+
+
+## Episode numbering (owner-mandated)
+Repair unnumbered TV records programme-wide from explicit filename codes, season folder context and exact provider episode-title matches. Never guess sequential numbers or overwrite manual matches. Preserve IDs, profiles, viewing history and files. Existing records must be repaired without a full scan when explicit evidence exists; title-only entries are retried during normal manual scans. Distinguish genuinely unknown numbering from a verified match.
