@@ -374,3 +374,8 @@ Continuous DVD/Blu-ray LibVLC sessions now support bounded brightness, contrast,
 ### VLC-C03 native ten-band graphic equalizer (2026-12-07)
 
 Native audio queues now support a ten-band graphic equalizer at 31 Hz through 16 kHz with bounded ±12 dB gain and preamp. The host constructs a fixed FFmpeg lavfi graph from numeric values only, replaces the active optional audio effect, and restores the preceding graph after a rejected change where possible. Flat and disable controls are included. 17 extracted mock assertions and host/renderer syntax checks passed; installed mpv filter acceptance, audible output and gapless behaviour remain unverified. No additional dependencies.
+
+
+### VLC-C03 native embedded audio stream selection, metadata and ReplayGain controls (2026-12-07)
+
+Native audio queues now enumerate embedded audio streams, select a stream using a file-local mpv option with source and transition-epoch validation, and display bounded allowlisted metadata (including ReplayGain tags). Advanced ReplayGain exposes preamp, fallback gain and optional clipping with native readback; fallback gain may apply when ReplayGain is inactive. 16 extracted mock assertions and host/renderer syntax checks passed. Reference: https://mpv.io/manual/stable/ . Real runtime acceptance, file-local restoration and audio continuity remain to be tested. No dependencies or main layout changes.
