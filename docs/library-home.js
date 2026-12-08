@@ -5318,7 +5318,7 @@ function setupCinema(){
  const collectionHead=$("collectionTitle").closest(".section-heading");
  const collectionView=makeViewSwitch(collectionViewKey,"Collection",collectionHead.closest(".library-section"));
  collectionHead.prepend(titleCount);
- const collectionActions=create("div","dk-library-title-actions");collectionActions.append(collectionView,addFolder,clearCollectionButton,forgetFolder,rescan,fullScan);collectionHead.append(collectionActions);
+ const collectionActions=create("div","dk-library-title-actions");collectionActions.append(addFolder,clearCollectionButton,forgetFolder,rescan,fullScan);collectionHead.append(collectionActions);
  const discoverSection=create("section","library-section dk-discover-section");discoverSection.id="dkDiscoverSection";
  const discoverHeading=create("div","section-heading dk-discover-heading");
  const discoverH2=create("h2"),discoverToggle=cinemaButton("Discover","Discover",()=>{
@@ -5339,7 +5339,7 @@ function setupCinema(){
  let searchTimer=null;input.addEventListener("input",()=>{homeFilters.query=input.value;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{visibleCount=72;void render();},180);});
  const controls={};for(const key of ["genre","year","rating","watched","sort"]){const s=create("select","select");s.addEventListener("change",()=>{homeFilters[key]=s.value;visibleCount=72;void render();});controls[key]=s;filters.append(s);}
  const reset=cinemaButton("Clear Filters","Сбросить фильтры",()=>{if(!homePage&&mode==="tv"&&!selectedSeries)tvSmartFilter=normalizeTVSmart();homeFilters={query:"",genre:"",year:"",rating:"",watched:"",sort:"title"};collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";input.value="";visibleCount=72;void render();});filters.append(reset);
- const advanced=cinemaButton("Advanced Filters","Advanced Filters",openSmartMovieFilters),history=cinemaButton("Viewing History","Viewing History",openLibraryHistory);const advancedTV=cinemaButton("Advanced TV Filters","Advanced TV Filters",openSmartTVFilters);advanced.hidden=history.hidden=advancedTV.hidden=true;const watchLater=cinemaButton("Watchlist","Watchlist",openWatchLater);watchLater.hidden=true;const creditsBrowser=cinemaButton("Cast & Crew","Cast & Crew",openLocalCredits);creditsBrowser.hidden=true;const metadataAudit=cinemaButton("Metadata Manager","Metadata Manager",openMetadataAudit);metadataAudit.hidden=true;const playlists=cinemaButton("Playlists","Playlists",()=>openMediaPlaylists());playlists.hidden=true;filters.append(advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists);
+ const advanced=cinemaButton("Advanced Filters","Advanced Filters",openSmartMovieFilters),history=cinemaButton("Viewing History","Viewing History",openLibraryHistory);const advancedTV=cinemaButton("Advanced TV Filters","Advanced TV Filters",openSmartTVFilters);advanced.hidden=history.hidden=advancedTV.hidden=true;const watchLater=cinemaButton("Watchlist","Watchlist",openWatchLater);watchLater.hidden=true;const creditsBrowser=cinemaButton("Cast & Crew","Cast & Crew",openLocalCredits);creditsBrowser.hidden=true;const metadataAudit=cinemaButton("Metadata Manager","Metadata Manager",openMetadataAudit);metadataAudit.hidden=true;const playlists=cinemaButton("Playlists","Playlists",()=>openMediaPlaylists());playlists.hidden=true;filters.append(advanced,advancedTV);const browseActions=create("div","dk-library-browse-actions");const browseLinks=create("div","dk-library-browse-links");browseLinks.append(history,watchLater,creditsBrowser,metadataAudit,playlists);browseActions.append(browseLinks,collectionView);filters.append(browseActions);
  const shelves=create("div","dk-cinema-shelves");shelves.id="dkCinemaShelves";
  function shelf(kind,en,ru){
   const section=create("section","library-section"),head=create("div","section-heading"),title=create("h2"),list=create("div","library-posters dk-cinema-shelf");
@@ -5387,7 +5387,7 @@ function setupCinema(){
  }
  main.prepend($("libraryStatus"));$("libraryStatus").after(discoverSection);discoverSection.append(discoverHeading,hero);discoverSection.after(filters);$("libraryUpNextSection").after(shelves);
  const collection=$("libraryCollection").closest(".library-section");collection.id="dkCinemaCollection";
- cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,viewSwitches,syncViewSwitches,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
+ cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,viewSwitches,syncViewSwitches,collectionView,browseActions,browseLinks,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
  window.addEventListener("dk-live-route-change",()=>{if(cinema)syncCinema();});
  $("languageSelect").addEventListener("change",()=>queueMicrotask(()=>{clearFeature();void render();}));
 }
@@ -5550,7 +5550,7 @@ function syncCinema(){
  n.discoverHeading.hidden=!home||live;n.hero.hidden=!home||live||discoverMinimized;
  n.shelves.hidden=!(home||watch)||live;n.collection.hidden=home||watch||live;
  n.filters.hidden=live||studioOpen;for(const control of Object.values(n.controls))control.hidden=collections;
- const dedicated=!start&&!home&&!watch&&!collections&&!live&&!studioOpen;n.advanced.hidden=!dedicated||mode!=="movie";n.advancedTV.hidden=!dedicated||mode!=="tv"||!!selectedSeries;n.advancedTV.textContent=tvSmartActive()?"Advanced TV Filters (active)":"Advanced TV Filters";n.history.hidden=!dedicated;n.watchLater.hidden=!dedicated;n.creditsBrowser.hidden=!dedicated;n.metadataAudit.hidden=!dedicated;n.playlists.hidden=!dedicated;
+ const dedicated=!start&&!home&&!watch&&!collections&&!live&&!studioOpen;n.advanced.hidden=!dedicated||mode!=="movie";n.advancedTV.hidden=!dedicated||mode!=="tv"||!!selectedSeries;n.advancedTV.textContent=tvSmartActive()?"Advanced TV Filters (active)":"Advanced TV Filters";n.history.hidden=!dedicated;n.watchLater.hidden=!dedicated;n.creditsBrowser.hidden=!dedicated;n.metadataAudit.hidden=!dedicated;n.playlists.hidden=!dedicated;n.browseLinks.hidden=!dedicated;n.browseActions.hidden=!dedicated&&!collections;n.collectionView.hidden=!dedicated&&!collections;
  if(home&&!live)decorateDiscover();
  n.addFolder.hidden=home||watch||collections||live;
  n.rescan.hidden=n.addFolder.hidden||studioOpen;n.fullScan.hidden=n.rescan.hidden;

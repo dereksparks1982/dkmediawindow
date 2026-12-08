@@ -91,3 +91,7 @@ The owner considers dependable ordinary playback the 1.0 milestone and the progr
 
 ## Context-efficient continuation (mandatory)
 Read [docs/NEXT_THREAD.md](docs/NEXT_THREAD.md) first in every new development conversation. Keep it compact and replace its current checkpoint after each build; avoid retrieving the full historical handoff or project tree unless required. Preserve the master vision and audit registers.
+
+
+## Owner-approved library toolbar placement (2026-12-08)
+Movies/TV collection grid/card and list view controls belong on the far right of the upper Viewing History, Watchlist, Cast & Crew, Metadata Manager and Playlists row, not the folder/scan action row. The Movies/TV Shows count stays left and vertically aligned with folder and scan buttons on the row below, with a real gap and responsive wrapping when unavoidable. Preserve existing per-section view state, independent Home shelf switches and all unrelated layouts.

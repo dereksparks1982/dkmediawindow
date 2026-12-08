@@ -2079,3 +2079,13 @@ html body dialog.dk-unified-media-info>.dk-detail-poster:not([hidden]){float:lef
 /* A detail title may contain favourite stars; wrap the title, never the X. */
 html body dialog.dk-unified-media-info .dk-unified-titlebar,html body .dk-discover-details-dialog .dk-discover-details-head{min-width:0;flex-wrap:nowrap;align-items:center;}
 html body dialog.dk-unified-media-info .dk-unified-titlebar>h2,html body .dk-discover-details-dialog .dk-discover-details-head>h2{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;}
+
+/* Owner-approved library browse toolbar: links on the left, view toggles on the far right. */
+html.dk-standalone body .dk-cinema #dkCinemaFilters>.dk-library-browse-actions{display:flex;align-items:center;justify-content:space-between;flex:1 0 100%;min-width:0;gap:8px 14px;box-sizing:border-box;}
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-browse-links{display:flex;align-items:center;flex:1 1 auto;min-width:0;flex-wrap:wrap;gap:7px;}
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-browse-actions>.dk-library-view-switch{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto;margin:0 0 0 auto;padding:0;}
+/* Reserve the full title count, shrink the action group within the available width,
+ * and wrap its buttons internally on narrow displays instead of placing the title above it. */
+html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden])){flex-wrap:nowrap;align-items:center!important;gap:8px 16px;}
+html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden]))>.dk-library-title-actions{flex:1 1 0;min-width:0;justify-content:flex-end;flex-wrap:wrap;}
+@media(max-width:520px){html.dk-standalone body .dk-cinema #dkCinemaCollection>.section-heading:has(>#dkLibraryTitleTotal:not([hidden])){flex-wrap:wrap;}}
