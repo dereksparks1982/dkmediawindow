@@ -2427,3 +2427,10 @@ html body .now-playing .dk-now-copy :is(#dkNowFavourite,#dkEpisodeFavourite):foc
 .queue .item-play .dk-queue-favorite[aria-pressed="true"]{color:#b18400!important}
 html.dk-standalone body .queue li>.dk-queue-favorite{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important}
 .queue .item-play .queue-artwork{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+
+/* Shared existing title banners: the dismiss control is in the banner's own flow. */
+html.dk-standalone dialog .dk-dialog-banner{box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:10px;}
+html.dk-standalone dialog .dk-dialog-banner>:is(h2,h3){min-width:0;flex:1 1 auto;overflow-wrap:anywhere;}
+html.dk-standalone dialog .dk-dialog-banner>.dk-ui-close{position:static!important;inset:auto!important;transform:none!important;float:none!important;flex:0 0 auto!important;margin:0 0 0 auto!important;align-self:center;z-index:auto!important;}
+html.dk-standalone dialog .dk-dialog-heading-banner{justify-content:space-between;overflow-wrap:anywhere;}
+@media(pointer:coarse){html.dk-standalone dialog .dk-dialog-banner>.dk-ui-close{min-width:40px!important;min-height:40px!important;}}

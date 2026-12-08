@@ -1,5 +1,9 @@
 # Current checkpoint (2026-12-08)
 
+Read [NEXT_THREAD.md](NEXT_THREAD.md) first. This compact checkpoint is the canonical continuation breadcrumb; older material below is historical.
+
+# Current checkpoint (2026-12-08)
+
 Owner vision: ordinary player already 1.0; VLC parity target 2027-01-01; no public advertising until VLC parity and considerable usable Studio suite. Canonical [master roadmap](MASTER_VISION_AND_ROADMAP.md); actionable [project audit](PROJECT_AUDIT_2026-12-08.md). Source baseline c8527ba: Radio/logo and shared fallback fixes, pinned artwork retry; earlier commits 42f89e9 AV1/IVF and MJPEG, bf75c22 HLS. VLC 306/496 assessed (225 partial, 28 research, 53 platform-specific, 190 unassessed, 0 ledger verified). Next normal-use fix UI-01: X wholly within purple/gold banners throughout programme. Then larger VLC implementation batches. No public README changes. Installed runtime acceptance and codec payload remain open. Older handoff follows for historical context; do not repeatedly load it.
 
 # Current continuation priority (1.359.0, 2026-12-07)

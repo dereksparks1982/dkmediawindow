@@ -74,3 +74,7 @@ Use existing structure, no owner-unapproved layout changes. Inventory Library Se
 5. Package verification, licensing/SBOM, security review, installed GUI and hardware acceptance, owner sign-off. No advertising until both VLC parity and substantial Studio suite pass.
 
 Prior audit (PROJECT_AUDIT_2026-11-30.md), MENU_DIALOG_AUDIT_2026-11-30.md, MENU_ORGANIZATION.md and detailed domain roadmaps remain historical/supporting sources. This register is the latest triage view, not automatic closure of their open findings. Every subsequent build should cite relevant IDs and add evidence; update compact handoff instead of repeating this audit in chat.
+
+
+### UI-01 / UI-03 implementation checkpoint (2026-12-08)
+Shared dialog controller now retains or moves the single owned X inside existing recognised headers and coloured standalone headings; nested dialogs are excluded from button adoption, original handler/disabled state preserved, resize/reset descriptions localised. Existing banner colour retained. Updated source regression fixture; installed UI, special non-dialog menus, and broader menu consistency acceptance remain open. No VLC assessment change.

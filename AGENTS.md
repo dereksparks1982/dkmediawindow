@@ -87,3 +87,7 @@ Profiles lives only on the Windows tile, not in the Settings header. On choosing
 ## Product milestone and public launch (mandatory, 2026-12-08)
 
 The owner considers dependable ordinary playback the 1.0 milestone and the programme already at/after it. Complete VLC parity is targeted for 1 January 2027; do not claim unverified parity or promise that date. No public advertising before complete VLC parity AND a considerable usable Studio suite; owner authorises public launch separately. See [master vision and roadmap](docs/MASTER_VISION_AND_ROADMAP.md) and [current project audit](docs/PROJECT_AUDIT_2026-12-08.md). Keep approved geometry, one main branch and compact build checkpoint. For every bannered menu/dialog the single close X must be fully within the gold/purple banner, not overlapping the edge; preserve existing close/cancel handlers. Live media artwork/preview takes precedence over fallback icons; never change the pinned Continue Watching selection just to retrieve art.
+
+
+## Context-efficient continuation (mandatory)
+Read [docs/NEXT_THREAD.md](docs/NEXT_THREAD.md) first in every new development conversation. Keep it compact and replace its current checkpoint after each build; avoid retrieving the full historical handoff or project tree unless required. Preserve the master vision and audit registers.

@@ -46,31 +46,48 @@
  // Close/X control. Keep its existing click handler and disabled/busy guards.
  // "Cancel" is intentionally not treated as a Close command: it may cancel
  // edits or processing instead of merely dismissing the surface.
+ const bannerSelector=":scope > .dk-unified-titlebar,:scope > .dk-discover-details-head,:scope > .dk-studio-header,:scope > .dk-library-settings-heading,:scope > .dk-radio-menu-head,:scope > header,:scope > [data-dk-dialog-banner]";
+ const ownedButtons=d=>[...d.querySelectorAll("button")].filter(b=>b.closest("dialog")===d&&!b.closest("dialog [role=dialog],.dk-menu-size-actions"));
+ const isDismiss=b=>b.matches(".dk-ui-close,.dk-movie-details-close,.dk-unified-title-close,.dk-discover-details-close,[data-dk-dialog-close]")||
+  /^(Close|Закрыть)(?:\s|$)/.test(b.getAttribute("aria-label")||"")||/^[×✕]$/.test(b.textContent.trim());
  const dismissButton=d=>{
-  const buttons=[...d.querySelectorAll("button")];
-  return buttons.find(b=>b.matches(".dk-ui-close,.dk-movie-details-close,[data-dk-dialog-close]")||
-    b.getAttribute("aria-label")==="Close"||b.getAttribute("aria-label")==="Закрыть"||
-    b.textContent.trim()==="×"||b.textContent.trim()==="✕")||
+  const buttons=ownedButtons(d),banner=d.querySelector(bannerSelector);
+  return buttons.find(b=>b.dataset.dkClosePrepared==="1")||
+   buttons.find(b=>banner?.contains(b)&&isDismiss(b))||
+   buttons.find(b=>isDismiss(b))||
    buttons.find(b=>b.type!=="submit"&&/^(Close|Закрыть)$/.test(b.textContent.trim()));
+ };
+ // Use the existing banner, including a standalone heading that already
+ // carries a coloured background. Do not invent a banner for compact prompts.
+ const bannerFor=d=>{
+  const header=d.querySelector(bannerSelector);
+  if(header)return header;
+  const heading=d.querySelector(":scope > h2,:scope > h3");
+  if(!heading)return null;
+  const style=getComputedStyle(heading);
+  if(style.backgroundImage==="none"&&["transparent","rgba(0, 0, 0, 0)"].includes(style.backgroundColor))return null;
+  return heading;
  };
  const prepare=d=>{
   if(!d.open)return;
-  const existing=dismissButton(d);
-  if(existing){
-   if(existing.dataset.dkClosePrepared==="1")return;
-   existing.dataset.dkClosePrepared="1";
-   existing.type="button";
-   existing.classList.add("dk-ui-close");
-   existing.textContent="×";
-   existing.setAttribute("aria-label",pair("Close","Закрыть"));
-   existing.title=existing.getAttribute("aria-label");
-   // Buttons that used to live in a footer retain their original listener,
-   // but become the single top-right dismiss control.
-   if(!existing.closest(".dk-studio-header,.dk-library-settings-heading")&&existing.parentElement!==d)d.prepend(existing);
-   return;
+  let x=dismissButton(d);
+  if(!x){x=document.createElement("button");x.className="btn dk-ui-close";x.type="button";x.onclick=()=>closeDialog(d);}
+  if(x.dataset.dkClosePrepared!=="1"){
+   x.dataset.dkClosePrepared="1";
+   x.type="button";
+   x.classList.add("dk-ui-close");
+   // Keep action-specific accessible names, the original listener and disabled state.
+   const name=x.getAttribute("aria-label");
+   x.textContent="×";
+   x.setAttribute("aria-label",name||pair("Close","Закрыть"));
+   x.title=x.getAttribute("aria-label");
   }
-  const x=document.createElement("button");x.className="btn dk-ui-close";x.type="button";x.textContent="×";x.dataset.dkClosePrepared="1";
-  x.setAttribute("aria-label",pair("Close","Закрыть"));x.title=x.getAttribute("aria-label");x.onclick=()=>closeDialog(d);d.prepend(x);
+  const banner=bannerFor(d);
+  if(banner){
+   banner.classList.add("dk-dialog-banner");
+   if(banner.matches("h2,h3"))banner.classList.add("dk-dialog-heading-banner");
+   if(x.parentElement!==banner)banner.append(x);
+  }else if(x.parentElement!==d)d.prepend(x);
  };
  // Apply the Player's Resize/Reset convention to larger modal menus.
  // Small confirmation dialogs keep their compact size and existing actions.
@@ -81,9 +98,9 @@
   d.classList.add("dk-sizeable-menu");
   const actions=document.createElement("div");actions.className="dk-menu-size-actions";
   const reset=document.createElement("button");reset.type="button";reset.className="dk-player-reset";
-  reset.textContent="↺";reset.title="Reset window size and position";reset.setAttribute("aria-label",reset.title);
+  reset.textContent="↺";reset.title=pair("Reset window size and position","Сбросить размер и положение окна");reset.setAttribute("aria-label",reset.title);
   const grip=document.createElement("button");grip.type="button";grip.className="dk-player-resize";
-  grip.textContent="◢";grip.title="Drag to resize window";grip.setAttribute("aria-label",grip.title);
+  grip.textContent="◢";grip.title=pair("Drag to resize window","Перетащите для изменения размера окна");grip.setAttribute("aria-label",grip.title);
   const keys=["position","inset","top","left","right","bottom","margin","transform","width","height","max-width","max-height","min-width","min-height"];
   let original=null,cancelPointer=null;
   const clamp=(v,min,max)=>Math.min(Math.max(v,min),Math.max(min,max));
@@ -113,7 +130,7 @@
    for(const type of ["pointerup","pointercancel","lostpointercapture"])element.addEventListener(type,end);
   };
   grip.addEventListener("pointerdown",event=>startPointer(grip,event,(r,z,dx,dy)=>layout(r.left,r.top,r.width+dx,r.height+dy,z)));
-  const heading=d.querySelector(":scope > h2,:scope > header,:scope > .dk-discover-details-head,:scope > .dk-studio-header,:scope > .dk-library-settings-heading");
+  const heading=bannerFor(d)||d.querySelector(":scope > h2,:scope > h3");
   if(heading){heading.classList.add("dk-dialog-drag-handle");heading.addEventListener("pointerdown",event=>{
    if(event.target.closest("button,a,input,select,textarea"))return;
    startPointer(heading,event,(r,z,dx,dy)=>layout(clamp(r.left+dx,0,innerWidth-r.width),clamp(r.top+dy,0,innerHeight-r.height),r.width,r.height,z));
