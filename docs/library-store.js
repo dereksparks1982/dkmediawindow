@@ -561,6 +561,8 @@ function classifyAssigned(file){
  }
  if(file.category==="tv"&&info.kind!=="tv"){
   const parts=String(file.relative||file.filename).split("/"),seasonAt=parts.slice(0,-1).findIndex(p=>/^(?:season|series|сезон|s)[ ._-]*\d{1,2}\b/i.test(p)),series=(seasonAt>0?parts[seasonAt-1]:parts.length>1?parts[0]:info.title).replace(/[._]+/g," ").trim();
+  const numbered=globalThis.DKMediaMetadata?.contextualEpisode?.(file.filename,file.relative,series);
+  if(numbered)return {kind:"tv",title:numbered.series,series:numbered.series,season:numbered.season,episode:numbered.episode,episodeTitle:numbered.episodeTitle||"",year:numbered.year||null};
   return {kind:"tv",title:series,series,season:seasonAt>=0?Number(parts[seasonAt].match(/\d+/)?.[0])||0:0,episode:0,episodeTitle:info.title.replace(/^v\d+\s*d\d+\s*[-: ]*/i,""),year:null};
  }
  return info;

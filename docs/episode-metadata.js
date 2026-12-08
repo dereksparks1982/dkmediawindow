@@ -96,6 +96,15 @@
      if(/^in the grey(?:\s|$)/i.test(prefix))return null;
      return safe(prefix||hint,Number(code[1]||code[3]),Number(code[2]||code[4]),text.slice(code.index+code[0].length));
    }
+   // Compact codes such as Home Improvement - 101 - Pilot, only with confirmed series context.
+   if(hint){
+     const compact=/^(.+?)\s*[-:–—]\s*(\d{3,4})\s*[-:–—]\s*(.+)$/.exec(text);
+     if(compact&&normalize(compact[1])===normalize(hint)){
+       const n=compact[2],season=Number(n.slice(0,-2)),episode=Number(n.slice(-2));
+       if(season>=1&&episode>=1&&(folderSeason===null||folderSeason===season))
+         return safe(hint,season,episode,compact[3]);
+     }
+   }
    if(folderSeason===null||!hint)return null;
    let rest=text;
    // A series prefix is optional when the season is explicit in the path.
