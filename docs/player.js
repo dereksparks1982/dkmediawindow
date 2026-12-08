@@ -6430,6 +6430,18 @@
     for(const [value,label] of effectOptions){const option=document.createElement("option");option.value=value;option.textContent=label;audioEffect.append(option);}
     effectLabel.append("Effect ",audioEffect);effectNote.className="helper";effectNote.textContent="One optional native effect at a time. Karaoke, headphone crossfeed and stereo widening downmix to stereo. Fast resampling trades fidelity for reduced filtering. Effects and resampling can interrupt gapless output; Off is the default. Karaoke does not isolate all vocals.";
     effectPanel.append(effectSummary,effectLabel,effectNote);
+    const nativeEQPanel=document.createElement("details"),nativeEQSummary=document.createElement("summary"),nativeEQNote=document.createElement("p");
+    nativeEQSummary.textContent="Ten-band graphic equalizer";nativeEQPanel.append(nativeEQSummary);
+    const eqInputs=[["Preamp",0],...["31","62","125","250","500","1,000","2,000","4,000","8,000","16,000"].map(f=>[f+" Hz",0])].map(([label,initial])=>{const input=document.createElement("input"),wrap=document.createElement("label");input.type="number";input.min="-12";input.max="12";input.step=".5";input.value=String(initial);input.disabled=true;input.setAttribute("aria-label",label+" gain in dB");wrap.append(label+" (dB) ",input);nativeEQPanel.append(wrap);return input;});
+    const eqApply=button("Apply equalizer",()=>{if(eqInputs.some(i=>!i.value||!i.validity.valid))return;const [preamp,...bands]=eqInputs.map(i=>Number(i.value));void request("audio-equalizer",{preamp,bands});});
+    const eqFlat=button("Flatten bands",()=>{for(const i of eqInputs)i.value="0";});
+    const eqOff=button("Disable equalizer",()=>void request("audio-effect","off"));
+    nativeEQNote.className="helper";nativeEQNote.textContent="One effect at a time; applying EQ replaces the current effect. Positive gain can clip; reduce preamp when boosting. Filter changes can interrupt gapless output.";
+    nativeEQPanel.append(eqApply,eqFlat,eqOff,nativeEQNote);effectPanel.append(nativeEQPanel);
+    const customEQOption=document.createElement("option");customEQOption.value="equalizer";customEQOption.textContent="Custom equalizer (use controls below)";customEQOption.disabled=true;audioEffect.append(customEQOption);
+    let eqSignature="";
+    const paintNativeEQ=r=>{for(const input of [...eqInputs,eqApply,eqFlat,eqOff])input.disabled=!r;const v=r?.audioEqualizer;if(!v){eqSignature="";return;}const signature=JSON.stringify(v);if(signature===eqSignature)return;eqSignature=signature;[v.preamp,...v.bands].forEach((n,i)=>{eqInputs[i].value=String(n);});};
+
     const chapterPanel=document.createElement("details"),chapterSummary=document.createElement("summary"),chapterSelect=document.createElement("select"),chapterStatus=document.createElement("p");
     chapterSummary.textContent="Audio chapters";chapterSelect.setAttribute("aria-label","Audio chapter");chapterSelect.disabled=true;chapterStatus.textContent="Refresh chapters for this track.";
     let chapterSource=null;
@@ -6453,7 +6465,7 @@
     const paint=r=>{
       if(!r)return;
       const i=r.index;
-      showAudioInfo(r);showChapters(r);showLoop(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
+      showAudioInfo(r);showChapters(r);showLoop(r);paintNativeEQ(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=r.audioEffect==="equalizer"||effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
       paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=(r.shuffle===true||r.orderUncertain===true)&&!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
       message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(Number.isInteger(r.playlistPosition)?r.playlistPosition+1:i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
       pause.textContent=r.paused===true?"Play":"Pause";
@@ -6474,7 +6486,7 @@
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);}};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);paintNativeEQ(null);}};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
@@ -6488,7 +6500,7 @@
         if(rev!==epoch||id!==token)return;
         busy=true;
         try{const r=await rawCodecBridge.nativeQueueControl(token,action,value);if(rev!==epoch)return;if(!r){end();message.textContent="Native queue finished or stopped.";}else paint(r);}
-        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","jump","shuffle","volume","repeat","select","replaygain","pitch-correction","audio-layout","audio-info","audio-effect","chapters","chapter-select","loop-a","loop-b","loop-clear"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
+        catch(e){if(rev===epoch){if(["device","devices","speed","mute","seek","jump","shuffle","volume","repeat","select","replaygain","pitch-correction","audio-layout","audio-info","audio-effect","audio-equalizer","chapters","chapter-select","loop-a","loop-b","loop-clear"].includes(action)){message.textContent=e.message||"Audio setting unavailable.";try{const r=await rawCodecBridge.nativeQueueControl(token,"status");if(rev===epoch){if(!r)end();else{paint(r);message.textContent=e.message||"Audio setting unavailable.";}}}catch(_){if(rev===epoch)end();}}else{end();message.textContent=e.message||"Native queue ended.";}}}
         finally{if(rev===epoch){busy=false;queued--;}}
       };
       commandTail=commandTail.then(run,run);return commandTail;
@@ -6510,7 +6522,7 @@
       }
       const startIndex=Number.isInteger(state.current)&&state.current>=0&&state.current<items.length?state.current:0;
       stopCurrent();resetSeamlessAudio();media.pause();
-      rows=items;showLoop(null);loopPanel.open=false;clearChapters();chapterPanel.open=false;shuffle.checked=false;effectPanel.open=false;audioEffect.value="off";audioInfoPanel.open=false;audioLayout.value="auto-safe";audioInfoIndex=null;audioInfoText.textContent="Refresh to read the current native audio output.";delete track.dataset.order;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
+      rows=items;showLoop(null);loopPanel.open=false;clearChapters();chapterPanel.open=false;shuffle.checked=false;effectPanel.open=false;nativeEQPanel.open=false;eqSignature="";for(const i of eqInputs)i.value="0";paintNativeEQ(null);audioEffect.value="off";audioInfoPanel.open=false;audioLayout.value="auto-safe";audioInfoIndex=null;audioInfoText.textContent="Refresh to read the current native audio output.";delete track.dataset.order;track.replaceChildren();rows.forEach((item,i)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(i+1)+". "+item.name;track.append(option);});track.value=String(startIndex);repeat.value="off";device.replaceChildren(defaultDevice);device.value="auto";speed.value="1";mute.checked=false;nativeGain.value="no";nativePitch.checked=true;nativeGain.disabled=nativePitch.disabled=true;
       const rev=++epoch;starting=true;message.textContent="Preparing "+rows.length+" local tracks…";controls();dialog.showModal();
       try{
         const result=await rawCodecBridge.nativeQueueStart(rows.map(item=>item.file),Number(vol.value),startIndex);

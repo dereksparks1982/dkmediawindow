@@ -1411,14 +1411,18 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="audio-layout"&&["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(value)){
   await queueRPC(s,["set_property","audio-channels",value]);s.audioLayout=value;
  }
- else if(action==="audio-effect"&&typeof value==="string"){
+ else if(action==="audio-effect"||action==="audio-equalizer"){
   const graphs=Object.freeze({"audio-echo":"aecho=0.8:0.7:60:0.3","audio-gate":"agate=threshold=0.025:ratio=4:attack=10:release=150","audio-expander":"agate=threshold=0.06:ratio=2:attack=15:release=180","audio-bass":"bass=g=4:f=100","audio-treble":"treble=g=4:f=4000","audio-bandpass":"highpass=f=300,lowpass=f=3400","audio-notch":"bandreject=f=50:t=h:w=10","audio-notch60":"bandreject=f=60:t=h:w=10","audio-softclip":"asoftclip=type=tanh:threshold=0.8","audio-crusher":"acrusher=bits=8:mix=0.5","audio-dc":"highpass=f=10","audio-mono":"aformat=channel_layouts=mono","dialogue":"aformat=channel_layouts=stereo,dialoguenhance=enhance=1","compressor":"acompressor=threshold=0.125:ratio=3:attack=20:release=150","limiter":"alimiter=limit=0.8:level=0","declick":"adeclick","declip":"adeclip","noise-reduction":"afftdn=nr=12:nf=-45","phase":"aphaser","tremolo":"tremolo=f=4:d=0.5","vibrato":"vibrato=f=5:d=0.4","stereo-balance":"aformat=channel_layouts=stereo,stereotools=balance_out=0.2","headphone-wide":"aformat=channel_layouts=stereo,haas","low-cut":"highpass=f=80","high-cut":"lowpass=f=8000", "off":"","chorus":"chorus=0.5:0.7:40:0.4:0.25:2","flanger":"flanger=delay=2:depth=2:regen=0:width=50:speed=0.5","normalize":"dynaudnorm=f=250:g=15:p=0.9","karaoke":"aformat=channel_layouts=stereo,pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0","crossfeed":"aformat=channel_layouts=stereo,crossfeed=strength=0.5:range=0.5","soxr":"aresample=48000:resampler=soxr:precision=28","bandlimited":"aresample=48000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","fast-resample":"aresample=48000:resampler=swr:filter_size=0:phase_shift=0:linear_interp=0","bandlimited-44100":"aresample=44100:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","bandlimited-96000":"aresample=96000:resampler=swr:filter_size=64:phase_shift=10:cutoff=0.95","stereo-wide":"aformat=channel_layouts=stereo,stereowiden=delay=20:feedback=0.25:crossfeed=0.3:drymix=0.8"});
-  if(!Object.hasOwn(graphs,value))throw Error("Unsupported native audio effect");
-  const old=s.audioEffect===null?null:s.audioEffect||"off";
-  if(value!==old){
-   const apply=mode=>mode==="off"?queueRPC(s,["af","clr",""]):queueRPC(s,["af","set","lavfi=["+graphs[mode]+"]"]);
-   try{await apply(value);s.audioEffect=value;}
-   catch(_){try{await apply(old===null?"off":old);s.audioEffect=old===null?"off":old;}catch(_){s.audioEffect=null;}throw Error("Native audio effect unavailable; check the selected runtime or choose Off");}
+  const frequencies=[31,62,125,250,500,1000,2000,4000,8000,16000];
+  const validEQ=v=>!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===2&&Number.isFinite(v.preamp)&&Math.abs(v.preamp)<=12&&Array.isArray(v.bands)&&v.bands.length===10&&Array.from(v.bands).every(n=>Number.isFinite(n)&&Math.abs(n)<=12);
+  const graphEQ=v=>["volume="+v.preamp+"dB",...frequencies.map((f,i)=>"equalizer=f="+f+":t=o:w=1:g="+v.bands[i])].join(",");
+  if(action==="audio-equalizer"&&!validEQ(value)||action==="audio-effect"&&(typeof value!=="string"||!Object.hasOwn(graphs,value)))throw Error("Unsupported native audio effect or equalizer");
+  const mode=action==="audio-equalizer"?"equalizer":value,eq=mode==="equalizer"?{preamp:value.preamp,bands:[...value.bands]}:null;
+  const previous=s.audioEffect===null?null:s.audioEffect||"off",previousEQ=s.audioEqualizer;
+  if(mode!==previous||mode==="equalizer"){
+   const apply=(m,v)=>m==="off"?queueRPC(s,["af","clr",""]):queueRPC(s,["af","set","lavfi=["+(m==="equalizer"?graphEQ(v):graphs[m])+"]"]);
+   try{await apply(mode,eq);s.audioEffect=mode;s.audioEqualizer=eq;}
+   catch(_){try{const restore=previous===null?"off":previous;await apply(restore,previousEQ);s.audioEffect=restore;s.audioEqualizer=restore==="equalizer"?previousEQ:null;}catch(_){s.audioEffect=null;s.audioEqualizer=null;}throw Error("Native audio effect unavailable; check the selected runtime or choose Off");}
   }
  }
  else if(["loop-a","loop-b","loop-clear"].includes(action)){
@@ -1485,7 +1489,7 @@ async function nativeQueueControl(event,id,action,value){
  if(nativeQueue!==s)return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioInfo,chapterInfo,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
+ return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
 }
 
 async function digitalAudioDiagnostics(){

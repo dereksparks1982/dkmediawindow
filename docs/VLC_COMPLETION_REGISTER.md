@@ -369,3 +369,8 @@ Add Mark A, Mark B and Clear Repeat to native audio-only queues using mpv file-l
 ### VLC-C01/C02 optical image adjustment and expanded picture modes (2026-12-07)
 
 Continuous DVD/Blu-ray LibVLC sessions now support bounded brightness, contrast, hue, saturation and gamma, explicit filter enable and reset, four extra aspect/crop ratios and six additional deinterlace modes including inverse telecine. Existing optical picture details extended without changing the main player layout. Uses LibVLC 3 video adjustment API (https://videolan.videolan.me/vlc-3.0/group__libvlc__video.html). Requested values are not evidence of rendered output. 26 extracted host mock assertions and both JavaScript syntax checks passed; Python worker regression fixture added, actual LibVLC output and disc tests pending. No new dependencies.
+
+
+### VLC-C03 native ten-band graphic equalizer (2026-12-07)
+
+Native audio queues now support a ten-band graphic equalizer at 31 Hz through 16 kHz with bounded ±12 dB gain and preamp. The host constructs a fixed FFmpeg lavfi graph from numeric values only, replaces the active optional audio effect, and restores the preceding graph after a rejected change where possible. Flat and disable controls are included. 17 extracted mock assertions and host/renderer syntax checks passed; installed mpv filter acceptance, audible output and gapless behaviour remain unverified. No additional dependencies.
