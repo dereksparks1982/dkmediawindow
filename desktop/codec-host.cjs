@@ -844,16 +844,37 @@ async function continuousDiscStart(event,id,rect){
  verifyDVD(source);
  return continuousSessionStart(event,source,rect);
 }
-// Native file route: only the selected regular EBML file, not a playlist,
-// network location or arbitrary VLC command. Pass the open descriptor to
-// LibVLC instead of asking it to reopen a renderer-controlled path.
-function openDirectMKV(file){
- if(typeof file!=="string"||!(/\.(mkv|webm)$/i.test(file)))throw Error("Select a local MKV or WebM video");
+// Direct local native playback: a bounded signature check on the opened
+// regular descriptor. Reject playlists, disc images, URLs and mismatches.
+// This is a container sanity check, not a guarantee of decodability.
+function nativeContainer(ext,b){
+ const at=(i,v)=>b.length>=i+v.length&&b.subarray(i,i+v.length).equals(Buffer.from(v,"hex"));
+ const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
+ switch(ext){
+  case ".mkv":case ".webm":return at(0,"1a45dfa3")?"ebml":null;
+  case ".mp4":case ".m4v":case ".mov":case ".3gp":case ".3g2":
+   return b.length>=12&&b.readUInt32BE(0)>=8&&["ftyp","moov","mdat","wide","free","skip"].some(x=>ascii(4,x))?"isobmff":null;
+  case ".avi":case ".divx":return ascii(0,"RIFF")&&ascii(8,"AVI ")?"avi":null;
+  case ".ogv":case ".ogg":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg":null;
+  case ".flv":return ascii(0,"FLV")&&b.length>=9&&b[3]===1&&(b[4]&1)!==0&&b.readUInt32BE(5)>=9?"flv":null;
+  case ".wmv":case ".asf":return at(0,"3026b2758e66cf11a6d900aa0062ce6c")?"asf":null;
+  case ".mpg":case ".mpeg":case ".vob":return at(0,"000001ba")?"mpeg-ps":null;
+  case ".ts":case ".mts":case ".m2ts":
+   return [ [0,188],[4,192] ].some(([o,s])=>b.length>o+2*s&&[0,1,2].every(i=>b[o+i*s]===0x47))?"mpeg-ts":null;
+  case ".mxf":return at(0,"060e2b34020501010d010201")?"mxf":null;
+  default:return null;
+ }
+}
+function openDirectVideo(file){
+ if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf)$/i.test(file))throw Error("Select a supported local video container");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
-  const stat=fs.fstatSync(fd),header=Buffer.alloc(4);
-  if(!stat.isFile()||fs.readSync(fd,header,0,4,0)!==4||header.readUInt32BE(0)!==0x1a45dfa3)throw Error("Selected file is not an EBML media container");
-  return fd;
+  const stat=fs.fstatSync(fd),header=Buffer.alloc(4096);
+  if(!stat.isFile())throw Error("Selected source is not a regular file");
+  const count=fs.readSync(fd,header,0,header.length,0);
+  const container=nativeContainer(/\.[^.]+$/.exec(file)[0].toLowerCase(),header.subarray(0,count));
+  if(!container)throw Error("Selected file does not match its supported container");
+  return {fd,container};
  }catch(error){fs.closeSync(fd);throw error;}
 }
 async function continuousFileStart(event,value,rect){
@@ -864,8 +885,8 @@ async function continuousFileStart(event,value,rect){
  const generation=++continuousDiscGeneration;
  const file=await resolveSource(value,checkVideo);
  if(generation!==continuousDiscGeneration||!onlyWindow(event)||continuousDisc)throw Error("Native file request cancelled");
- const fd=openDirectMKV(file);
- try{return continuousSessionStart(event,{directFile:true},rect,fd);}
+ const {fd,container}=openDirectVideo(file);
+ try{return continuousSessionStart(event,{directFile:true,container},rect,fd);}
  finally{fs.closeSync(fd);}
 }
 async function continuousSessionStart(event,source,rect,fd=null){

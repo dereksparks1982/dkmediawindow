@@ -80,9 +80,27 @@ def stage_runtime(source, app):
     manifest, _ = inspect_runtime(source)
     target = app / "vlc-runtime"
     if source.resolve() != target.resolve():
-        if target.exists():
-            shutil.rmtree(target)
-        shutil.copytree(source, target)
+        # Validate a complete sibling copy before touching the existing core.
+        # On failure the previous reviewed runtime remains in place.
+        with tempfile.TemporaryDirectory(prefix=".vlc-stage-", dir=app) as temp:
+            staged = Path(temp) / "candidate"
+            previous = Path(temp) / "previous"
+            shutil.copytree(source, staged)
+            inspect_runtime(staged)
+            if target.is_symlink():
+                raise RuntimeError("Unsafe existing runtime path")
+            had_previous = target.exists()
+            if had_previous:
+                target.rename(previous)
+            try:
+                staged.rename(target)
+                inspect_runtime(target)
+            except BaseException:
+                if target.exists():
+                    shutil.rmtree(target)
+                if had_previous:
+                    previous.rename(target)
+                raise
     inspect_runtime(target)
     return manifest
 
@@ -95,28 +113,49 @@ def verify_runtime(app, base=None):
     for file in elf:
         result = subprocess.run(["ldd", str(file)], env=env, capture_output=True,
                                 text=True, timeout=20)
-        if "not found" in result.stdout or "not found" in result.stderr:
+        if result.returncode != 0 or "not found" in result.stdout or "not found" in result.stderr:
             raise RuntimeError("Unresolved VLC dependency: " + str(file))
-    # Generate a deterministic local MKV with video and audio using the
-    # existing private FFmpeg, then decode it directly with upstream LibVLC.
+    # Exercise independent demuxers and codecs through the same FD input
+    # used by direct native playback. Never silently skip a declared fixture.
+    fixtures = (
+        ("matroska", "mkv", "mpeg4", "pcm_s16le", []),
+        ("mp4", "mp4", "mpeg4", "aac", []),
+        ("avi", "avi", "mpeg4", "pcm_s16le", []),
+        ("mpegts", "ts", "mpeg2video", "mp2", []),
+        ("mpeg", "mpg", "mpeg2video", "mp2", []),
+        ("webm", "webm", "libvpx", "libvorbis", []),
+        ("ogg", "ogv", "libtheora", "libvorbis", []),
+        ("asf", "wmv", "wmv2", "wmav2", []),
+        ("flv", "flv", "flv", "aac", []),
+    )
+    results = {}
     with tempfile.TemporaryDirectory(prefix="dk-vlc-test-") as temp:
-        sample = Path(temp) / "direct.mkv"
-        subprocess.run([str(app / "bin/ffmpeg"), "-nostdin", "-hide_banner",
-                        "-loglevel", "error", "-f", "lavfi", "-i",
-                        "testsrc2=size=160x90:rate=24", "-f", "lavfi", "-i",
-                        "sine=frequency=440:sample_rate=48000", "-t", "3",
-                        "-c:v", "mpeg4", "-c:a", "pcm_s16le", str(sample)],
-                       env={**env, "LD_LIBRARY_PATH": str(app / "lib")},
-                       check=True, timeout=30)
-        result = subprocess.run([str(app / "bin/python3"), "-I",
-                                 str(app / "docs/continuous-disc-vlc.py"),
-                                 "--verify-private", str(sample)],
-                                env=env, capture_output=True, text=True,
-                                timeout=25, check=True)
-        data = json.loads(result.stdout)
-        if not data.get("ok"):
-            raise RuntimeError("Private direct decode failed: " + str(data.get("error")))
-        evidence = data["result"]
-        if not evidence.get("version", "").startswith(manifest["version"] + " ") and evidence.get("version") != manifest["version"]:
-            raise RuntimeError("Loaded LibVLC version does not match manifest")
-        return evidence
+        for demux, suffix, video, audio, extra in fixtures:
+            sample = Path(temp) / ("direct." + suffix)
+            try:
+                subprocess.run([str(app / "bin/ffmpeg"), "-nostdin", "-hide_banner",
+                                "-loglevel", "error", "-f", "lavfi", "-i",
+                                "testsrc2=size=160x90:rate=24", "-f", "lavfi", "-i",
+                                "sine=frequency=440:sample_rate=48000", "-t", "3",
+                                "-c:v", video, "-c:a", audio, *extra, str(sample)],
+                               env={**env, "LD_LIBRARY_PATH": str(app / "lib")},
+                               check=True, timeout=30)
+                result = subprocess.run([str(app / "bin/python3"), "-I",
+                                         str(app / "docs/continuous-disc-vlc.py"),
+                                         "--verify-private", str(sample)],
+                                        env=env, capture_output=True, text=True,
+                                        timeout=25, check=True)
+                data = json.loads(result.stdout)
+                if not data.get("ok"):
+                    raise RuntimeError(str(data.get("error")))
+                evidence = data["result"]
+                version = evidence.get("version", "")
+                if version != manifest["version"] and not version.startswith(manifest["version"] + " "):
+                    raise RuntimeError("Loaded LibVLC version does not match manifest")
+                if evidence.get("input") != "inherited-file-descriptor":
+                    raise RuntimeError("Direct descriptor decode evidence missing")
+                results[demux] = evidence
+            except Exception as exc:
+                raise RuntimeError("Private LibVLC fixture failed (" + demux + "): " + str(exc)) from exc
+        return {**results["matroska"], "formats": results}
+

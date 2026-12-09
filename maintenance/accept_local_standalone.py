@@ -114,7 +114,7 @@ def verify(candidate):
                 evidence=verify_runtime(app,env)
                 if evidence["version"] != report["private_vlc"]["decode_evidence"]["version"]:
                     raise RuntimeError("Private VLC acceptance version mismatch")
-                print("Private LibVLC direct MKV decode OK:", evidence, flush=True)
+                print("Private LibVLC multi-format direct decode OK:", evidence, flush=True)
             except Exception as exc:
                 failures.append("Private LibVLC: "+str(exc))
         check("Private Python, wheels and six offline translation models",bin/"python3","-I","-c",

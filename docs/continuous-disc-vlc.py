@@ -627,6 +627,7 @@ def main():
 def verify_private(sample):
     """Verify actual decoded pictures and audio from a local fixture, no GUI."""
     instance = player = media = None
+    fd = None
     try:
         root = Path(__file__).resolve().parents[1] / "vlc-runtime"
         root = root.resolve(strict=True)
@@ -641,7 +642,10 @@ def verify_private(sample):
                                 "--avcodec-hw=none")
         if not instance:
             raise RuntimeError("Private VLC initialization failed")
-        media = instance.media_new_path(str(Path(sample).resolve(strict=True)))
+        fd = os.open(Path(sample).resolve(strict=True), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise RuntimeError("Fixture is not a regular file")
+        media = instance.media_new_fd(fd)
         player = instance.media_player_new()
         if not media or not player:
             raise RuntimeError("Private VLC fixture setup failed")
@@ -676,6 +680,7 @@ def verify_private(sample):
         reply(True, {"version": version, "binding": vlc.__version__,
                      "decodedVideo": evidence["decoded_video"],
                      "decodedAudio": evidence["decoded_audio"],
+                     "input": "inherited-file-descriptor",
                      "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
     except (Exception, SystemExit) as error:
         reply(False, error=str(error)[:240] or "Private runtime verification failed")
@@ -687,6 +692,8 @@ def verify_private(sample):
             media.release()
         if instance:
             instance.release()
+        if fd is not None:
+            os.close(fd)
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:

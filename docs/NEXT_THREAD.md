@@ -45,3 +45,11 @@ Read this file first in any new development thread. Do not reload the full repos
 - Update this short checkpoint after each build; do not append long logs. Report exact main commit, implementation vs verification, local update status and VLC count. No claimed local installation unless actually executed on owner machine.
 
 For an explicit "build", continue from current main, not a stale SHA. For "update local", use the standard existing Ubuntu updater; do not pretend remote source commits are installed.
+
+### 2026-12-09 latest VLC continuation
+
+### Expanded native local transport and multi-format runtime acceptance (2026-12-09)
+
+Expanded the isolated selected-file descriptor route from EBML only to ISO BMFF/QuickTime, AVI, Ogg, FLV, ASF, MPEG programme/transport streams (188/192-byte packet layouts), and MXF. Bounded signature checks reject mismatched files, playlists and non-regular descriptors. Staging now verifies a sibling candidate before swapping the private runtime and restores the previous runtime on installation failure. The standalone acceptance gate now requires nine actual audio/video decode fixtures through LibVLC media_new_fd, with private plugin provenance and no silently skipped formats. MXF/3GP and additional extension aliases are admitted by signature only; they have no individual decode evidence yet. Existing X11 restriction remains, and the owner's Wayland session cannot use the native video surface. No packaged binaries, Wayland renderer, normal-player switch or full VLC parity claimed. Source JavaScript syntax checked; fixture and Python/runtime execution remain pending. No home or player layout changes.
+
+Next: acquire a reviewed redistributable LibVLC payload and implement/test a Wayland-compatible in-player surface, then connect existing controls/history/autoplay. Do not enable an incompatible X11-only transport on the owner's Wayland session. Profile onboarding remains outstanding.
