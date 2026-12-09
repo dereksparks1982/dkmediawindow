@@ -28,6 +28,17 @@
    {id:"tools",name:"Tools",columns:12,tiles:[tile("dkNavStudio","wide",0,0),tile("dkNavRecordings","wide",4,0),tile("dkNavProfiles","medium",8,0),tile("librarySettings","small",10,0,2,1),tile("dkSidebarServer","small",10,1,2,1)]}
   ]};
  }
+ // Exact geometry from the owner's 2026-12-08 04:49 screenshot.
+ const ownerLayoutId="user-owner-approved-20261208";
+ function ownerScreenshotLayout(previous){
+  const old=new Map(previous.groups.flatMap(g=>g.tiles).map(t=>[t.id,t]));
+  const tile=(id,size,x,y,w,h)=>({...makeTile(id),...old.get(id),id,size,x,y,w,h});
+  return normalize({...previous,priority:null,groups:[
+   {id:"media",name:"Media Centre",tiles:[tile("resume","large",0,0,4,4),tile("next","medium",4,0,2,2),tile("libraryLiveTV","medium",4,2,2,2),tile("dkNavLibrary","wide",0,4,4,2),tile("showPlayer","medium",4,4,2,2)]},
+   {id:"discover",name:"Discover",tiles:[tile("discover","large",0,0,4,4),tile("dkNavWatch","medium",4,0,2,2),tile("dkNavCollections","medium",4,2,2,2),tile("tabMovies","medium",0,4,2,2),tile("tabTV","medium",2,4,2,2),tile("libraryRadio","medium",4,4,2,2)]},
+   {id:"tools",name:"Tools",columns:12,tiles:[tile("dkNavStudio","wide",0,0,4,2),tile("dkNavRecordings","medium",4,0,2,2),tile("dkNavProfiles","medium",6,0,2,2),tile("librarySettings","medium",8,0,2,2),tile("dkSidebarServer","medium",10,0,2,2)]}
+  ]});
+ }
  const DEFAULT_LAYOUT_VERSION=2;
  function activateBalancedDefault(layout,state,hadLayout){
   if(state.defaultLayoutVersion>=DEFAULT_LAYOUT_VERSION)return {...state,layout};
@@ -199,6 +210,18 @@
   }}catch(_){}
   const activation=activateBalancedDefault(layout,{active:activePreset,named,profiles,fit:fitOptions,spacing:spacingOptions,defaultLayoutVersion},hadLayout);
   layout=activation.layout;activePreset=activation.active;named=activation.named;profiles=activation.profiles;fitOptions=activation.fit;spacingOptions=activation.spacing;defaultLayoutVersion=activation.defaultLayoutVersion;
+  // Owner explicitly requested this one-time restoration. Do not reset on later updates.
+  const ownerRestoreKey=key+".owner-approved-20261208-v1";
+  let restoreOwnerLayout=false;
+  try{
+   if(localStorage.getItem(ownerRestoreKey)!=="yes"){
+    const recovered=ownerScreenshotLayout(layout);
+    localStorage.setItem(ownerRestoreKey+".backup",JSON.stringify({layout,active:activePreset,named,profiles,fit:fitOptions,spacing:spacingOptions}));
+    named[ownerLayoutId]={name:"Owner-approved Windows",saved:recovered,fit:"fill",spacing:6,style:"classic"};
+    profiles[ownerLayoutId]=recovered;fitOptions[ownerLayoutId]="fill";spacingOptions[ownerLayoutId]=6;
+    activePreset=ownerLayoutId;layout=recovered;restoreOwnerLayout=true;
+   }
+  }catch(error){console.error("Windows layout recovery:",error);}
   const el=(tag,cls="",value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
   const btn=(parent,label,fn,cls="")=>{const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);parent.append(b);return b;};
   const dlg=el(mount?"section":"dialog","dk-experimental dk-menu-no-resize dk-metro"+(mount?" dk-home-tiles":""));dlg.id="dkExperimental";dlg.setAttribute("aria-label","Windows tile workspace");
@@ -259,6 +282,10 @@
   const groupLimit=()=>MAX_COLUMNS;
   function seedMissing(){for(const g of layout.groups){const packed=pack(g.tiles.map(dimensions),Math.max(6,g.columns||6),priority);for(const tile of g.tiles){const r=packed.get(tile.id);if(!Number.isFinite(tile.x)||!Number.isFinite(tile.y)){tile.x=r.x;tile.y=r.y;}}}}
   function metrics(){if(drag?.moved)return;const canvas=workspaceBands(layout.groups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
+   const approved=activePreset===ownerLayoutId&&fitMode()==="fill";
+   const zoom=Number(getComputedStyle(document.body).getPropertyValue("--dk-library-zoom").trim())||1;
+   if(approved){gap/=zoom;dlg.style.setProperty("padding-inline",32/zoom+"px","important");grid.style.paddingInline=5/zoom+"px";grid.style.rowGap=8/zoom+"px";}
+   else{dlg.style.removeProperty("padding-inline");grid.style.removeProperty("padding-inline");grid.style.removeProperty("row-gap");}
    const style=getComputedStyle(grid),px=v=>parseFloat(v)||0;
    const width=Math.max(1,(grid.clientWidth||dlg.clientWidth||900)-px(style.paddingLeft)-px(style.paddingRight)-2);
    const fit=fitEnabled(),list=presetStyle(activePreset)==="list";grid.dataset.fit=String(fit);
@@ -271,6 +298,13 @@
     const height=Math.max(1,(grid.clientHeight||Math.max(120,dlg.clientHeight-10))-px(style.paddingTop)-px(style.paddingBottom)-4);
     const result=fitWorkspace(width,height,canvas.width,bands,gap,px(style.rowGap)||8,list);
     columnStep=(fitMode()==="fill"?Math.max(36,Math.floor((width-(canvas.width-1)*gap)/canvas.width)):result.unit)+gap;cell=result.cell;
+    if(approved){
+     const rows=bands.map(band=>Math.max(0,...band.map(g=>g.rows)));
+     const rowCount=rows.reduce((a,b)=>a+b,0);
+     const overhead=rows.reduce((sum,n)=>sum+Math.max(0,n-1)*gap,0)+Math.max(0,bands.length-1)*(px(style.rowGap)||8);
+     const headers=bands.reduce((sum,band)=>sum+Math.max(0,...band.map(g=>g.header)),0);
+     if(rowCount)cell=Math.max(36,Math.floor((height-overhead-headers-14/zoom)/rowCount));
+    }
    }
    grid.style.setProperty("--tile-gap",gap+"px");grid.style.setProperty("--unit",cell+"px");grid.style.setProperty("--dk-home-column",(columnStep-gap)+"px");
   }
@@ -488,7 +522,7 @@
   setEditing(false);const timer=setInterval(live,1000);const playerTimer=setInterval(()=>{const t=tiles().find(x=>x.id==="showPlayer");if(t)void refreshOne(t);},4000);mediaTimer=setInterval(rotate,500);
   dlg.dkDispose=()=>{if(disposed)return;if(drag)endPointer(null,true);disposed=true;for(const n of nodes.values())void window.DKMetroMediaPreview?.clear(n);stopTVPreview();document.removeEventListener("visibilitychange",tvVisibility);document.removeEventListener("pointerdown",hideOutsideControls,true);document.removeEventListener("pointermove",trackTilePointer,true);window.removeEventListener("blur",hideAllControls);clearInterval(timer);clearInterval(playerTimer);clearInterval(mediaTimer);observer.disconnect();window.removeEventListener("blur",cancelDragOnBlur);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);document.removeEventListener("keydown",keyboard);closeMenu();for(const id of urls.keys())clearArt(id);dlg.remove();onClose();};
   if(!mount)dlg.addEventListener("close",dlg.dkDispose,{once:true});
-  seedMissing();paint();save();if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
+  seedMissing();paint();save();if(restoreOwnerLayout){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(ownerRestoreKey,"yes");}catch(_){}}if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
  }
- return {open,defaults,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
+ return {open,defaults,ownerScreenshotLayout,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
 });
