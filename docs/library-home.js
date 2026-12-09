@@ -2204,8 +2204,33 @@ async function hideContinueRow(row){
   catch(_){status("Could not remove from Continue Watching.","Не удалось убрать из списка продолжения просмотра.",true);return false;}
 }
 async function removeContinueWatching(){const row=contextRow;hideContextMenu();return hideContinueRow(row);}
-async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;recordNavigation();for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:firstSeriesSeason(selectedSeries);visibleCount=72;await render();recordNavigation();return true;}
+async function goToShow(row,season=false){
+ if(!row?.id)return false;
+ await loadCatalogue();
+ // The playing file may be a non-preferred version hidden from the visible catalogue.
+ const latest=catalogueItem(row.id)||catalogueItem(versionRepresentative.get(row.id))||await store.item(row.id);
+ if(latest?.kind!=="tv")return false;
+ const series=seriesIdentity(latest),members=catalogueSeries(series);
+ if(!members.length)return false;
+ const targetSeason=season?members.find(r=>Number(r.season)===Number(latest.season))?.season:firstSeriesSeason(series);
+ if(season&&targetSeason===undefined)return false;
+ recordNavigation();
+ stopCinemaPreview();
+ for(const d of document.querySelectorAll("dialog[open]"))d.close();
+ window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();
+ homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";
+ selectedSeries=series;selectedSeason=targetSeason;visibleCount=72;
+ await render();
+ recordNavigation();
+ return homePage===null&&mode==="tv"&&selectedSeries===series&&(!season||Number(selectedSeason)===Number(targetSeason))&&!cinema?.main.classList.contains("dk-start-active");
+}
 window.DKGoToShow=goToShow;
+// Confirm the precise Library route before the main process reveals this view.
+window.DKOpenPlayerEpisodeRoute=async(id,season)=>{
+ if(typeof id!=="string"||!id||id.length>500)return null;
+ if(!await goToShow({id},season===true))return null;
+ return navView();
+};
 // Shared navigation entries for every existing media live-tile context menu.
 window.DKLiveTileNavigation=(selection,action)=>{
  const row=selection?.local;if(!row?.id)return;
