@@ -6473,8 +6473,25 @@ async function openPlayerUnlocked(id,external=false,settingsOnly=false){
       catch(_){return false;}
     });
   if(!preload)throw Error("Original DKStandalone preload missing");
+  // The stable packaged preload may contain a concatenated older bridge.
+  // Preserve every original capability, but give the Player an explicit,
+  // narrow episode-navigation bridge independent of its category whitelist.
+  const episodePreload=path.join(path.dirname(preload),".dk-player-episode-preload.cjs");
+  const episodeBridge=String.raw`
+;(()=>{const {contextBridge,ipcRenderer}=require("electron");
+ contextBridge.exposeInMainWorld("DKPlayerEpisodeNavigation",Object.freeze({
+  open:(id,season=false)=>typeof id==="string"&&id.length>0&&id.length<=300&&!/[\x00-\x1f]/.test(id)
+   ?ipcRenderer.invoke("dk-library:show-home",(season===true?"season:":"show:")+id):Promise.resolve(false)
+ }));
+})();
+`;
+  const preloadSource=fs.readFileSync(preload,"utf8")+episodeBridge;
+  if(!fs.existsSync(episodePreload)||fs.readFileSync(episodePreload,"utf8")!==preloadSource){
+    const temp=episodePreload+"."+process.pid+".tmp";
+    try{fs.writeFileSync(temp,preloadSource,{mode:0o600});fs.renameSync(temp,episodePreload);}finally{try{fs.unlinkSync(temp);}catch(_){}}
+  }
   const view=new WebContentsView({webPreferences:{
-    preload,contextIsolation:true,nodeIntegration:false,
+    preload:episodePreload,contextIsolation:true,nodeIntegration:false,
     sandbox:originalPrefs.sandbox===true,session:home.webContents.session,
     backgroundThrottling:false,autoplayPolicy:"no-user-gesture-required"
   }});
