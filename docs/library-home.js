@@ -1628,11 +1628,13 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
 }
 function showContextMenu(row,x,y,fromContinue=false,seriesOnly=false,fromNext=false){
   const menu=configureContextActions(row,fromContinue,seriesOnly,fromNext);if(!menu)return;window.DKCompactMenus?.reset(menu);
+  // Shelf dismissal is a primary action, never hidden in a submenu.
+  const details=$("movieDetailsAction");if(details){details.after($("removeContinueWatching"),$("removeLibraryUpNext"));}
   if(!menu.querySelector(".dk-menu-close")){const close=create("button","dk-menu-close","×");close.type="button";close.setAttribute("aria-label",say("Close","Закрыть"));close.onclick=hideContextMenu;menu.prepend(close);}
   menu.hidden=false;
   const scale=nativeBridge?.internalPages?libraryZoom/100:1;
   const fit=()=>{menu.style.left=Math.max(4,Math.min(x/scale,window.innerWidth/scale-menu.offsetWidth-8))+"px";menu.style.top=Math.max(4,Math.min(y/scale,window.innerHeight/scale-menu.offsetHeight-8))+"px";};
-  const sections=[["Watching",["markWatched","markUnwatched","removeContinueWatching","removeLibraryUpNext"]],["Lists and collections",["watchLaterAction","addToPlaylist","addToMyTV","manageMovieCollection","manageMovieEdition"]],["Metadata and artwork",["refreshMovieMetadata","fixMatch","editLocalMetadata","localSidecar","chooseArtwork","chooseBackground","reclassifyMedia"]],["Files and removal",["showInFolder","locateFile","removeFromLibrary","deleteFromDisk"]]];
+  const sections=[["Watching",["markWatched","markUnwatched"]],["Lists and collections",["watchLaterAction","addToPlaylist","addToMyTV","manageMovieCollection","manageMovieEdition"]],["Metadata and artwork",["refreshMovieMetadata","fixMatch","editLocalMetadata","localSidecar","chooseArtwork","chooseBackground","reclassifyMedia"]],["Files and removal",["showInFolder","locateFile","removeFromLibrary","deleteFromDisk"]]];
   window.DKCompactMenus?.group(menu,sections.map(([name,ids])=>[name,ids.map($)]),fit);fit();
   const preferred=$("movieDetailsAction");if(preferred&&!preferred.hidden&&!preferred.disabled)preferred.focus();
 }
@@ -2191,6 +2193,15 @@ function lastPlayedLibraryRow(rows,kind,eligible,stamp){
  for(const row of rows){if(row.kind!==kind||!eligible(row))continue;const t=stamp(row);if(t>time){best=row;time=t;}}
  return best;
 }
+window.DKHistoryTileRemoval=(tileId,selection,action,after=()=>{})=>{
+ if(!selection?.local?.id||!["resume","next"].includes(tileId))return;
+ const next=tileId==="next";
+ action(next?"Remove from Up Next":"Remove from Continue Watching",()=>void (async()=>{
+  const row=catalogueItem(selection.local.id);if(!row)return;
+  const ok=next?dismissNextRecommendation(row):await hideContinueRow(row);
+  if(ok)after();else status("Could not update "+(next?"Up Next":"Continue Watching")+".",null,true);
+ })());
+};
 window.DKLastTilePlayback=(tileId,action)=>{
  const labels={libraryRadio:"Play Last Channel",libraryLiveTV:"Play Last Channel",tabMovies:"Play Last Movie",tabTV:"Play Last TV Episode"};
  if(!labels[tileId])return;
