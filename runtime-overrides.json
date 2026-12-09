@@ -22,6 +22,9 @@
     "docs/metro-sidebar.css",
     "docs/dvr-center.js",
     "docs/library-home.css",
-    "docs/studio-tools/image-compressor.html"
+    "docs/studio-tools/image-compressor.html",
+    "docs/today.js",
+    "docs/today.css",
+    "docs/assets/today-glass.svg"
   ]
 }

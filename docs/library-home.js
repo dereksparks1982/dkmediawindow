@@ -5609,7 +5609,7 @@ function setupCinema(){
   navButton("next","»","Up Next","Up Next",()=>void openSidebarSuggestion("next")),
   navButton("discover","✦","Discover","Discover",()=>void openSidebarSuggestion("discover")),
   navButton("dkNavStudio","▰","Studio","Studio",()=>openStudio()),
-  navButton("dkNavProfiles","●","Profiles","Profiles",()=>void openProfileChooser()));
+  navButton("dkNavProfiles","●","Profiles","Profiles",()=>void openProfileChooser()),navButton("today","▦","Today","Today",()=>window.DKToday?.open()));
  // Add-ons and Skins now live in Settings, not the navigation tiles.
 
  const settings=adopt($("librarySettings"),"⚙","Settings","Настройки");if(settings)bottom.append(settings);

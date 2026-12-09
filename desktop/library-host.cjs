@@ -4386,7 +4386,14 @@ async function metadataRequest(raw,kind){
   if(typeof raw!=="string"||raw.length>1500||!["json","image"].includes(kind))throw Error("Invalid metadata request");
   const url=new URL(raw);
   const h=url.hostname;
-  const json=kind==="json"&&(
+  // Today: narrow, read-only National Weather Service routes. No arbitrary URLs.
+  const nwsCoordinate="[-+]?[0-9]{1,3}(?:\\.[0-9]{1,4})?";
+  const nwsPoint=new RegExp("^/points/"+nwsCoordinate+","+nwsCoordinate+"$");
+  const nwsGrid=/^\/gridpoints\/[A-Z]{3}\/\d{1,4},\d{1,4}\/(?:forecast(?:\/hourly)?|stations)$/;
+  const nwsStation=/^\/stations\/[A-Z0-9]{3,12}\/observations\/latest$/;
+  const nwsAlerts=url.pathname==="/alerts/active"&&[...url.searchParams.keys()].length===1&&new RegExp("^"+nwsCoordinate+","+nwsCoordinate+"$").test(url.searchParams.get("point")||"");
+  const nws=kind==="json"&&h==="api.weather.gov"&&!url.hash&&((!url.search&&(nwsPoint.test(url.pathname)||nwsGrid.test(url.pathname)||nwsStation.test(url.pathname)))||nwsAlerts);
+  const json=kind==="json"&&(nws||
     approvedCinemetaCatalog(url)||
     (h==="v3-cinemeta.strem.io"&&/^\/meta\/(?:movie|series)\/tt\d{6,11}\.json$/.test(url.pathname)&&!url.search)||
     (["watchhub-us.strem.io","watchhub.strem.io"].includes(h)&&!url.search&&!url.hash&&/^\/stream\/(?:movie\/tt\d{7,10}|series\/tt\d{7,10}:\d{1,3}:\d{1,4})\.json$/.test(url.pathname))||
@@ -4401,7 +4408,7 @@ async function metadataRequest(raw,kind){
   try{
     let target=url,response;
     for(let hop=0;hop<4;hop++){
-      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(6000)});
+      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(6000),...(nws?{headers:{"User-Agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)","Accept":"application/geo+json"}}:{})});
       if(![301,302,303,307,308].includes(response.status))break;
       const next=new URL(response.headers.get("location")||"",target);
       await response.body?.cancel();

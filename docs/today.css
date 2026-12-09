@@ -1,0 +1,32 @@
+/* Today only; all other tiles retain their existing styling. */
+.dk-today-live{container-type:size}
+.dk-today-live>.dk-exp-icon,.dk-today-live>.dk-utility-tile-art,.dk-today-live>.dk-sidebar-neon-surface,.dk-today-live>.dk-sidebar-metro-glyph,.dk-today-live>.dk-metro-copy,.dk-today-live>.dk-cinema-nav-label,.dk-today-live>.dk-cinema-nav-icon{visibility:hidden!important}
+.dk-today-live::after{display:none!important}
+.dk-today-face{position:absolute;inset:0;display:flex;flex-direction:column;gap:5px;padding:8px;overflow:hidden;background:linear-gradient(145deg,#3a3a3a,#161616 45%,#080808);color:#fff;text-align:left;z-index:3;pointer-events:none;box-sizing:border-box}
+.dk-today-head{display:flex;flex:0 0 auto;justify-content:space-between;gap:5px;min-width:0}
+.dk-today-date,.dk-today-weather{display:flex;flex-direction:column;min-width:0;gap:2px;flex:1}
+.dk-today-day,.dk-today-temperature{font-size:clamp(14px,20cqh,46px);font-weight:650;line-height:1.05}
+.dk-today-month,.dk-today-weekday,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location{font-size:clamp(9px,8cqh,15px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3e3e3}
+.dk-today-forecast,.dk-today-upcoming{display:none;min-width:0}
+.dk-today-alert{color:#ffd17c!important;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:119px){.dk-today-face{padding:4px;gap:2px}.dk-today-head{flex-direction:column;gap:2px}.dk-today-day,.dk-today-temperature{font-size:clamp(11px,27cqh,25px)}.dk-today-month,.dk-today-weekday,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location{display:none}}
+@container (max-height:89px){.dk-today-face{padding:4px}.dk-today-head{flex-direction:row;align-items:center;height:100%}.dk-today-month,.dk-today-weekday,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location,.dk-today-alert{display:none}.dk-today-day,.dk-today-temperature{font-size:clamp(10px,40cqh,30px)}}
+@container (min-width:240px) and (min-height:110px){.dk-today-face{padding:12px}.dk-today-head{gap:12px}.dk-today-date,.dk-today-weather{gap:5px}}
+@container (min-width:220px) and (min-height:230px){.dk-today-forecast{display:flex;gap:7px;justify-content:space-between;border-top:1px solid #777;padding-top:7px}.dk-today-forecast>span{display:flex;flex-direction:column;min-width:0;font-size:11px;overflow:hidden}.dk-today-upcoming{display:flex;flex-direction:column;gap:4px;border-top:1px solid #777;padding-top:7px;font-size:11px}.dk-today-upcoming>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+#dkTodayDialog{width:min(1050px,94vw);max-height:90vh;padding:0;border:1px solid #777;background:#161616;color:#fff;border-radius:8px;overflow:auto}
+#dkTodayDialog::backdrop{background:#000b}
+.dk-today-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(#444,#191919);border-bottom:1px solid #777}
+.dk-today-header h2{margin:0}
+.dk-today-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.dk-today-panel{background:#202020;border:1px solid #555;padding:14px;min-width:0}
+.dk-today-panel h3{margin:8px 0}
+.dk-today-page-clock{font-size:32px}
+#dkTodayDialog button{min-height:42px;background:linear-gradient(#454545,#191919)!important;color:white!important;border:1px solid #777!important;border-radius:5px;padding:6px 12px;cursor:pointer}
+#dkTodayDialog button[aria-pressed="true"]{border:2px solid white!important;background:#555!important}
+#dkTodayDialog input{min-width:0;width:100%;min-height:42px;background:#111;color:white;border:1px solid #777;padding:6px;box-sizing:border-box}
+.dk-today-monthbar,.dk-today-event{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dk-today-monthgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.dk-today-monthgrid button{padding:3px!important}
+.dk-today-event-form,.dk-today-location-form{display:grid;gap:8px;margin:12px 0}
+.dk-today-location-form label{display:grid;gap:4px}
+@media(max-width:680px){.dk-today-page{grid-template-columns:1fr}}
