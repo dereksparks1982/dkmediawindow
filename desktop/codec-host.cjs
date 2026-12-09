@@ -919,6 +919,16 @@ function readNativeFrame(frame){
  frame.last=seq;
  return {width:frame.width,height:frame.height,format:"BGRX",sequence:seq.toString(),pixels:new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength)};
 }
+async function continuousMemoryProbe(event){
+ if(!onlyWindow(event)||process.platform!=="linux")return {available:false,reason:"Native Linux playback unavailable"};
+ if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))return {available:false,reason:"Private LibVLC runtime not packaged"};
+ try{
+  const output=await processOutput(binary("python3"),["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),"--probe"],8000,8192,opticalRuntimeEnv());
+  const msg=JSON.parse(output);
+  if(msg.ok!==true||!msg.result?.version?.startsWith("3.")||msg.result.binding!=="3.0.21203")return {available:false,reason:"Private LibVLC initialization failed"};
+  return {available:true,version:msg.result.version};
+ }catch(_){return {available:false,reason:"Private LibVLC initialization failed"};}
+}
 async function continuousMemoryStart(event,value,width,height){
  if(!onlyWindow(event)||process.platform!=="linux"||continuousDisc||!memoryFrameSize(width,height))throw Error("Invalid native memory playback request");
  if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))throw Error("Private LibVLC runtime not packaged");
@@ -3866,6 +3876,7 @@ function install(win,contents=win?.webContents) {
   ipcMain.handle("dk-codec:system-bluray-capabilities",(event,id)=>systemBlurayCapabilities(event,String(id)));
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-file-start",continuousFileStart);
+  ipcMain.handle("dk-codec:continuous-memory-probe",continuousMemoryProbe);
   ipcMain.handle("dk-codec:continuous-memory-start",continuousMemoryStart);
   ipcMain.handle("dk-codec:continuous-memory-frame",continuousMemoryFrame);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);

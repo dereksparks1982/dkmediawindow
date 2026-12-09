@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld("DKCodecBridge",{
   systemBlurayCapabilities:id=>ipcRenderer.invoke("dk-codec:system-bluray-capabilities",String(id)),
   continuousDiscStart:(id,rect)=>ipcRenderer.invoke("dk-codec:continuous-disc-start",String(id),rect),
   continuousFileStart:(file,rect)=>{const value=localPath(file);if(!value||typeof value==="object"&&value.kind!=="native")return Promise.reject(Error("Select a local video"));return ipcRenderer.invoke("dk-codec:continuous-file-start",value,rect);},
+  continuousMemoryProbe:()=>ipcRenderer.invoke("dk-codec:continuous-memory-probe"),
   continuousMemoryStart:(file,width,height)=>{const value=localPath(file);if(!value||typeof value==="object"&&value.kind!=="native")return Promise.reject(Error("Select a local video"));return ipcRenderer.invoke("dk-codec:continuous-memory-start",value,width,height);},
   continuousMemoryFrame:id=>ipcRenderer.invoke("dk-codec:continuous-memory-frame",String(id)),
   continuousDiscControl:(id,action,value=null)=>ipcRenderer.invoke("dk-codec:continuous-disc-control",String(id),String(action),value),

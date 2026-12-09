@@ -157,5 +157,13 @@ def verify_runtime(app, base=None):
                 results[demux] = evidence
             except Exception as exc:
                 raise RuntimeError("Private LibVLC fixture failed (" + demux + "): " + str(exc)) from exc
-        return {**results["matroska"], "formats": results}
+        result = subprocess.run([str(app / "bin/python3"), "-I",
+                                 str(app / "docs/continuous-disc-vlc.py"),
+                                 "--verify-private-memory", str(Path(temp) / "direct.mkv")],
+                                env=env, capture_output=True, text=True,
+                                timeout=25, check=True)
+        memory = json.loads(result.stdout)
+        if not memory.get("ok") or memory.get("result", {}).get("distinctMemoryFrames", 0) < 3:
+            raise RuntimeError("Private VLC memory rendering failed: " + str(memory.get("error")))
+        return {**results["matroska"], "formats": results, "memory": memory["result"]}
 

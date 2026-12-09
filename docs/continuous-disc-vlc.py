@@ -693,10 +693,11 @@ def main():
         if surface:
             surface.close()
 
-def verify_private(sample):
+def verify_private(sample, memory_output=False):
     """Verify actual decoded pictures and audio from a local fixture, no GUI."""
     instance = player = media = None
     fd = None
+    mailbox = surface = None
     try:
         root = Path(__file__).resolve().parents[1] / "vlc-runtime"
         root = root.resolve(strict=True)
@@ -719,13 +720,30 @@ def verify_private(sample):
         if not media or not player:
             raise RuntimeError("Private VLC fixture setup failed")
         player.set_media(media)
+        if memory_output:
+            import tempfile
+            mailbox = tempfile.TemporaryFile()
+            mailbox.truncate(16 + 160 * 90 * 4)
+            surface = MemorySurface(mailbox.fileno(), 160, 90)
+            surface.attach(vlc, player)
         if player.play() == -1:
             raise RuntimeError("LibVLC refused fixture")
         deadline = time.monotonic() + 12
         evidence = None
+        frames = set()
+        last_sequence = 0
         while time.monotonic() < deadline:
+            if surface:
+                import hashlib
+                seq = int.from_bytes(os.pread(mailbox.fileno(), 8, 0), "little")
+                if seq and not seq % 2 and seq != last_sequence:
+                    pixels = os.pread(mailbox.fileno(), surface.length, 16)
+                    if len(pixels) == surface.length and int.from_bytes(os.pread(mailbox.fileno(), 8, 0), "little") == seq:
+                        last_sequence = seq
+                        if any(pixels[0::4]) or any(pixels[1::4]) or any(pixels[2::4]):
+                            frames.add(hashlib.sha256(pixels).hexdigest())
             stats = disc_statistics(vlc, media)
-            if stats and (stats["decoded_video"] or 0) >= 12 and (stats["decoded_audio"] or 0) > 0:
+            if stats and (stats["decoded_video"] or 0) >= 12 and (stats["decoded_audio"] or 0) > 0 and (not memory_output or len(frames) >= 3):
                 evidence = stats
                 break
             if player.get_state() in (vlc.State.Error, vlc.State.Ended):
@@ -750,6 +768,7 @@ def verify_private(sample):
                      "decodedVideo": evidence["decoded_video"],
                      "decodedAudio": evidence["decoded_audio"],
                      "input": "inherited-file-descriptor",
+                     "distinctMemoryFrames": len(frames) if memory_output else None,
                      "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
     except (Exception, SystemExit) as error:
         reply(False, error=str(error)[:240] or "Private runtime verification failed")
@@ -761,13 +780,17 @@ def verify_private(sample):
             media.release()
         if instance:
             instance.release()
+        if surface:
+            surface.close()
+        if mailbox:
+            mailbox.close()
         if fd is not None:
             os.close(fd)
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
         probe()
-    elif len(sys.argv) == 3 and sys.argv[1] == "--verify-private":
-        verify_private(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] in ("--verify-private", "--verify-private-memory"):
+        verify_private(sys.argv[2], sys.argv[1] == "--verify-private-memory")
     else:
         main()
