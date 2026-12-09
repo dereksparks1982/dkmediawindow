@@ -57,13 +57,13 @@ let all=[],folders=[],assignedSources=[],visibleCount=72,renderEpoch=0;
 let catalogueRevision=0,catalogueLoaded=-1,catalogueLoad=null,indexSource=null,rowById=new Map(),seriesIndex=new Map(),kindIndex=new Map();
 let facetRevision=0;
 function invalidateCatalogue(){catalogueRevision++;facetRevision++;}
-function ensureCatalogueIndex(){if(indexSource===all)return;const ids=new Map(),groups=new Map(),kinds=new Map();for(let i=0;i<all.length;i++){const row=all[i];ids.set(row.id,i);if(!kinds.has(row.kind))kinds.set(row.kind,[]);kinds.get(row.kind).push(row);if(row.kind==='tv'){const key=seriesIdentity(row);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}}rowById=ids;seriesIndex=groups;kindIndex=kinds;indexSource=all;}
+function ensureCatalogueIndex(){if(indexSource===all)return;rebuildSeriesResolver(all);const ids=new Map(),groups=new Map(),kinds=new Map();for(let i=0;i<all.length;i++){const row=all[i];ids.set(row.id,i);if(!kinds.has(row.kind))kinds.set(row.kind,[]);kinds.get(row.kind).push(row);if(row.kind==='tv'){const key=seriesIdentity(row);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}}rowById=ids;seriesIndex=groups;kindIndex=kinds;indexSource=all;}
 function catalogueKind(kind){ensureCatalogueIndex();return kindIndex.get(kind)||[];}
-function catalogueSeries(series){ensureCatalogueIndex();return seriesIndex.get(seriesKey(series))||[];}
+function catalogueSeries(series){ensureCatalogueIndex();return seriesIndex.get(seriesResolver.alias(series))||[];}
 function catalogueItem(id){ensureCatalogueIndex();const i=rowById.get(id);return i===undefined?null:all[i];}
-function updateCatalogueRow(row){ensureCatalogueIndex();const i=rowById.get(row.id);if(i===undefined)return false;const old=all[i];if(old.kind!==row.kind||seriesIdentity(old)!==seriesIdentity(row)){all[i]=row;indexSource=null;}else Object.assign(old,row);facetRevision++;return true;}
+function updateCatalogueRow(row){ensureCatalogueIndex();const i=rowById.get(row.id);if(i===undefined)return false;const old=all[i];if(old.kind!==row.kind||old.kind==="tv"&&JSON.stringify(window.DKMediaMetadata.seriesEdition(old))!==JSON.stringify(window.DKMediaMetadata.seriesEdition(row))){all[i]=row;indexSource=null;rebuildSeriesResolver(all);}else Object.assign(old,row);facetRevision++;return true;}
 const uiYield=()=>new Promise(resolve=>setTimeout(resolve,0));
-async function loadCatalogue(){if(catalogueLoaded===catalogueRevision)return;if(catalogueLoad){await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();return;}const revision=catalogueRevision;catalogueLoad=(async()=>{const [nextFolders,raw]=await Promise.all([store.folders(),store.entries()]);const rows=[];for(let i=0;i<raw.length;i++){const row=raw[i];if((!nativeBridge||!store.excludedDiscovery?.(row))&&visibleLibraryItem(row))rows.push(row);if(i&&i%2048===0)await uiYield();}if(revision!==catalogueRevision)return;folders=nextFolders;all=nativeBridge?suppressExactDuplicates(rows):rows;if(nativeBridge)await handoffDuplicateHistory();ensureCatalogueIndex();window.DKCollections?.rebuildLocal(rows);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);await readSeriesMetadata();catalogueLoaded=revision;publishViewerCatalog();scheduleDuplicateVerification();})().finally(()=>{catalogueLoad=null;});await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();}
+async function loadCatalogue(){if(catalogueLoaded===catalogueRevision)return;if(catalogueLoad){await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();return;}const revision=catalogueRevision;catalogueLoad=(async()=>{const [nextFolders,raw]=await Promise.all([store.folders(),store.entries()]);const rows=[];for(let i=0;i<raw.length;i++){const row=raw[i];if((!nativeBridge||!store.excludedDiscovery?.(row))&&visibleLibraryItem(row))rows.push(row);if(i&&i%2048===0)await uiYield();}if(revision!==catalogueRevision)return;folders=nextFolders;rebuildSeriesResolver(rows);all=nativeBridge?suppressExactDuplicates(rows):rows;if(nativeBridge)await handoffDuplicateHistory();ensureCatalogueIndex();window.DKCollections?.rebuildLocal(rows);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);await readSeriesMetadata();catalogueLoaded=revision;publishViewerCatalog();scheduleDuplicateVerification();})().finally(()=>{catalogueLoad=null;});await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();}
 // Only filter the visible catalog. Preserve records, art and resume data.
 let sourceConnectivity=new Map(),sourceMounts=new Map(),sourceTopologySignature="",sourceRefreshSerial=0,availabilityRenderTimer=null;
 const knownMountKey="dk-media-window.library.known-mount-points.v1";
@@ -405,16 +405,9 @@ const status=(en,ru=null,error=false)=>{
 const titleCollator=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
 const nameSort=(a,b)=>titleCollator.compare(String(a),String(b));
 const seriesKey=value=>window.DKMediaMetadata?.normalize(value)||String(value||"").trim().toLowerCase();
-function seriesEdition(row){
- const raw=String(row.series||row.title||"").trim(),parts=String(row.relative||row.nativePath||"").split("/").slice(0,-1),parsed=window.DKMediaMetadata?.parseFilename(row.filename);
- const title=raw.replace(/\s*[([]((?:19|20)\d{2})[)\]]\s*$/,"").replace(/\s+(?:19|20)\d{2}$/,"").trim()||raw;
- const suffix=v=>{const m=/[\s._-]+[([]?((?:19|20)\d{2})[)\]]?$/.exec(String(v||"").trim());return m?Number(m[1]):0;};
- const folder=parts.map(v=>v.replace(/[._]+/g," ")).find(v=>suffix(v)&&seriesKey(v.replace(/[\s._-]+[([]?(?:19|20)\d{2}[)\]]?$/,""))===seriesKey(title));
- const year=Number(parsed?.type==="episode"&&parsed.year)||suffix(folder)||suffix(raw)||Number(row.manualFields?.year&&row.year)||Number(row.year)||0;
- const provider=String(row.manualMatch?.providerIds?.Tvmaze||"");
- const label=title+(year>=1900&&year<=2099?" ("+year+")":!year&&/^\d+$/.test(provider)?" [TVmaze "+provider+"]":"");
- return {title,year:year>=1900&&year<=2099?year:0,label,key:seriesKey(label),provider:/^\d+$/.test(provider)?provider:""};
-}
+let seriesResolver=window.DKMediaMetadata.createSeriesResolver([]);
+function seriesEdition(row){return seriesResolver.resolve(row);}
+function rebuildSeriesResolver(rows){seriesResolver=window.DKMediaMetadata.createSeriesResolver(rows);}
 const seriesIdentity=row=>seriesEdition(row).key;
 const seriesLabel=row=>seriesEdition(row).label;
 const formatCode=row=>Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):say("Unnumbered","Без номера");
@@ -430,7 +423,7 @@ const staleSequenceResult=(row,result)=>{
  const title=norm(result.title);
  return title===norm(seq.raw.title)||title===norm(seq.raw.title+" "+(seq.clean.year||""))||title===norm(row.filename.replace(/\.[^.]+$/,""));
 };
-const metadataFilename=row=>sequenceMovie(row)?row.filename:row.manualClassification||row.verifiedClassification?(row.kind==="movie"?row.title.replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":seriesLabel(row)+"."+formatCode(row)+".mkv"):row.kind==="movie"&&(row.featureClassification||store.knownFeatureSpecial(row.filename,row.relative))?row.title.replace(/[:]/g,"")+" ("+row.year+").mkv":row.kind==="movie"&&Number(row.year)===1974&&
+const metadataFilename=row=>row.kind==="tv"&&Number.isInteger(Number(row.season))&&Number(row.season)>=0&&Number(row.episode)>0?seriesLabel(row)+".S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0")+".mkv":sequenceMovie(row)?row.filename:row.manualClassification||row.verifiedClassification?(row.kind==="movie"?row.title.replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":seriesLabel(row)+"."+formatCode(row)+".mkv"):row.kind==="movie"&&(row.featureClassification||store.knownFeatureSpecial(row.filename,row.relative))?row.title.replace(/[:]/g,"")+" ("+row.year+").mkv":row.kind==="movie"&&Number(row.year)===1974&&
   seriesKey(row.title)==="the man with the golden gun"?"The Man with the Golden Gun (1974).mkv":row.kind==="tv"&&
   window.DKMediaMetadata?.parseFilename?.(row.filename)?.type!=="episode"?
   Number(row.episode)>0?seriesLabel(row)+".S"+String(row.season).padStart(2,"0")+
@@ -1730,7 +1723,7 @@ function localCreditTitle(c){
 }
 function currentShowToolScope(){
  if(homePage||mode!=="tv"||!selectedSeries)return null;
- const key=seriesKey(selectedSeries),rows=all.filter(r=>r.kind==="tv"&&seriesKey(seriesIdentity(r))===key&&!r.userHidden&&!r.scopeExcluded&&!r.resetArchived&&cinemaEligible(r));
+ const key=seriesResolver.alias(selectedSeries),rows=all.filter(r=>r.kind==="tv"&&seriesIdentity(r)===key&&!r.userHidden&&!r.scopeExcluded&&!r.resetArchived&&cinemaEligible(r));
  const row=rows.find(r=>!r.missing&&!r.unavailable&&r.nativePath)||rows[0];
  return {rows,row,title:row?displaySeriesName(row):String(selectedSeries)};
 }
@@ -2112,7 +2105,7 @@ async function refreshSelection(){
   const row=contextRow,series=contextSeries;hideContextMenu();
   if(!row||!["movie","tv"].includes(row.kind))return;
   if(!navigator.onLine)return status("Metadata refresh requires an internet connection.","Для обновления данных требуется интернет.",true);
-  await refreshSingleMetadata(row,series);
+  if(series&&row.kind==="tv")await libraryMaintenance("refresh",{row,series:true},true);else await refreshSingleMetadata(row,series);
 }
 async function markHistory(rows,watched){
   if(!rows.length)return;
@@ -3654,7 +3647,7 @@ async function chooseFolder(kind=mode){
         "Не удалось добавить папку.",true);
   }
 }
-function auditFields(row,details,hasArt,series=false){const missing=[];if(!hasArt)missing.push("Artwork");if(!(series?details?.description:details?.description||row.episodeDescription))missing.push("Description");if(row.kind==="movie"||series){if(!Array.isArray(details?.genres)||!details.genres.length)missing.push("Genres");if(!details?.cast?.length&&!details?.people?.length)missing.push("Cast");if(!(series?cinemaYear(row):row.year))missing.push("Year");}if(!series&&row.classificationReview)missing.push("Classification");return missing;}
+function auditFields(row,details,hasArt,series=false){const missing=[];if(!hasArt)missing.push("Artwork");if(!(series?details?.description:details?.description||row.episodeDescription))missing.push("Description");if(row.kind==="movie"||series){if(!Array.isArray(details?.genres)||!details.genres.length)missing.push("Genres");if(!details?.cast?.length&&!details?.people?.length)missing.push("Cast");if(!(series?cinemaYear(row):row.year))missing.push("Year");}if(!series&&row.classificationReview)missing.push("Classification");if(!series&&row.kind==="tv"){if(!Number.isInteger(Number(row.season))||Number(row.season)<0||!Number.isInteger(Number(row.episode))||Number(row.episode)<1)missing.push("Episode numbering");if(!row.episodeTitle?.trim()||!row.metadataVerified)missing.push("Verified episode name");}return missing;}
 async function metadataAuditTasks(rows,cancel=()=>false){const tasks=[],seen=new Set();for(const row of rows){if(row.missing||row.unavailable||row.userHidden||!connectedLibraryItem(row)||store.excludedDiscovery(row)||!cinemaEligible(row))continue;tasks.push({row,series:false,id:artId(row),field:"metadataScanAt"});if(row.kind==="tv"){const id=artId(row,true);if(!seen.has(id)){seen.add(id);tasks.push({row,series:true,id,field:"seriesMetadataScanAt"});}}}const result=[];for(let i=0;i<tasks.length&&!cancel();i+=128){const batch=tasks.slice(i,i+128),present=await store.artworkPresenceBatch(batch.map(t=>t.id));for(let k=0;k<batch.length;k++){const t=batch[k],details=t.series?seriesMetadata.get(seriesIdentity(t.row))?.details:t.row.kind==="movie"?t.row.movieDetails:t.row.episodeDetails;const missing=auditFields(t.row,details,present[k],t.series);if(missing.length)result.push({...t,missing});}await uiYield();}return result;}
 async function showMetadataAudit(){if(scanning||maintaining){status("Stop the current maintenance operation first.");return;}const {dialog,message,close}=localEditDialog("Metadata completeness audit");const list=create("div","dk-metadata-audit-list"),repair=create("button","btn primary","Repair missing metadata and artwork");repair.type="button";repair.disabled=true;dialog.append(message,list,repair,close);dialog.showModal();try{await loadCatalogue();const rows=await store.entries();const tasks=await metadataAuditTasks(rows,()=>!dialog.open);if(!dialog.open)return;const counts={};for(const t of tasks)for(const field of t.missing)counts[field]=(counts[field]||0)+1;message.textContent=tasks.length+" incomplete media/series records · "+Object.entries(counts).map(([k,v])=>k+": "+v).join(" · ");for(const t of tasks.slice(0,200)){const entry=create("div");entry.append(create("strong",null,t.series?displaySeriesName(t.row):mediaName(t.row)),create("p","helper",t.missing.join(", ")));list.append(entry);}if(tasks.length>200)list.append(create("p","helper","Showing first 200 records. Repair covers the full audit."));repair.disabled=!tasks.length;repair.onclick=()=>{dialog.close();void libraryMaintenance("repair-missing");};}catch(e){if(dialog.open)message.textContent="Audit failed: "+String(e.message||e);}}
 async function libraryMaintenance(action,selection=null,full=false){
