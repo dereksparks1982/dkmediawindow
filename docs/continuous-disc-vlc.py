@@ -113,6 +113,71 @@ class Surface:
             self.close_display(self.display)
             self.display = None
 
+
+class MemorySurface:
+    """VLC 3 vmem output: one aligned picture, bounded latest-frame mailbox.
+    Upstream vmem serialises Prepare/Display on its video output thread.
+    Publish only at display time. The odd/even sequence guards torn reads.
+    """
+    def __init__(self, fd, width, height):
+        import struct
+        if sys.byteorder != "little" or not 16 <= width <= 1280 or not 16 <= height <= 720 or width % 8:
+            raise RuntimeError("Unsupported memory surface dimensions")
+        self.fd, self.width, self.height = fd, width, height
+        self.length = width * height * 4
+        if not stat.S_ISREG(os.fstat(fd).st_mode) or os.fstat(fd).st_size != 16 + self.length:
+            raise RuntimeError("Invalid frame mailbox")
+        self.buffer = C.create_string_buffer(self.length + 31)
+        self.address = (C.addressof(self.buffer) + 31) & ~31
+        self.sequence = 0
+        self.pack = struct.Struct("<Q")
+        self.failed = False
+        self.callbacks = None
+
+    def attach(self, vlc, player):
+        @vlc.VideoLockCb
+        def lock(opaque, planes):
+            planes[0] = self.address
+            return None
+
+        @vlc.VideoUnlockCb
+        def unlock(opaque, picture, planes):
+            pass
+
+        @vlc.VideoDisplayCb
+        def display(opaque, picture):
+            if self.failed:
+                return
+            try:
+                self.sequence += 2
+                # Commit sequence last; consumer checks both reads of it.
+                self.write(self.pack.pack(self.sequence - 1), 0)
+                self.write(C.string_at(self.address, self.length), 16)
+                self.write(self.pack.pack(self.sequence), 0)
+            except Exception:
+                self.failed = True
+
+        self.callbacks = (lock, unlock, display)
+        player.video_set_callbacks(lock, unlock, display, None)
+        player.video_set_format("RV32", self.width, self.height, self.width * 4)
+
+    def write(self, data, offset):
+        view = memoryview(data)
+        while view:
+            written = os.pwrite(self.fd, view, offset)
+            if written <= 0:
+                raise RuntimeError("Frame mailbox write failed")
+            offset += written
+            view = view[written:]
+
+    def place(self, rect):
+        if self.failed:
+            raise RuntimeError("Native video frame output failed")
+
+    def close(self):
+        self.callbacks = None
+
+
 def track_options(rows):
     result = []
     seen = set()
@@ -309,7 +374,8 @@ def main():
     surface = instance = player = media = None
     try:
         kind, source, xid = sys.argv[1:4]
-        direct = kind == "file-fd"
+        memory_output = kind == "file-frame"
+        direct = kind in ("file-fd", "file-frame")
         if direct:
             if source != "3" or not stat.S_ISREG(os.fstat(3).st_mode):
                 raise RuntimeError("Invalid inherited media descriptor")
@@ -318,7 +384,7 @@ def main():
                 raise RuntimeError("Direct file playback requires private LibVLC")
         elif kind not in ("dvdnav", "bluray") or not os.path.isabs(source):
             raise RuntimeError("Invalid optical source")
-        surface = Surface(int(xid))
+        surface = MemorySurface(4, int(sys.argv[4]), int(sys.argv[5])) if memory_output else Surface(int(xid))
         vlc, _ = load_vlc()
         instance = create_instance(vlc)
         player = instance.media_player_new()
@@ -330,7 +396,10 @@ def main():
         if kind == "bluray":
             media.add_option(":bluray-menu")
         player.set_media(media)
-        player.set_xwindow(surface.window)
+        if memory_output:
+            surface.attach(vlc, player)
+        else:
+            player.set_xwindow(surface.window)
         player.video_set_mouse_input(not direct)
         player.video_set_key_input(not direct)
         started = False

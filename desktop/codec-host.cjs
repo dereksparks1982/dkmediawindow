@@ -787,6 +787,7 @@ function closeContinuousDisc(){
  continuousDiscGeneration++;
  const s=continuousDisc;continuousDisc=null;if(!s)return;
  clearTimeout(s.timer);clearTimeout(s.watchdog);
+ if(s.frame){try{fs.closeSync(s.frame.fd);}catch(_){}s.frame=null;}
  if(s.pending){s.pending.reject(Error("Continuous disc session closed"));s.pending=null;}
  try{s.child.stdin.end(JSON.stringify({action:"close"})+"\n");}catch(_){}
  const kill=setTimeout(()=>{if(s.child.exitCode===null&&s.child.signalCode===null)s.child.kill("SIGKILL");},1000);kill.unref?.();
@@ -889,16 +890,68 @@ async function continuousFileStart(event,value,rect){
  try{return continuousSessionStart(event,{directFile:true,container},rect,fd);}
  finally{fs.closeSync(fd);}
 }
-async function continuousSessionStart(event,source,rect,fd=null){
+
+// A bounded, unlinked local mailbox; the renderer never receives its path or fd.
+function memoryFrameSize(width,height){
+ return Number.isInteger(width)&&Number.isInteger(height)&&width>=16&&width<=1280&&height>=16&&height<=720&&width%8===0;
+}
+function openFrameMailbox(width,height){
+ if(!memoryFrameSize(width,height))throw Error("Unsupported native frame dimensions");
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dk-vlc-frame-")),name=path.join(dir,"frame");
+ let fd;
+ try{
+  fd=fs.openSync(name,fs.constants.O_CREAT|fs.constants.O_EXCL|fs.constants.O_RDWR,0o600);
+  fs.ftruncateSync(fd,16+width*height*4);
+  fs.unlinkSync(name);
+  return {fd,width,height,length:width*height*4,last:0n,lastRead:0};
+ }catch(error){if(fd!==undefined)fs.closeSync(fd);try{fs.unlinkSync(name);}catch(_){}throw error;}
+ finally{fs.rmdirSync(dir);}
+}
+function readNativeFrame(frame){
+ const now=Date.now();if(now-frame.lastRead<30)return null;frame.lastRead=now;
+ const header=Buffer.alloc(8);
+ if(fs.readSync(frame.fd,header,0,8,0)!==8)return null;
+ const seq=header.readBigUInt64LE();
+ if(seq===0n||seq%2n||seq<=frame.last)return null;
+ const pixels=Buffer.alloc(frame.length);
+ if(fs.readSync(frame.fd,pixels,0,pixels.length,16)!==pixels.length)return null;
+ if(fs.readSync(frame.fd,header,0,8,0)!==8||header.readBigUInt64LE()!==seq)return null;
+ frame.last=seq;
+ return {width:frame.width,height:frame.height,format:"BGRX",sequence:seq.toString(),pixels:new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength)};
+}
+async function continuousMemoryStart(event,value,width,height){
+ if(!onlyWindow(event)||process.platform!=="linux"||continuousDisc||!memoryFrameSize(width,height))throw Error("Invalid native memory playback request");
+ if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))throw Error("Private LibVLC runtime not packaged");
+ if(typeof value!=="string"&&value?.kind!=="native")throw Error("Select a local file");
+ const generation=++continuousDiscGeneration,file=await resolveSource(value,checkVideo);
+ if(generation!==continuousDiscGeneration||!onlyWindow(event)||continuousDisc)throw Error("Native file request cancelled");
+ const {fd,container}=openDirectVideo(file);
+ let frame;
+ try{
+  frame=openFrameMailbox(width,height);
+  // Session owns the mailbox after spawn; startup failures close it below.
+  return await continuousSessionStart(event,{directFile:true,container,memoryOutput:true},[0,0,1,1],fd,frame);
+ }catch(error){if(frame&&!frame.owned)try{fs.closeSync(frame.fd);}catch(_){}throw error;}
+ finally{fs.closeSync(fd);}
+}
+function continuousMemoryFrame(event,id){
+ const s=continuousDisc;
+ if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.frame)return null;
+ return readNativeFrame(s.frame);
+}
+
+async function continuousSessionStart(event,source,rect,fd=null,frame=null){
  if(!windowRef||windowRef.isDestroyed())throw Error("Native application window unavailable");
- const xid=windowRef.getNativeWindowHandle().readUInt32LE(0);
- if(!xid)throw Error("Native application drawable unavailable");
+ const xid=frame?0:windowRef.getNativeWindowHandle().readUInt32LE(0);
+ if(!frame&&!xid)throw Error("Native application drawable unavailable");
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
  // Use the same isolated system library environment as preflight.
  const env=opticalRuntimeEnv();
- const args=["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.directFile?"file-fd":source.bluray?"bluray":"dvdnav",source.directFile?"3":source.path,String(xid)];
- const child=spawn(binary("python3"),args,{stdio:source.directFile?["pipe","pipe","pipe",fd]:["pipe","pipe","pipe"],env,shell:false});
- const s={child,source,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
+ const args=["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),frame?"file-frame":source.directFile?"file-fd":source.bluray?"bluray":"dvdnav",source.directFile?"3":source.path,String(xid)];
+ if(frame)args.push(String(frame.width),String(frame.height));
+ const child=spawn(binary("python3"),args,{stdio:frame?["pipe","pipe","pipe",fd,frame.fd]:source.directFile?["pipe","pipe","pipe",fd]:["pipe","pipe","pipe"],env,shell:false});
+ const s={child,source,frame,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
+ if(frame)frame.owned=true;
  continuousDisc=s;
  const fail=()=>{if(continuousDisc===s)closeContinuousDisc();};
  child.once("error",fail);child.once("exit",fail);child.stdin.on("error",fail);child.stderr.resume();
@@ -3813,6 +3866,8 @@ function install(win,contents=win?.webContents) {
   ipcMain.handle("dk-codec:system-bluray-capabilities",(event,id)=>systemBlurayCapabilities(event,String(id)));
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-file-start",continuousFileStart);
+  ipcMain.handle("dk-codec:continuous-memory-start",continuousMemoryStart);
+  ipcMain.handle("dk-codec:continuous-memory-frame",continuousMemoryFrame);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
   ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});
   ipcMain.handle("dk-codec:dvd-vm",dvdVMCommand);
