@@ -6815,28 +6815,70 @@ async function exportLocalPlaylist(sources){
   }finally{localPlaylistExportBusy=false;}
 }
 
+// Desktop Open is a direct user selection, not a library scan.
+const externalVideoExtension=/\.(mp4|m4v|mov|qt|mkv|avi|webm|ogv|ts|mts|m2ts|mpeg|mpg|m2v|mxf|vob|wmv|asf|flv|f4v|3gp|3g2|dv|divx|rm|rmvb|mpv|nut|fli|flc|r3d|roq|flx|cdxl|anm|smk|bik|bk2|mve|vmd|str|viv|vivo|nsv|nuv|ivf|h263|h264|264|hevc|h265|265|vvc|h266|266|vc1|mjpeg|mjpg|m1v|pva|gxf|y4m|cpk|thp|wtv|dxa|xmv|4xm|amv|drc|dirac|vqa|ser|apng|h261|obu|av1|ogm|m2t|trp|tod|dvr-ms|mj2|mjp2|cine|mlv|dav|dhav|mvi|bfi|c93|rl2|rpl|sga|siff|yop|pmp|jv|mtv|cavs|vc2|mod|mxg|bmv|gdv|hnm|tmv|ipu)$/i;
+const externalAudioExtension=/\.(?:mp3|mp2|mp1|wav|wave|flac|ogg|oga|opus|m4a|m4b|aac|aif|aiff|aifc|alac|wma|mka|ape|wv|tta|tak|ac3|eac3|dts|dtshd|thd|truehd|au|snd|caf|w64|voc|amr|awb|spx|ra|loas|latm|s3m|xm|mod|it|dsf|dff|mid|midi)$/i;
+function externalMediaPath(arg,cwd){
+  if(typeof arg!=="string"||!arg||arg.startsWith("-")||arg.includes("\0"))return null;
+  try{
+    const target=/^file:\/\//i.test(arg)?fileURLToPath(arg):path.resolve(cwd||process.cwd(),arg);
+    return externalVideoExtension.test(target)||externalAudioExtension.test(target)?target:null;
+  }catch(_){return null;}
+}
+async function openExternalMedia(target){
+  getLibrarySources();
+  const id=native.fileIdentity(target);
+  try{
+    const opened=await native.openVideo(id,target);
+    return {row:{id,nativePath:target,filename:opened.name,size:opened.size,modified:opened.modified},opened};
+  }catch(_){
+    // Keep the catalogue scope unchanged. Grant only the exact selected
+    // regular file through the existing verified codec/read interface.
+    const real=await fs.promises.realpath(target);
+    const stat=await fs.promises.stat(real);
+    if(!stat.isFile())throw Error("Not a regular media file");
+    const name=path.basename(real),size=stat.size,modified=stat.mtimeMs;
+    const record={id:"restore:"+randomBytes(32).toString("hex"),path:real,name,size,modified,key:"file:"+name+":"+size+":"+modified};
+    verifiedRecord(record);restoreGrants.set(record.id,record);
+    return {row:{id:record.id,nativePath:real,filename:name,size,modified},opened:{url:pathToFileURL(real).href,name,nativePath:real,size,modified}};
+  }
+}
 async function openExternal(argv,cwd){
-  const entries=[],seen=new Set();
-  for(const arg of argv.slice(1)){
-    if(typeof arg!=="string"||arg.startsWith("-"))continue;
+  const entries=[],seen=new Set(),failures=[];
+  for(const arg of argv){
+    const target=externalMediaPath(arg,cwd);
+    if(!target||seen.has(target))continue;
+    seen.add(target);
     try{
-      const target=arg.startsWith("file://")?fileURLToPath(arg):path.resolve(cwd,arg);
-      const id=native.fileIdentity(target);
-      if(seen.has(id))continue;
-      const opened=await native.openVideo(id,target);
-      seen.add(id);
-      entries.push({row:{id,nativePath:target,filename:opened.name,
-        size:opened.size,modified:opened.modified},opened});
+      entries.push(await openExternalMedia(target));
       if(entries.length>=256)break;
-    }catch(_){/* Ignore non-media arguments and out-of-scope paths. */}
+    }catch(error){
+      failures.push(path.basename(target));
+      console.warn("DK Media Window external media open:",target,error.message);
+    }
   }
-  if(!entries.length||!home||home.isDestroyed())return false;
+  if(!home||home.isDestroyed())return false;
+  if(!entries.length){
+    if(failures.length)dialog.showErrorBox("DK Media Window","Could not open the selected media file: "+failures.join(", ").slice(0,500));
+    return false;
+  }
+  if(home.webContents.isLoadingMainFrame()){
+    const wc=home.webContents;
+    await new Promise(resolve=>{
+      const done=()=>{wc.removeListener("did-stop-loading",done);wc.removeListener("destroyed",done);resolve();};
+      wc.once("did-stop-loading",done);wc.once("destroyed",done);
+      if(wc.isDestroyed()||!wc.isLoadingMainFrame())done();
+    });
+  }
+  if(!home||home.isDestroyed())return false;
+  if(!activeProfile||profileChanging||profileLeaving){
+    if(profileDeferredExternal.length<16)profileDeferredExternal.push([argv,cwd]);
+    return false;
+  }
   externalSelections.push(...entries);
-  if(installedWindow()){
-    await openPlayer("pending",true);
-  }else{
-    await openPlayer("pending",true);
-  }
+  await openPlayer("pending",true);
+  // Re-notify after the entire view load, including fresh startup.
+  if(installedWindow())player.webContents.send("dk-library:external-ready");
   return true;
 }
 function enqueueExternal(argv,cwd){
@@ -6853,7 +6895,7 @@ function enqueueExternal(argv,cwd){
     }catch(error){console.warn("DVR magnet rejected:",String(error.message||error).slice(0,200));}
   }
   const remaining=argv.filter(arg=>typeof arg!=="string"||!/^magnet:/i.test(arg));
-  if(remaining.length>1){externalWork=externalWork.catch(()=>{}).then(()=>openExternal(remaining,cwd));void externalWork.catch(()=>{});}
+  if(remaining.some(arg=>externalMediaPath(arg,cwd))){externalWork=externalWork.catch(()=>{}).then(()=>openExternal(remaining,cwd));void externalWork.catch(error=>{console.error("DK Media Window external launch:",error);dialog.showErrorBox("DK Media Window","Could not open the selected media file: "+String(error.message||error).slice(0,300));});}
 }
 function install(originalWindow,originalPlayer){
   if(installed)return;
