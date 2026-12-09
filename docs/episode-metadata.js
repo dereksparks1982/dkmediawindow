@@ -620,6 +620,15 @@
        if(!excluded.has("Archive artwork")&&poster&&archive)return {title:archive.title,year:archive.year,details:archive.details,provider:"Archive artwork",credit:poster.credit,url:poster.url};
        return metadataOnly;
    }
+   // Exact numbered episode verification is independent of artwork and uses
+   // the resolved show edition rather than a raw release filename.
+   async function verifyEpisode(info){
+     if(!enabled()||!info?.series||!Number.isInteger(Number(info.season))||Number(info.season)<0||!Number.isInteger(Number(info.episode))||Number(info.episode)<1)return null;
+     const lookup={type:"episode",series:info.series,year:info.year||null,season:Number(info.season),episode:Number(info.episode),episodeTitle:info.episodeTitle||""};
+     const tv=await tvEpisode(lookup);
+     if(tv?.title)return {kind:"tv",title:lookup.series,series:lookup.series,year:lookup.year,season:lookup.season,episode:lookup.episode,episodeTitle:tv.title,episodeDetails:tv.details,provider:"TVmaze"};
+     return null;
+   }
    // Episode names can resolve even when artwork is unavailable.
    async function episodeTitle(filename){
      const info=parseFilename(filename);
@@ -700,7 +709,7 @@
    function clear(){
      seriesCache.clear();searchTV.clear();episodesTV.clear();searchTM.clear();searchApple.clear();searchCinema.clear();movieDetailCache.clear();
    }
-   return {find,series,searchSeries,episodeTitle,classifyMedia,clear};
+   return {find,series,searchSeries,episodeTitle,verifyEpisode,classifyMedia,clear};
  }
 
  // One catalogue-aware TV identity for Library, playback and metadata lookup.
