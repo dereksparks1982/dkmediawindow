@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld("DKCodecBridge",{
   continuousDiscProbe:()=>ipcRenderer.invoke("dk-codec:continuous-disc-probe"),
   systemBlurayCapabilities:id=>ipcRenderer.invoke("dk-codec:system-bluray-capabilities",String(id)),
   continuousDiscStart:(id,rect)=>ipcRenderer.invoke("dk-codec:continuous-disc-start",String(id),rect),
+  continuousFileStart:(file,rect)=>{const value=localPath(file);if(!value||typeof value==="object"&&value.kind!=="native")return Promise.reject(Error("Select a local video"));return ipcRenderer.invoke("dk-codec:continuous-file-start",value,rect);},
   continuousDiscControl:(id,action,value=null)=>ipcRenderer.invoke("dk-codec:continuous-disc-control",String(id),String(action),value),
   continuousDiscCancel:()=>ipcRenderer.invoke("dk-codec:continuous-disc-cancel"),
   dvdVM:(id,action,x=null,y=null)=>ipcRenderer.invoke("dk-codec:dvd-vm",String(id),{action:String(action),x,y}),

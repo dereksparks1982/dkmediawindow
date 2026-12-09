@@ -842,13 +842,41 @@ async function continuousDiscStart(event,id,rect){
  if(generation!==continuousDiscGeneration||!onlyWindow(event))throw Error("Continuous disc request cancelled");
  if(source.audioCD||source.legacyVideoCD||continuousDisc)throw Error("Select a DVD or Blu-ray video disc");
  verifyDVD(source);
+ return continuousSessionStart(event,source,rect);
+}
+// Native file route: only the selected regular EBML file, not a playlist,
+// network location or arbitrary VLC command. Pass the open descriptor to
+// LibVLC instead of asking it to reopen a renderer-controlled path.
+function openDirectMKV(file){
+ if(typeof file!=="string"||!(/\.(mkv|webm)$/i.test(file)))throw Error("Select a local MKV or WebM video");
+ const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+ try{
+  const stat=fs.fstatSync(fd),header=Buffer.alloc(4);
+  if(!stat.isFile()||fs.readSync(fd,header,0,4,0)!==4||header.readUInt32BE(0)!==0x1a45dfa3)throw Error("Selected file is not an EBML media container");
+  return fd;
+ }catch(error){fs.closeSync(fd);throw error;}
+}
+async function continuousFileStart(event,value,rect){
+ if(!onlyWindow(event)||!discRect(rect)||continuousDisc)throw Error("Invalid native file request");
+ if(!opticalX11Ready(process.platform,process.env))throw Error("Native file rendering currently requires Linux X11");
+ if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))throw Error("Private LibVLC runtime not packaged");
+ if(typeof value!=="string"&&value?.kind!=="native")throw Error("Select a local file");
+ const generation=++continuousDiscGeneration;
+ const file=await resolveSource(value,checkVideo);
+ if(generation!==continuousDiscGeneration||!onlyWindow(event)||continuousDisc)throw Error("Native file request cancelled");
+ const fd=openDirectMKV(file);
+ try{return continuousSessionStart(event,{directFile:true},rect,fd);}
+ finally{fs.closeSync(fd);}
+}
+async function continuousSessionStart(event,source,rect,fd=null){
  if(!windowRef||windowRef.isDestroyed())throw Error("Native application window unavailable");
  const xid=windowRef.getNativeWindowHandle().readUInt32LE(0);
  if(!xid)throw Error("Native application drawable unavailable");
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
  // Use the same isolated system library environment as preflight.
  const env=opticalRuntimeEnv();
- const child=spawn(binary("python3"),["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.bluray?"bluray":"dvdnav",source.path,String(xid)],{stdio:["pipe","pipe","pipe"],env,shell:false});
+ const args=["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),source.directFile?"file-fd":source.bluray?"bluray":"dvdnav",source.directFile?"3":source.path,String(xid)];
+ const child=spawn(binary("python3"),args,{stdio:source.directFile?["pipe","pipe","pipe",fd]:["pipe","pipe","pipe"],env,shell:false});
  const s={child,source,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
  continuousDisc=s;
  const fail=()=>{if(continuousDisc===s)closeContinuousDisc();};
@@ -921,7 +949,8 @@ async function continuousDiscControl(event,id,action,value){
  const s=continuousDisc;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id)return null;
  if(action==="close"){closeContinuousDisc();return null;}
- verifyDVD(s.source);
+ if(!s.source.directFile)verifyDVD(s.source);
+ else if(["activate","up","down","left","right","popup","title"].includes(action))throw Error("Disc menu navigation is not available for local files");
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
  if(action==="jump"&&[-60,-10,10,60].includes(value))return discRPC(s,{action,value});
  if(["loop-a","loop-b","loop-clear","pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
@@ -3762,6 +3791,7 @@ function install(win,contents=win?.webContents) {
   ipcMain.handle("dk-codec:continuous-disc-probe",continuousDiscProbe);
   ipcMain.handle("dk-codec:system-bluray-capabilities",(event,id)=>systemBlurayCapabilities(event,String(id)));
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
+  ipcMain.handle("dk-codec:continuous-file-start",continuousFileStart);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);
   ipcMain.handle("dk-codec:continuous-disc-cancel",event=>{if(onlyWindow(event)&&(!continuousDisc||continuousDisc.owner===event.sender))closeContinuousDisc();return true;});
   ipcMain.handle("dk-codec:dvd-vm",dvdVMCommand);

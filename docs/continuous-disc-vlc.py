@@ -6,6 +6,7 @@ import ctypes as C
 import json
 import math
 import os
+import stat
 from pathlib import Path
 import sys
 import time
@@ -308,7 +309,14 @@ def main():
     surface = instance = player = media = None
     try:
         kind, source, xid = sys.argv[1:4]
-        if kind not in ("dvdnav", "bluray") or not os.path.isabs(source):
+        direct = kind == "file-fd"
+        if direct:
+            if source != "3" or not stat.S_ISREG(os.fstat(3).st_mode):
+                raise RuntimeError("Invalid inherited media descriptor")
+            root = Path(__file__).resolve().parents[1] / "vlc-runtime"
+            if Path(os.environ.get("PYTHON_VLC_LIB_PATH", "/")).resolve() != root.resolve() / "lib/libvlc.so.5":
+                raise RuntimeError("Direct file playback requires private LibVLC")
+        elif kind not in ("dvdnav", "bluray") or not os.path.isabs(source):
             raise RuntimeError("Invalid optical source")
         surface = Surface(int(xid))
         vlc, _ = load_vlc()
@@ -316,15 +324,15 @@ def main():
         player = instance.media_player_new()
         if not player:
             raise RuntimeError("Cannot create LibVLC player")
-        media = instance.media_new_location(kind+"://"+quote(source, safe="/"))
+        media = instance.media_new_fd(3) if direct else instance.media_new_location(kind+"://"+quote(source, safe="/"))
         if not media:
             raise RuntimeError("Cannot open optical source")
         if kind == "bluray":
             media.add_option(":bluray-menu")
         player.set_media(media)
         player.set_xwindow(surface.window)
-        player.video_set_mouse_input(True)
-        player.video_set_key_input(True)
+        player.video_set_mouse_input(not direct)
+        player.video_set_key_input(not direct)
         started = False
         loop_a = loop_b = loop_title = None
         loop_pending = None
@@ -354,6 +362,8 @@ def main():
                 cmd = json.loads(line)
                 action = cmd.get("action")
                 extra = {}
+                if direct and action in ("activate", "up", "down", "left", "right", "popup", "title"):
+                    raise RuntimeError("Disc menu navigation is unavailable for files")
                 if action == "close":
                     break
                 if action == "start":
@@ -367,7 +377,7 @@ def main():
                     raise RuntimeError("Start optical playback first")
                 elif action == "status":
                     surface.place(cmd.get("rect"))
-                    if loop_a is not None and (player.get_title() != loop_title or (player.get_state() in (vlc.State.Playing, vlc.State.Paused) and not player.is_seekable())):
+                    if loop_a is not None and ((not direct and player.get_title() != loop_title) or (player.get_state() in (vlc.State.Playing, vlc.State.Paused) and not player.is_seekable())):
                         loop_a = loop_b = loop_title = loop_pending = None
                         loop_note = "Repeat cleared after disc navigation"
                     if loop_b is not None and player.get_state() == vlc.State.Playing:
@@ -386,7 +396,7 @@ def main():
                         loop_a = loop_b = loop_title = loop_pending = None
                         loop_note = ""
                     else:
-                        now, length, title = player.get_time(), player.get_length(), player.get_title()
+                        now, length, title = player.get_time(), player.get_length(), 0 if direct else player.get_title()
                         if player.get_state() not in (vlc.State.Playing, vlc.State.Paused) or not player.is_seekable() or title < 0 or not 0 <= now < min(length, 86400000):
                             raise RuntimeError("Repeat markers require a seekable disc title")
                         if action == "loop-a":
