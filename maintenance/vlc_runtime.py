@@ -32,6 +32,18 @@ def inspect_runtime(root):
     files = manifest.get("files")
     if not isinstance(files, dict) or not files:
         raise RuntimeError("Missing private runtime file inventory")
+    if manifest.get("schema") != 2:
+        raise RuntimeError("Private VLC requires a reviewed schema-2 import manifest")
+    if manifest.get("architecture") not in ("amd64", "arm64") or not isinstance(manifest.get("reviewReference"), str) or not manifest["reviewReference"].strip():
+        raise RuntimeError("Missing architecture or redistribution review")
+    allowed = manifest.get("allowedHostLibraries")
+    if not isinstance(allowed, dict) or any(
+        not re.fullmatch(r"[A-Za-z0-9_+.-]+\.so(?:\.[A-Za-z0-9_.-]+)?", name)
+        or name.startswith(("libvlc.so", "libvlccore.so"))
+        or not isinstance(reason, str) or not reason.strip()
+        for name, reason in allowed.items()
+    ):
+        raise RuntimeError("Invalid reviewed host library exceptions")
     actual = set()
     for p in root.rglob("*"):
         if p.is_symlink():
@@ -58,7 +70,18 @@ def inspect_runtime(root):
                 raise RuntimeError("Missing component licence/source: " + name)
             if "GPL" in entry["license"].upper().replace("LGPL", "") and not entry.get("reviewReference"):
                 raise RuntimeError("GPL component requires specific recorded review: " + name)
+            for key, prefix in (("licenseFile", "licenses/"), ("sourceFile", "source/")):
+                evidence = entry.get(key)
+                if not isinstance(evidence, str) or not evidence.startswith(prefix) or evidence not in actual:
+                    raise RuntimeError("Missing retained review material: " + name + " " + key)
+            with p.open("rb") as stream:
+                header = stream.read(20)
+            expected_machine = {"amd64": 62, "arm64": 183}[manifest["architecture"]]
+            if len(header) != 20 or header[4:6] != b"\x02\x01" or int.from_bytes(header[18:20], "little") != expected_machine:
+                raise RuntimeError("Wrong ELF architecture: " + name)
             elf.append(p)
+    if not all(root / name in elf for name in required):
+        raise RuntimeError("Required LibVLC core is not a native ELF")
     return manifest, elf
 
 def private_env(app, base=None):
@@ -108,13 +131,42 @@ def verify_runtime(app, base=None):
     app = Path(app).resolve()
     manifest, elf = inspect_runtime(app / "vlc-runtime")
     env = private_env(app, base)
-    # Inspect every ELF, not just the core. Host ABI and driver libraries
-    # may be present on a supported Linux system; missing dependencies fail.
+    # Every resolved linked library must be private, already bundled in the
+    # standalone app, or individually reviewed as part of the host ABI.
+    # A working system VLC or unreviewed host codec cannot satisfy this gate.
+    private = app / "vlc-runtime"
+    bundled = app / "lib"
+    host_dependencies = {}
+    architecture = {"x86_64": "amd64", "aarch64": "arm64"}.get(os.uname().machine)
+    if manifest["architecture"] != architecture:
+        raise RuntimeError("Private VLC architecture does not match target host")
     for file in elf:
         result = subprocess.run(["ldd", str(file)], env=env, capture_output=True,
                                 text=True, timeout=20)
         if result.returncode != 0 or "not found" in result.stdout or "not found" in result.stderr:
             raise RuntimeError("Unresolved VLC dependency: " + str(file))
+        for line in result.stdout.splitlines():
+            match = re.match(r"\s*(\S+)\s+=>\s+(/\S+)\s+\(", line)
+            if match:
+                soname, location = match.groups()
+            else:
+                direct = re.match(r"\s*(/\S+)\s+\(", line)
+                if not direct:
+                    if "=>" in line:
+                        raise RuntimeError("Unrecognised dependency resolution: " + line.strip())
+                    continue
+                location = direct.group(1)
+                soname = Path(location).name
+            resolved = Path(location).resolve(strict=True)
+            if resolved.is_relative_to(private):
+                continue
+            if soname.startswith(("libvlc.so", "libvlccore.so")) or resolved.name.endswith("_plugin.so"):
+                raise RuntimeError("Non-private VLC module: " + str(resolved))
+            if resolved.is_relative_to(bundled):
+                continue
+            if soname not in manifest["allowedHostLibraries"]:
+                raise RuntimeError("Unreviewed host dependency: " + soname + " (" + str(resolved) + ")")
+            host_dependencies[soname] = str(resolved)
     # Exercise independent demuxers and codecs through the same FD input
     # used by direct native playback. Never silently skip a declared fixture.
     fixtures = (
@@ -165,5 +217,6 @@ def verify_runtime(app, base=None):
         memory = json.loads(result.stdout)
         if not memory.get("ok") or memory.get("result", {}).get("distinctMemoryFrames", 0) < 3:
             raise RuntimeError("Private VLC memory rendering failed: " + str(memory.get("error")))
-        return {**results["matroska"], "formats": results, "memory": memory["result"]}
+        return {**results["matroska"], "formats": results, "memory": memory["result"],
+                "reviewedHostDependencies": host_dependencies}
 
