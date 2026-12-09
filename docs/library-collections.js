@@ -5,17 +5,17 @@ if(!window.DKLibraryBridge?.internalPages)return;
 if(window.DKLibraryBridge?.internalPages&&!window.DKProfile)return;
 const key=(window.DKProfile?.key("dk-kinehall.library.watchlist.v1")||"dk-kinehall.library.watchlist.v1"),norm=s=>String(s??"").normalize("NFKC").trim().toLocaleLowerCase();
 const words=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()):[];
-let saved=new Set(),versionIds=new Map();
+let saved=new Set(),versionIds=new Map(),tvResolver=null,tvFavoriteAliases=new Map();
 function setVersionGroups(groups){versionIds=new Map();for(const g of groups||[]){const ids=g.filter(r=>r.kind==="movie").map(r=>r.id);for(const id of ids)versionIds.set(id,ids);}}
-const favoriteKeys=(row,scope)=>row.kind==="movie"?(versionIds.get(row.id)||[row.id]).map(x=>"movie:"+x):[id(row,scope)];
+const favoriteKeys=(row,scope)=>row.kind==="movie"?(versionIds.get(row.id)||[row.id]).map(x=>"movie:"+x):scope==="episode"?[id(row,scope)]:[...new Set([seriesId(row),...(tvFavoriteAliases.get(seriesId(row))||[])])];
 function reloadFavorites(){try{const v=JSON.parse(localStorage.getItem(key)||"[]");if(Array.isArray(v))saved=new Set(v.filter(x=>typeof x==="string"));}catch(_){}}
 reloadFavorites();
-const seriesId=r=>"series:"+norm(r.series||r.title);
+const seriesId=r=>"series:"+(tvResolver?.resolve(r).key||norm(r.series||r.title));
 const id=(r,scope)=>r.kind==="tv"?(scope==="episode"?"episode:"+r.id:seriesId(r)):"movie:"+r.id;
 function toggle(row,scope){
  if(!row?.id)return false;
  reloadFavorites();const keys=favoriteKeys(row,scope),next=new Set(saved);
- if(keys.some(k=>next.has(k)))for(const k of keys)next.delete(k);else for(const k of keys)next.add(k);
+ if(keys.some(k=>next.has(k)))for(const k of keys)next.delete(k);else if(row.kind==="tv"&&scope!=="episode")next.add(seriesId(row));else for(const k of keys)next.add(k);
  try{localStorage.setItem(key,JSON.stringify([...next]));saved=next;window.dispatchEvent(new Event("dk-favorites-changed"));return true;}catch(_){return false;}
 }
 const has=(row,scope)=>favoriteKeys(row,scope).some(k=>saved.has(k));
@@ -63,6 +63,13 @@ const canonicalName=value=>{
 };
 function displayName(name){return document.documentElement.lang==="ru"?franchiseRows.find(([en])=>canonicalName(name)===en)?.[1]||name:name;}
 function rebuildLocal(rows){
+ tvResolver=window.DKMediaMetadata?.createSeriesResolver?.(rows)||null;tvFavoriteAliases=new Map();
+ if(tvResolver)for(const row of rows||[]){
+   if(row.kind!=="tv"||row.userHidden||row.scopeExcluded||row.resetArchived)continue;
+   const key=seriesId(row),edition=tvResolver.resolve(row),legacy="series:"+norm(row.series||row.title);
+   if(!tvFavoriteAliases.has(key))tvFavoriteAliases.set(key,new Set());
+   if(edition.key===tvResolver.alias(edition.base)||tvResolver.raw(row).key===edition.key)tvFavoriteAliases.get(key).add(legacy);
+ }
  const result=new Map();
  const add=(name,id)=>{name=canonicalName(name);if(!name)return;const key=norm(name);if(!result.has(key))result.set(key,{name,members:[]});result.get(key).members.push(id);};
  for(const row of rows||[]){
