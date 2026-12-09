@@ -1,0 +1,26 @@
+/* Scoped only to the Studio location workspace and its Today-linked dialog. */
+#dkStudio[data-studio-section="locations"] .dk-studio-layout{display:flex!important}
+#dkStudio[data-studio-section="locations"] .dk-studio-work{flex:1;min-height:0;overflow:auto}
+.dk-production-header{margin:0 0 12px}
+.dk-production-header h3,.dk-production-panel h4{margin:0 0 8px;color:white}
+.dk-production-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dk-production-panel{min-width:0;background:#181818;color:#eee;padding:14px;border:1px solid #666;border-radius:6px;display:flex;flex-direction:column;gap:8px}
+.dk-production-list{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
+.dk-production-list button{white-space:normal;text-align:left}
+.dk-production-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dk-production-field{display:flex;flex-direction:column;min-width:0;gap:4px;color:#eee;font-size:13px}
+.dk-production-field :is(input,select,textarea),.dk-production-panel>input{width:100%;min-width:0;box-sizing:border-box;min-height:42px;background:#111;color:#fff;border:1px solid #777;border-radius:4px;padding:7px}
+.dk-production-field textarea{min-height:72px;resize:vertical}
+.dk-production-field:has(textarea){grid-column:1/-1}
+.dk-production-form>button{grid-column:1/-1}
+.dk-production-panel button{min-height:42px;padding:6px 12px;background:linear-gradient(#454545,#191919)!important;color:white!important;border:1px solid #777!important;border-radius:5px}
+.dk-production-panel button[aria-pressed="true"]{border:2px solid #fff!important;background:#555!important}
+.dk-production-weather{margin-top:12px}
+.dk-production-results p{margin:4px 0;overflow-wrap:anywhere}
+.dk-production-warning,.dk-production-status{color:#ffd17c!important;overflow-wrap:anywhere}
+.dk-production-attachment{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dk-production-attachment :is(img,video){max-width:100%;width:100%;max-height:360px;object-fit:contain;background:black}
+#dkProductionDialog{width:min(1250px,95vw);max-height:92vh;overflow:auto;background:#111;color:white;border:1px solid #777;padding:0}
+#dkProductionDialog::backdrop{background:#000b}
+.dk-production-dialog-content{padding:12px}
+@media(max-width:850px){.dk-production-grid,.dk-production-form{grid-template-columns:1fr}}

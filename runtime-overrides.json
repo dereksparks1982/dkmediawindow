@@ -25,6 +25,8 @@
     "docs/studio-tools/image-compressor.html",
     "docs/today.js",
     "docs/today.css",
-    "docs/assets/today-glass.svg"
+    "docs/assets/today-glass.svg",
+    "docs/production-locations.js",
+    "docs/production-locations.css"
   ]
 }
