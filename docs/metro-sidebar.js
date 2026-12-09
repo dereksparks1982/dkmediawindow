@@ -56,6 +56,45 @@ function createTileEditor({get,set,begin,delta,snapshot,move,beforeFinish=()=>{}
  function bind(node,tile){node.addEventListener("pointerdown",e=>start(e,tile,node));node.addEventListener("pointermove",motion);node.addEventListener("pointerup",e=>end(e));node.addEventListener("pointercancel",e=>end(e,true));node.addEventListener("lostpointercapture",e=>end(e,true));}
  return {bind,end,highlight};
 }
+// Sidebar insertion only: stable reading order, fixed locked tiles, unchanged sizes.
+function sidebarInsertionPlan(tiles,initial,id,targetId,cols){
+ const original=[...initial].sort((a,b)=>a[1].y-b[1].y||a[1].x-b[1].x).map(([id])=>id);
+ const locked=new Set(tiles.filter(t=>t.locked).map(t=>t.id));
+ const ordered=original.filter(id=>!locked.has(id));
+ const from=ordered.indexOf(id),to=ordered.indexOf(targetId);
+ if(from<0||to<0)return null;
+ if(from===to)return {positions:new Map(initial),changed:false};
+ const next=ordered.slice();next.splice(from,1);next.splice(to,0,id);
+ const first=Math.min(from,to),last=Math.max(from,to),out=new Map();
+ const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const free=r=>r.x>=0&&r.x+r.w<=cols&&r.y>=0&&r.y<=200&&![...out.values()].some(p=>overlap(r,p));
+ for(const tid of original)if(locked.has(tid))out.set(tid,{...initial.get(tid)});
+ for(const tid of next.slice(0,first))out.set(tid,{...initial.get(tid)});
+ const anchor=initial.get(ordered[first]);let cursor=anchor.y*cols+anchor.x;
+ for(let i=first;i<next.length;i++){
+  const tid=next[i],r=initial.get(tid);let chosen=null;
+  // Leave the unaffected suffix where it was whenever the new order permits.
+  if(i>last&&r.y*cols+r.x>=cursor&&free(r))chosen={...r};
+  else for(let pos=cursor;pos<=200*cols+cols-1;pos++){
+   const candidate={x:pos%cols,y:Math.floor(pos/cols),w:r.w,h:r.h};
+   if(free(candidate)){chosen=candidate;break;}
+  }
+  if(!chosen)return null;
+  out.set(tid,chosen);cursor=chosen.y*cols+chosen.x+chosen.w;
+ }
+ return {positions:out,changed:true};
+}
+function sidebarInsertionTarget(initial,tiles,x,y){
+ const unlocked=new Set(tiles.filter(t=>!t.locked).map(t=>t.id));
+ let best=null,distance=Infinity,centre=Infinity;
+ for(const [id,r] of initial){
+  if(!unlocked.has(id))continue;
+  const dx=Math.max(r.x-x,0,x-r.x-r.w),dy=Math.max(r.y-y,0,y-r.y-r.h);
+  const d=dx*dx+dy*dy,c=(x-r.x-r.w/2)**2+(y-r.y-r.h/2)**2;
+  if(d<distance||d===distance&&c<centre){best=id;distance=d;centre=c;}
+ }
+ return best;
+}
 function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  if(!shell||!side||!nav||!bottom||typeof pack!=="function"||side.dataset.sidebarInstalled)return;
  side.dataset.sidebarInstalled="true";
@@ -80,7 +119,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(!on||!wrap.clientWidth)return;
   if(!drag){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;cols=Math.max(4,Math.min(12,Math.floor(wrap.clientWidth*zoom/44)));step=(wrap.clientWidth+3)/cols;rowStep=step;}
   wrap.style.setProperty("--sidebar-cols",String(cols));wrap.style.setProperty("--sidebar-cell",Math.max(20,rowStep-3)+"px");
-  rects=preview?.positions||pack(layout.tiles.map(t=>({...t,w:t.w||cols})),cols,layout.priority);
+  rects=preview?.positions||drag?.insertPlan?.positions||pack(layout.tiles.map(t=>({...t,w:t.w||cols})),cols,layout.priority);
   for(const t of layout.tiles){const b=byId.get(t.id),p=rects.get(t.id);if(!p)continue;b.style.gridColumn=(p.x+1)+" / span "+p.w;b.style.gridRow=(p.y+1)+" / span "+p.h;b.dataset.sidebarCompact=String(p.w===1&&p.h===1);b.dataset.sidebarTall=String(p.h>1);b.dataset.sidebarLocked=String(layout.locked||t.locked);
    if(t.color){b.style.setProperty("--dk-sidebar-tile-color",t.color);const rgb=[1,3,5].map(i=>parseInt(t.color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);b.style.setProperty("--dk-sidebar-tile-ink",.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?"#181818":"#fff");}else{b.style.removeProperty("--dk-sidebar-tile-color");b.style.removeProperty("--dk-sidebar-tile-ink");}
   }
@@ -177,15 +216,21 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(y>=bottom&&y<viewport.bottom-Math.min(72,(viewport.bottom-viewport.top)/3))return null;
   return {x,y:Math.max(top+1,Math.min(bottom-1,y))};
  }
- function sidebarDrop(d,x,y){
-  const point=gridDropPoint(x,y,sidebarViewport(),wrap.getBoundingClientRect());
-  const hit=point?document.elementFromPoint(point.x,point.y):null,button=hit?.closest("button");
-  const targetNode=button&&button!==d.b&&byId.get(button.id)===button?button:null;
-  return {point,hit,target:targetNode?tile(targetNode.id):null,targetNode};
- }
- function sidebarDropTarget(d,x,y){
-  const {target,targetNode}=sidebarDrop(d,x,y);
-  return target&&!target.locked?targetNode:null;
+ function previewInsertion(d,x,y,animate=true){
+  const viewport=sidebarViewport(),grid=wrap.getBoundingClientRect();
+  const point=gridDropPoint(x,y,viewport,grid);
+  if(!point)return false;
+  // Hit-test immutable starting slots, not moving/animated DOM nodes.
+  // This avoids oscillation after a neighbour moves out of the pointer's way.
+  const target=sidebarInsertionTarget(d.initial,layout.tiles,(point.x-grid.left)/viewport.zoom/step,(point.y-grid.top)/viewport.zoom/rowStep);
+  if(target===d.insertTarget)return !!d.insertPlan;
+  const plan=sidebarInsertionPlan(layout.tiles,d.initial,d.t.id,target,cols);
+  if(!plan)return false;
+  const before=new Map(buttons.filter(b=>b!==d.b).map(b=>[b.id,b.getBoundingClientRect()]));
+  d.insertTarget=target;d.insertPlan=plan;
+  draw(plan);
+  if(animate)window.DKExperimental?.animateTilePositions(byId,before);
+  return true;
  }
  function edgeSpeed(pointer){
   const viewport=sidebarViewport();
@@ -206,7 +251,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   const before=side.scrollTop;
   if(whole)side.scrollTop=Math.max(0,Math.min(side.scrollHeight-side.clientHeight,before+whole));
   // Re-evaluate the target below a stationary pointer after the content moves.
-  if(side.scrollTop!==before)editor.highlight(d,sidebarDropTarget(d,p.x,p.y));
+  if(side.scrollTop!==before)previewInsertion(d,p.x,p.y);
   if(edgeSpeed(p))edgeFrame=requestAnimationFrame(edgeTick);else edgeStop();
  }
  function edgeMove(e){
@@ -219,19 +264,28 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   get:()=>drag,set:d=>{drag=d;},snapshot,suppress:until=>{suppress=until;},host:()=>document.body,draggingClass:"dk-sidebar-dragging",floatingClass:"dk-sidebar-floating",strip:"video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite",
   begin:(e,id,b)=>{if(!active()||layout.locked||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return null;const t=tile(id),p=rects.get(id);if(!p||!t||t.locked)return null;return {b,t,p,scroll:side.scrollTop,resize:!!e.target.closest(".dk-sidebar-tile-grip"),old:{...t},priority:layout.priority,initial:new Map(rects)};},
   delta:(d,e)=>{const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/zoom,dy:(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll};},
-  move:(d,e,{dx,dy},highlight)=>{if(!d.resize){highlight(d,sidebarDropTarget(d,e.clientX,e.clientY));edgeMove(e);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
-  beforeFinish:(d,e,cancel)=>{edgeStop();lastDragPoint=null;if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const {point,hit,target}=!cancel&&!d.resize&&e?sidebarDrop(d,e.clientX,e.clientY):{};return {point,hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
-  finish:(d,e,cancel,{point,hit,target,before})=>{
-   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&(!point||!wrap.contains(hit))){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
+  move:(d,e,{dx,dy},highlight)=>{if(!d.resize){if(d.scrollAnchor===undefined){d.scrollAnchor=side.style.overflowAnchor;side.style.overflowAnchor="none";}previewInsertion(d,e.clientX,e.clientY);edgeMove(e);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
+  beforeFinish:(d,e,cancel)=>{
+   edgeStop();lastDragPoint=null;
+   if(d.scrollAnchor!==undefined)side.style.overflowAnchor=d.scrollAnchor;
+   if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}
+   const valid=!cancel&&!d.resize&&d.moved&&e?previewInsertion(d,e.clientX,e.clientY,false):false;
+   return {valid,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};
+  },
+  finish:(d,e,cancel,{valid,before})=>{
+   if(cancel||d.resize&&!d.plan||!d.resize&&(!valid||!d.insertPlan?.changed)){
+    Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;
+   }
    if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
-   for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((point.x-bounds.left-(d.startX-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((point.y-bounds.top-(d.startY-d.bounds.top))/zoom/rowStep),0,bottom,0);}
-   layout.priority=d.t.id;draw();for(const item of layout.tiles){const p=rects.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}layout.priority=null;save();window.DKExperimental?.animateTilePositions(byId,before);
+   // Commit the exact layout shown during the drag. No tile swapping.
+   for(const item of layout.tiles){const p=d.insertPlan.positions.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}
+   layout.priority=null;draw();save();window.DKExperimental?.animateTilePositions(byId,before);
   }
  });
  // Wheel scrolling and scrollbar movement must update the same drop target.
  side.addEventListener("scroll",()=>{
   const d=drag,p=lastDragPoint;
-  if(d?.moved&&!d.resize&&p)editor.highlight(d,sidebarDropTarget(d,p.x,p.y));
+  if(d?.moved&&!d.resize&&p)previewInsertion(d,p.x,p.y);
  },{passive:true});
  side.addEventListener("wheel",e=>{
   if(!drag?.moved||drag.resize||!active()||!e.deltaY||e.ctrlKey)return;
