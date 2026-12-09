@@ -8210,13 +8210,20 @@ function install(originalWindow,originalPlayer){
     if(result)home.webContents.send("dk-library:open-tuned-guide",{kind:target.kind,value:target.value,name:target.name||"",radio,preserveRadio:radio&&preserveRadio===true});
     return result;
   });
-  ipcMain.handle("dk-library:show-home",(event,category)=>{
+  ipcMain.handle("dk-library:show-home",async(event,category)=>{
     if(!home||home.isDestroyed())return false;
     // A request from the video player may focus the existing library.
     if(!onlyPlayer(event)&&!allowed(event))return false;
     if(home.isFullScreen())home.setFullScreen(false);
     const showTarget=typeof category==="string"&&/^(show|season):([^\x00-\x1f]{1,300})$/.exec(category);
-    if(showTarget){const result=showPage("library");if(result)home.webContents.send("dk-library:restore-navigation",{goToMediaId:showTarget[2],goToSeason:showTarget[1]==="season"});return result;}
+    if(showTarget){
+      // Do not reveal the old Windows route while an asynchronous episode jump is pending.
+      try{
+        const route=await home.webContents.executeJavaScript("window.DKOpenPlayerEpisodeRoute?.("+JSON.stringify(showTarget[2])+","+(showTarget[1]==="season")+") || null");
+        if(!route||route.mode!=="tv"||route.homePage!==null||!route.series||!recordLibraryView(route))return false;
+        return showPage("library");
+      }catch(error){console.warn("[DK Media Window] Episode navigation failed:",error.message);return false;}
+    }
     if(category==="radio"){libraryView={...libraryView,homePage:null,series:null,season:null,collectionBrowseId:null,live:false,radio:true,dvr:false};const result=showPage("library");if(result)home.webContents.send("dk-library:open-tuned-guide",{radio:true,preserveRadio:true});return result;}
     if(category==="start"||category==="home"){
       libraryView={...libraryView,homePage:category,series:null,season:null,collectionBrowseId:null,live:false,radio:false,dvr:false,scroll:0,mainScroll:0,homeScroll:0};
