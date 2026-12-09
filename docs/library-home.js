@@ -1377,7 +1377,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
   stage(2,"Matching title and querying providers");
-  const jellyfin=series&&row.kind==="tv"?null:await jellyfinArtwork(row,id,series,force,isCancelled);
+  const jellyfin=await jellyfinArtwork(row,id,series,force,isCancelled);
   if(jellyfin||isCancelled())return jellyfin||cache?.blob||null;
   const latest=await store.item(row.id);
   // An IMDb-confirmed manual identity must not prevent safe same-ID metadata/artwork retries.
@@ -1429,12 +1429,12 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   networkArtworkCount++;
   try{
     const excluded=[];
-    for(let attempt=0;attempt<(row.kind==="movie"?4:1)&&!isCancelled();attempt++){
-    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
+    for(let attempt=0;attempt<(row.kind==="movie"?4:series&&row.kind==="tv"?2:1)&&!isCancelled();attempt++){
+    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined,provider:attempt===1?"TVmaze":undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
     if(isCancelled())return cache?.blob||null;
     if(series&&row.kind==="tv"&&result?.title)await store.saveHierarchyMetadata(id,{title:result.title,year:result.year,details:result.details,provider:result.provider,providerIds:result.providerIds});
     if(result?.provider)excluded.push(result.provider);
-    else if(!result)break;
+    else if(!result){if(series&&row.kind==="tv"&&attempt===0)continue;break;}
     // Episode cards use episode stills; the series grid uses series art.
     const url=row.kind==="tv"&&series?
       (nativeBridge?(result?.seriesUrl||result?.fallbackUrl):(result?.fallbackUrl||result?.url)):result?.url;
@@ -1445,7 +1445,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
         .catch(()=>{});
     }
     if(row.kind==="movie"&&result?.title&&(!movieResult||!movieResult.details?.description))await saveMovieResult(row,result);
-    if(!url||!/^https:\/\//.test(url)){if(result?.provider&&row.kind==="movie")continue;return cache?.blob||null;}
+    if(!url||!/^https:\/\//.test(url)){if(row.kind==="movie"||series&&row.kind==="tv")continue;return cache?.blob||null;}
     if(cache?.manual)return cache.blob;
     if(isCancelled())return cache?.blob||null;
     stage(3,"Downloading and validating artwork");
@@ -1554,7 +1554,36 @@ async function findNextScene(row,id){
  return null;
 }
 
-async function pumpArtwork(){
+async // Retry unresolved visible posters after transient provider/network failures.
+const visibleArtworkRetries=new Map();
+let visibleArtworkRetryTimer=null;
+function queueVisibleArtworkRetry(id,views){
+  if(!nativeBridge||!id||!views.some(validArtworkTask))return;
+  const previous=visibleArtworkRetries.get(id);
+  const attempts=(previous?.attempts||0)+1;
+  if(attempts>4)return;
+  visibleArtworkRetries.set(id,{attempts,next:Date.now()+Math.min(600000,120000*Math.pow(2,attempts-1))});
+  if(!visibleArtworkRetryTimer)visibleArtworkRetryTimer=setInterval(retryVisibleArtwork,30000);
+}
+function retryVisibleArtwork(){
+  if(window.DKLibraryPlaybackPriority||document.hidden||!navigator.onLine)return;
+  const now=Date.now();
+  for(const [id,state] of visibleArtworkRetries){
+    if(state.next>now)continue;
+    const boxes=Array.from(document.querySelectorAll(".library-poster[data-dk-art-id]")).filter(box=>box.dataset.dkArtId===id&&!box.querySelector("img")&&box.dkArtworkTask&&validArtworkTask(box.dkArtworkTask)&&artworkTaskDistance(box.dkArtworkTask)<innerHeight);
+    if(!boxes.length){visibleArtworkRetries.delete(id);continue;}
+    if(activeArtwork.has(id))continue;
+    state.next=Infinity;
+    artAttempted.delete(id);
+    jfChecked.delete(id);
+    posterDiskMisses.delete(id);
+    for(const box of boxes){const task=box.dkArtworkTask;if(!imageQueue.includes(task))imageQueue.push(task);}
+  }
+  if(!visibleArtworkRetries.size){clearInterval(visibleArtworkRetryTimer);visibleArtworkRetryTimer=null;}
+  pumpArtwork();
+}
+window.addEventListener("online",()=>{for(const state of visibleArtworkRetries.values())state.next=0;retryVisibleArtwork();});
+function pumpArtwork(){
   if(window.DKLibraryPlaybackPriority)return;
   // Prioritize visible misses rather than filling the network slots with
   // speculative lookups far down a page. Cache reads are independent.
@@ -1584,13 +1613,14 @@ async function pumpArtwork(){
     (async()=>{
       try{
         const blob=recentArtwork(task.id)||(task.scene?await findNextScene(task.row,task.id):await findArtwork(task.row,task.id,task.series));
-        if(!blob)return;
+        if(!blob){queueVisibleArtworkRetry(task.id,request.views);return;}
+        visibleArtworkRetries.delete(task.id);
         rememberArtwork(task.id,blob);request.blob=blob;
         for(const view of request.views)displayArtwork(view,blob);
         request.views.length=0;
         // Descriptive metadata must never occupy a poster loading slot.
         if(validArtworkTask(task))queueCachedDetails(task);
-      }catch(_){}
+      }catch(_){queueVisibleArtworkRetry(task.id,request.views);}
       finally{
         activeArtwork.delete(task.id);
         artworkBusy--;
