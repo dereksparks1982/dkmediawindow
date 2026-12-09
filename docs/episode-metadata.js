@@ -702,5 +702,46 @@
    }
    return {find,series,searchSeries,episodeTitle,classifyMedia,clear};
  }
- return {normalize,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
+
+ // One catalogue-aware TV identity for Library, playback and metadata lookup.
+ // Undated episodes may join the sole evidenced edition; conflicting editions
+ // remain separate. Never strip spin-off words or invent a release year.
+ function seriesEdition(row){
+   const raw=String(row?.series||row?.title||"").trim();
+   const parts=String(row?.relative||row?.nativePath||"").split(/[\\/]/).slice(0,-1);
+   const parsed=parseFilename(row?.filename||"");
+   const suffix=v=>{const m=/[\s._-]+[([]?((?:19|20)\d{2})[)\]]?$/.exec(String(v||"").trim());return m?Number(m[1]):0;};
+   const strip=v=>String(v||"").replace(/[\s._-]+[([]?(?:19|20)\d{2}[)\]]?$/,"").trim();
+   const title=strip(raw)||raw,base=normalize(title);
+   const folder=parts.map(v=>v.replace(/[._]+/g," ")).find(v=>suffix(v)&&normalize(strip(v))===base);
+   const year=Number(row?.manualFields?.year&&row?.year)||suffix(raw)||suffix(folder)||Number(parsed?.type==="episode"&&normalize(parsed.series)===base&&parsed.year)||Number(row?.year)||0;
+   const provider=String(row?.manualMatch?.providerIds?.Tvmaze||"");
+   const y=year>=1900&&year<=2099?year:0,p=/^\d+$/.test(provider)?provider:"";
+   const label=title+(y?" ("+y+")":p?" [TVmaze "+p+"]":"");
+   return {title,base,year:y,provider:p,label,key:normalize(label)};
+ }
+ function createSeriesResolver(rows){
+   const evidence=new Map(),cache=new WeakMap();
+   const raw=row=>{if(!row||typeof row!=="object")return seriesEdition(row);let e=cache.get(row);if(!e){e=seriesEdition(row);cache.set(row,e);}return e;};
+   for(const row of rows||[]){
+     if(row?.kind!=="tv"||row.userHidden||row.scopeExcluded||row.resetArchived)continue;
+     const e=raw(row);if(!e.base)continue;
+     let bucket=evidence.get(e.base);if(!bucket){bucket={years:new Set(),providers:new Set()};evidence.set(e.base,bucket);}
+     if(e.year)bucket.years.add(e.year);if(e.provider)bucket.providers.add(e.provider);
+   }
+   const resolve=row=>{
+     const e=raw(row),b=evidence.get(e.base);if(!b||b.years.size>1||b.providers.size>1)return e;
+     const year=e.year||[...b.years][0]||0,provider=e.provider||[...b.providers][0]||"";
+     const label=e.title+(year?" ("+year+")":provider?" [TVmaze "+provider+"]":"");
+     return {...e,year,provider,label,key:normalize(label)};
+   };
+   const alias=key=>{
+     const k=normalize(key),b=evidence.get(k);
+     if(!b||b.years.size>1||b.providers.size>1)return k;
+     const year=[...b.years][0],provider=[...b.providers][0];
+     return normalize(k+(year?" "+year:provider?" tvmaze "+provider:""));
+   };
+   return {resolve,alias,raw};
+ }
+ return {normalize,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
 });
