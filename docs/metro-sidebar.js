@@ -145,12 +145,62 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   action("Reset sidebar layout",resetCurrent);
   document.body.append(menu);const br=b?.getBoundingClientRect(),fit=()=>{const mr=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(e.clientX||br?.left||8,innerWidth-mr.width-4))+"px";menu.style.top=Math.max(4,Math.min(e.clientY||br?.bottom||8,innerHeight-mr.height-4))+"px";};window.DKCompactMenus?.tile(menu,{tile:!!t,sidebar:true,fit});fit();menu.querySelector("button:not([hidden])")?.focus();
  }
+ // Sidebar-only edge scrolling. The shared Windows tile editor is untouched.
+ // Use viewport coordinates for the edge bands, and CSS pixels for scrollTop.
+ function edgeVelocity(x,y,viewport,zoom){
+  const {left,right,top,bottom}=viewport,height=bottom-top;
+  if(height<=0||x<left-12||x>right+12||y<top-32||y>bottom+32)return 0;
+  const band=Math.min(72,height/3);
+  const topDepth=Math.max(0,Math.min(1,(top+band-y)/band));
+  const bottomDepth=Math.max(0,Math.min(1,(y-bottom+band)/band));
+  const depth=Math.max(topDepth,bottomDepth);
+  return depth?(topDepth>bottomDepth?-1:1)*(90+810*depth*depth)/zoom:0;
+ }
+ let edgeFrame=0,edgeLast=0,edgeRemainder=0,edgePointer=null;
+ function edgeStop(){
+  if(edgeFrame)cancelAnimationFrame(edgeFrame);
+  edgeFrame=0;edgeLast=0;edgeRemainder=0;edgePointer=null;
+ }
+ function sidebarDropTarget(d,x,y){
+  const hit=document.elementFromPoint(x,y)?.closest("button");
+  return hit&&hit!==d.b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;
+ }
+ function edgeSpeed(pointer){
+  const r=side.getBoundingClientRect(),zoom=r.width/(side.offsetWidth||1)||1;
+  const left=r.left+side.clientLeft*zoom,top=r.top+side.clientTop*zoom;
+  const viewport={left,top,right:left+side.clientWidth*zoom,bottom:top+side.clientHeight*zoom};
+  const speed=edgeVelocity(pointer.x,pointer.y,viewport,zoom);
+  if(speed<0&&side.scrollTop<=0||speed>0&&side.scrollTop>=side.scrollHeight-side.clientHeight-1)return 0;
+  return speed;
+ }
+ function edgeTick(now){
+  edgeFrame=0;
+  const d=drag,p=edgePointer;
+  if(!d?.moved||d.resize||!p||!active()||document.hidden){edgeStop();return;}
+  const speed=edgeSpeed(p);
+  if(!speed){edgeStop();return;}
+  const elapsed=edgeLast?Math.min(50,Math.max(0,now-edgeLast)):16;
+  edgeLast=now;
+  const distance=speed*elapsed/1000+edgeRemainder,whole=Math.trunc(distance);
+  edgeRemainder=distance-whole;
+  const before=side.scrollTop;
+  if(whole)side.scrollTop=Math.max(0,Math.min(side.scrollHeight-side.clientHeight,before+whole));
+  // Re-evaluate the target below a stationary pointer after the content moves.
+  if(side.scrollTop!==before)editor.highlight(d,sidebarDropTarget(d,p.x,p.y));
+  if(edgeSpeed(p))edgeFrame=requestAnimationFrame(edgeTick);else edgeStop();
+ }
+ function edgeMove(e){
+  const p={x:e.clientX,y:e.clientY};
+  if(!edgeSpeed(p)){edgeStop();return;}
+  edgePointer=p;
+  if(!edgeFrame){edgeLast=0;edgeRemainder=0;edgeFrame=requestAnimationFrame(edgeTick);}
+ }
  const editor=createTileEditor({
   get:()=>drag,set:d=>{drag=d;},snapshot,suppress:until=>{suppress=until;},host:()=>document.body,draggingClass:"dk-sidebar-dragging",floatingClass:"dk-sidebar-floating",strip:"video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite",
   begin:(e,id,b)=>{if(!active()||layout.locked||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return null;const t=tile(id),p=rects.get(id);if(!p||!t||t.locked)return null;return {b,t,p,scroll:side.scrollTop,resize:!!e.target.closest(".dk-sidebar-tile-grip"),old:{...t},priority:layout.priority,initial:new Map(rects)};},
   delta:(d,e)=>{const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/zoom,dy:(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll};},
-  move:(d,e,{dx,dy},highlight)=>{if(!d.resize){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("button"),next=hit&&hit!==d.b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;highlight(d,next);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
-  beforeFinish:(d,e,cancel)=>{if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==d.b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;return {hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
+  move:(d,e,{dx,dy},highlight)=>{if(!d.resize){highlight(d,sidebarDropTarget(d,e.clientX,e.clientY));edgeMove(e);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
+  beforeFinish:(d,e,cancel)=>{edgeStop();if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==d.b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;return {hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
   finish:(d,e,cancel,{hit,target,before})=>{
    if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
    if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
@@ -159,6 +209,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   }
  });
  window.addEventListener("blur",()=>editor.end(null,true));
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)editor.end(null,true);});
  for(const b of buttons){
   const ns="http://www.w3.org/2000/svg",glyph=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
   glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("aria-hidden","true");glyph.setAttribute("class","dk-sidebar-metro-glyph");
