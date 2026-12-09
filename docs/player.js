@@ -9689,6 +9689,18 @@
   // Reading the HTMLMediaElement is safe for both files and network streams;
   // unavailable decoder counters remain "Not reported", not invented zeros.
   const playbackStats=window.DKPlaybackStatistics?.createTracker?.()||null;
+  // Capture the last interruption even when Media Information is closed.
+  // No periodic background work, file access or decoder restart.
+  let lastPlaybackIncident=null;
+  function playbackIncidentSnapshot(item,kind){
+    const pos=playbackSeconds(),ahead=bufferedAhead();
+    let quality=null;try{quality=media.getVideoPlaybackQuality?.()||null;}catch(_){}
+    return {item,epoch:item.playbackEpoch,source:media.getAttribute("src")||"",kind,
+      position:Number.isFinite(pos)?pos:null,buffer:Number.isFinite(ahead)?ahead:null,
+      dropped:Number.isFinite(quality?.droppedVideoFrames)?quality.droppedVideoFrames:null,
+      ready:media.readyState,at:performance.now(),recovered:null};
+  }
+  function activePlaybackIncident(){const item=current(),v=lastPlaybackIncident;return v&&v.item===item&&v.epoch===item?.playbackEpoch?v:null;}
   const mediaStatsEntries=[
     ["State",v=>v.state],
     ["Position",v=>v.position.toFixed(1)+" s"],
@@ -9711,6 +9723,11 @@
     ["Sampled paused time",v=>v.pausedTime.toFixed(1)+" s"],
     ["Observed stalls",v=>String(v.stalls)],
     ["Observed waits",v=>String(v.waits)],
+    ["Last playback interruption",v=>v.incident?v.incident.kind+(v.incident.position===null?"":" at "+time(v.incident.position)):"None observed"],
+    ["Buffer at interruption",v=>v.incident?.buffer!=null?v.incident.buffer.toFixed(2)+" s":"Not reported"],
+    ["Dropped frames at interruption",v=>v.incident?.dropped!=null?String(v.incident.dropped):"Not reported"],
+    ["Ready state at interruption",v=>v.incident?String(v.incident.ready)+" / 4":"Not reported"],
+    ["Interruption recovery",v=>!v.incident?"Not applicable":v.incident.recovered!==null?v.incident.recovered.toFixed(2)+" s":"Not observed"],
     ["Network throughput",v=>v.measuredBps===null?"Not reported":(v.measuredBps/1e6).toFixed(2)+" Mbps"],
     ["Selected stream bitrate",v=>v.selectedBitrate===null?"Not reported":(v.selectedBitrate/1e6).toFixed(2)+" Mbps"],
     ["Segment retries",v=>v.retries===null?"Not reported":String(v.retries)],
@@ -9745,6 +9762,7 @@
       stopped:state.stopped,
       streamStats:isStream(item)?streamStats:localInfoStats?{decoder:localInfoStats}:null
     });
+    stats.incident=activePlaybackIncident();
     if(!isStream(item)&&codecPlayback?.isActive(item)&&!statsRequestPending&&Date.now()-lastInfoStreamStats>=2000){statsRequestPending=true;lastInfoStreamStats=Date.now();void codecPlayback.streamStatus(item).then(report=>{if(current()===item&&media.getAttribute("src")===source)localInfoStats=report;}).finally(()=>statsRequestPending=false);}
     for(let i=0;i<mediaStatsCells.length;i++)
       mediaStatsCells[i].textContent=mediaStatsEntries[i][1](stats);
@@ -9767,12 +9785,21 @@
     stopMediaStats();refreshMediaStats();
     if(!infoPanel.hidden)mediaStatsTimer=setInterval(refreshMediaStats,1000);
   };
-  byId("resetMediaStats")?.addEventListener("click",()=>{playbackStats?.reset();refreshMediaStats();});
+  byId("resetMediaStats")?.addEventListener("click",()=>{lastPlaybackIncident=null;playbackStats?.reset();refreshMediaStats();});
   for(const kind of ["waiting","stalled"])
     media.addEventListener(kind,()=>{
-      if(current()&&!state.stopped&&!media.paused&&!media.seeking)
-        playbackStats?.record(current(),kind);
+      const item=current();
+      if(!item||state.stopped||media.paused||media.seeking||media.ended)return;
+      playbackStats?.record(item,kind);
+      const previous=activePlaybackIncident();
+      if(previous&&previous.recovered===null&&previous.source===(media.getAttribute("src")||""))return;
+      lastPlaybackIncident=playbackIncidentSnapshot(item,kind);
     });
+  media.addEventListener("playing",()=>{
+    const incident=activePlaybackIncident();
+    if(incident&&incident.recovered===null&&incident.source===(media.getAttribute("src")||""))
+      incident.recovered=Math.max(0,(performance.now()-incident.at)/1000);
+  });
   let onDemandBusy=false;
   function canOnDemand(item){const p=item?.programme;return !!(item?.networkTransport==="virtual"&&!item.tvReplay&&!isLiveRadio(item)&&p?.id&&["movie","tv"].includes(p.kind)&&!state.stopped);}
   async function switchOnDemand(paused=false,restart=false){

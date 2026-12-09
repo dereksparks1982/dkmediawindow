@@ -415,3 +415,7 @@ Extend the existing native X11 transport with a dedicated selected MKV/WebM file
 ### Buffered seek timeline (2026-12-09)
 
 Owner approved a YouTube-style buffered-range indicator on the existing seek bar. Real HTML media buffered ranges, translated by the active native decoder's source offset, are painted grey beneath the unchanged yellow progress. Disjoint ranges retain gaps. Unknown-duration and non-seekable virtual live/radio sources do not advertise a buffer. Clear on stop and source changes; no background timer, additional reads, layout or home-screen changes. JavaScript syntax and seven extracted range-mapping checks passed; installed visual verification pending. The indicator measures media-element buffered data, not guaranteed disk throughput or upstream cache depth.
+
+### Playback interruption diagnostics (2026-12-09)
+
+Existing VLC-style Media Information statistics retain the most recent waiting/stalled event per playback load, including source timeline position, actual buffered seconds ahead, available dropped-frame count, ready state, and observed time until playing resumes on the same media source. Capture is event-driven, including while the panel is closed; reset clears evidence. No new polling, file reads, automatic playback changes or home-screen changes. JavaScript syntax checked; real playback evidence pending.
