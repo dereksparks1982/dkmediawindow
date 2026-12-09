@@ -168,7 +168,7 @@ async function open(tile,callback){await clear(tile);return callback();}
 function sweep(){for(const [tile,s] of states)if(!visible(tile))void clear(tile);else if(s.token&&!tile.matches(":hover"))s.leave?.();}
 function setPlayerGate(on){if(playerGate===on)return;playerGate=on;void bridge()?.metroTileMedia("player-silent",{on}).catch(()=>{playerGate=null;});}
 async function paintPlayer(){
- if(playerBusy)return;
+ if(playerBusy||root.DKLibraryPlaybackPriority)return;
  const tiles=[...document.querySelectorAll(playerSelector)].filter(visible);
  for(const img of document.querySelectorAll(".dk-player-live-frame"))if(!tiles.includes(img.parentElement))img.remove();
  if(!tiles.length){playerHasMedia=false;playerHoverAt=0;setPlayerGate(false);return;}
