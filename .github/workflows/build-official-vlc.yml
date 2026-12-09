@@ -115,3 +115,24 @@ jobs:
           cat "$RUNNER_TEMP/vlc-linkage.txt"
           if grep -q 'not found' "$RUNNER_TEMP/vlc-linkage.txt"; then exit 1; fi
           echo 'Official source candidate compiled and decoded MKV; not an accepted standalone runtime.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve build candidate and matching source for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/vlc-review"
+          git -C "$RUNNER_TEMP/vlc" archive --format=tar --prefix=vlc-3.0.24/ "$VLC_COMMIT" |
+            xz -T2 > "$RUNNER_TEMP/vlc-review/vlc-source.tar.xz"
+          cp "$RUNNER_TEMP/vlc-build/config.log" "$RUNNER_TEMP/vlc-review/"
+          cp "$RUNNER_TEMP/vlc-linkage.txt" "$RUNNER_TEMP/vlc-review/"
+          cp "$RUNNER_TEMP/decode.c" "$RUNNER_TEMP/vlc-review/"
+          dpkg-query -W > "$RUNNER_TEMP/vlc-review/build-host-packages.txt"
+          printf '%s\n' "$VLC_COMMIT" > "$RUNNER_TEMP/vlc-review/upstream-commit.txt"
+          tar -C "$RUNNER_TEMP/vlc-candidate" -czf "$RUNNER_TEMP/vlc-review/vlc-candidate.tar.gz" .
+          (cd "$RUNNER_TEMP/vlc-review" && sha256sum *.tar.* > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-vlc-3.0.24-linux-amd64-review-candidate
+          path: ${{ runner.temp }}/vlc-review/
+          retention-days: 7
+          if-no-files-found: error
