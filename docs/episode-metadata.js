@@ -768,10 +768,6 @@
  // One catalogue-aware TV identity for Library, playback and metadata lookup.
  // Undated episodes may join the sole evidenced edition; conflicting editions
  // remain separate. Never strip spin-off words or invent a release year.
- // Search whole normalised words, not substrings inside other words.
- function matchesSearch(value,query){
-   const q=normalize(query);return !q||(" "+normalize(value)+" ").includes(" "+q+" ");
- }
  function seriesEdition(row){
    const raw=String(row?.series||row?.title||"").trim();
    const parts=String(row?.relative||row?.nativePath||"").split(/[\\/]/).slice(0,-1);
@@ -809,5 +805,5 @@
    };
    return {resolve,alias,raw};
  }
- return {normalize,matchesSearch,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
+ return {normalize,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
 });
