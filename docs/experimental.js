@@ -318,24 +318,12 @@
    closeMenu();menu=el("div","dk-metro-menu");menu.setAttribute("role","menu");document.body.append(menu);
    const action=(label,fn,disabled=false)=>{const b=btn(menu,label,()=>{closeMenu();fn();});b.disabled=disabled;return b;};
    action(layout.liveTiles===false?"Turn On Live Tiles":"Turn Off Live Tiles",()=>{snapshot();layout.liveTiles=layout.liveTiles===false;save();paint();});
-   if(tile){window.DKLiveTileNavigation?.(displayedSelection(tile.id),action);window.DKLastTilePlayback?.(tile.id,action);}
-   if(tile?.id==="dkNavLibrary")action("Go to Library",()=>launchTile(tile.id,false));
+   const shown=tile?window.DKTileMediaMenu?.(tile.id,displayedSelection(tile.id),action,()=>{syncTileStar(tile.id);void refreshOne(tile,true,0);})||displayedSelection(tile.id):null;
+   if(tile?.id==="dkNavLibrary"&&!shown?.local)action("Go to Library",()=>launchTile(tile.id,false));
    if(tile){
     const spec=byId.get(tile.id),presetTile=presetBase(activePreset).groups.flatMap(g=>g.tiles).find(t=>t.id===tile.id)||makeTile(tile.id);if(tile.id==="libraryLiveTV"){const selected=displayedSelection(tile.id)?.tvChannel;const row=selected?{...selected,headers:selected.headers?{...selected.headers}:null}:null;action("Go to TV Guide",()=>openLiveTileGuide(row));action("Tune to Live Channel",()=>tuneLiveTile(row),!row||!window.DKLiveTV?.tuneMetroTV);}else if(tile.id==="libraryRadio"){const selected=displayedSelection(tile.id);const station=selected?.radioStationId?{...selected}:null;action("Go to Radio Guide",()=>openRadioTileGuide(station));action("Tune to Radio Station",()=>tuneRadioTile(station),!station||!window.DKLiveTV?.tuneMetroRadio);}else if(tile.id!=="dkNavLibrary")action("Open "+spec.label,()=>launchTile(tile.id,false));
     if(media.has(tile.id)&&tile.id==="dkNavLibrary"){const displayed=media.get(tile.id).selection;action("Open displayed title",()=>openMedia(displayed,tile.id));}else if(media.has(tile.id)&&tile.id==="showPlayer"){action("Stop playback",()=>void mediaAction("stop-player",media.get(tile.id).selection).then(()=>refreshOne(tile,true)));}else if(media.has(tile.id)&&!["libraryLiveTV","libraryRadio"].includes(tile.id))action("Open displayed title",()=>launchTile(tile.id,true));
     if(!layout.locked&&!tile.locked){const r=current().get(tile.id);if(r)resizeMenu(menu,{width:r.w,height:r.h,maxWidth:groupLimit(groupFor(tile.id)),maxHeight:12,apply:(w,h)=>resizeTile(tile,w,h),close:closeMenu});}
-    const shown=displayedSelection(tile.id);
-    if(shown?.local){
-     action(shown.local.kind==="tv"?"View Episode Details":"View Movie Details",()=>void mediaAction("details",shown));
-     action("Media Information",()=>void mediaAction("file-info",shown));
-     if(shown.local.nativePath)action("Show in Folder",()=>void mediaAction("folder",shown));
-    }
-    const favLabel=favoriteLabel(shown,tile.id,window.DKCollections);if(favLabel)action(favLabel,()=>toggleTileFavorite(shown,tile.id,window.DKCollections));if(shown?.local?.kind==="tv"&&window.DKCollections){const row=shown.local,api=window.DKCollections;action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>api.toggle(row,"episode"));}
-    window.DKMediaWatchedActions?.(shown,action,()=>void refreshOne(tile,true));
-    if(tile.id==="next"&&shown?.local)action("Remove from Up Next",()=>void applyMediaAction(tile,shown,"remove-next"));
-    if(tile.id==="resume"&&shown?.local){
-     for(const [command,label] of [["remove","Remove from Continue Watching"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));
-    }
     action(tile.live?"Turn This Live Tile Off":"Turn This Live Tile On",()=>{snapshot();tile.live=!tile.live;save();paint();},layout.liveTiles===false);
     if(rotatingTiles.has(tile.id)||tile.id==="libraryLiveTV"){action(tile.id==="libraryRadio"?"Previous station":"Previous title / channel",()=>stepTile(tile,-1));action(tile.id==="libraryRadio"?"Next station":"Next title / channel",()=>stepTile(tile,1));}
     action(layout.locked?"Unlock Home layout":"Lock Home layout",()=>{snapshot();layout.locked=!layout.locked;setEditing(false);save();paint();});
