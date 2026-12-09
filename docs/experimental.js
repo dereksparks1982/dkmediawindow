@@ -31,16 +31,9 @@
  const DEFAULT_LAYOUT_VERSION=2;
  function activateBalancedDefault(layout,state,hadLayout){
   if(state.defaultLayoutVersion>=DEFAULT_LAYOUT_VERSION)return {...state,layout};
+  // An installed user layout is authoritative; an update must never select a factory preset.
+  if(hadLayout)return {...state,layout,defaultLayoutVersion:DEFAULT_LAYOUT_VERSION};
   const named={...state.named},profiles={...state.profiles},fit={...state.fit},spacing={...state.spacing};
-  if(hadLayout){
-   if(Object.keys(named).length>=100)return {...state,layout};
-   let id="user-before-balanced-default-v2",n=2;while(Object.hasOwn(named,id))id="user-before-balanced-default-v2-"+n++;
-   let name="Previous Windows Layout",suffix=2;while(Object.values(named).some(x=>x.name.toLowerCase()===name.toLowerCase()))name="Previous Windows Layout "+suffix++;
-   const previousFit=fit[state.active]??named[state.active]?.fit??"fill",previousSpacing=spacing[state.active]??named[state.active]?.spacing??6;
-   const saved=normalize(layout),style=named[state.active]?.style||state.active;
-   named[id]={name,saved,fit:previousFit===true?"proportional":previousFit===false?"manual":previousFit,spacing:previousSpacing,style:Object.hasOwn(presets,style)?style:"custom"};
-   profiles[id]=normalize(saved);fit[id]=named[id].fit;spacing[id]=previousSpacing;
-  }
   const next=defaults();profiles.classic=normalize(next);fit.classic="fill";spacing.classic=6;
   return {layout:next,active:"classic",named,profiles,fit,spacing,defaultLayoutVersion:DEFAULT_LAYOUT_VERSION};
  }
@@ -394,28 +387,28 @@
    const resize=e.target.closest(".dk-metro-grip");if(resize)e.preventDefault();const positions=current(),r=positions.get(tile.id);if(!r)return null;const group=groupFor(tile.id);
    return {id:tile.id,tile,node,pointer:e.pointerId,resize:!!resize,rect:r,group,startX:e.clientX,startY:e.clientY,old:{...tile},oldPriority:priority,oldColumns:group.columns,initialPositions:positions,originalTiles:group.tiles.map(t=>({t,old:{...t}})),expanded:false,scrollY:grid.scrollTop,scrollX:grid.scrollLeft,moved:false,frame:0,ghost:null,lastCell:"",bounds:node.getBoundingClientRect(),widths:new Map(layout.groups.map(g=>[g.id,groupCols(g)])),geometry:new Map([...groupNodes].map(([id,n])=>{const r=n.getBoundingClientRect(),section=n.parentElement.getBoundingClientRect(),cols=groupCols(layout.groups.find(g=>g.id===id)),scale=r.width/(n.offsetWidth||1)||1;return [id,{r,section,step:(r.width+gap*scale)/cols,row:(cell+gap)*scale,gap:gap*scale}];})),plan:null,point:null,scrollFrame:0,previewNodes:new Set()};
   }
-  const tileDelta=(d,e)=>{const scale=grid.getBoundingClientRect().width/(grid.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/scale+grid.scrollLeft-d.scrollX,dy:(e.clientY-d.startY)/scale+grid.scrollTop-d.scrollY};};
+  const tileDelta=(d,e)=>{const r=grid.getBoundingClientRect(),sx=r.width/(grid.offsetWidth||1)||1,sy=r.height/(grid.offsetHeight||1)||1;return {dx:(e.clientX-d.startX)/sx+grid.scrollLeft-d.scrollX,dy:(e.clientY-d.startY)/sy+grid.scrollTop-d.scrollY};};
   function clearDropPreview(d){
    d.targetSection?.classList.remove("dk-metro-section-target");d.targetSection=null;d.marker?.remove();d.marker=null;tileEditor.highlight(d,null);
    for(const n of d.previewNodes){n.style.removeProperty("translate");n.classList.remove("dk-metro-preview-shift");}d.previewNodes.clear();
   }
   function previewDrop(d){
-   const point=d.point;if(!point)return;const scroll=grid.scrollTop-d.scrollY,viewport=grid.getBoundingClientRect();
+   const point=d.point;if(!point)return;const viewport=grid.getBoundingClientRect(),scaleX=viewport.width/(grid.offsetWidth||1)||1,scaleY=viewport.height/(grid.offsetHeight||1)||1,scroll=(grid.scrollTop-d.scrollY)*scaleY,scrollX=(grid.scrollLeft-d.scrollX)*scaleX;
    let group=null,geo=null;
    if(point.x>=viewport.left&&point.x<=viewport.right&&point.y>=viewport.top&&point.y<=viewport.bottom){
-    let distance=Infinity;const scrollX=grid.scrollLeft-d.scrollX;for(const [id,g] of d.geometry){const r=g.section,top=r.top-scroll,bottom=r.bottom-scroll,left=r.left-scrollX,right=r.right-scrollX;const dx=Math.max(left-point.x,0,point.x-right),dy=Math.max(top-point.y,0,point.y-bottom);const dist=Math.hypot(dx,dy);if(dist<distance&&dist<=24){group=id;geo=g;distance=dist;}}if(!group){let nearest=-Infinity;for(const [id,g] of d.geometry){const r=g.section,left=r.left-scrollX,right=r.right-scrollX;if(point.y>=r.top-scroll-12&&point.y<=r.bottom-scroll+12&&point.x>=right&&point.x>=left&&right>nearest){group=id;geo=g;nearest=right;}}}
+    let distance=Infinity;for(const [id,g] of d.geometry){const r=g.section,top=r.top-scroll,bottom=r.bottom-scroll,left=r.left-scrollX,right=r.right-scrollX;const dx=Math.max(left-point.x,0,point.x-right),dy=Math.max(top-point.y,0,point.y-bottom);const dist=Math.hypot(dx,dy);if(dist<distance&&dist<=24){group=id;geo=g;distance=dist;}}if(!group){let nearest=-Infinity;for(const [id,g] of d.geometry){const r=g.section,left=r.left-scrollX,right=r.right-scrollX;if(point.y>=r.top-scroll-12&&point.y<=r.bottom-scroll+12&&point.x>=right&&point.x>=left&&right>nearest){group=id;geo=g;nearest=right;}}}
    }
    if(!group){if(d.dropKey!==null){clearDropPreview(d);d.dropKey=null;d.plan=null;}return;}
-   const rawX=(point.x-geo.r.left+grid.scrollLeft-d.scrollX)/geo.step,rawY=(point.y-geo.r.top+scroll)/geo.row;
+   const rawX=(point.x-geo.r.left+scrollX)/geo.step,rawY=(point.y-geo.r.top+scroll)/geo.row;
    const width=d.widths.get(group),bottom=Math.max(0,...layout.groups.find(g=>g.id===group).tiles.filter(t=>t.id!==d.id).map(t=>{const p=d.initialPositions.get(t.id);return p?p.y+p.h:0;}));
    const cx=Math.max(0,Math.min(MAX_COLUMNS-1,Math.floor(rawX))),cy=Math.max(0,Math.min(bottom,Math.floor(rawY)));
    const target=layout.groups.find(g=>g.id===group).tiles.find(t=>{const p=d.initialPositions.get(t.id);return t.id!==d.id&&p&&rawY>=p.y&&rawY<p.y+p.h&&rawX>=p.x&&rawX<p.x+p.w;});
-   const own=dimensions(d.tile),x=Math.max(0,Math.min(Math.max(0,MAX_COLUMNS-own.w),target?d.initialPositions.get(target.id).x:Math.max(0,Math.round(rawX-(d.startX-d.bounds.left)/geo.step)))),y=target?d.initialPositions.get(target.id).y:Math.max(0,Math.min(bottom,Math.round(rawY-(d.startY-d.bounds.top)/geo.row)));
+   const own=dimensions(d.tile),x=Math.max(0,Math.min(Math.max(0,(fitEnabled()?Math.max(width,own.w):MAX_COLUMNS)-own.w),target?d.initialPositions.get(target.id).x:Math.max(0,Math.round(rawX-(d.startX-d.bounds.left)/geo.step)))),y=target?d.initialPositions.get(target.id).y:Math.max(0,Math.min(bottom,Math.round(rawY-(d.startY-d.bounds.top)/geo.row)));
    const key=[group,x,y,target?.id||""].join(":");
    if(key!==d.dropKey){clearDropPreview(d);d.dropKey=key;d.plan=planTileDrop(layout,d.id,group,x,y,d.initialPositions,d.widths,target?.id);
-    if(d.plan){d.targetSection=groupNodes.get(group)?.parentElement;d.targetSection?.classList.add("dk-metro-section-target");if(target)tileEditor.highlight(d,nodes.get(target.id));else{d.marker=el("div","dk-metro-drop-placeholder");dlg.append(d.marker);}}
+    if(d.plan){d.targetSection=groupNodes.get(group)?.parentElement;d.targetSection?.classList.add("dk-metro-section-target");if(target)tileEditor.highlight(d,nodes.get(target.id));else{d.marker=el("div","dk-metro-drop-placeholder");dlg.append(d.marker);d.placeMarker=window.DKMetroSidebar.viewportPlacement(d.marker);}}
    }
-   if(d.plan&&d.marker){const p=d.plan.positions.get(d.id),g=d.geometry.get(p.group);Object.assign(d.marker.style,{left:g.r.left-(grid.scrollLeft-d.scrollX)+p.x*g.step+"px",top:g.r.top-scroll+p.y*g.row+"px",width:p.w*g.step-g.gap+"px",height:p.h*g.row-g.gap+"px"});}
+   if(d.plan&&d.marker){const p=d.plan.positions.get(d.id),g=d.geometry.get(p.group);d.placeMarker(g.r.left-scrollX+p.x*g.step,g.r.top-scroll+p.y*g.row,p.w*g.step-g.gap,p.h*g.row-g.gap);}
   }
   function dragFrame(d){if(drag!==d||!d.moved||d.resize)return;const point=d.point,v=grid.getBoundingClientRect(),edge=65;if(point&&point.x>=v.left-20&&point.x<=v.right+20){const speed=point.y<v.top+edge?-Math.min(20,Math.max(0,(v.top+edge-point.y)/3)):point.y>v.bottom-edge?Math.min(20,Math.max(0,(point.y-v.bottom+edge)/3)):0;if(speed)grid.scrollTop+=speed;const hs=point.x<v.left+edge?-Math.min(20,Math.max(0,(v.left+edge-point.x)/3)):point.x>v.right-edge?Math.min(20,Math.max(0,(point.x-v.right+edge)/3)):0;if(hs>0&&grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-3&&!fitEnabled()){const limit=MAX_COLUMNS*columnStep;if(grid.scrollWidth<limit){if(!d.runway){d.runway=el("div","dk-metro-drag-runway");grid.append(d.runway);}d.runway.style.left=Math.min(limit,grid.scrollWidth+columnStep*2)+"px";}}if(hs)grid.scrollLeft+=hs;}
    previewDrop(d);d.scrollFrame=requestAnimationFrame(()=>{d.scrollFrame=0;dragFrame(d);});
