@@ -171,7 +171,7 @@ const nativeLibrary=Object.freeze({
   },
   openPlayer:id=>libIpc.invoke("dk-library:open-player",String(id)),
   queueLibraryItem:id=>libIpc.invoke("dk-library:queue-item",String(id)),
-  showLibrary:category=>libIpc.invoke("dk-library:show-home",typeof category==="string"&&/^(start|home|radio|server|studio-(video|audio|disc|cover|restore))$/.test(category)?category:null),
+  showLibrary:category=>libIpc.invoke("dk-library:show-home",typeof category==="string"&&(/^(start|home|radio|server|studio-(video|audio|disc|cover|restore))$/.test(category)||/^(show|season):[^\x00-\x1f]{1,300}$/.test(category))?category:null),
   showTunedGuide:(token,preserveRadio=false)=>libIpc.invoke("dk-library:show-tuned-guide",String(token||""),preserveRadio===true),
   onOpenTunedGuide:callback=>subscribe("dk-library:open-tuned-guide",callback),
   onOpenHomeSettings:callback=>subscribe("dk-library:open-home-settings",callback),
