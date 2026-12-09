@@ -12,6 +12,7 @@
     "docs/library-collections.js",
     "docs/compact-menus.js",
     "docs/metro-sidebar.js",
-    "docs/experimental.js"
+    "docs/experimental.js",
+    "desktop/library-preload.cjs"
   ]
 }
