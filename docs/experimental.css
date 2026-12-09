@@ -287,3 +287,20 @@ html body #dkExperimental.dk-metro[data-theme="purple-palms"]{background:#190627
 /* Sidebar-standard direct tile editing: stable targets, no moving neighbours before drop. */
 #dkExperimental.dk-metro:not(.dk-metro-editing) button.dk-metro-tile:has(.dk-metro-grip){touch-action:none;}
 #dkExperimental.dk-metro button.dk-metro-tile.dk-tile-drop-target{outline:3px solid #fff!important;outline-offset:-3px!important;}
+
+/* Server status light: locate it at the power switch in the original square
+   server.webp (297,727 in 1024px artwork). The mask uses the same centred
+   contain geometry as the image, including wide/tall resized tiles. */
+@supports (mask-image: url("")) {
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:has(>.dk-utility-tile-art:not([hidden])[src*="server.webp"]) {
+  --dk-server-switch-colour:#a9a9a9;
+ }
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:is([data-server-state="ready"],[data-server-state="scanning"],[data-server-state="external"]){--dk-server-switch-colour:#56ed74}
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:is([data-server-state="off"],[data-server-state="unavailable"]){--dk-server-switch-colour:#ff4545}
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:is([data-server-state="starting"],[data-server-state="stopping"]){--dk-server-switch-colour:#ffc14c}
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:has(>.dk-utility-tile-art:not([hidden])[src*="server.webp"])::before{
+  content:"";display:block!important;position:absolute;inset:0;pointer-events:none;z-index:2;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Ccircle cx='297' cy='727' r='36' fill='white'/%3E%3C/svg%3E") center / contain no-repeat;background:var(--dk-server-switch-colour);opacity:.9;mix-blend-mode:screen;
+ }
+ #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"].dk-utility-art-ready:has(>.dk-utility-tile-art:not([hidden])[src*="server.webp"]) .dk-exp-live::before{content:none!important}
+}

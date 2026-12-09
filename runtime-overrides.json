@@ -17,6 +17,8 @@
     "docs/metro-media-preview.js",
     "docs/profile-avatars.js",
     "docs/assets/profile-avatars/fox.webp",
-    "docs/assets/profile-avatars/elephant.webp"
+    "docs/assets/profile-avatars/elephant.webp",
+    "docs/experimental.css",
+    "docs/metro-sidebar.css"
   ]
 }
