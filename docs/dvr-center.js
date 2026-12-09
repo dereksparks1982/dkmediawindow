@@ -131,7 +131,7 @@
   const headline=el("header","dk-dvr-header");
   const title=el("div","dk-dvr-heading");title.append(el("h2","","DVR Centre"),el("span","","Downloads · P2P · TV recordings"));
   summary=el("div","dk-dvr-summary");headline.append(title,summary);
-  const workspaces=el("nav","dk-dvr-studio-tabs");workspaces.setAttribute("aria-label","DVR Centre workspaces");const downloadsTab=button("Downloads / Recordings",()=>{});downloadsTab.setAttribute("aria-current","page");workspaces.append(downloadsTab);for(const [id,name] of [["video","Video Studio"],["audio","Audio Studio"],["disc","Disc Studio"],["restore","Restoration"],["cover","Cover Designer"]])workspaces.append(button(name,()=>window.dispatchEvent(new CustomEvent("dk-dvr-studio",{detail:id}))));
+
   // Match the Player's arrow + Reset interaction without changing the DVR engines.
   const sizeReset=button("Reset",()=>resetWindowSize(),"dk-dvr-size-reset");
   sizeReset.setAttribute("aria-label","Reset DVR Centre size");
@@ -219,6 +219,10 @@
   }),button("Recording Folder",()=>void command("folder")),button("TV Guide / Schedule",()=>{
    $("libraryLiveTV")?.click();
   }));
+  if(bridge.openMediaTool){
+   const openTool=async kind=>{try{await bridge.openMediaTool(kind);}catch(error){showError(String(error?.message||error));}};
+   tools.append(button("Media Recording",()=>void openTool("screen-recording")),button("Broadcast Diagnostics",()=>void openTool("broadcast-diagnostics")));
+  }
   const controls=el("div","dk-dvr-controls");
   for(const [id,label] of [["start","▶ Start"],["pause","Ⅱ Pause"],["stop","■ Stop"],["remove","✕ Remove"],["queue-up","↑ Priority"],["queue-down","↓ Priority"]]){
    const b=button(label,()=>selectedAction(id));b.dataset.dvrAction=id;controls.append(b);
@@ -253,7 +257,7 @@
   footer=el("footer","dk-dvr-footer");
   notice=el("p","dk-dvr-alert");notice.hidden=true;notice.setAttribute("role","alert");
   const searchRow=el("div","dk-dvr-page-search"),transferSearch=el("input","dk-dvr-address");transferSearch.type="search";transferSearch.id="dkDvrSearch";transferSearch.placeholder="Search transfers";transferSearch.setAttribute("aria-label","Search transfers");transferSearch.addEventListener("input",()=>{transferQuery=transferSearch.value;if(!ordered().some(job=>byId(job)===chosen)){chosen=null;paintInspector();}paintTable();});searchRow.append(transferSearch);
-  panel.append(notice,searchRow,headline,workspaces,tools,controls,workspace,footer,sizeReset,sizeGrip);
+  panel.append(notice,searchRow,headline,tools,controls,workspace,footer,sizeReset,sizeGrip);
   $("libraryStatus").after(panel);
   resetWindowSize();
   panel.addEventListener("keydown",event=>{

@@ -9,7 +9,8 @@ function defaults(ids){return {version:2,width:null,locked:false,liveTiles:true,
 function normalize(raw,ids){
  const d=defaults(ids),known=new Map((Array.isArray(raw?.tiles)?raw.tiles:[]).filter(t=>t&&ids.includes(t.id)).map(t=>[t.id,t]));
  d.width=integer(raw?.width,170,520,null);d.locked=raw?.locked===true;d.liveTiles=raw?.liveTiles!==false;d.priority=ids.includes(raw?.priority)?raw.priority:null;
- d.tiles=d.tiles.map(t=>{const v=known.get(t.id);if(!v)return t;const color=/^#[0-9a-f]{6}$/i.test(v.color)?v.color:null,locked=v.locked===true;
+ let appendY=Math.min(190,Math.max(14,...[...known.values()].map(t=>integer(t.y,0,200,0)+integer(t.h,1,6,2))));
+ d.tiles=d.tiles.map(t=>{const v=known.get(t.id);if(!v){if(known.size&&["resume","next","discover","dkNavStudio","dkNavProfiles"].includes(t.id)){const added={...t,x:0,y:appendY,w:2,h:2};appendY+=2;return added;}return t;}const color=/^#[0-9a-f]{6}$/i.test(v.color)?v.color:null,locked=v.locked===true;
  if(raw?.version!==2&&v.x===0&&v.y===ids.indexOf(t.id)&&v.w===0&&v.h===1)return {...t,color,locked};
  return {id:t.id,x:integer(v.x,0,11,t.x),y:integer(v.y,0,200,t.y),w:integer(v.w,0,12,t.w),h:integer(v.h,1,6,t.h),color,locked,live:v.live!==false};});return d;
 }

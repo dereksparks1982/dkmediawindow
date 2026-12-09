@@ -19,6 +19,9 @@
     "docs/assets/profile-avatars/fox.webp",
     "docs/assets/profile-avatars/elephant.webp",
     "docs/experimental.css",
-    "docs/metro-sidebar.css"
+    "docs/metro-sidebar.css",
+    "docs/dvr-center.js",
+    "docs/library-home.css",
+    "docs/studio-tools/image-compressor.html"
   ]
 }

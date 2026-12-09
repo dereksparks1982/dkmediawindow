@@ -5058,11 +5058,11 @@ function navigateCinema(page){
 
 const studioKey="dk-kinehall.studio.projects.v1";
 const studioTypes=[
- ["video","Video Studio","Видеостудия","Timeline planning, editing and export","Планирование монтажа и экспорт"],
- ["audio","Audio Studio","Аудиостудия","Soundtrack projects and audio tools","Звуковые проекты и инструменты"],
- ["disc","Disc Studio","Студия дисков","Build, browse, extract and verify ISO images","Build, browse, extract and verify ISO images"],
- ["cover","Cover Designer","Дизайн обложек","Printable front covers","Печатные обложки"],
- ["restore","Restoration Studio","Студия восстановления","Restoration projects and playback adjustments","Проекты восстановления и настройки воспроизведения"]
+ ["video","Video","Видео","Timeline planning, editing and export","Планирование монтажа и экспорт"],
+ ["audio","Audio","Звук","Soundtrack projects and audio tools","Звуковые проекты и инструменты"],
+ ["disc","Disc","Диски","Build, browse, extract and verify ISO images","Build, browse, extract and verify ISO images"],
+ ["cover","Artwork","Дизайн обложек","Printable front covers","Печатные обложки"],
+ ["restore","Restoration","Восстановление","Restoration projects and playback adjustments","Проекты восстановления и настройки воспроизведения"]
 ];
 function studioRead(){
  try{const x=JSON.parse(localStorage.getItem(studioKey)||"[]");return Array.isArray(x)?x.filter(v=>v&&typeof v.id==="string"&&studioTypes.some(t=>t[0]===v.kind)&&typeof v.name==="string"):[];}catch(_){return [];}
@@ -5099,8 +5099,8 @@ function studioDialog(id,en,ru){
 async function launchLibraryTool(kind,dlg){
  try{await nativeBridge.openMediaTool(kind);dlg?.close();}catch(_){status("Could not open media tool.","Не удалось открыть инструмент.",true);}
 }
-function openStudio(workspace="video"){
- homePage=null;const initial=studioTypes.some(t=>t[0]===workspace)?workspace:"video";
+function openStudio(workspace="home"){
+ homePage=null;const initial=workspace==="home"||workspace==="compression"||studioTypes.some(t=>t[0]===workspace)?workspace:"home";
  const existing=$("dkStudio");
  if(existing?.open){existing.dispatchEvent(new CustomEvent("dk-studio-workspace",{detail:initial}));return;}
  const dlg=studioDialog("dkStudio","Studio","Studio");if(!dlg)return;
@@ -5207,7 +5207,7 @@ function openStudio(workspace="video"){
  async function deliver(p,settings){if(rendering)return;const rows=timelineRows(p).filter(x=>!x.asset.disabled);if(rows.some(x=>x.track==="subtitle")){message.textContent="Disable subtitle clips before this first timeline export.";return;}const clips=[];for(const x of rows){const a=x.asset,src=renderLinks.get(a.id);if(!src||src.name!==a.name||src.size!==a.size||!x.length){message.textContent="Link and set a valid range for every enabled clip: "+a.name;return;}clips.push({token:src.token,track:x.track,lane:x.lane,start:x.start,in:Number(a.in)||0,out:(Number(a.in)||0)+x.length,gain:Number.isFinite(a.gain)?a.gain:1,mute:!!a.mute,...fadeValues(a,x.length)});}rendering=true;renderId=uid();renderMessage="Choose output filename…";renderProgress=0;render();const id=renderId;renderTimer=setInterval(async()=>{try{const s=await nativeBridge.studioStatus(id);if(!s||renderId!==id)return;renderProgress=s.index===2?99:s.duration?Math.min(98,Math.floor(98*s.seconds/s.duration)):0;renderMessage=s.phase==="cancelling"?"Cancelling…":s.index===2?"Checking output…":s.phase==="selecting"?"Choose output filename…":"Rendering "+renderProgress+"% · "+(s.speed||"");const node=dlg.querySelector(".dk-studio-render-status"),bar=dlg.querySelector(".dk-studio-render-progress");if(node)node.textContent=renderMessage;if(bar)bar.value=renderProgress;}catch(_){}},500);try{const result=await nativeBridge.studioRender(clips,settings,id);renderMessage=result.cancelled?"Export cancelled.":"Exported "+result.name+" · "+result.duration.toFixed(2)+"s";renderProgress=result.cancelled?0:100;}catch(e){renderMessage=String(e.message||e);renderProgress=0;}finally{clearInterval(renderTimer);renderTimer=null;rendering=false;renderId=null;if(dlg.open)render();}}
  dlg.addEventListener("close",()=>{disposeProgram();if(renderId)void nativeBridge.studioCancel?.(renderId).catch(()=>{});clearInterval(renderTimer);for(const url of previewUrls.values())URL.revokeObjectURL(url);previewUrls.clear();});
  dlg.addEventListener("dk-studio-workspace",event=>{
-  if(!studioTypes.some(t=>t[0]===event.detail))return;
+  if(!["home","compression"].includes(event.detail)&&!studioTypes.some(t=>t[0]===event.detail))return;
   kind=event.detail;selected=null;selectedClip=-1;render();
  });
  const tabs=create("nav","dk-studio-tabs"),pages=create("nav","dk-studio-pages"),layout=create("div","dk-studio-layout");
@@ -5227,11 +5227,11 @@ function openStudio(workspace="video"){
  // Every workspace exposes only supported actions for its discipline.
  // Commands go through the existing native media-tool bridge and Player UI.
  const tools={
- video:[["Trim video","Обрезка видео","trim-video"],["Join videos","Объединение видео","join-videos"],["Convert / export video","Преобразовать и экспортировать видео","video-conversion"],["Record video","Записать видео","screen-recording"],["Broadcast Diagnostics","Диагностика вещания","broadcast-diagnostics"]],
- audio:[["Extract / convert audio","Извлечь или преобразовать звук","audio-extraction"],["Record audio","Записать звук","screen-recording"]],
+ video:[["Trim video","Обрезка видео","trim-video"],["Join videos","Объединение видео","join-videos"],["Convert / export video","Преобразовать и экспортировать видео","video-conversion"]],
+ audio:[["Extract / convert audio","Извлечь или преобразовать звук","audio-extraction"]],
  disc:[["Open optical disc / rip CD","Открыть диск / копировать CD","disc"],["Convert disc footage","Преобразовать видео с диска","video-conversion"]],
  cover:[],
- restore:[["Convert / export footage","Преобразование и экспорт видео","video-conversion"],["Broadcast Diagnostics","Диагностика вещания","broadcast-diagnostics"],["Extract audio for repair","Извлечь звук для обработки","audio-extraction"]]
+ restore:[["Convert / export footage","Преобразование и экспорт видео","video-conversion"],["Extract audio for repair","Извлечь звук для обработки","audio-extraction"]]
  };
  function showCover(p,container){
   const options=p.options||{},controls=create("div","dk-studio-fields"),preview=create("div","dk-cover-preview");
@@ -5284,10 +5284,35 @@ function openStudio(workspace="video"){
 
  function render(){
   disposeProgram();disposeProgram=()=>{};
-  tabs.replaceChildren();b(tabs,"Downloads / Recordings","Downloads / Recordings",()=>{dlg.close();homePage=null;window.DKDVR?.open();if(cinema)syncCinema();});for(const t of studioTypes){const tab=b(tabs,t[1],t[2],()=>{kind=t[0];selected=null;selectedClip=-1;render();});tab.setAttribute("aria-pressed",String(kind===t[0]));}
-  pages.replaceChildren();
-  pages.hidden=kind!=="video";
-  b(tabs,"Image Compressor","Image Compressor",()=>{disposeProgram();disposeProgram=()=>{};pages.hidden=true;body.replaceChildren(create("h3",null,"Full-resolution Image Compressor"));const frame=create("iframe");frame.title="Full-resolution image compressor";frame.setAttribute("sandbox","allow-scripts allow-downloads");frame.src="./studio-tools/image-compressor.html";Object.assign(frame.style,{width:"100%",height:"70vh",border:"0"});body.append(frame);inspector.replaceChildren(create("p","helper","Local processing; pixel dimensions retained. No uploads."));});
+  const switchKind=(id,project=null)=>{kind=id;selected=project;selectedClip=-1;render();};
+  tabs.replaceChildren();tabs.setAttribute("aria-label","Studio sections");
+  const sections=[["home","Home","Home"],...studioTypes,["compression","Compression","Compression"]];
+  for(const t of sections){const tab=b(tabs,t[1],t[2],()=>switchKind(t[0]));tab.setAttribute("aria-pressed",String(kind===t[0]));}
+  pages.replaceChildren();pages.hidden=kind!=="video";
+  const landing=kind==="home",compression=kind==="compression";
+  dlg.dataset.studioSection=kind;
+  left.hidden=inspector.hidden=landing||compression;
+  if(landing||compression){
+   left.replaceChildren();inspector.replaceChildren();body.replaceChildren();
+   if(compression){
+    body.append(create("h3",null,"Image compression"));
+    const frame=create("iframe","dk-studio-compressor");frame.title="Full-resolution image compressor";frame.setAttribute("sandbox","allow-scripts allow-downloads");frame.src="./studio-tools/image-compressor.html";body.append(frame);
+   }else{
+    body.append(create("h3",null,"Studio Home"),create("p","helper","Choose a workspace or resume an existing project."));
+    const grid=create("div","dk-studio-home-grid");
+    for(const [id,label,ru,description] of [...studioTypes,["compression","Compression","Compression","Reduce image file size without resizing"]]){
+     const card=b(grid,label,ru,()=>switchKind(id));card.append(create("span","dk-studio-card-description",description)); 
+    }
+    body.append(grid,create("h3",null,"Recent projects"));
+    const recent=create("div","dk-studio-recent");
+    for(const p of [...projects].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,12)){
+     const row=b(recent,p.name,p.name,()=>switchKind(p.kind,p.id));row.append(create("span","dk-studio-card-description",studioTypes.find(t=>t[0]===p.kind)?.[1]||""));
+    }
+    if(!recent.childElementCount)recent.append(create("p","helper","No projects yet. Choose a workspace to begin."));
+    body.append(recent);
+   }
+   return;
+  }
   if(kind==="video")for(const [id,name] of videoPages){
    const page=b(pages,name,name,()=>{studioView=id;render();});
    page.dataset.studioPage=id;page.setAttribute("aria-pressed",String(studioView===id));
@@ -5311,7 +5336,7 @@ function openStudio(workspace="video"){
   const quick=create("div","dk-studio-actions");
   const pageToolNames=kind==="video"?({
    media:[],cut:["trim-video","join-videos"],edit:["trim-video","join-videos"],
-   color:["video-conversion"],fairlight:[],deliver:["video-conversion","screen-recording","broadcast-diagnostics"]
+   color:["video-conversion"],fairlight:[],deliver:["video-conversion"]
   }[studioView]||[]):null;
   for(const [en,ru,tool] of tools[kind])
    if(!pageToolNames||pageToolNames.includes(tool))b(quick,en,ru,()=>void launchLibraryTool(tool,dlg));
@@ -5538,7 +5563,6 @@ function openStudio(workspace="video"){
  render();
 }
 nativeBridge.onOpenStudio?.(workspace=>openStudio(workspace));
-window.addEventListener("dk-dvr-studio",e=>openStudio(e.detail));
 function openStudioSkins(){
  const dlg=studioDialog("dkStudioSkins","Skins","Оформление");if(!dlg)return;
  dlg.append(create("h3",null,say("DK Media Window default","Стандартное оформление ДК Кинехолл")),create("p",null,say("Active: red, white and blue. Native skin import and adaptive Kodi layouts are planned. Imported skins will preserve access to DK-only controls.","Активно: красный, белый и синий. Импорт собственных тем и адаптивных тем Коди запланирован. Темы сохранят доступ ко всем функциям ДК.")));
@@ -5561,6 +5585,11 @@ function setupCinema(){
   b.replaceChildren(svg,create("span","dk-cinema-nav-label",say(en,ru)));return b;
  }
  nav.append(navButton("dkNavHome","▦","Windows","Windows",()=>navigateCinema("start")),navButton("dkNavLibrary","⌂","Library","Library",()=>navigateCinema("home")));
+ // Sidebar uses the same canonical IDs and artwork as the existing Windows tiles.
+ const openSidebarSuggestion=async id=>{
+  try{const face=await metroMedia(id);if(face?.selection)openLiveTileMedia(face.selection,id);else status(id==="next"?"No upcoming episodes or films.":"No discovery suggestions available.",null,false);}
+  catch(_){status("Could not open the selected tile.",null,true);}
+ };
  for(const [id,icon,en,ru] of [["tabMovies","▣","Movies","Фильмы"],["tabTV","▤","TV Shows","Сериалы"],["libraryLiveTV","▦","Live TV","Прямой эфир"],["libraryRadio","♫","Radio","Radio"]]){const b=adopt($(id),icon,en,ru);if(b)nav.append(b);}
  nav.append(navButton("dkNavWatch","☆","Favourites","Список просмотра",()=>navigateCinema("watch")),navButton("dkNavCollections","▥","Collections","Коллекции",()=>navigateCinema("collections")),
   navButton("dkNavRecordings","▣","DVR Centre","DVR Centre",()=>{
@@ -5575,6 +5604,12 @@ function setupCinema(){
   if(destination&&destination.id!=="dkNavStudio")$("dkStudio")?.close();
  },true);
  const player=adopt($("showPlayer"),"▶","Player","Проигрыватель");if(player){const separator=create("div","dk-nav-divider");separator.setAttribute("role","separator");nav.append(separator,player);}
+ // Add missing shortcuts without altering the Windows tile catalogue or layout.
+ nav.append(navButton("resume","▷","Continue Watching","Continue Watching",()=>openLiveTileMedia(null,"resume")),
+  navButton("next","»","Up Next","Up Next",()=>void openSidebarSuggestion("next")),
+  navButton("discover","✦","Discover","Discover",()=>void openSidebarSuggestion("discover")),
+  navButton("dkNavStudio","▰","Studio","Studio",()=>openStudio()),
+  navButton("dkNavProfiles","●","Profiles","Profiles",()=>void openProfileChooser()));
  // Add-ons and Skins now live in Settings, not the navigation tiles.
 
  const settings=adopt($("librarySettings"),"⚙","Settings","Настройки");if(settings)bottom.append(settings);
@@ -5853,7 +5888,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio("video"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio():$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();
@@ -5896,7 +5931,7 @@ function syncCinema(){
  const settingsOpen=Boolean(document.getElementById("dkInlineLibrarySettings")?.open);
  const skinsOpen=Boolean(document.getElementById("dkStudioSkins")?.open);
  const addonsOpen=Boolean(document.querySelector("dialog.dk-foreign-addons-dialog[open]"));
- const selected=settingsOpen?"librarySettings":addonsOpen?"dkNavAddons":skinsOpen?"dkNavSkins":studioOpen?"dkNavRecordings":recordings?"dkNavRecordings":live?(window.DKLiveTV?.isRadio?.()?"libraryRadio":"libraryLiveTV"):start?"dkNavHome":home?"dkNavLibrary":watch?"dkNavWatch":collections?"dkNavCollections":mode==="tv"?"tabTV":collectionFilter.kind==="collection"?"dkNavCollections":"tabMovies";
+ const selected=settingsOpen?"librarySettings":addonsOpen?"dkNavAddons":skinsOpen?"dkNavSkins":studioOpen?"dkNavStudio":recordings?"dkNavRecordings":live?(window.DKLiveTV?.isRadio?.()?"libraryRadio":"libraryLiveTV"):start?"dkNavHome":home?"dkNavLibrary":watch?"dkNavWatch":collections?"dkNavCollections":mode==="tv"?"tabTV":collectionFilter.kind==="collection"?"dkNavCollections":"tabMovies";
  for(const b of n.side.querySelectorAll(".dk-cinema-nav-button")){const label=say(b.dataset.en,b.dataset.ru);const span=b.querySelector(".dk-cinema-nav-label");if(span)span.textContent=label;b.title=label;b.setAttribute("aria-label",label);if(b.id===selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(b.hasAttribute("aria-selected"))b.setAttribute("aria-selected",String(b.id===selected));}
  const shortcut=$("dkSidebarServer");if(shortcut){shortcut.querySelector(".dk-cinema-nav-label").textContent=say("Server","Сервер");if(jfLast)paintJellyfinState(jfLast);else shortcut.setAttribute("aria-label",say("Server Settings","Настройки сервера"));}
  n.collapse.setAttribute("aria-label",say("Toggle sidebar","Свернуть или развернуть меню"));
