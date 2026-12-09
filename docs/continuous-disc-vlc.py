@@ -139,16 +139,16 @@ class MemorySurface:
         self.callbacks = None
 
     def attach(self, vlc, player):
-        @vlc.VideoLockCb
+        @vlc.cb.VideoLockCb
         def lock(opaque, planes):
             planes[0] = self.address
             return None
 
-        @vlc.VideoUnlockCb
+        @vlc.cb.VideoUnlockCb
         def unlock(opaque, picture, planes):
             pass
 
-        @vlc.VideoDisplayCb
+        @vlc.cb.VideoDisplayCb
         def display(opaque, picture):
             if self.failed:
                 return
@@ -162,7 +162,12 @@ class MemorySurface:
                 self.failed = True
 
         self.callbacks = (lock, unlock, display)
-        player.video_set_callbacks(lock, unlock, display, None)
+        # The generated binding takes opaque callback pointer subclasses;
+        # vlc.cb supplies the actual CFUNCTYPE signatures. Retain the
+        # callable objects until player.release() and cast only at the ABI.
+        player.video_set_callbacks(C.cast(lock, vlc.VideoLockCb),
+                                   C.cast(unlock, vlc.VideoUnlockCb),
+                                   C.cast(display, vlc.VideoDisplayCb), None)
         player.video_set_format("RV32", self.width, self.height, self.width * 4)
 
     def write(self, data, offset):
