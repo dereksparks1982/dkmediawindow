@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 REPO="dereksparks1982/dkmediawindow"
 API="https://api.github.com/repos/"+REPO
 RAW="https://raw.githubusercontent.com/"+REPO
-EXPECTED_PARENT="726d373ef98d93dea1be12134527538e9e6b80d1"
+EXPECTED_PARENT="001d356aa8d457e80bce48394839797107461039"
 SELF="maintenance/synchronise_github_20261209.py"
 
 def request(url):
