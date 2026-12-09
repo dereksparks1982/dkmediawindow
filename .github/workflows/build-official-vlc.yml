@@ -1,0 +1,117 @@
+name: Official VLC source candidate
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-official-vlc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dk-official-vlc-candidate
+  cancel-in-progress: true
+jobs:
+  upstream:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      VLC_COMMIT: 6de05adcbaf2e8b85fe86aad4169393098628119
+      VLC_TAG: 3.0.24
+    steps:
+      - name: Obtain official VideoLAN source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$VLC_TAG" https://github.com/videolan/vlc.git "$RUNNER_TEMP/vlc"
+          test "$(git -C "$RUNNER_TEMP/vlc" rev-parse HEAD)" = "$VLC_COMMIT"
+      - name: Prepare build-host tools and development headers (not VLC packages)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext libtool pkg-config flex bison \
+            nasm yasm cmake ninja-build meson python3 python3-pip git curl ca-certificates \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libpostproc-dev \
+            libavfilter-dev libswresample-dev liba52-0.7.4-dev libdvbpsi-dev libmad0-dev \
+            libmpeg2-4-dev libogg-dev libvorbis-dev libtheora-dev libflac-dev libopus-dev \
+            libebml-dev libmatroska-dev libmpg123-dev libasound2-dev libpulse-dev \
+            libass-dev libfreetype6-dev libfontconfig1-dev libfribidi-dev libharfbuzz-dev \
+            libxml2-dev libgcrypt20-dev libgnutls28-dev libdbus-1-dev libjpeg-dev libpng-dev \
+            libdvdread-dev libdvdnav-dev libbluray-dev libarchive-dev libsamplerate0-dev \
+            liblua5.2-dev libspeex-dev libspeexdsp-dev libvpx-dev libdav1d-dev zlib1g-dev ffmpeg
+      - name: Compile upstream LibVLC and modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/vlc"
+          ./bootstrap
+          mkdir "$RUNNER_TEMP/vlc-build"
+          cd "$RUNNER_TEMP/vlc-build"
+          "$RUNNER_TEMP/vlc/configure" --prefix="$RUNNER_TEMP/vlc-candidate" \
+            --disable-qt --disable-skins2 --disable-live555 \
+            --disable-xcb --disable-xvideo --disable-vdpau --disable-libva --disable-wayland \
+            --enable-avcodec --enable-avformat --enable-swscale \
+            --enable-pulse --enable-alsa
+          make -j "$(nproc)"
+          make install
+          test -f "$RUNNER_TEMP/vlc-candidate/lib/libvlc.so.5"
+          test -f "$RUNNER_TEMP/vlc-candidate/lib/libvlccore.so.9"
+          find "$RUNNER_TEMP/vlc-candidate/lib/vlc/plugins" -name '*_plugin.so' | sort
+      - name: Decode an actual MKV through the compiled LibVLC API
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/vlc-candidate/lib"
+          export VLC_PLUGIN_PATH="$RUNNER_TEMP/vlc-candidate/lib/vlc/plugins"
+          ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i testsrc2=size=160x90:rate=24 \
+            -f lavfi -i sine=frequency=440:sample_rate=48000 -t 4 \
+            -c:v mpeg4 -c:a pcm_s16le "$RUNNER_TEMP/sample.mkv"
+          cat > "$RUNNER_TEMP/decode.c" <<'C'
+          #include <vlc/vlc.h>
+          #include <stdio.h>
+          #include <string.h>
+          #include <unistd.h>
+          int main(int argc, char **argv) {
+              if (argc != 2) return 1;
+              const char *opts[] = {"--intf=dummy", "--vout=dummy", "--aout=dummy", "--no-video-title-show", "--no-plugins-cache", "--avcodec-hw=none"};
+              libvlc_instance_t *v = libvlc_new(6, opts);
+              if (!v) return 2;
+              libvlc_media_t *m = libvlc_media_new_path(v, argv[1]);
+              libvlc_media_player_t *p = m ? libvlc_media_player_new_from_media(m) : NULL;
+              int ok = 0;
+              if (p && !strncmp(libvlc_get_version(), "3.0.24", 6) && libvlc_media_player_play(p) == 0) {
+                  for (int i = 0; i < 100; ++i) {
+                      libvlc_media_stats_t stats = {0};
+                      if (libvlc_media_get_stats(m, &stats) &&
+                          stats.i_decoded_video > 0 && stats.i_decoded_audio > 0) {
+                          printf("VLC %s decoded video=%d audio=%d\n", libvlc_get_version(), stats.i_decoded_video, stats.i_decoded_audio);
+                          ok = 1; break;
+                      }
+                      if (libvlc_media_player_get_state(p) == libvlc_Error) break;
+                      usleep(100000);
+                  }
+                  libvlc_media_player_stop(p);
+              }
+              if (p) libvlc_media_player_release(p);
+              if (m) libvlc_media_release(m);
+              libvlc_release(v);
+              return ok ? 0 : 3;
+          }
+          C
+          cc -I"$RUNNER_TEMP/vlc-candidate/include" "$RUNNER_TEMP/decode.c" \
+            -L"$RUNNER_TEMP/vlc-candidate/lib" -lvlc -o "$RUNNER_TEMP/decode"
+          "$RUNNER_TEMP/decode" "$RUNNER_TEMP/sample.mkv"
+      - name: Record native dependency inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/vlc-candidate/lib"
+          find "$RUNNER_TEMP/vlc-candidate/lib" -type f -name '*.so*' -print0 |
+            while IFS= read -r -d '' lib; do
+              echo "=== $lib ==="
+              ldd "$lib"
+            done > "$RUNNER_TEMP/vlc-linkage.txt"
+          cat "$RUNNER_TEMP/vlc-linkage.txt"
+          if grep -q 'not found' "$RUNNER_TEMP/vlc-linkage.txt"; then exit 1; fi
+          echo 'Official source candidate compiled and decoded MKV; not an accepted standalone runtime.' >> "$GITHUB_STEP_SUMMARY"
