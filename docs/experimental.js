@@ -311,9 +311,10 @@
      if(shown.local.nativePath)action("Show in Folder",()=>void mediaAction("folder",shown));
     }
     const favLabel=favoriteLabel(shown,tile.id,window.DKCollections);if(favLabel)action(favLabel,()=>toggleTileFavorite(shown,tile.id,window.DKCollections));if(shown?.local?.kind==="tv"&&window.DKCollections){const row=shown.local,api=window.DKCollections;action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>api.toggle(row,"episode"));}
+    window.DKMediaWatchedActions?.(shown,action,()=>void refreshOne(tile,true));
     if(tile.id==="next"&&shown?.local)action("Remove from Up Next",()=>void applyMediaAction(tile,shown,"remove-next"));
     if(tile.id==="resume"&&shown?.local){
-     for(const [command,label] of [["remove","Remove from Continue Watching"],["watched","Mark as watched"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));
+     for(const [command,label] of [["remove","Remove from Continue Watching"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));
     }
     action(tile.live?"Turn This Live Tile Off":"Turn This Live Tile On",()=>{snapshot();tile.live=!tile.live;save();paint();},layout.liveTiles===false);
     if(rotatingTiles.has(tile.id)||tile.id==="libraryLiveTV"){action(tile.id==="libraryRadio"?"Previous station":"Previous title / channel",()=>stepTile(tile,-1));action(tile.id==="libraryRadio"?"Next station":"Next title / channel",()=>stepTile(tile,1));}
