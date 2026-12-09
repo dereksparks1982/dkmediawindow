@@ -168,6 +168,24 @@
  // Workspace bands are independent of viewport size: resizing the window scales
  // or scrolls the workspace, never changes its saved tile coordinates.
  function workspaceBands(groups){const base=groups.length===1?6:12;const widths=new Map(groups.map(g=>[g.id,Math.min(MAX_COLUMNS,Math.max(6,g.columns||6))]));const bands=[];let band=[],used=0;for(const g of groups){const w=widths.get(g.id);if(band.length&&used+w>base){bands.push(band);band=[];used=0;}band.push({id:g.id,x:used,w});used+=w;if(used>=base){bands.push(band);band=[];used=0;}}if(band.length)bands.push(band);return {bands,width:Math.max(base,...bands.map(b=>b.reduce((n,g)=>n+g.w,0))),base,widths};}
+ // Today is an extra row, not part of the existing board's fit calculation.
+ function withoutTodayForFit(groups){
+  const kept=groups.map(g=>({...g,tiles:g.tiles.filter(t=>t.id!=="today")})).filter(g=>g.tiles.length||g.id!=="today-utility");
+  return kept.length?kept:groups;
+ }
+ function placeTodayBelow(groups,priority=null){
+  const today=groups.flatMap(g=>g.tiles).find(t=>t.id==="today");
+  if(!today)return false;
+  const group=groups.find(g=>g.tiles.includes(today));
+  const packed=pack(group.tiles.filter(t=>t!==today).map(t=>({...t,w:t.w||(sizes[t.size]||sizes.medium)[0],h:t.h||(sizes[t.size]||sizes.medium)[1]})),Math.max(6,group.columns||6),priority);
+  // The last existing band is the anchor; never repack the original tiles.
+  const last=groups.filter(g=>g.tiles.some(t=>t!==today)).at(-1)||group;
+  const old=last===group?packed:pack(last.tiles.map(t=>({...t,w:t.w||(sizes[t.size]||sizes.medium)[0],h:t.h||(sizes[t.size]||sizes.medium)[1]})),Math.max(6,last.columns||6),priority);
+  const bottom=Math.max(0,...[...old.values()].map(r=>r.y+r.h));
+  if(last!==group){group.tiles=group.tiles.filter(t=>t!==today);last.tiles.push(today);}
+  today.x=0;today.y=bottom;
+  return true;
+ }
  function fitWorkspace(width,height,columns,bands,gap,rowGap,list=false){
  const min=36, max=110;
  const widthLimit=Math.floor((width-(columns-1)*gap)/Math.max(1,columns));
@@ -294,12 +312,10 @@
   const groupLimit=()=>MAX_COLUMNS;
   function pinToday(){
  if(layout.locked||tiles().some(t=>t.id==="today"))return false;
- const g=layout.groups[layout.groups.length-1],width=groupCols(g),taken=[...pack(g.tiles.map(dimensions),width,priority).values()],bottom=Math.max(0,...taken.map(r=>r.y+r.h));
- for(let y=0;y<=bottom;y++)for(let x=0;x<=width-2;x++)if(!taken.some(r=>x<r.x+r.w&&x+2>r.x&&y<r.y+r.h&&y+2>r.y)){g.tiles.push({...makeTile("today"),x,y});return true;}
- return false;
+ const g=layout.groups[layout.groups.length-1];g.tiles.push(makeTile("today"));return placeTodayBelow(layout.groups,priority);
 }
  function seedMissing(){for(const g of layout.groups){const packed=pack(g.tiles.map(dimensions),Math.max(6,g.columns||6),priority);for(const tile of g.tiles){const r=packed.get(tile.id);if(!Number.isFinite(tile.x)||!Number.isFinite(tile.y)){tile.x=r.x;tile.y=r.y;}}}}
-  function metrics(){if(drag?.moved)return;const canvas=workspaceBands(layout.groups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
+  function metrics(){if(drag?.moved)return;const canvas=workspaceBands(layout.groups),fitGroups=withoutTodayForFit(layout.groups),fitCanvas=workspaceBands(fitGroups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
    const approved=(activePreset===ownerLayoutId||activePreset==="classic"||activePreset==="custom")&&fitMode()==="fill";
    const zoom=Number(getComputedStyle(document.body).getPropertyValue("--dk-library-zoom").trim())||1;
    if(approved){gap/=zoom;dlg.style.setProperty("padding-inline",32/zoom+"px","important");grid.style.paddingInline=5/zoom+"px";grid.style.rowGap=8/zoom+"px";}
@@ -312,7 +328,7 @@
    const unit=Math.max(48,Math.floor((width-(canvas.base-1)*gap)/canvas.base));
    columnStep=unit+gap;cell=list?48:Math.max(36,Math.min(110,unit));
    if(fit){
-    const bands=canvas.bands.map(band=>band.map(item=>{const g=layout.groups.find(g=>g.id===item.id),p=pack(g.tiles.map(dimensions),item.w,priority),sub=groupNodes.get(item.id),heading=sub?.previousElementSibling,hs=heading&&getComputedStyle(heading),header=heading&&!heading.hidden?Math.ceil(heading.getBoundingClientRect().height+px(hs.marginTop)+px(hs.marginBottom)):0;return {rows:Math.max(0,...[...p.values()].map(r=>r.y+r.h)),header,minHeight:95,emptyHeight:96};}));
+    const bands=fitCanvas.bands.map(band=>band.map(item=>{const g=fitGroups.find(g=>g.id===item.id),p=pack(g.tiles.map(dimensions),item.w,priority),sub=groupNodes.get(item.id),heading=sub?.previousElementSibling,hs=heading&&getComputedStyle(heading),header=heading&&!heading.hidden?Math.ceil(heading.getBoundingClientRect().height+px(hs.marginTop)+px(hs.marginBottom)):0;return {rows:Math.max(0,...[...p.values()].map(r=>r.y+r.h)),header,minHeight:95,emptyHeight:96};}));
     const height=Math.max(1,(grid.clientHeight||Math.max(120,dlg.clientHeight-10))-px(style.paddingTop)-px(style.paddingBottom)-4);
     const result=fitWorkspace(width,height,canvas.width,bands,gap,px(style.rowGap)||8,list);
     columnStep=(fitMode()==="fill"?Math.max(36,Math.floor((width-(canvas.width-1)*gap)/canvas.width)):result.unit)+gap;cell=result.cell;
@@ -536,7 +552,7 @@
   setEditing(false);const timer=setInterval(live,1000);const playerTimer=setInterval(()=>{const t=tiles().find(x=>x.id==="showPlayer");if(t)void refreshOne(t);},4000);mediaTimer=setInterval(rotate,500);
   dlg.dkDispose=()=>{if(disposed)return;if(drag)endPointer(null,true);disposed=true;for(const n of nodes.values())void window.DKMetroMediaPreview?.clear(n);stopTVPreview();document.removeEventListener("visibilitychange",tvVisibility);document.removeEventListener("pointerdown",hideOutsideControls,true);document.removeEventListener("pointermove",trackTilePointer,true);window.removeEventListener("blur",hideAllControls);clearInterval(timer);clearInterval(playerTimer);clearInterval(mediaTimer);observer.disconnect();window.removeEventListener("blur",cancelDragOnBlur);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);document.removeEventListener("keydown",keyboard);closeMenu();for(const id of urls.keys())clearArt(id);dlg.remove();onClose();};
   if(!mount)dlg.addEventListener("close",dlg.dkDispose,{once:true});
-  seedMissing();try{const pinKey=key+".today-added-v1";if(localStorage.getItem(pinKey)!=="yes"&&(tiles().some(t=>t.id==="today")||pinToday())){save();localStorage.setItem(pinKey,"yes");}}catch(_){}paint();save();if(restoreOwnerLayout){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(ownerRestoreKey,"yes");}catch(_){}}if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
+  seedMissing();try{const pinKey=key+".today-added-v1";if(localStorage.getItem(pinKey)!=="yes"&&(tiles().some(t=>t.id==="today")||pinToday())){save();localStorage.setItem(pinKey,"yes");}const placementKey=key+".today-below-v2";if(localStorage.getItem(placementKey)!=="yes"&&tiles().some(t=>t.id==="today")){placeTodayBelow(layout.groups,priority);save();localStorage.setItem(placementKey,"yes");}}catch(_){}paint();save();if(restoreOwnerLayout){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(ownerRestoreKey,"yes");}catch(_){}}if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
  }
- return {open,defaults,ownerScreenshotLayout,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,freeBoardPlan,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
+ return {open,defaults,ownerScreenshotLayout,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,freeBoardPlan,withoutTodayForFit,placeTodayBelow,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
 });
