@@ -3280,7 +3280,7 @@ async function renderCatalogue(){
       opt.selected=n===selectedSeason;
       return opt;
     }));
-    paintSeriesHeading(scoped.length?displaySeriesName(scoped[0]):selectedSeries,scoped.length?cinemaYear(scoped[0]):null);
+    paintSeriesHeading(scoped.length?displaySeriesName(scoped[0]):selectedSeries,scoped.length?cinemaYear(scoped[0]):null,scoped[0]||null);
     $("tvMetadataActions").hidden=!nativeBridge;
     $("seriesBackground").textContent=say("Series Background","Фон сериала");
     void displayHierarchy();
@@ -4550,8 +4550,9 @@ async function editHierarchyDialog(row,scope){
  dialog.showModal();
 }
 function releaseYear(...values){for(const value of values){const match=/^(\d{4})(?:$|[-/])/.exec(String(value??"").trim());if(match&&Number(match[1])>=1800&&Number(match[1])<=2200)return Number(match[1]);}return null;}
-function paintSeriesHeading(title,year){
+function paintSeriesHeading(title,year,row=null){
  const heading=$("seriesTitle");heading.textContent=cleanDisplaySeriesTitle(title,year);
+ if(row?.kind==="tv"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));
  let meta=$("seriesReleaseYear");if(!meta){meta=create("span","helper");meta.id="seriesReleaseYear";heading.after(meta);}
  meta.textContent=year?String(year):"";meta.hidden=!year;
 }
@@ -4565,7 +4566,7 @@ async function displayHierarchy(){
   void paintBackdrop($("seriesDetail"),show,"series");
   const seriesData=localizedRecord(await tvRecord(show,"series"));
   if(!valid())return;
-  paintSeriesHeading(seriesData.title||displaySeriesName(show)||seriesName,releaseYear(seriesData.year,seriesData.details?.releaseDate,seriesEdition(show).year));
+  paintSeriesHeading(seriesData.title||displaySeriesName(show)||seriesName,releaseYear(seriesData.year,seriesData.details?.releaseDate,seriesEdition(show).year),show);
   summary.textContent=seriesData.details?.description||"";
   if(season){const data=localizedRecord(await tvRecord(season,"season"));if(valid())seasonSummary.textContent=data.details?.description||"";}
 }
