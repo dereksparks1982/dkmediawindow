@@ -6412,6 +6412,8 @@ function showPage(page,remember=true){
   if(!home||home.isDestroyed())return false;
   if(page==="player"&&!installedWindow())return false;
   activePage=page;guidePlayerBounds=null;setGuidePlayerCompact(false);
+  // Explicitly prioritise the Player; a covered Library is still a visible Chromium document.
+  void home.webContents.executeJavaScript("window.DKSetPlaybackPriority?.("+(page==="player")+")").catch(()=>{});
   if(page!=="player"){
    require("./codec-host.cjs").closeContinuousDisc?.();
    // Stream-only grants have no background playback/retention mode.
