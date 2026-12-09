@@ -119,6 +119,18 @@ def assemble(artifact,root):
                 raise RuntimeError("Core alias escapes candidate")
             copy(p,root/"lib"/name)
         plugins=prefix/"lib/vlc/plugins"
+        # VideoLAN installs shared support libraries (for example
+        # libvlc_pulse.so.0) in lib/vlc, separate from the plugin tree.
+        # Preserve their SONAME aliases as regular private files before ldd.
+        for p in libraries(prefix/"lib"):
+            if p.is_relative_to(plugins) or p.parent==prefix/"lib":
+                continue
+            if not p.resolve(strict=True).is_relative_to(prefix):
+                raise RuntimeError("Support library escapes candidate: "+str(p))
+            with p.open("rb") as stream:
+                if stream.read(4)!=b"\x7fELF":
+                    raise RuntimeError("Invalid support library: "+str(p))
+            copy(p,root/"lib"/p.name)
         for p in sorted(plugins.rglob("*_plugin.so")):
             if not p.resolve(strict=True).is_relative_to(prefix):
                 raise RuntimeError("Plugin escapes candidate")
