@@ -104,7 +104,7 @@
 /* Glass knob, yellow played portion: do not confuse volume with seek. */
 @layer dk-smoked-glass-player {
  @media(forced-colors:none){
- html.dk-standalone body:has(#page-player) .screen .controls #seek::-webkit-slider-runnable-track{background:linear-gradient(180deg,#fff4,transparent 42%,#0005 61%,#fff3),linear-gradient(90deg,#ffda36 0%,#ffda36 var(--dk-seek-progress,0%),#1c1c1c var(--dk-seek-progress,0%),#1c1c1c 100%)!important;}
+ html.dk-standalone body:has(#page-player) .screen .controls #seek::-webkit-slider-runnable-track{background:linear-gradient(180deg,#fff4,transparent 42%,#0005 61%,#fff3),linear-gradient(90deg,#ffda36 0%,#ffda36 var(--dk-seek-progress,0%),transparent var(--dk-seek-progress,0%),transparent 100%),var(--dk-seek-buffer,linear-gradient(#1c1c1c,#1c1c1c))!important;}
  html.dk-standalone body:has(#page-player) .screen .controls #seek::-moz-range-progress{background:#ffda36!important;}
  }
 }

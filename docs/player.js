@@ -1598,7 +1598,45 @@
     byId("mute").title = muted ? "Unmute" : "Mute";
     updateOrderButtons();
   };
+  // Map actual buffered ranges into the full-file timeline, including
+  // native decoder restarts that expose a segment-relative media clock.
+  function bufferedSeekGradient(ranges,length,offset=0){
+    if(!Number.isFinite(length)||length<=0||!Number.isFinite(offset)||offset<0||!ranges)return "";
+    const spans=[];
+    try{
+      for(let i=0;i<Math.min(128,ranges.length);i++){
+        const a=ranges.start(i),b=ranges.end(i);
+        if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)continue;
+        const start=Math.max(0,Math.min(100,100*(a+offset)/length));
+        const end=Math.max(0,Math.min(100,100*(b+offset)/length));
+        if(end>start)spans.push([start,end]);
+      }
+    }catch(_){return "";}
+    spans.sort((a,b)=>a[0]-b[0]);
+    const merged=[];
+    for(const span of spans){const last=merged[merged.length-1];if(last&&span[0]<=last[1])last[1]=Math.max(last[1],span[1]);else merged.push(span);}
+    if(!merged.length)return "";
+    const pct=n=>n.toFixed(4)+"%";
+    const stops=["#1c1c1c 0%"];
+    for(const [a,b] of merged)stops.push("#1c1c1c "+pct(a),"#929292 "+pct(a),"#929292 "+pct(b),"#1c1c1c "+pct(b));
+    stops.push("#1c1c1c 100%");
+    return "linear-gradient(90deg,"+stops.join(",")+")";
+  }
+  function syncSeekBuffer(){
+    const seek=byId("seek"),item=current();
+    let gradient="";
+    if(item&&!state.stopped&&!media.error&&media.readyState>=1&&
+       !item.networkStarting&&!item.codecRestart&&
+       !(item.networkTransport==="virtual"&&!item.tvReplay)&&
+       !isLiveRadio(item)&&!seamlessHandoff?.audible){
+      const offset=codecPlayback?.isActive(item)?codecPlayback.offset(item):0;
+      gradient=bufferedSeekGradient(media.buffered,playbackDuration(),offset);
+    }
+    if(gradient){if(seek.style.getPropertyValue("--dk-seek-buffer")!==gradient)seek.style.setProperty("--dk-seek-buffer",gradient);}
+    else seek.style.removeProperty("--dk-seek-buffer");
+  }
   const updateTime = () => {
+    syncSeekBuffer();
     const live=current()?.networkTransport==="virtual"&&!current()?.tvReplay;if(live){const p=current().programme,at=Date.now()/1000,length=p?Math.max(0,p.end-p.start):0,position=p?Math.max(0,Math.min(length,at-p.start)):0;byId("currentTime").textContent=p?time(position):"LIVE";byId("duration").textContent=p?(p.estimated?"~":"")+time(length):"LIVE";byId("seek").disabled=true;byId("rewind10").disabled=true;byId("forward10").disabled=true;byId("seek").value=length?String(Math.round(1000*position/length)):"0";chapterMarkers.replaceChildren();syncChapterThumb();return;}
     const length = playbackDuration();
     const position = scrubTarget?.item===current()&&scrubTarget.epoch===current()?.playbackEpoch?scrubTarget.at:validSeek(pendingSeek)?pendingSeek.at:playbackSeconds();
@@ -6745,6 +6783,8 @@
   });
   for (const eventName of ["play", "pause", "ended", "emptied"]) media.addEventListener(eventName, updateButtons);
   media.addEventListener("durationchange",()=>{updateTime();updateChapterMarkers();});
+  for(const name of ["progress","loadedmetadata","seeked","emptied","error","ended"])media.addEventListener(name,syncSeekBuffer);
+  media.addEventListener("loadstart",()=>byId("seek").style.removeProperty("--dk-seek-buffer"));
   media.addEventListener("loadeddata", updateChapterMarkers);
   if(media.textTracks && typeof media.textTracks.addEventListener==="function")
     media.textTracks.addEventListener("addtrack",()=>setTimeout(updateChapterMarkers,0));
