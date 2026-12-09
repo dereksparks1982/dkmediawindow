@@ -9,6 +9,8 @@
     "docs/library.html",
     "desktop/library-host.cjs",
     "docs/player.js",
-    "docs/library-collections.js"
+    "docs/library-collections.js",
+    "docs/compact-menus.js",
+    "docs/metro-sidebar.js"
   ]
 }
