@@ -4393,7 +4393,12 @@ async function metadataRequest(raw,kind){
   const nwsStation=/^\/stations\/[A-Z0-9]{3,12}\/observations\/latest$/;
   const nwsAlerts=url.pathname==="/alerts/active"&&[...url.searchParams.keys()].length===1&&new RegExp("^"+nwsCoordinate+","+nwsCoordinate+"$").test(url.searchParams.get("point")||"");
   const nws=kind==="json"&&h==="api.weather.gov"&&!url.hash&&((!url.search&&(nwsPoint.test(url.pathname)||nwsGrid.test(url.pathname)||nwsStation.test(url.pathname)))||nwsAlerts);
-  const json=kind==="json"&&(nws||
+  // Today: only exact read-only Open-Meteo endpoints and parameters.
+  const wp=url.searchParams,weatherKeys=[...wp.keys()],exactWeatherKeys=keys=>weatherKeys.length===keys.length&&keys.every(k=>wp.getAll(k).length===1);
+  const geoSearch=kind==="json"&&h==="geocoding-api.open-meteo.com"&&url.pathname==="/v1/search"&&!url.hash&&exactWeatherKeys(["name","count","language","format"])&&wp.get("name").trim().length>=2&&wp.get("name").length<=120&&wp.get("count")==="12"&&wp.get("language")==="en"&&wp.get("format")==="json";
+  const coord=(key,limit)=>new RegExp("^"+nwsCoordinate+"$").test(wp.get(key)||"")&&Math.abs(Number(wp.get(key)))<=limit;
+  const globalWeather=kind==="json"&&h==="api.open-meteo.com"&&url.pathname==="/v1/forecast"&&!url.hash&&exactWeatherKeys(["latitude","longitude","current","hourly","daily","temperature_unit","wind_speed_unit","precipitation_unit","timezone","timeformat","forecast_days"])&&coord("latitude",90)&&coord("longitude",180)&&wp.get("current")==="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"&&wp.get("hourly")==="temperature_2m,weather_code,precipitation_probability,wind_speed_10m"&&wp.get("daily")==="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"&&wp.get("temperature_unit")==="fahrenheit"&&wp.get("wind_speed_unit")==="mph"&&wp.get("precipitation_unit")==="inch"&&wp.get("timezone")==="auto"&&wp.get("timeformat")==="unixtime"&&wp.get("forecast_days")==="7";
+  const json=kind==="json"&&(nws||geoSearch||globalWeather||
     approvedCinemetaCatalog(url)||
     (h==="v3-cinemeta.strem.io"&&/^\/meta\/(?:movie|series)\/tt\d{6,11}\.json$/.test(url.pathname)&&!url.search)||
     (["watchhub-us.strem.io","watchhub.strem.io"].includes(h)&&!url.search&&!url.hash&&/^\/stream\/(?:movie\/tt\d{7,10}|series\/tt\d{7,10}:\d{1,3}:\d{1,4})\.json$/.test(url.pathname))||

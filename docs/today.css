@@ -30,3 +30,14 @@
 .dk-today-event-form,.dk-today-location-form{display:grid;gap:8px;margin:12px 0}
 .dk-today-location-form label{display:grid;gap:4px}
 @media(max-width:680px){.dk-today-page{grid-template-columns:1fr}}
+
+/* Today dialogue forecast details only. */
+#dkTodayDialog .dk-today-weather-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#dkTodayDialog .dk-today-weather-stats>div,#dkTodayDialog .dk-today-hourly>div{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #555;background:#171717}
+#dkTodayDialog .dk-today-hourly{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}
+#dkTodayDialog .dk-today-hourly>div{flex:0 0 104px;scroll-snap-align:start}
+#dkTodayDialog .dk-today-daily{display:grid;gap:4px;grid-template-columns:1fr 1fr;padding:8px 0;border-top:1px solid #555}
+#dkTodayDialog .dk-today-location-results{display:grid;gap:6px;margin-bottom:12px}
+#dkTodayDialog .dk-today-location-results button{text-align:left;white-space:normal}
+#dkTodayDialog .dk-today-weather-source{font-size:12px;overflow-wrap:anywhere}
+#dkTodayDialog .dk-today-weather-warning{color:#ffd17c;white-space:normal;overflow-wrap:anywhere}
