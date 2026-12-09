@@ -878,6 +878,39 @@ function openDirectVideo(file){
   return {fd,container};
  }catch(error){fs.closeSync(fd);throw error;}
 }
+// Audio-only direct preview never creates a drawable or a video mailbox.
+// Extension and bounded magic bytes must agree; playlists and arbitrary URLs
+// are intentionally excluded. LibVLC still performs actual format probing.
+function nativeAudioContainer(ext,b){
+ const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
+ const mpeg=b.length>=4&&b[0]===0xff&&(b[1]&0xe0)===0xe0&&(b[1]&0x18)!==0x08&&(b[1]&6)!==0&&(b[2]&0xf0)!==0xf0&&(b[2]&0x0c)!==0x0c;
+ const id3=b.length>=10&&ascii(0,"ID3")&&[2,3,4].includes(b[3])&&b.subarray(6,10).every(v=>v<128);
+ switch(ext){
+  case ".mp3":case ".mp2":return mpeg||id3?"mpeg-audio":null;
+  case ".flac":return ascii(0,"fLaC")?"flac":null;
+  case ".wav":case ".wave":return (ascii(0,"RIFF")||ascii(0,"RF64"))&&ascii(8,"WAVE")?"wave":null;
+  case ".aif":case ".aiff":case ".aifc":return ascii(0,"FORM")&&(ascii(8,"AIFF")||ascii(8,"AIFC"))?"aiff":null;
+  case ".oga":case ".ogg":case ".opus":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg-audio":null;
+  case ".m4a":case ".m4b":case ".m4p":return b.length>=12&&b.readUInt32BE(0)>=8&&["ftyp","moov","mdat","free","wide"].some(x=>ascii(4,x))?"isobmff-audio":null;
+  case ".aac":return (b.length>=7&&b[0]===0xff&&(b[1]&0xf6)===0xf0)||id3?"aac":null;
+  case ".wma":return b.length>=16&&b.subarray(0,16).equals(Buffer.from("3026b2758e66cf11a6d900aa0062ce6c","hex"))?"asf-audio":null;
+  case ".ape":return ascii(0,"MAC ")?"ape":null;
+  case ".wv":return ascii(0,"wvpk")?"wavpack":null;
+  case ".au":case ".snd":return ascii(0,".snd")&&b.length>=24?"au":null;
+  default:return null;
+ }
+}
+function openDirectAudio(file){
+ if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd)$/i.test(file))throw Error("Select a supported local audio file");
+ const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
+ try{
+  if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");
+  const header=Buffer.alloc(4096),count=fs.readSync(fd,header,0,header.length,0);
+  const container=nativeAudioContainer(/\.[^.]+$/.exec(file)[0].toLowerCase(),header.subarray(0,count));
+  if(!container)throw Error("Selected file does not match its supported audio container");
+  return {fd,container};
+ }catch(error){fs.closeSync(fd);throw error;}
+}
 async function continuousFileStart(event,value,rect){
  if(!onlyWindow(event)||!discRect(rect)||continuousDisc)throw Error("Invalid native file request");
  if(!opticalX11Ready(process.platform,process.env))throw Error("Native file rendering currently requires Linux X11");
@@ -950,14 +983,16 @@ async function continuousMemoryProbe(event){
  }catch(_){return {available:false,reason:"Private LibVLC initialization failed"};}
 }
 async function continuousMemoryStart(event,value,width,height){
- if(!onlyWindow(event)||process.platform!=="linux"||continuousDisc||!memoryFrameSize(width,height))throw Error("Invalid native memory playback request");
+ const audioOnly=width===0&&height===0;
+ if(!onlyWindow(event)||process.platform!=="linux"||continuousDisc||(!audioOnly&&!memoryFrameSize(width,height)))throw Error("Invalid native memory playback request");
  if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))throw Error("Private LibVLC runtime not packaged");
  if(typeof value!=="string"&&value?.kind!=="native")throw Error("Select a local file");
  const generation=++continuousDiscGeneration,file=await resolveSource(value,checkVideo);
  if(generation!==continuousDiscGeneration||!onlyWindow(event)||continuousDisc)throw Error("Native file request cancelled");
- const {fd,container}=openDirectVideo(file);
+ const {fd,container}=audioOnly?openDirectAudio(file):openDirectVideo(file);
  let frame;
  try{
+  if(audioOnly)return await continuousSessionStart(event,{directFile:true,container,audioOnly:true},[0,0,1,1],fd);
   frame=openFrameMailbox(width,height);
   // Session owns the mailbox after spawn; startup failures close it below.
   return await continuousSessionStart(event,{directFile:true,container,memoryOutput:true},[0,0,1,1],fd,frame);
@@ -979,12 +1014,12 @@ async function continuousMemoryFrame(event,id){
 
 async function continuousSessionStart(event,source,rect,fd=null,frame=null){
  if(!windowRef||windowRef.isDestroyed())throw Error("Native application window unavailable");
- const xid=frame?0:windowRef.getNativeWindowHandle().readUInt32LE(0);
- if(!frame&&!xid)throw Error("Native application drawable unavailable");
+ const xid=frame||source.audioOnly?0:windowRef.getNativeWindowHandle().readUInt32LE(0);
+ if(!frame&&!source.audioOnly&&!xid)throw Error("Native application drawable unavailable");
  closeDVDVM();closeNativeQueue();closeDigital();cancelStream();
  // Use the same isolated system library environment as preflight.
  const env=opticalRuntimeEnv();
- const args=["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),frame?"file-frame":source.directFile?"file-fd":source.bluray?"bluray":"dvdnav",source.directFile?"3":source.path,String(xid)];
+ const args=["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),frame?"file-frame":source.audioOnly?"file-audio":source.directFile?"file-fd":source.bluray?"bluray":"dvdnav",source.directFile?"3":source.path,String(xid)];
  if(frame)args.push(String(frame.width),String(frame.height));
  const child=spawn(binary("python3"),args,{stdio:frame?["pipe","pipe","pipe",fd,frame.fd]:source.directFile?["pipe","pipe","pipe",fd]:["pipe","pipe","pipe"],env,shell:false});
  const s={child,source,frame,owner:event.sender,id:crypto.randomBytes(18).toString("hex"),pending:null,buffer:"",timer:null,watchdog:null};
@@ -1062,6 +1097,7 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="close"){closeContinuousDisc();return null;}
  if(!s.source.directFile)verifyDVD(s.source);
  else if(["activate","up","down","left","right","popup","title"].includes(action))throw Error("Disc menu navigation is not available for local files");
+ if(s.source.audioOnly&&["frame-step","video-track","subtitle-track","subtitle-delay","aspect","crop","scale","deinterlace","adjust","adjust-reset"].includes(action))throw Error("Video controls are unavailable during audio-only playback");
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
  if(action==="jump"&&[-60,-10,10,60].includes(value))return discRPC(s,{action,value});
  if(["loop-a","loop-b","loop-clear","pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});

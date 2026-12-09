@@ -355,9 +355,11 @@ def load_vlc():
         raise RuntimeError("LibVLC 3.x runtime required")
     return vlc, version
 
-def create_instance(vlc):
-    instance = vlc.Instance("--ignore-config", "--no-video-title-show",
-                            "--no-metadata-network-access", "--no-interact")
+def create_instance(vlc, audio_only=False):
+    options = ["--ignore-config", "--no-video-title-show", "--no-metadata-network-access", "--no-interact"]
+    if audio_only:
+        options.append("--no-video")
+    instance = vlc.Instance(*options)
     if not instance:
         raise RuntimeError("Cannot initialize LibVLC; check system plugins")
     return instance
@@ -386,7 +388,8 @@ def main():
     try:
         kind, source, xid = sys.argv[1:4]
         memory_output = kind == "file-frame"
-        direct = kind in ("file-fd", "file-frame")
+        audio_only = kind == "file-audio"
+        direct = kind in ("file-fd", "file-frame", "file-audio")
         if direct:
             if source != "3" or not stat.S_ISREG(os.fstat(3).st_mode):
                 raise RuntimeError("Invalid inherited media descriptor")
@@ -395,9 +398,9 @@ def main():
                 raise RuntimeError("Direct file playback requires private LibVLC")
         elif kind not in ("dvdnav", "bluray") or not os.path.isabs(source):
             raise RuntimeError("Invalid optical source")
-        surface = MemorySurface(4, int(sys.argv[4]), int(sys.argv[5])) if memory_output else Surface(int(xid))
+        surface = None if audio_only else MemorySurface(4, int(sys.argv[4]), int(sys.argv[5])) if memory_output else Surface(int(xid))
         vlc, _ = load_vlc()
-        instance = create_instance(vlc)
+        instance = create_instance(vlc, audio_only)
         player = instance.media_player_new()
         if not player:
             raise RuntimeError("Cannot create LibVLC player")
@@ -409,7 +412,7 @@ def main():
         player.set_media(media)
         if memory_output:
             surface.attach(vlc, player)
-        else:
+        elif not audio_only:
             player.set_xwindow(surface.window)
         player.video_set_mouse_input(not direct)
         player.video_set_key_input(not direct)
@@ -444,19 +447,23 @@ def main():
                 extra = {}
                 if direct and action in ("activate", "up", "down", "left", "right", "popup", "title"):
                     raise RuntimeError("Disc menu navigation is unavailable for files")
+                if audio_only and action in ("frame-step", "video-track", "subtitle-track", "subtitle-delay", "aspect", "crop", "scale", "deinterlace", "adjust", "adjust-reset"):
+                    raise RuntimeError("Video controls are unavailable during audio-only playback")
                 if action == "close":
                     break
                 if action == "start":
                     if started:
                         raise RuntimeError("Optical playback already started")
-                    surface.place(cmd.get("rect"))
+                    if surface:
+                        surface.place(cmd.get("rect"))
                     if player.play() == -1:
                         raise RuntimeError("LibVLC could not begin optical playback")
                     started = True
                 elif not started:
                     raise RuntimeError("Start optical playback first")
                 elif action == "status":
-                    surface.place(cmd.get("rect"))
+                    if surface:
+                        surface.place(cmd.get("rect"))
                     if loop_a is not None and ((not direct and player.get_title() != loop_title) or (player.get_state() in (vlc.State.Playing, vlc.State.Paused) and not player.is_seekable())):
                         loop_a = loop_b = loop_title = loop_pending = None
                         loop_note = "Repeat cleared after disc navigation"
@@ -704,7 +711,7 @@ def main():
         if surface:
             surface.close()
 
-def verify_private(sample, memory_output=False):
+def verify_private(sample, memory_output=False, audio_only=False):
     """Verify actual decoded pictures and audio from a local fixture, no GUI."""
     instance = player = media = None
     fd = None
@@ -717,10 +724,10 @@ def verify_private(sample, memory_output=False):
         if Path(os.environ.get("VLC_PLUGIN_PATH", "/")).resolve() != root / "plugins":
             raise RuntimeError("Private VLC plugin path not selected")
         vlc, version = load_vlc()
-        instance = vlc.Instance("--ignore-config", "--no-video-title-show",
-                                "--no-metadata-network-access", "--no-interact",
-                                "--aout=dummy", "--vout=dummy", "--no-plugins-cache",
-                                "--avcodec-hw=none")
+        options = ["--ignore-config", "--no-video-title-show", "--no-metadata-network-access", "--no-interact", "--aout=dummy", "--vout=dummy", "--no-plugins-cache", "--avcodec-hw=none"]
+        if audio_only:
+            options.append("--no-video")
+        instance = vlc.Instance(*options)
         if not instance:
             raise RuntimeError("Private VLC initialization failed")
         fd = os.open(Path(sample).resolve(strict=True), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -754,14 +761,15 @@ def verify_private(sample, memory_output=False):
                         if any(pixels[0::4]) or any(pixels[1::4]) or any(pixels[2::4]):
                             frames.add(hashlib.sha256(pixels).hexdigest())
             stats = disc_statistics(vlc, media)
-            if stats and (stats["decoded_video"] or 0) >= 12 and (stats["decoded_audio"] or 0) > 0 and (not memory_output or len(frames) >= 3):
+            video_ok = stats and ((stats["decoded_video"] or 0) == 0 if audio_only else (stats["decoded_video"] or 0) >= 12)
+            if stats and video_ok and (stats["decoded_audio"] or 0) > 0 and (not memory_output or len(frames) >= 3):
                 evidence = stats
                 break
             if player.get_state() in (vlc.State.Error, vlc.State.Ended):
                 break
             time.sleep(.05)
         if evidence is None:
-            raise RuntimeError("No verified audio and video decode")
+            raise RuntimeError("No verified audio-only decode" if audio_only else "No verified audio and video decode")
         # Detect accidental core/plugin use from a system VLC installation.
         mapped = set()
         for line in Path("/proc/self/maps").read_text().splitlines():
@@ -779,6 +787,7 @@ def verify_private(sample, memory_output=False):
                      "decodedVideo": evidence["decoded_video"],
                      "decodedAudio": evidence["decoded_audio"],
                      "input": "inherited-file-descriptor",
+                     "audioOnly": audio_only,
                      "distinctMemoryFrames": len(frames) if memory_output else None,
                      "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
     except (Exception, SystemExit) as error:
@@ -801,7 +810,7 @@ def verify_private(sample, memory_output=False):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
         probe()
-    elif len(sys.argv) == 3 and sys.argv[1] in ("--verify-private", "--verify-private-memory"):
-        verify_private(sys.argv[2], sys.argv[1] == "--verify-private-memory")
+    elif len(sys.argv) == 3 and sys.argv[1] in ("--verify-private", "--verify-private-memory", "--verify-private-audio"):
+        verify_private(sys.argv[2], sys.argv[1] == "--verify-private-memory", sys.argv[1] == "--verify-private-audio")
     else:
         main()

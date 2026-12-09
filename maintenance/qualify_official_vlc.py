@@ -212,6 +212,15 @@ def qualify(app,env):
                 key=suffix+("-memory" if mode.endswith("memory") else "")
                 results[key]=result
                 print(key,json.dumps(result),flush=True)
+        for suffix,codec in (("mp3","libmp3lame"),("flac","flac"),("wav","pcm_s16le"),("m4a","aac"),("opus","libopus")):
+            sample=Path(temp)/("audio."+suffix)
+            run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i","sine=frequency=440:sample_rate=48000","-t","3","-vn","-c:a",codec,str(sample)])
+            data=json.loads(run(["python3","-I",str(app/"docs/continuous-disc-vlc.py"),"--verify-private-audio",str(sample)],env,30))
+            result=data.get("result") or {}
+            if not data.get("ok") or not result.get("version","").startswith("3.0.24") or result.get("input")!="inherited-file-descriptor" or result.get("audioOnly") is not True or result.get("decodedAudio",0)<1 or result.get("decodedVideo")!=0:
+                raise RuntimeError(f"{suffix} audio-only: {data}")
+            results[suffix+"-audio"]=result
+            print(suffix+"-audio",json.dumps(result),flush=True)
     (root/"review/worker-decode.json").write_text(json.dumps(results,indent=2)+"\n")
 
 if __name__=="__main__":
