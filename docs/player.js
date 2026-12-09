@@ -9427,7 +9427,7 @@
   };
   async function goToEpisodeShow(item,season=false){
     if(!item||!window.DKLibraryBridge?.showLibrary||!window.DKLibraryStore)return;
-    try{const id=item.programme?.id||item.libraryId||item.file?.nativeId;let row=id?await window.DKLibraryStore.item(id):null;if(!row&&item.file)row=await window.DKLibraryStore.resolvePlaybackEntry?.(item.file,id);if(row?.kind!=="tv"){status("This episode is not linked to a Library show.");return;}await window.DKLibraryBridge.showLibrary((season?"season:":"show:")+row.id);}catch(_){status("Could not open the show in the Library.");}
+    try{const id=item.programme?.id||item.libraryId||item.file?.nativeId;let row=id?await window.DKLibraryStore.item(id):null;if(!row&&item.file)row=await window.DKLibraryStore.resolvePlaybackEntry?.(item.file,id);if(row?.kind!=="tv"){status("This episode is not linked to a Library show.");return;}if(!await window.DKLibraryBridge.showLibrary((season?"season:":"show:")+row.id))status("Could not open the requested "+(season?"season":"show")+" in the Library.");}catch(_){status("Could not open the show in the Library.");}
   }
   const isShowEpisode=item=>item?.programme?.kind==="tv"||window.DKMediaMetadata?.parseFilename(item?.metadataFilename||item?.name||"")?.type==="episode";
   const buildContextMenu = () => {
