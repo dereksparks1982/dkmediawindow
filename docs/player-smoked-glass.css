@@ -236,7 +236,7 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
  html.dk-standalone body:has(#page-player) #screenControls{
   --dk-slider-end-label-width:48px;
   --dk-slider-end-gap:9px;
-  --dk-volume-end-extension:3px;
+  --dk-volume-end-extension:2px;
  }
  html.dk-standalone body:has(#page-player) #screenControls .seek-row{
   column-gap:var(--dk-slider-end-gap)!important;
