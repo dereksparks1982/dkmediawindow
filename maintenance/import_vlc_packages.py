@@ -92,6 +92,8 @@ def extract_selected(package, selection, stage, inventory, record):
                         with target.open("rb") as f:
                             native = f.read(4) == b"\x7fELF"
                         if native:
+                            if row.get("sourceFile") not in record["sourceMaterials"].values():
+                                raise ValueError("Native component lacks authenticated corresponding source: " + name)
                             entry.update({k: required_text(row, k) for k in
                                           ("license", "source", "reviewReference", "licenseFile", "sourceFile")})
                         inventory[name] = entry
@@ -107,12 +109,177 @@ def extract_selected(package, selection, stage, inventory, record):
 def package_field(package, field):
     return subprocess.check_output(["dpkg-deb", "-f", str(package), field], text=True).strip()
 
-def import_runtime(lock, inputs, output):
+
+def paragraphs(stream):
+    """Parse Debian control records, retaining multiline checksum fields."""
+    record = {}
+    previous = None
+    for raw in stream:
+        line = raw.rstrip("\r\n")
+        if not line:
+            if record:
+                yield record
+            record, previous = {}, None
+            continue
+        if line.startswith((" ", "\t")):
+            if previous is None:
+                raise ValueError("Invalid Debian control continuation")
+            record[previous] += "\n" + line.strip()
+            continue
+        field, sep, value = line.partition(":")
+        if not sep or not re.fullmatch(r"[A-Za-z0-9-]+", field) or field in record:
+            raise ValueError("Invalid or duplicate Debian control field")
+        previous = field
+        record[field] = value.strip()
+    if record:
+        yield record
+
+def checksum_rows(value):
+    result = {}
+    for line in value.splitlines():
+        if not line.strip():
+            continue
+        digest, size, name = line.split()
+        name = relative(name)
+        if not re.fullmatch(r"[a-f0-9]{64}", digest) or not size.isdecimal() or name in result:
+            raise ValueError("Invalid signed checksum record: " + name)
+        result[name] = (digest, int(size))
+    return result
+
+def signed_input(root, name, expected):
+    path = verified_input(root, name, expected[0])
+    if path.stat().st_size != expected[1]:
+        raise ValueError("Signed repository size mismatch: " + name)
+    return path
+
+def index_records(path, repository_name):
+    # Compression is determined by the signed repository path, not an
+    # arbitrary local filename supplied by the review lock.
+    import gzip
+    import bz2
+    import lzma
+    opener = {".gz": gzip.open, ".xz": lzma.open, ".bz2": bz2.open}.get(
+        PurePosixPath(repository_name).suffix, open)
+    with opener(path, "rt", encoding="utf-8", errors="strict") as stream:
+        yield from paragraphs(stream)
+
+def verify_repository(lock, inputs, keyring):
+    """Authenticate binary and corresponding source bytes against signed indices.
+
+    The independently trusted keyring must be chosen by the maintainer, never
+    downloaded or accepted solely because it is named in the review lock.
+    This verifies provenance, not licence compatibility or runtime correctness.
+    """
+    proof = lock.get("repository")
+    if not isinstance(proof, dict):
+        raise ValueError("Missing signed repository proof")
+    keyring = Path(keyring).resolve(strict=True)
+    if not keyring.is_file():
+        raise ValueError("Trusted archive keyring must be a regular file")
+    release = verified_input(inputs, proof["release"], proof["releaseSha256"])
+    signature = verified_input(inputs, proof["signature"], proof["signatureSha256"])
+    # Use an empty GnuPG home so unrelated default keys are not trusted.
+    with tempfile.TemporaryDirectory(prefix="dk-vlc-gpg-") as home:
+        subprocess.run(["gpgv", "--homedir", home, "--keyring", str(keyring),
+                        str(signature), str(release)], check=True, timeout=30,
+                       capture_output=True)
+    with release.open(encoding="utf-8") as stream:
+        records = list(paragraphs(stream))
+    if len(records) != 1:
+        raise ValueError("Expected a single authenticated Release record")
+    fields = records[0]
+    for field, key in (("Origin", "origin"), ("Codename", "codename"), ("Suite", "suite")):
+        if fields.get(field) != required_text(proof, key):
+            raise ValueError("Signed repository identity mismatch: " + field)
+    if lock["architecture"] not in fields.get("Architectures", "").split():
+        raise ValueError("Target architecture absent from signed Release")
+    from datetime import datetime, timezone
+    from email.utils import parsedate_to_datetime
+    now = datetime.now(timezone.utc)
+    if "Valid-Until" in fields and parsedate_to_datetime(fields["Valid-Until"]) <= now:
+        raise ValueError("Signed repository metadata has expired; obtain a fresh snapshot")
+    if "Date" not in fields or (parsedate_to_datetime(fields["Date"]) - now).total_seconds() > 86400:
+        raise ValueError("Missing or future-dated signed repository metadata")
+    signed = checksum_rows(fields["SHA256"])
+    binaries, sources, used_indices = {}, {}, set()
+    for entry in proof["indices"]:
+        name = relative(entry["path"])
+        if name not in signed or name in used_indices:
+            raise ValueError("Missing or duplicate signed repository index: " + name)
+        used_indices.add(name)
+        index = signed_input(inputs, entry["file"], signed[name])
+        base = re.sub(r"\.(gz|xz|bz2)$", "", name)
+        if base.endswith("/binary-" + lock["architecture"] + "/Packages") or base.endswith("/binary-all/Packages"):
+            target, is_source = binaries, False
+        elif base.endswith("/source/Sources"):
+            target, is_source = sources, True
+        else:
+            raise ValueError("Unsupported signed index: " + name)
+        for row in index_records(index, name):
+            key = (row["Package"], row["Version"]) if is_source else (row["Package"], row["Version"], row["Architecture"])
+            # Repeated Architecture: all records can occur in multiple indices.
+            if key in target and target[key] != row:
+                raise ValueError("Conflicting signed repository records: " + str(key))
+            target[key] = row
+    if not binaries or not sources:
+        raise ValueError("Both signed Packages and Sources indices are required")
+    materials = {}
+    for item in lock.get("materials", []):
+        name = relative(item["destination"])
+        if name in materials:
+            raise ValueError("Duplicate retained material: " + name)
+        materials[name] = item
+    verified_sources, verified_packages = {}, []
+    for package in lock["packages"]:
+        key = (package["package"], package["version"], package["architecture"])
+        row = binaries.get(key)
+        if row is None or row.get("SHA256") != package["sha256"]:
+            raise ValueError("Binary absent from authenticated Packages: " + str(key))
+        if relative(row["Filename"]) != relative(package["repositoryPath"]):
+            raise ValueError("Signed binary repository path mismatch: " + str(key))
+        signed_input(inputs, package["file"], (row["SHA256"], int(row["Size"])))
+        match = re.fullmatch(r"([a-z0-9][a-z0-9+.-]*)(?: \(([^()]+)\))?",
+                             row.get("Source", row["Package"]))
+        if not match:
+            raise ValueError("Invalid signed source identity: " + str(key))
+        source_key = (match.group(1), match.group(2) or row["Version"])
+        source = sources.get(source_key)
+        if source is None:
+            raise ValueError("Corresponding source absent from authenticated Sources: " + str(source_key))
+        artifacts = checksum_rows(source["Checksums-Sha256"])
+        if not artifacts or not any(name.endswith(".dsc") for name in artifacts):
+            raise ValueError("Incomplete signed source inventory: " + str(source_key))
+        source_map = package.get("sourceMaterials")
+        if not isinstance(source_map, dict) or set(source_map) != set(artifacts):
+            raise ValueError("All corresponding source artifacts must be retained: " + str(source_key))
+        for artifact, destination_name in source_map.items():
+            destination_name = relative(destination_name)
+            material = materials.get(destination_name)
+            if not destination_name.startswith("source/") or material is None or material["sha256"] != artifacts[artifact][0]:
+                raise ValueError("Retained source does not match signed artifact: " + artifact)
+            signed_input(inputs, material["file"], artifacts[artifact])
+        if len(set(source_map.values())) != len(source_map):
+            raise ValueError("Source artifacts cannot share a retained destination")
+        for selected in package["files"]:
+            if "sourceFile" in selected and selected["sourceFile"] not in source_map.values():
+                raise ValueError("Component sourceFile must reference its authenticated source")
+        if source_key in verified_sources and verified_sources[source_key] != source_map:
+            raise ValueError("Conflicting retained copies of corresponding source")
+        verified_sources[source_key] = source_map
+        verified_packages.append({"package": key[0], "version": key[1], "architecture": key[2],
+                                  "sourcePackage": source_key[0], "sourceVersion": source_key[1],
+                                  "sha256": package["sha256"], "repositoryPath": row["Filename"]})
+    return {"origin": fields["Origin"], "suite": fields["Suite"], "codename": fields["Codename"],
+            "releaseSha256": sha256(release), "signatureSha256": sha256(signature),
+            "keyringSha256": sha256(keyring), "indices": {name: signed[name][0] for name in sorted(used_indices)},
+            "packages": verified_packages}
+
+def import_runtime(lock, inputs, output, keyring):
     inputs = Path(inputs).resolve(strict=True)
     output = Path(output).absolute()
     if output.exists() or output.is_symlink():
         raise ValueError("Output already exists; refusing replacement")
-    if lock.get("schema") != 1 or not re.fullmatch(r"3\.0\.\d+", lock.get("version", "")):
+    if lock.get("schema") != 2 or not re.fullmatch(r"3\.0\.\d+", lock.get("version", "")):
         raise ValueError("Expected reviewed LibVLC 3.0 import lock")
     if lock.get("architecture") not in ("amd64", "arm64"):
         raise ValueError("Unsupported package architecture")
@@ -130,6 +297,7 @@ def import_runtime(lock, inputs, output):
         or not isinstance(reason, str) or not reason.strip()
         for name, reason in allowed.items()):
         raise ValueError("Invalid reviewed host library exception")
+    repository = verify_repository(lock, inputs, keyring)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".vlc-import-", dir=output.parent) as tmp:
         stage = Path(tmp) / "payload"
@@ -156,7 +324,7 @@ def import_runtime(lock, inputs, output):
         manifest = {"schema": 2, "version": lock["version"], "source": lock["source"],
                     "sourceRevision": lock["sourceRevision"], "architecture": lock["architecture"],
                     "reviewReference": lock["reviewReference"],
-                    "allowedHostLibraries": allowed, "files": inventory}
+                    "allowedHostLibraries": allowed, "repositoryProof": repository, "files": inventory}
         (stage / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         inspect_runtime(stage)
         if output.exists() or output.is_symlink():
@@ -169,8 +337,9 @@ def main():
     parser.add_argument("--lock", required=True, type=Path)
     parser.add_argument("--inputs", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--keyring", required=True, type=Path, help="Independently trusted distribution archive keyring")
     args = parser.parse_args()
-    manifest = import_runtime(json.loads(args.lock.read_text()), args.inputs, args.output)
+    manifest = import_runtime(json.loads(args.lock.read_text()), args.inputs, args.output, args.keyring)
     print("Imported reviewed private payload:", args.output, "files:", len(manifest["files"]))
     print("Not yet accepted: standalone dependency resolution and decode checks are mandatory.")
 
