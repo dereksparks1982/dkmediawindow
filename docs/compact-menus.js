@@ -9,7 +9,7 @@ function group(menu,sections,fit=()=>{}){
  }
  return original.filter(n=>!used.has(n));
 }
-function classifyTile(label,sidebar=false){const s=String(label).trim();if(/^Remove from (Continue Watching|Up Next)$/.test(s)||/^Mark (?:Entire Series |Season )?as (?:Un)?watched$/i.test(s))return "";if(/^Turn (On|Off) Live Tiles$/.test(s)||/^(Open|Go to|Tune to|View displayed title|Stop playback)/.test(s))return "";
+function classifyTile(label,sidebar=false){const s=String(label).trim();if(/^Remove from (Continue Watching|Up Next)$/.test(s)||/^Mark (?:Entire Series |Season )?as (?:Un)?watched$/i.test(s))return "";if(/^Turn (On|Off) Live Tiles$/.test(s)||/^(Open|Go to|Tune to|View displayed title|Stop playback|Play(?:$| Last ))/.test(s))return "";
  if(/^Resize|^Move tile$|^Move to |^(Lock|Unlock) (tile|Home layout|sidebar)$/.test(s))return "Layout";
  if(/^(Turn This Live Tile|Enable live tile|Disable live tile|Previous title|Next title|Previous station|Next station)/.test(s))return "Live Tiles";
  if(/^Tile colour/.test(s))return "Appearance";
