@@ -156,20 +156,40 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   const depth=Math.max(topDepth,bottomDepth);
   return depth?(topDepth>bottomDepth?-1:1)*(90+810*depth*depth)/zoom:0;
  }
- let edgeFrame=0,edgeLast=0,edgeRemainder=0,edgePointer=null;
+ let edgeFrame=0,edgeLast=0,edgeRemainder=0,edgePointer=null,lastDragPoint=null;
  function edgeStop(){
   if(edgeFrame)cancelAnimationFrame(edgeFrame);
   edgeFrame=0;edgeLast=0;edgeRemainder=0;edgePointer=null;
  }
- function sidebarDropTarget(d,x,y){
-  const hit=document.elementFromPoint(x,y)?.closest("button");
-  return hit&&hit!==d.b&&byId.get(hit.id)===hit&&!tile(hit.id)?.locked?hit:null;
- }
- function edgeSpeed(pointer){
+ function sidebarViewport(){
   const r=side.getBoundingClientRect(),zoom=r.width/(side.offsetWidth||1)||1;
   const left=r.left+side.clientLeft*zoom,top=r.top+side.clientTop*zoom;
-  const viewport={left,top,right:left+side.clientWidth*zoom,bottom:top+side.clientHeight*zoom};
-  const speed=edgeVelocity(pointer.x,pointer.y,viewport,zoom);
+  return {zoom,left,top,right:left+side.clientWidth*zoom,bottom:top+side.clientHeight*zoom};
+ }
+ // At a scroll boundary the pointer may be over the brand row or padding.
+ // Keep the drop inside the visible grid without accepting outside drops.
+ function gridDropPoint(x,y,viewport,grid){
+  if(x<viewport.left||x>=viewport.right||y<viewport.top||y>=viewport.bottom)return null;
+  const left=Math.max(viewport.left,grid.left),right=Math.min(viewport.right,grid.right),
+   top=Math.max(viewport.top,grid.top),bottom=Math.min(viewport.bottom,grid.bottom);
+  if(right-left<2||bottom-top<2||x<left||x>=right)return null;
+  if(y<top&&y>=viewport.top+Math.min(72,(viewport.bottom-viewport.top)/3))return null;
+  if(y>=bottom&&y<viewport.bottom-Math.min(72,(viewport.bottom-viewport.top)/3))return null;
+  return {x,y:Math.max(top+1,Math.min(bottom-1,y))};
+ }
+ function sidebarDrop(d,x,y){
+  const point=gridDropPoint(x,y,sidebarViewport(),wrap.getBoundingClientRect());
+  const hit=point?document.elementFromPoint(point.x,point.y):null,button=hit?.closest("button");
+  const targetNode=button&&button!==d.b&&byId.get(button.id)===button?button:null;
+  return {point,hit,target:targetNode?tile(targetNode.id):null,targetNode};
+ }
+ function sidebarDropTarget(d,x,y){
+  const {target,targetNode}=sidebarDrop(d,x,y);
+  return target&&!target.locked?targetNode:null;
+ }
+ function edgeSpeed(pointer){
+  const viewport=sidebarViewport();
+  const speed=edgeVelocity(pointer.x,pointer.y,viewport,viewport.zoom);
   if(speed<0&&side.scrollTop<=0||speed>0&&side.scrollTop>=side.scrollHeight-side.clientHeight-1)return 0;
   return speed;
  }
@@ -190,7 +210,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(edgeSpeed(p))edgeFrame=requestAnimationFrame(edgeTick);else edgeStop();
  }
  function edgeMove(e){
-  const p={x:e.clientX,y:e.clientY};
+  const p={x:e.clientX,y:e.clientY};lastDragPoint=p;
   if(!edgeSpeed(p)){edgeStop();return;}
   edgePointer=p;
   if(!edgeFrame){edgeLast=0;edgeRemainder=0;edgeFrame=requestAnimationFrame(edgeTick);}
@@ -200,14 +220,28 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   begin:(e,id,b)=>{if(!active()||layout.locked||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return null;const t=tile(id),p=rects.get(id);if(!p||!t||t.locked)return null;return {b,t,p,scroll:side.scrollTop,resize:!!e.target.closest(".dk-sidebar-tile-grip"),old:{...t},priority:layout.priority,initial:new Map(rects)};},
   delta:(d,e)=>{const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;return {dx:(e.clientX-d.startX)/zoom,dy:(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll};},
   move:(d,e,{dx,dy},highlight)=>{if(!d.resize){highlight(d,sidebarDropTarget(d,e.clientX,e.clientY));edgeMove(e);return;}const size=window.DKExperimental.resizeFromDrag(d.p,dx,dy,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);draw(d.plan);},
-  beforeFinish:(d,e,cancel)=>{edgeStop();if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const hit=!cancel&&!d.resize&&e?document.elementFromPoint(e.clientX,e.clientY):null,targetNode=hit?.closest("button"),target=targetNode&&targetNode!==d.b&&byId.get(targetNode.id)===targetNode?tile(targetNode.id):null;return {hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
-  finish:(d,e,cancel,{hit,target,before})=>{
-   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&!wrap.contains(hit)){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
+  beforeFinish:(d,e,cancel)=>{edgeStop();lastDragPoint=null;if(!cancel&&d.resize&&d.moved&&e){const zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1,size=window.DKExperimental.resizeFromDrag(d.p,(e.clientX-d.startX)/zoom,(e.clientY-d.startY)/zoom+side.scrollTop-d.scroll,step,rowStep,cols,6);d.plan=sidebarResize(d.t,size.w,size.h,d.initial);}const {point,hit,target}=!cancel&&!d.resize&&e?sidebarDrop(d,e.clientX,e.clientY):{};return {point,hit,target,before:new Map(buttons.map(n=>[n.id,n.getBoundingClientRect()]))};},
+  finish:(d,e,cancel,{point,hit,target,before})=>{
+   if(cancel||target?.locked||d.resize&&!d.plan||!d.resize&&(!point||!wrap.contains(hit))){Object.assign(d.t,d.old);layout.priority=d.priority;undo.pop();draw();return;}
    if(d.resize){const r=d.plan.positions.get(d.t.id);if(r.w===d.p.w&&r.h===d.p.h){undo.pop();draw();return;}applySidebarResize(d.t,d.plan);draw();save();return;}
-   for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((e.clientX-bounds.left-(d.startX-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((e.clientY-bounds.top-(d.startY-d.bounds.top))/zoom/rowStep),0,bottom,0);}
+   for(const item of layout.tiles){const p=d.initial.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}if(!target||!window.DKExperimental?.swapTilePositions(d.t,target,d.initial)){const bounds=wrap.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;d.t.x=integer(Math.round((point.x-bounds.left-(d.startX-d.bounds.left))/zoom/step),0,cols-d.p.w,0);const bottom=Math.max(0,...[...d.initial.values()].map(p=>p.y+p.h));d.t.y=integer(Math.round((point.y-bounds.top-(d.startY-d.bounds.top))/zoom/rowStep),0,bottom,0);}
    layout.priority=d.t.id;draw();for(const item of layout.tiles){const p=rects.get(item.id);if(p)Object.assign(item,{x:p.x,y:p.y});}layout.priority=null;save();window.DKExperimental?.animateTilePositions(byId,before);
   }
  });
+ // Wheel scrolling and scrollbar movement must update the same drop target.
+ side.addEventListener("scroll",()=>{
+  const d=drag,p=lastDragPoint;
+  if(d?.moved&&!d.resize&&p)editor.highlight(d,sidebarDropTarget(d,p.x,p.y));
+ },{passive:true});
+ side.addEventListener("wheel",e=>{
+  if(!drag?.moved||drag.resize||!active()||!e.deltaY||e.ctrlKey)return;
+  e.preventDefault();
+  const unit=e.deltaMode===1?16:e.deltaMode===2?side.clientHeight:1;
+  side.scrollTop+=e.deltaY*unit;
+ },{passive:false});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag){e.preventDefault();editor.end(null,true);}},true);
+ new MutationObserver(()=>{if(drag&&!active())editor.end(null,true);}).observe(shell,{attributes:true,attributeFilter:["class"]});
+ window.addEventListener("pagehide",()=>editor.end(null,true),{once:true});
  window.addEventListener("blur",()=>editor.end(null,true));
  document.addEventListener("visibilitychange",()=>{if(document.hidden)editor.end(null,true);});
  for(const b of buttons){
