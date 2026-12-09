@@ -4424,6 +4424,9 @@ function makeCinemaPredicate(f){
   if(f.genre&&!cinemaGenres(r).some(g=>seriesKey(g)===genre))return false;
   if(!q)return true;
   const d=cinemaDetails(r);
+  // A series search must match the show itself, not an incidental episode
+  // title or cast credit in an otherwise unrelated show.
+  if(r.kind==="tv"&&!selectedSeries)return [displaySeriesName(r),r.series,...localizedSearch(seriesMetadata.get(seriesIdentity(r)))].some(x=>matchesSearch(x,q));
   return [cinemaTitle(r),r.title,r.series,r.episodeTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(seriesIdentity(r))),d.originalTitle,...(Array.isArray(d.alternativeTitles)?d.alternativeTitles:[]),...cinemaGenres(r),...(Array.isArray(d.cast)?d.cast:[])].some(x=>matchesSearch(x,q));
  };
 }
