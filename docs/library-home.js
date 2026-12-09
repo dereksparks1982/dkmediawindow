@@ -2571,7 +2571,7 @@ function dismissLibraryUpNext(){
 }
 function paintContinueWatching(){
   const list=$("continueWatching"),previousFirst=list.firstElementChild?.dataset.libraryId;
-  const candidates=orderedContinueRows().filter(row=>homePage==="home"||row.kind===mode).filter(row=>!cinema||homePage!=="home"||matchesCinema(row));
+  const candidates=orderedContinueRows().filter(row=>homePage==="home"||row.kind===mode).filter(row=>!cinema||matchesCinema(row));
   const rows=nativeBridge?candidates:candidates.slice(0,30);
   const existing=new Map(Array.from(list.children).map(card=>[card.dataset.libraryId,card]));
   const keep=new Set(rows.map(row=>row.id));
@@ -2715,8 +2715,7 @@ function tvSmartMatches(g,f){
  if(f.favorite&&!window.DKCollections?.has(g.row,"series"))return false;
  if(f.kind&&f.value&&!tvSmartValues(g,f.kind).some(x=>seriesKey(x)===seriesKey(f.value)))return false;
  const q=seriesKey(f.query);if(!q)return true;
- const r=g.row,d=cinemaDetails(r);
- return [displaySeriesName(r),r.series,d.originalTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(g.key)),...["genre","actor","director","studio","country","certificate"].flatMap(k=>tvSmartValues(g,k))].some(x=>matchesSearch(x,q));
+ return matchesSearch(displaySeriesName(g.row),q);
 }
 function readTVSmartPresets(){
  const raw=localStorage.getItem(tvSmartKey);if(raw===null)return [];
@@ -2826,7 +2825,7 @@ function openMediaPlaylists(addRow=null,wholeSeries=false){
  function drawMatches(){
   matches.replaceChildren();const q=seriesKey(search.value);if(!q){moreMatches.hidden=true;return;}
   const seen=new Set(items.map(e=>e.id)),found=[];
-  for(const r of all){if(!["movie","tv"].includes(r.kind)||seen.has(r.id)||r.missing||r.unavailable||!cinemaEligible(r))continue;const title=watchLaterTitle(r,false);if(matchesSearch(title+" "+(r.filename||""),q))found.push(r);}
+  for(const r of all){if(!["movie","tv"].includes(r.kind)||seen.has(r.id)||r.missing||r.unavailable||!cinemaEligible(r))continue;const title=watchLaterTitle(r,false);if(matchesSearch(title,q))found.push(r);}
   found.sort((a,b)=>nameSort(watchLaterTitle(a,false),watchLaterTitle(b,false)));
   for(const r of found.slice(0,searchLimit)){const line=create("div","dk-library-history-row");line.append(create("span",null,watchLaterTitle(r,false)),cinemaButton("Add","Add",()=>{if(!busy)appendRows([r]);}));matches.append(line);}
   moreMatches.hidden=found.length<=searchLimit;if(!found.length)matches.append(create("p","helper","No matching available titles."));
@@ -3095,7 +3094,7 @@ async function renderCatalogue(){
   $("watchedFilter").hidden=!nativeBridge;
   $("watchedFilter").value=watchedFilter;
   const visibleIds=new Set(unfiltered.map(row=>row.id));
-  const resumeCandidates=orderedContinueRows().filter(row=>visibleIds.has(row.id));
+  const resumeCandidates=orderedContinueRows().filter(row=>visibleIds.has(row.id)&&(!cinema||matchesCinema(row)));
   const resume=nativeBridge?resumeCandidates:resumeCandidates.slice(0,30);
   const continueList=$("continueWatching");
   const previousFirst=continueList.firstElementChild?.dataset.libraryId;
@@ -4423,11 +4422,10 @@ function makeCinemaPredicate(f){
   if(f.rating&&cinemaRating(r)<rating)return false;
   if(f.genre&&!cinemaGenres(r).some(g=>seriesKey(g)===genre))return false;
   if(!q)return true;
-  const d=cinemaDetails(r);
-  // A series search must match the show itself, not an incidental episode
-  // title or cast credit in an otherwise unrelated show.
-  if(r.kind==="tv"&&!selectedSeries)return [displaySeriesName(r),r.series,...localizedSearch(seriesMetadata.get(seriesIdentity(r)))].some(x=>matchesSearch(x,q));
-  return [cinemaTitle(r),r.title,r.series,r.episodeTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(seriesIdentity(r))),d.originalTitle,...(Array.isArray(d.alternativeTitles)?d.alternativeTitles:[]),...cinemaGenres(r),...(Array.isArray(d.cast)?d.cast:[])].some(x=>matchesSearch(x,q));
+  // Search only the title of the item being browsed. Genre, cast and
+  // other metadata have their own filters and never expand title results.
+  if(matchesSearch(cinemaTitle(r),q))return true;
+  return r.kind==="tv"&&!!selectedSeries&&seriesIdentity(r)===seriesResolver.alias(selectedSeries)&&matchesSearch(localized(r,"title",r.episodeTitle||""),q);
  };
 }
 // Yield between slices, abandoning obsolete searches as soon as a new
@@ -5921,7 +5919,7 @@ function renderCollections(){
  const smartGroups=api.smartCollectionGroups(catalogueKind("movie").filter(cinemaEligible));
  const allGroups=[favoriteGroup,...[...api.groups(),...smartGroups].filter(g=>seriesKey(g.name)!=="favorites").map(g=>({...g,rows:collectionRows(g)})).filter(g=>!g.automatic||g.rows.length).sort((a,b)=>nameSort(a.name,b.name))];
  const q=seriesKey(homeFilters.query);const predicate=makeCinemaPredicate({query:homeFilters.query});
- const groups=allGroups.filter(g=>!q||matchesSearch(g.name,q)||g.rows.some(predicate));
+ const groups=allGroups.filter(g=>!q||matchesSearch(g.name,q));
  const chosen=allGroups.find(g=>seriesKey(g.name)===collectionBrowseId);
  list.replaceChildren();
  const refresh=cinemaButton("Refresh Collections","Обновить коллекции",()=>void refreshAutomaticCollections(true));
@@ -5957,7 +5955,7 @@ function renderCollections(){
 function paintFavoriteStationRows(list,rows,radio){
  list.replaceChildren();
  const query=String(homeFilters.query||"").trim().toLocaleLowerCase();
- const visible=rows.filter(r=>!query||(r.name+" "+r.detail).toLocaleLowerCase().includes(query));
+ const visible=rows.filter(r=>!query||matchesSearch(r.name,query));
  if(!visible.length){list.append(create("p","helper",query?"No matching stations.":radio?"No saved radio stations.":"No saved TV channels."));return;}
  for(const row of visible){
   const card=create("div","dk-favourite-station"),play=cinemaButton(row.name,row.name,()=>{if(radio)void window.DKLiveTV?.tuneMetroRadio(row.selection);else void window.DKLiveTV?.tuneMetroTV(row.target);});
