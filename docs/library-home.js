@@ -1093,7 +1093,8 @@ function endMetadataActivity(id){metadataActivity.delete(id);for(const card of d
 async function refreshArtworkTracked(row,id,series=false,force=false,isCancelled=()=>false){
  if(!force)return findArtwork(row,id,series,force,isCancelled);
  metadataStage(id,1,"Checking metadata and existing artwork");
- try{const art=await findArtwork(row,id,series,force,isCancelled,(stage,label)=>metadataStage(id,stage,label));
+ try{if(row.kind==="tv"&&!series)row=await verifyEpisodeMetadata(row,isCancelled);
+ const art=await findArtwork(row,id,series,force,isCancelled,(stage,label)=>metadataStage(id,stage,label));
  if(isCancelled()){endMetadataActivity(id);return art;}
  if(art){metadataStage(id,4,"Metadata and artwork check complete");setTimeout(()=>{if(metadataActivity.get(id)?.stage===4&&!metadataActivity.get(id)?.failed)endMetadataActivity(id);},350);}
  else metadataStage(id,4,"Metadata search finished; artwork unavailable",true);
@@ -1258,6 +1259,33 @@ async function jellyfinArtwork(row,id,series,force,isCancelled=()=>false){
     if(!await store.saveArtwork(id,blob,"Jellyfin"))return (await store.artwork(id))?.blob||null;return blob;
   }catch(_){return null;}
 }
+// A provider title lookup must run even for episodes with cached or manual art.
+async function verifyEpisodeMetadata(row,isCancelled=()=>false){
+ if(row.kind!=="tv"||isCancelled()||!navigator.onLine||!artworkFinder?.verifyEpisode||row.missing||row.unavailable||row.userHidden)return row;
+ const edition=seriesEdition(row),parser=window.DKMediaMetadata;
+ let current=row;
+ if(!row.manualClassification&&!row.manualMatch&&!row.manualFields&&nativeBridge){
+   const parsed=parser.contextualEpisode(row.filename,row.relative||row.nativePath||"",row.series)||parser.parseFilename(row.filename);
+   let match=null;
+   if(parsed?.type==="episode"&&seriesKey(parsed.series)===seriesKey(edition.title)&&(!parsed.year||!edition.year||Number(parsed.year)===edition.year)&&(Number(parsed.season)!==Number(row.season)||Number(parsed.episode)!==Number(row.episode))){
+     match=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:parsed.season,episode:parsed.episode,episodeTitle:parsed.episodeTitle});
+   }else if(parsed?.type!=="episode"&&artworkFinder.classifyMedia){
+     match=await artworkFinder.classifyMedia(row.filename,{seriesHint:edition.title,episodeOnly:true,seriesYear:edition.year,seasonHint:null});
+   }
+   if(isCancelled())return row;
+   if(match?.kind==="tv"&&!match.ambiguous&&seriesKey(match.series)===seriesKey(edition.title)&&(Number(match.season)!==Number(row.season)||Number(match.episode)!==Number(row.episode))){
+     const {episodeDetails,...classification}=match;
+     if(await store.applyVerifiedClassification(row,classification))current=await store.item(row.id)||row;
+   }
+ }
+ if(isCancelled()||current.manualMatch||current.manualFields?.title)return current;
+ const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:current.season,episode:current.episode,episodeTitle:current.episodeTitle});
+ if(verified?.episodeTitle&&!isCancelled()){
+   await store.updateMetadata(current.id,{episodeTitle:verified.episodeTitle,episodeDetails:verified.episodeDetails});
+   return await store.item(current.id)||current;
+ }
+ return current;
+}
 async function verifyMediaCategory(row,isCancelled=()=>false){
  if(isCancelled()||!nativeBridge||row.manualClassification||row.manualMatch||row.manualFields||row.missing)return row;
  const parsed=window.DKMediaMetadata?.parseFilename(row.filename);
@@ -1286,7 +1314,14 @@ async function verifyMediaCategory(row,isCancelled=()=>false){
 }
 async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false,stage=()=>{}){
   if(isCancelled())return null;
-  const cache=await store.artwork(id);
+  let cache=await store.artwork(id);
+  if(series&&row.kind==="tv"&&!cache?.blob){
+    const edition=seriesEdition(row),oldId="tv-series:"+edition.base;
+    if(oldId!==id&&seriesResolver.alias(edition.base)===edition.key){
+      const old=await store.artwork(oldId);
+      if(old?.blob){await store.saveArtwork(id,old.blob,old.credit||"Library artwork",!!old.manual);cache=await store.artwork(id)||old;}
+    }
+  }
   if(isCancelled())return cache?.blob||null;
   if(cache?.manual){if(force)await jellyfinArtwork(row,id,series,force,isCancelled);return cache.blob;}
   // A stored poster is usable immediately; missing details cannot invalidate it.
