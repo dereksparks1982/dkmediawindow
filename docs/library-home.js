@@ -1377,7 +1377,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
   stage(2,"Matching title and querying providers");
-  const jellyfin=await jellyfinArtwork(row,id,series,force,isCancelled);
+  const jellyfin=series&&row.kind==="tv"?null:await jellyfinArtwork(row,id,series,force,isCancelled);
   if(jellyfin||isCancelled())return jellyfin||cache?.blob||null;
   const latest=await store.item(row.id);
   // An IMDb-confirmed manual identity must not prevent safe same-ID metadata/artwork retries.
@@ -1561,16 +1561,17 @@ function queueVisibleArtworkRetry(id,views){
   if(!nativeBridge||!id||!views.some(validArtworkTask))return;
   const previous=visibleArtworkRetries.get(id);
   const attempts=(previous?.attempts||0)+1;
-  if(attempts>4)return;
+  if(attempts>4){visibleArtworkRetries.delete(id);return;}
   visibleArtworkRetries.set(id,{attempts,next:Date.now()+Math.min(600000,120000*Math.pow(2,attempts-1))});
   if(!visibleArtworkRetryTimer)visibleArtworkRetryTimer=setInterval(retryVisibleArtwork,30000);
 }
 function retryVisibleArtwork(){
   if(window.DKLibraryPlaybackPriority||document.hidden||!navigator.onLine)return;
-  const now=Date.now();
+  const now=Date.now(),visible=new Map();
+  for(const box of document.querySelectorAll(".library-poster[data-dk-art-id]")){const task=box.dkArtworkTask;if(!box.querySelector("img")&&task&&validArtworkTask(task)&&artworkTaskDistance(task)<innerHeight){const id=box.dataset.dkArtId;if(!visible.has(id))visible.set(id,[]);visible.get(id).push(box);}}
   for(const [id,state] of visibleArtworkRetries){
     if(state.next>now)continue;
-    const boxes=Array.from(document.querySelectorAll(".library-poster[data-dk-art-id]")).filter(box=>box.dataset.dkArtId===id&&!box.querySelector("img")&&box.dkArtworkTask&&validArtworkTask(box.dkArtworkTask)&&artworkTaskDistance(box.dkArtworkTask)<innerHeight);
+    const boxes=visible.get(id)||[];
     if(!boxes.length){visibleArtworkRetries.delete(id);continue;}
     if(activeArtwork.has(id))continue;
     state.next=Infinity;
