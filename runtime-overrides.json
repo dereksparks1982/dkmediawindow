@@ -13,6 +13,7 @@
     "docs/compact-menus.js",
     "docs/metro-sidebar.js",
     "docs/experimental.js",
-    "desktop/library-preload.cjs"
+    "desktop/library-preload.cjs",
+    "docs/metro-media-preview.js"
   ]
 }
