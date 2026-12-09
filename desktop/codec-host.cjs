@@ -787,7 +787,7 @@ function closeContinuousDisc(){
  continuousDiscGeneration++;
  const s=continuousDisc;continuousDisc=null;if(!s)return;
  clearTimeout(s.timer);clearTimeout(s.watchdog);
- if(s.frame){try{fs.closeSync(s.frame.fd);}catch(_){}s.frame=null;}
+ if(s.frame){closeFrameMailbox(s.frame);s.frame=null;}
  if(s.pending){s.pending.reject(Error("Continuous disc session closed"));s.pending=null;}
  try{s.child.stdin.end(JSON.stringify({action:"close"})+"\n");}catch(_){}
  const kill=setTimeout(()=>{if(s.child.exitCode===null&&s.child.signalCode===null)s.child.kill("SIGKILL");},1000);kill.unref?.();
@@ -903,21 +903,41 @@ function openFrameMailbox(width,height){
   fd=fs.openSync(name,fs.constants.O_CREAT|fs.constants.O_EXCL|fs.constants.O_RDWR,0o600);
   fs.ftruncateSync(fd,16+width*height*4);
   fs.unlinkSync(name);
-  return {fd,width,height,length:width*height*4,last:0n,lastRead:0};
+  return {fd,width,height,length:width*height*4,last:0n,lastRead:0n,busy:false,closing:false};
  }catch(error){if(fd!==undefined)fs.closeSync(fd);try{fs.unlinkSync(name);}catch(_){}throw error;}
  finally{fs.rmdirSync(dir);}
 }
-function readNativeFrame(frame){
- const now=Date.now();if(now-frame.lastRead<30)return null;frame.lastRead=now;
- const header=Buffer.alloc(8);
- if(fs.readSync(frame.fd,header,0,8,0)!==8)return null;
- const seq=header.readBigUInt64LE();
- if(seq===0n||seq%2n||seq<=frame.last)return null;
- const pixels=Buffer.alloc(frame.length);
- if(fs.readSync(frame.fd,pixels,0,pixels.length,16)!==pixels.length)return null;
- if(fs.readSync(frame.fd,header,0,8,0)!==8||header.readBigUInt64LE()!==seq)return null;
- frame.last=seq;
- return {width:frame.width,height:frame.height,format:"BGRX",sequence:seq.toString(),pixels:new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength)};
+// One asynchronous frame read per mailbox. Defer closing the descriptor
+// until all reads settle: a cancelled read must never touch a reused fd.
+function closeFrameMailbox(frame){
+ frame.closing=true;
+ if(frame.busy||frame.fd===null)return;
+ const fd=frame.fd;frame.fd=null;
+ fs.close(fd,()=>{});
+}
+function readFrameBytes(fd,buffer,position){
+ return new Promise((resolve,reject)=>fs.read(fd,buffer,0,buffer.length,position,(error,count)=>error?reject(error):resolve(count)));
+}
+async function readNativeFrame(frame){
+ const now=process.hrtime.bigint();
+ if(frame.closing||frame.fd===null||frame.busy||(frame.lastRead!==0n&&now-frame.lastRead<30000000n))return null;
+ frame.busy=true;frame.lastRead=now;
+ try{
+  const fd=frame.fd,header=Buffer.alloc(8);
+  if(await readFrameBytes(fd,header,0)!==8||frame.closing)return null;
+  const seq=header.readBigUInt64LE();
+  if(seq===0n||seq%2n||seq<=frame.last)return null;
+  // This allocation belongs to exactly one transfer. Never mutate a buffer
+  // which Electron may still be serialising for the renderer.
+  const pixels=Buffer.allocUnsafe(frame.length);
+  if(await readFrameBytes(fd,pixels,16)!==pixels.length||frame.closing)return null;
+  if(await readFrameBytes(fd,header,0)!==8||frame.closing||header.readBigUInt64LE()!==seq)return null;
+  frame.last=seq;
+  return {width:frame.width,height:frame.height,format:"BGRX",sequence:seq.toString(),pixels:new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength)};
+ }finally{
+  frame.busy=false;
+  if(frame.closing)closeFrameMailbox(frame);
+ }
 }
 async function continuousMemoryProbe(event){
  if(!onlyWindow(event)||process.platform!=="linux")return {available:false,reason:"Native Linux playback unavailable"};
@@ -944,10 +964,17 @@ async function continuousMemoryStart(event,value,width,height){
  }catch(error){if(frame&&!frame.owned)try{fs.closeSync(frame.fd);}catch(_){}throw error;}
  finally{fs.closeSync(fd);}
 }
-function continuousMemoryFrame(event,id){
+async function continuousMemoryFrame(event,id){
  const s=continuousDisc;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.frame)return null;
- return readNativeFrame(s.frame);
+ const frame=s.frame;
+ try{
+  const result=await readNativeFrame(frame);
+  return continuousDisc===s&&s.frame===frame&&!frame.closing&&onlyWindow(event)?result:null;
+ }catch(error){
+  if(continuousDisc!==s||frame.closing)return null;
+  closeContinuousDisc();throw Error("Native video frame transfer failed");
+ }
 }
 
 async function continuousSessionStart(event,source,rect,fd=null,frame=null){
