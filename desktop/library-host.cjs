@@ -3365,7 +3365,7 @@ const profileFile=()=>path.join(app.getPath("userData"),"dk-profiles-v1.json");
 let activeProfile=null,profileChooserPrevious=null,profileChanging=false,profileLeaving=false,profileDeferredExternal=[];
 const profileColors=["#20558a","#765682","#326b58","#955329","#52618f","#844d58"];
 function profileName(value){if(typeof value!=="string")throw Error("Enter a profile name");const name=value.trim().normalize("NFC");if(!name||name.length>40||/[\x00-\x1f\x7f]/.test(name))throw Error("Enter a valid profile name");return name;}
-const profileAvatarPresets=new Set(["mountain","cat","fox","space","ocean","retro"]);
+const profileAvatarPresets=new Set(["mountain","cat","fox","elephant","space","ocean","retro"]);
 function validProfileAvatar(value){return value===undefined||value===null||typeof value==="string"&&(value.startsWith("preset:")&&profileAvatarPresets.has(value.slice(7))||value.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));}
 function normalizeProfileAvatar(value){
  if(!validProfileAvatar(value))throw Error("Invalid profile picture");

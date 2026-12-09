@@ -14,6 +14,9 @@
     "docs/metro-sidebar.js",
     "docs/experimental.js",
     "desktop/library-preload.cjs",
-    "docs/metro-media-preview.js"
+    "docs/metro-media-preview.js",
+    "docs/profile-avatars.js",
+    "docs/assets/profile-avatars/fox.webp",
+    "docs/assets/profile-avatars/elephant.webp"
   ]
 }

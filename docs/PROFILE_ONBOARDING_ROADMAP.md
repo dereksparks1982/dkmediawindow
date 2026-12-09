@@ -43,3 +43,6 @@ Recommendation (maintainer proposal, not owner-approved dependency): extend exis
 
 ## Protection and sequencing
 VLC parity remains a separate urgent workstream. Build only on explicit request; stop immediately when told. Preserve approved Windows screen, Library, startup, seek/volume placement and navigation. No automatic builds, local updates, public release or advertisement. Avatar work is individually approved, not a permission to regenerate the rest of the UI.
+
+## Avatar delivery — owner approval 2026-12-09
+PR01 source implementation: approved open-eye fox and elephant images resized/padded to individual 144×144 WebP assets, verified Git blob hashes, existing shared registry now maps preset:fox to the new fox and accepts preset:elephant. Cat, legacy choices, profile IDs and custom photos unchanged. The runtime override manifest publishes these assets and registry together with native validation. Local profile editor and active-profile icon verification pending. Next individual image remains donkey; do not generate other animals without request.
