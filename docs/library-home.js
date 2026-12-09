@@ -259,7 +259,7 @@ const nativeJSON=nativeBridge?.metadataRequest?async(url,opts)=>{
 // Network access remains behind the existing native URL allowlist, response
 // limits and rate controls. No worker receives arbitrary Electron privileges.
 function providerWorkerMain(){
- const allowed=new Set(["find","series","searchSeries","episodeTitle","classifyMedia","clear"]);
+ const allowed=new Set(["find","series","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"]);
  const pending=new Map();let seq=0;
  const fetchJSON=(url,opts)=>new Promise((resolve,reject)=>{
   const id=++seq;pending.set(id,{resolve,reject});
@@ -288,7 +288,7 @@ function createProviderFinder(){
  });
  if(!nativeJSON||typeof Worker!=="function"||!window.DKMediaMetadataWorkerSource||!window.DKJellyfinArtwork?.choose){providerWorkerState=nativeJSON?"unavailable":"not-applicable";return local();}
  let fallback=null,worker=null,starting=null,seq=0;
- const pending=new Map(),names=["find","series","searchSeries","episodeTitle","classifyMedia","clear"];
+ const pending=new Map(),names=["find","series","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"];
  providerPendingCount=()=>pending.size;
  const localFinder=()=>fallback||(fallback=local());
  function launch(){
@@ -1278,10 +1278,10 @@ async function verifyEpisodeMetadata(row,isCancelled=()=>false){
      if(await store.applyVerifiedClassification(row,classification))current=await store.item(row.id)||row;
    }
  }
- if(isCancelled()||current.manualMatch||current.manualFields?.title)return current;
- const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:current.season,episode:current.episode,episodeTitle:current.episodeTitle});
+ if(isCancelled()||current.manualFields?.title)return current;
+ const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,imdbId:current.manualMatch?.providerIds?.Imdb,season:current.season,episode:current.episode,episodeTitle:current.episodeTitle});
  if(verified?.episodeTitle&&!isCancelled()){
-   await store.updateMetadata(current.id,{episodeTitle:verified.episodeTitle,episodeDetails:verified.episodeDetails});
+   await store.updateMetadata(current.id,{episodeTitle:verified.episodeTitle,episodeDetails:verified.episodeDetails,...(current.manualMatch?{manualMatch:current.manualMatch}:{})});
    return await store.item(current.id)||current;
  }
  return current;
@@ -1323,7 +1323,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
     }
   }
   if(isCancelled())return cache?.blob||null;
-  if(cache?.manual){if(force)await jellyfinArtwork(row,id,series,force,isCancelled);return cache.blob;}
+  if(cache?.manual&&!(force&&series&&row.kind==="tv")){if(force)await jellyfinArtwork(row,id,series,force,isCancelled);return cache.blob;}
   // A stored poster is usable immediately; missing details cannot invalidate it.
   if(cache?.blob&&!force)return cache.blob;
   if(!force&&nativeBridge&&row.source==="native"&&row.nativePath){
@@ -1357,7 +1357,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
   stage(2,"Matching title and querying providers");
-  const jellyfin=await jellyfinArtwork(row,id,series,force,isCancelled);
+  const jellyfin=series&&row.kind==="tv"?null:await jellyfinArtwork(row,id,series,force,isCancelled);
   if(jellyfin||isCancelled())return jellyfin||cache?.blob||null;
   const latest=await store.item(row.id);
   // An IMDb-confirmed manual identity must not prevent safe same-ID metadata/artwork retries.
@@ -1372,7 +1372,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
     }
    }catch(error){console.debug("DK metadata identity lookup",imdb,String(error?.message||error));}
   }
-  if(latest?.manualMatch&&!(series&&row.kind==="tv"&&latest.manualMatch.providerIds?.Tvmaze))return cache?.blob||null;
+  if(latest?.manualMatch&&!(row.kind==="tv"&&(latest.manualMatch.providerIds?.Tvmaze||latest.manualMatch.providerIds?.Imdb)))return cache?.blob||null;
   let movieResult=null;
   // Native movie metadata is fetched independently of local and cached art.
   if(nativeBridge&&row.kind==="movie"&&(force||!row.movieDetails)&&
@@ -1410,7 +1410,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   try{
     const excluded=[];
     for(let attempt=0;attempt<(row.kind==="movie"?4:1)&&!isCancelled();attempt++){
-    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,year:seriesEdition(row).year||undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
+    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
     if(isCancelled())return cache?.blob||null;
     if(series&&row.kind==="tv"&&result?.title)await store.saveHierarchyMetadata(id,{title:result.title,year:result.year,details:result.details,provider:result.provider,providerIds:result.providerIds});
     if(result?.provider)excluded.push(result.provider);
@@ -1426,6 +1426,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
     }
     if(row.kind==="movie"&&result?.title&&(!movieResult||!movieResult.details?.description))await saveMovieResult(row,result);
     if(!url||!/^https:\/\//.test(url)){if(result?.provider&&row.kind==="movie")continue;return cache?.blob||null;}
+    if(cache?.manual)return cache.blob;
     if(isCancelled())return cache?.blob||null;
     stage(3,"Downloading and validating artwork");
     let blob;
@@ -3698,8 +3699,8 @@ async function metadataAuditTasks(rows,cancel=()=>false){const tasks=[],seen=new
 async function showMetadataAudit(){if(scanning||maintaining){status("Stop the current maintenance operation first.");return;}const {dialog,message,close}=localEditDialog("Metadata completeness audit");const list=create("div","dk-metadata-audit-list"),repair=create("button","btn primary","Repair missing metadata and artwork");repair.type="button";repair.disabled=true;dialog.append(message,list,repair,close);dialog.showModal();try{await loadCatalogue();const rows=await store.entries();const tasks=await metadataAuditTasks(rows,()=>!dialog.open);if(!dialog.open)return;const counts={};for(const t of tasks)for(const field of t.missing)counts[field]=(counts[field]||0)+1;message.textContent=tasks.length+" incomplete media/series records · "+Object.entries(counts).map(([k,v])=>k+": "+v).join(" · ");for(const t of tasks.slice(0,200)){const entry=create("div");entry.append(create("strong",null,t.series?displaySeriesName(t.row):mediaName(t.row)),create("p","helper",t.missing.join(", ")));list.append(entry);}if(tasks.length>200)list.append(create("p","helper","Showing first 200 records. Repair covers the full audit."));repair.disabled=!tasks.length;repair.onclick=()=>{dialog.close();void libraryMaintenance("repair-missing");};}catch(e){if(dialog.open)message.textContent="Audit failed: "+String(e.message||e);}}
 async function libraryMaintenance(action,selection=null,full=false){
   if(profileSwitchPreparing)return;
-  if(maintaining){if((action==="refresh"||action==="repair-missing")&&!selection)refreshCancelled=true;return;}
-  if(scanning)return;
+  if(maintaining){if((action==="refresh"||action==="repair-missing")&&!selection)refreshCancelled=true;else if(selection)status("Another metadata operation is running. Stop it before refreshing this title.",null,true);return;}
+  if(scanning){if(selection)status("Stop the current scan before refreshing this title.",null,true);return;}
   maintaining=true;maintenanceAction=action;refreshCancelled=false;
   metadataRepairActive=action==="repair-missing";syncScanButton();
   const send=value=>nativeBridge.setMaintenanceStatus({action:metadataRepairActive||action==="repair-missing"?"refresh":action,...value}).catch(()=>{});
@@ -3752,7 +3753,11 @@ async function libraryMaintenance(action,selection=null,full=false){
        result={busy:false,...outcome,cancelled:outcome.paused};
       }else{
        let done=0;
+       // Refresh the series poster first, before processing its episodes.
+       tasks.sort((a,b)=>Number(b.series)-Number(a.series));
+       if(!tasks.length)throw Error("No matching library records for this refresh");
        for(const task of tasks){
+        status("Refreshing "+(selection.series?displaySeriesName(selection.row):mediaName(selection.row))+": "+(done+1)+" / "+tasks.length);void send({busy:true,done,total:tasks.length});
         if(refreshCancelled||!navigator.onLine)break;
         while(activeArtwork.has(task.id)&&!refreshCancelled)await new Promise(resolve=>setTimeout(resolve,80));
         if(refreshCancelled)break;
@@ -3766,9 +3771,9 @@ async function libraryMaintenance(action,selection=null,full=false){
       status(result.cancelled?"Metadata refresh paused; select the same refresh action to resume.":"Metadata refresh finished; existing data retained when providers had no match.",
         refreshCancelled?"Обновление остановлено.":"Обновление завершено; прежние данные сохранены при отсутствии совпадений.");
     }
-  }catch(_){
+  }catch(error){
     result={busy:false,failed:true};
-    status("Library maintenance failed.","Не удалось выполнить обслуживание медиатеки.",true);
+    console.error("DK Media Window metadata maintenance:",error);status("Library maintenance failed: "+String(error?.message||error).slice(0,180),null,true);
   }finally{metadataRepairActive=false;if(maintenanceCatalogueDirty){flushMaintenanceCatalogue();void render();}await send(result);maintaining=false;maintenanceAction=null;syncScanButton();}
 }
 // Quiesce the actual renderer jobs before the main process reloads profile context.
@@ -3986,7 +3991,7 @@ async function showFixMatch(row=contextRow){
    }
    return choices.length;
   }
-  async function directSeriesChoices(){if(row.kind!=="tv"||!artworkFinder?.searchSeries)return;const choices=await artworkFinder.searchSeries(name.value.trim(),year.value);for(const choice of choices){const b=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · TVmaze");b.type="button";b.onclick=async()=>{if(busy)return;setBusy(true);try{const entries=metadataMatchScope(row,await store.entries());if(!entries.length)throw Error("Series no longer indexed");for(const entry of entries)await store.updateMetadata(entry.id,{manualMatch:{providerIds:choice.providerIds,title:choice.title,year:choice.year}});await store.saveHierarchyMetadata(artId(row,true),choice,true);dialog.close();await refreshSingleMetadata(row,true);}catch(e){message.textContent="Could not save match: "+String(e.message||e);setBusy(false);}};results.append(b);}}
+  async function directSeriesChoices(){if(row.kind!=="tv"||!artworkFinder?.searchSeries)return;const choices=await artworkFinder.searchSeries(name.value.trim(),year.value);for(const choice of choices){const b=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · "+choice.provider);b.type="button";b.onclick=async()=>{if(busy)return;setBusy(true);try{const entries=metadataMatchScope(row,await store.entries());if(!entries.length)throw Error("Series no longer indexed");for(const entry of entries)await store.updateMetadata(entry.id,{manualMatch:{providerIds:choice.providerIds,title:choice.title,year:choice.year}});await store.saveHierarchyMetadata(artId(row,true),choice,true);dialog.close();await refreshSingleMetadata(row,true);}catch(e){message.textContent="Could not save match: "+String(e.message||e);setBusy(false);}};results.append(b);}}
   const params={id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Series"};
   const setBusy=value=>{busy=value;search.disabled=jellyfinSearch.disabled=value;close.disabled=value;name.disabled=value;year.disabled=value;for(const button of results.querySelectorAll("button"))button.disabled=value;};
   close.addEventListener("click",()=>{if(!busy)dialog.close();});
