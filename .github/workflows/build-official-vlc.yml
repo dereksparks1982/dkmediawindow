@@ -39,7 +39,7 @@ jobs:
             libass-dev libfreetype6-dev libfontconfig1-dev libfribidi-dev libharfbuzz-dev \
             libxml2-dev libgcrypt20-dev libgnutls28-dev libdbus-1-dev libjpeg-dev libpng-dev \
             libdvdread-dev libdvdnav-dev libbluray-dev libarchive-dev libsamplerate0-dev \
-            liblua5.2-dev libspeex-dev libspeexdsp-dev libvpx-dev libdav1d-dev zlib1g-dev ffmpeg
+            lua5.2 liblua5.2-dev libspeex-dev libspeexdsp-dev libvpx-dev libdav1d-dev zlib1g-dev ffmpeg
       - name: Compile upstream LibVLC and modules
         shell: bash
         run: |
@@ -48,7 +48,8 @@ jobs:
           ./bootstrap
           mkdir "$RUNNER_TEMP/vlc-build"
           cd "$RUNNER_TEMP/vlc-build"
-          "$RUNNER_TEMP/vlc/configure" --prefix="$RUNNER_TEMP/vlc-candidate" \
+          command -v luac5.2
+          LUAC="$(command -v luac5.2)" "$RUNNER_TEMP/vlc/configure" --prefix="$RUNNER_TEMP/vlc-candidate" \
             --disable-qt --disable-skins2 --disable-live555 \
             --disable-xcb --disable-xvideo --disable-vdpau --disable-libva --disable-wayland \
             --enable-avcodec --enable-avformat --enable-swscale \
