@@ -13,12 +13,6 @@
     "docs/compact-menus.js",
     "docs/metro-sidebar.js",
     "docs/experimental.js",
-    "desktop/library-preload.cjs",
-    "docs/experimental.css",
-    "docs/library-home.css",
-    "docs/appearance.css",
-    "docs/appearance.js",
-    "docs/metro-sidebar.css",
-    "docs/live-tile-engine.js"
+    "desktop/library-preload.cjs"
   ]
 }
