@@ -1,0 +1,72 @@
+name: Qualify official VLC runtime
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/qualify-official-vlc.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dk-vlc-runtime-qualification
+  cancel-in-progress: true
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Retrieve the successful official source build
+        uses: actions/download-artifact@v4
+        with:
+          name: official-vlc-3.0.24-linux-amd64-review-candidate
+          run-id: 48362189087
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/official-vlc-artifact
+      - name: Prepare build-host tools and development headers (not VLC packages)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake autopoint gettext libtool pkg-config flex bison \
+            nasm yasm cmake ninja-build meson python3 python3-pip git curl ca-certificates \
+            libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libpostproc-dev \
+            libavfilter-dev libswresample-dev liba52-0.7.4-dev libdvbpsi-dev libmad0-dev \
+            libmpeg2-4-dev libogg-dev libvorbis-dev libtheora-dev libflac-dev libopus-dev \
+            libebml-dev libmatroska-dev libmpg123-dev libasound2-dev libpulse-dev \
+            libass-dev libfreetype6-dev libfontconfig1-dev libfribidi-dev libharfbuzz-dev \
+            libxml2-dev libgcrypt20-dev libgnutls28-dev libdbus-1-dev libjpeg-dev libpng-dev \
+            libdvdread-dev libdvdnav-dev libbluray-dev libarchive-dev libsamplerate0-dev \
+            lua5.2 liblua5.2-dev libspeex-dev libspeexdsp-dev libvpx-dev libdav1d-dev zlib1g-dev ffmpeg
+      - name: Retrieve exact DK worker and qualification script without full checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir -p dk-vlc-app/docs/vendor/python-vlc
+          for file in docs/continuous-disc-vlc.py docs/vendor/python-vlc/vlc.py docs/vendor/python-vlc/COPYING maintenance/qualify_official_vlc.py; do
+            mkdir -p "dk-vlc-app/$(dirname "$file")"
+            curl --fail --silent --show-error --location --retry 3 \
+              "https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/$GITHUB_SHA/$file" \
+              -o "dk-vlc-app/$file"
+          done
+      - name: Assemble private libraries and exercise nine formats and memory output
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$RUNNER_TEMP/dk-vlc-app/maintenance/qualify_official_vlc.py" \
+            --artifact "$RUNNER_TEMP/official-vlc-artifact" --app "$RUNNER_TEMP/dk-vlc-app"
+          cat "$RUNNER_TEMP/dk-vlc-app/vlc-runtime/review/worker-decode.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain isolated candidate for maintainer review only
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar -C "$RUNNER_TEMP/dk-vlc-app" -czf "$RUNNER_TEMP/private-vlc-review.tar.gz" vlc-runtime
+          sha256sum "$RUNNER_TEMP/private-vlc-review.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dk-private-vlc-review-candidate
+          path: ${{ runner.temp }}/private-vlc-review.tar.gz
+          retention-days: 7
+          if-no-files-found: error
