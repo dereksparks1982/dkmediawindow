@@ -185,3 +185,6 @@ When a television episode completes, use the current TV catalogue record and the
 
 ## Direct history removal actions (owner reaffirmed 2026-12-09)
 Continue Watching and Up Next cards and live tiles must expose their applicable Remove from Continue Watching / Remove from Up Next action directly in the main right-click menu, never inside a collapsed submenu. Common actions must match across surfaces. Dismiss only the selected entry using existing persistent history/dismissal APIs, preserving files and viewing history. Do not change the approved menu appearance or unrelated actions.
+
+## Search and release-year presentation (owner reaffirmed 2026-12-09)
+Main library search matches complete normalised words/phrases, not partial word fragments or possessive/plural variants. Searching Dexter returns Dexter and its titled spin-offs but not Dexter's Laboratory or Dexters Laboratory. Top-level TV series search matches series titles rather than incidental episode titles or cast. Punctuation and case do not obstruct matching. Release years remain independent display metadata, not appended to displayed media titles; retain years internally for correct editions and provider matching. Preserve all existing approved layouts.
