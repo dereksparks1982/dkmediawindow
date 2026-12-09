@@ -1698,11 +1698,49 @@ function showContextMenu(row,x,y,fromContinue=false,seriesOnly=false,fromNext=fa
 }
 const creditRole=type=>({Actor:say("Actor","Актёр"),Director:say("Director","Режиссёр"),Writer:say("Writer","Сценарист"),Producer:say("Producer","Продюсер"),GuestStar:say("Guest star","Приглашённый актёр"),Composer:say("Composer","Композитор"),ExecutiveProducer:say("Executive producer","Исполнительный продюсер"),VoiceActor:say("Voice actor","Актёр озвучивания"),Lyricist:say("Lyricist","Автор текста"),Conductor:say("Conductor","Дирижёр"),Arranger:say("Arranger","Аранжировщик"),Sound:say("Sound","Звук"),Unknown:say("Crew","Съёмочная группа")}[type]||say("Crew","Съёмочная группа"));
 const creditParams=(row,scope)=>({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",scope});
+
+const independentPersonId=person=>/^wikidata:Q\d{1,14}$/.test(String(person?.id||""));
+async function independentCreditCall(route){
+ const response=await nativeBridge.metadataRequest("dk-credits://"+route,"json");
+ if(!response.ok)throw Error("Independent credits unavailable");
+ return JSON.parse(response.text);
+}
+function knownMovieCredits(row){
+ const d=row.movieDetails||{},out=[];
+ for(const [values,type] of [[d.cast,"Actor"],[d.directors,"Director"]]){
+  for(const name of Array.isArray(values)?values:[]){
+   if(typeof name==="string"&&name.trim())out.push({name:name.trim(),type,role:"",source:row.movieProvider||"Saved metadata"});
+  }
+ }
+ return out;
+}
+function mergeCreditNames(verified,known){
+ const out=[],keys=new Set();
+ for(const person of [...(Array.isArray(verified)?verified:[]),...known]){
+  if(typeof person?.name!=="string"||!person.name.trim())continue;
+  const key=seriesKey(person.name)+":"+person.type;
+  if(keys.has(key))continue;keys.add(key);out.push(person);
+ }
+ return out;
+}
+async function independentMovieCredits(row){
+ let id=String(row.manualMatch?.providerIds?.Imdb||row.movieDetails?.imdbId||row.jellyfinIdentity?.providerIds?.Imdb||row.jellyfinIdentity?.imdbId||"");
+ if(!/^tt\d{6,11}$/.test(id)){
+  const title=row.movieTitle||row.title,year=releaseYear(row.movieYear,row.year,row.movieDetails?.releaseDate);
+  if(!title||!year)return [];
+  const matches=(await directMovieSearch(title,year)).filter(x=>seriesKey(x.title)===seriesKey(title)&&Number(x.year)===year);
+  if(matches.length!==1)return [];
+  id=matches[0].providerIds.Imdb;
+ }
+ const data=await independentCreditCall("movie/"+id);
+ return data.imdbId===id&&Array.isArray(data.people)?data.people:[];
+}
+
 const personPhotoPending=new Map(),personProfilePending=new Map();
 const personCacheAge=7*86400000,personPhotoAge=30*86400000;
 const cachedPersonMatches=(cached,person)=>cached&&seriesKey(cached.name)===seriesKey(person.name);
 async function creditImage(row,scope,person,force=false){
- if(!person?.id||!person.name)return null;
+ if(!person?.id||!person.name||independentPersonId(person))return null;
  let cached=null;
  try{cached=await store.personCache(person.id,"photo");}catch(_){}
  if(!cachedPersonMatches(cached,person))cached=null;
@@ -1722,6 +1760,7 @@ async function creditImage(row,scope,person,force=false){
  personPhotoPending.set(key,work);return work;
 }
 async function getPersonProfile(row,scope,person,force=false){
+ if(independentPersonId(person)){const data=await independentCreditCall("person/"+person.id.slice(9));if(seriesKey(data.name)!==seriesKey(person.name))throw Error("Person identity mismatch");return {data,cached:false,stale:false};}
  let cached=null;
  try{cached=await store.personCache(person.id,"profile");}catch(_){}
  if(!cachedPersonMatches(cached,person))cached=null;
@@ -1952,8 +1991,8 @@ function personCreditsPanel(dialog,row,scope,people=[]){
       const card=create("button","btn dk-person-card");card.type="button";
       const img=create("img");img.alt="";img.hidden=true;
       card.append(img,create("strong",null,person.name),create("span",null,[creditRole(person.type),person.role].filter(Boolean).join(" · ")));
-      card.addEventListener("click",()=>void showPersonProfile(row,scope,person));grid.append(card);
-      images.push({person,img});
+      if(person.id){card.addEventListener("click",()=>void showPersonProfile(row,scope,person));images.push({person,img});}else{card.disabled=true;card.title=say("Name from saved metadata; person identity not yet verified.","Имя из сохранённых метаданных.");}
+      grid.append(card);
     }
     more.hidden=shown>=credits.length;
     let cursor=0;const load=async()=>{while(cursor<images.length){const {person,img}=images[cursor++];if(closed||!dialog.open||!panel.isConnected||epoch!==revision)return;
@@ -1961,20 +2000,24 @@ function personCreditsPanel(dialog,row,scope,people=[]){
     }};void Promise.all(Array.from({length:Math.min(4,images.length)},load));
   }
   function show(values){
-    clear();credits=Array.isArray(values)?values.filter(x=>x?.id&&x.name):[];
-    status.textContent=credits.length?"":say("No person records available.","Сведения об участниках недоступны.");
+    clear();credits=Array.isArray(values)?values.filter(x=>x?.name):[];
+    status.textContent=credits.length?(credits.some(x=>!x.id)?say("Saved cast names are shown where person records are unavailable.","Показаны сохранённые имена."):credits.some(independentPersonId)?"Wikidata credits":""):say("No person records available.","Сведения об участниках недоступны.");
     append();
   }
   refresh.addEventListener("click",async()=>{
     refresh.disabled=true;status.textContent=say("Loading credits…","Загрузка сведений об участниках…");
-    try{const data=await jfCall("item",{...creditParams(row,scope),force:"1"});if(!closed&&panel.isConnected)show(data.details?.people);}
-    catch(_){if(!closed)status.textContent=say("Credits unavailable from the metadata engine.","Сведения недоступны в службе метаданных.");}
-    finally{refresh.disabled=false;}
+    try{
+     let verified=credits.filter(x=>x.id);
+     try{const data=await jfCall("item",{...creditParams(row,scope),force:"1"});if(Array.isArray(data.details?.people)&&data.details.people.length)verified=data.details.people;}catch(_){}
+     if(closed||!panel.isConnected)return;
+     if(row.kind==="movie"&&!verified.length){try{verified=await independentMovieCredits(row);}catch(_){}}
+     if(!closed&&panel.isConnected)show(mergeCreditNames(verified,row.kind==="movie"?knownMovieCredits(row):[]));
+    }finally{refresh.disabled=false;}
   });
   more.addEventListener("click",append);
   panel.append(heading,refresh,status,grid,more);
   // Start only after the caller attaches the panel and opens its dialog.
-  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(people);if(!credits.length&&nativeBridge)refresh.click();});
+  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(mergeCreditNames(people,row.kind==="movie"?knownMovieCredits(row):[]));if(!credits.some(x=>x.id)&&nativeBridge)refresh.click();});
   panel.dispose=cleanup;return panel;
 }
 
@@ -2017,6 +2060,7 @@ function mediaDetailActions(dialog,row,tileId=""){
  play.disabled=!!(row.missing||row.unavailable);actions.append(play);
   if(row.kind==="movie")actions.append(cinemaButton("Watch Trailer","Watch Trailer",()=>showCinemaTrailer(previewTitle(row))));
  const technical=cinemaButton(row.kind==="tv"?"Episode Details":"Movie Details",row.kind==="tv"?"Episode Details":"Movie Details",()=>void openLocalMediaInfo(row));technical.disabled=!nativeBridge;actions.append(technical);
+ if(row.kind==="movie"&&(tileId||homePage!==null||mode!=="movie"))actions.append(cinemaButton("Go to Film","Go to Film",()=>void goToFilm(row)));
  if(row.kind==="tv"){actions.append(cinemaButton("Go to Show","Go to Show",()=>{dialog.close();void goToShow(row,false);}),cinemaButton("Go to Season","Go to Season",()=>{dialog.close();void goToShow(row,true);}));}
  if(tileId==="dkNavWatch")actions.append(cinemaButton("Go to Favourites","Go to Favourites",()=>{dialog.close();navigateCinema("watch");}));
  if(cinema){if(row.kind==="movie"&&tileId==="dkNavCollections")appendCollectionNavigation(actions,dialog,row,true);else actions.append(cinemaButton("Go to Library","Go to Library",()=>{dialog.close();navigateCinema("home");}));}
@@ -2257,6 +2301,21 @@ async function goToShow(row,season=false){
  recordNavigation();
  return homePage===null&&mode==="tv"&&selectedSeries===series&&(!season||Number(selectedSeason)===Number(targetSeason))&&!cinema?.main.classList.contains("dk-start-active");
 }
+async function goToFilm(row){
+ if(!row?.id)return false;
+ await loadCatalogue();
+ const latest=catalogueItem(row.id)||catalogueItem(preferredId(row.id))||await store.item(row.id);
+ if(latest?.kind!=="movie")return false;
+ recordNavigation();stopCinemaPreview();
+ for(const d of document.querySelectorAll("dialog[open]"))d.close();
+ window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();
+ homePage=null;mode="movie";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";
+ selectedSeries=null;selectedSeason=null;visibleCount=72;
+ await render();
+ if(homePage!==null||mode!=="movie")return false;
+ await showMovieDetails(latest,false,"");recordNavigation();
+ return detailMovieId===latest.id;
+}
 window.DKGoToShow=goToShow;
 // Confirm the precise Library route before the main process reveals this view.
 window.DKOpenPlayerEpisodeRoute=async(id,season)=>{
@@ -2268,7 +2327,7 @@ window.DKOpenPlayerEpisodeRoute=async(id,season)=>{
 window.DKLiveTileNavigation=(selection,action)=>{
  const row=selection?.local;if(!row?.id)return;
  const details=()=>{const latest=catalogueItem(row.id);if(latest)void showMovieDetails(latest,false);};
- if(row.kind==="movie")action("Go to Film",details);
+ if(row.kind==="movie")action("Go to Film",()=>void goToFilm(row));
  else if(row.kind==="tv"){action("Go to Show",()=>void goToShow(row,false));action("Go to Season",()=>void goToShow(row,true));action("Go to Episode",details);}
 };
 function lastPlayedLibraryRow(rows,kind,eligible,stamp){

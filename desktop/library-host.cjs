@@ -4307,7 +4307,78 @@ function identicalCinemetaPath(a,b){
 }
 // A failed internet provider is optional, never a prerequisite for the local catalog.
 const metadataBackoff=new Map();
+
+/* IMDb-ID credits and person lookup adapted from StreamX API
+ * https://github.com/imzyrix/streamx-api/blob/main/functions/_lib/people.js
+ * MIT License
+ * 
+ * Copyright (c) 2026 imzyrix (@imzyrix) and Zyrix Devs (@zyrixdevs)
+ * 
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * 
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * 
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+const independentCreditsCache=new Map();
+async function independentCreditsRequest(raw,kind){
+ const match=/^dk-credits:\/\/(movie\/(tt\d{6,11})|person\/(Q\d{1,14}))$/.exec(raw);
+ if(kind!=="json"||!match)return {ok:false,status:400};
+ const movie=match[2],qid=match[3],cached=independentCreditsCache.get(raw);
+ if(cached&&Date.now()-cached.at<7*86400000)return cached.response;
+ if(metadataBusy>=4)return {ok:false,status:429};
+ const query=movie?
+  'SELECT DISTINCT ?person ?personLabel ?role ?characterLabel WHERE { ?film wdt:P345 "'+movie+'" . { ?film p:P161 ?credit . ?credit ps:P161 ?person . OPTIONAL { ?credit pq:P453 ?character . } BIND("Actor" AS ?role) } UNION { ?film wdt:P57 ?person . BIND("Director" AS ?role) } UNION { ?film wdt:P58 ?person . BIND("Writer" AS ?role) } UNION { ?film wdt:P86 ?person . BIND("Composer" AS ?role) } UNION { ?film wdt:P162 ?person . BIND("Producer" AS ?role) } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 250':
+  'SELECT ?personLabel ?personDescription ?birth ?death WHERE { VALUES ?person { wd:'+qid+' } OPTIONAL { ?person wdt:P569 ?birth } OPTIONAL { ?person wdt:P570 ?death } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 1';
+ metadataBusy++;
+ try{
+  const res=await fetch("https://query.wikidata.org/sparql",{method:"POST",redirect:"error",credentials:"omit",headers:{accept:"application/sparql-results+json","content-type":"application/x-www-form-urlencoded;charset=UTF-8","user-agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)"},body:new URLSearchParams({query}).toString(),signal:AbortSignal.timeout(12000)});
+  if(!res.ok)return {ok:false,status:res.status};
+  const limit=2*1024*1024;
+  if(Number(res.headers.get("content-length"))>limit)return {ok:false,status:413};
+  const reader=res.body?.getReader();if(!reader)return {ok:false,status:502};
+  let size=0;const chunks=[];
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();return {ok:false,status:413};}chunks.push(Buffer.from(value));}
+  const rows=JSON.parse(Buffer.concat(chunks).toString("utf8")).results?.bindings;
+  if(!Array.isArray(rows))return {ok:false,status:502};
+  const value=(row,key)=>typeof row?.[key]?.value==="string"?row[key].value:"";
+  let result;
+  if(movie){
+   const people=new Map();
+   for(const row of rows){
+    const id=/\/((?:Q)\d{1,14})$/.exec(value(row,"person"))?.[1],name=value(row,"personLabel").trim().slice(0,180),type=value(row,"role");
+    if(!id||!name||/^Q\d+$/.test(name)||!["Actor","Director","Writer","Composer","Producer"].includes(type))continue;
+    const role=value(row,"characterLabel").trim().slice(0,180),key=id+":"+type;
+    const previous=people.get(key);if(previous&&role&&!/^Q\d+$/.test(role)&&!previous.role.split(" / ").includes(role)){previous.role=[previous.role,role].filter(Boolean).join(" / ").slice(0,350);continue;}
+    if(!previous)people.set(key,{id:"wikidata:"+id,name,type,role:/^Q\d+$/.test(role)?"":role,source:"Wikidata"});
+   }
+   if(!people.size)return {ok:false,status:404};
+   result={people:[...people.values()],source:"Wikidata",imdbId:movie};
+  }else{
+   const row=rows[0],name=value(row,"personLabel").trim().slice(0,180);
+   if(!name||/^Q\d+$/.test(name))return {ok:false,status:404};
+   result={name,biography:value(row,"personDescription").slice(0,1000),born:value(row,"birth").slice(0,10),died:value(row,"death").slice(0,10),filmography:[],filmographyAvailable:false,source:"Wikidata"};
+  }
+  const response={ok:true,status:200,text:JSON.stringify(result)};
+  if(independentCreditsCache.size>=400)independentCreditsCache.delete(independentCreditsCache.keys().next().value);
+  independentCreditsCache.set(raw,{at:Date.now(),response});return response;
+ }catch(_){return {ok:false,status:502};}finally{metadataBusy--;}
+}
+
 async function metadataRequest(raw,kind){
+  if(typeof raw==="string"&&raw.startsWith("dk-credits://"))return independentCreditsRequest(raw,kind);
   if(typeof raw==="string"&&raw.length<=16000&&raw.startsWith("dk-jellyfin://")&&["json","image"].includes(kind)){
     if(metadataBusy>=4)return {ok:false,status:429};
     metadataBusy++;try{return await jellyfinMetadata(raw,kind);}finally{metadataBusy--;}
