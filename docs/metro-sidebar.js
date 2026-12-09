@@ -25,6 +25,15 @@ function normalizeProfiles(raw,ids,legacy){
 }
 /* The sidebar's direct editing gesture is the shared controller for both surfaces.
  * Layout adapters own grid geometry, persistence and media nodes, not pointer state. */
+// Convert viewport rectangles to the actual fixed-position containing block.
+function viewportPlacement(node){
+ const style=node.style,put=(k,v)=>style.setProperty(k,v,"important"),px=(k,v)=>put(k,v+"px");
+ for(const [k,v] of Object.entries({position:"fixed",right:"auto",bottom:"auto",margin:"0",transform:"none",translate:"none",scale:"none",rotate:"none",animation:"none",transition:"none","box-sizing":"border-box","min-width":"0","min-height":"0","max-width":"none","max-height":"none","pointer-events":"none"}))put(k,v);
+ px("left",0);px("top",0);px("width",100);px("height",100);
+ const origin=node.getBoundingClientRect();px("left",100);px("top",100);const offset=node.getBoundingClientRect();
+ const sx=(offset.left-origin.left)/100||1,sy=(offset.top-origin.top)/100||1;
+ return (left,top,width,height)=>{px("left",(left-origin.left)/sx);px("top",(top-origin.top)/sy);px("width",width/sx);px("height",height/sy);};
+}
 function createTileEditor({get,set,begin,delta,snapshot,move,beforeFinish=()=>{},finish,suppress,host,draggingClass,floatingClass,strip}){
  function highlight(d,node){if(d.target===node)return;d.target?.classList.remove("dk-tile-drop-target");d.target=node;node?.classList.add("dk-tile-drop-target");}
  function start(e,tile,node){if(get()||e.button!==0)return;const d=begin(e,tile,node);if(!d)return;
@@ -33,9 +42,9 @@ function createTileEditor({get,set,begin,delta,snapshot,move,beforeFinish=()=>{}
  function motion(e){const d=get();if(!d||d.pointer!==e.pointerId)return;const v=delta(d,e);
   if(!d.moved&&Math.hypot(v.dx,v.dy)<(d.resize?5:8))return;
   if(!d.moved){snapshot();d.moved=true;d.node.classList.add(draggingClass);
-   if(!d.resize){const ghost=d.node.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));ghost.querySelectorAll(strip).forEach(n=>n.remove());ghost.classList.add(floatingClass);ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;const style=getComputedStyle(d.node);Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",margin:"0",backgroundColor:style.backgroundColor,color:style.color,pointerEvents:"none",zIndex:"10001"});host().append(ghost);d.ghost=ghost;}
+   if(!d.resize){const ghost=d.node.cloneNode(true);ghost.removeAttribute("id");ghost.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));ghost.querySelectorAll(strip).forEach(n=>n.remove());ghost.classList.add(floatingClass);ghost.setAttribute("aria-hidden","true");ghost.tabIndex=-1;const style=getComputedStyle(d.node);Object.assign(ghost.style,{position:"fixed",left:d.bounds.left+"px",top:d.bounds.top+"px",width:d.bounds.width+"px",height:d.bounds.height+"px",margin:"0",backgroundColor:style.backgroundColor,color:style.color,pointerEvents:"none",zIndex:"10001"});host().append(ghost);d.ghost=ghost;d.placeGhost=viewportPlacement(ghost);}
   }
-  e.preventDefault();if(d.ghost)d.ghost.style.transform="translate3d("+(e.clientX-d.startX)+"px,"+(e.clientY-d.startY)+"px,0)";move(d,e,v,highlight);
+  e.preventDefault();if(d.placeGhost)d.placeGhost(d.bounds.left+e.clientX-d.startX,d.bounds.top+e.clientY-d.startY,d.bounds.width,d.bounds.height);move(d,e,v,highlight);
  }
  function end(e,cancel=false){const d=get();if(!d||e&&e.pointerId!==d.pointer)return;
   const context=beforeFinish(d,e,cancel);
@@ -276,5 +285,5 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  const liveTimer=setInterval(liveTick,500);document.addEventListener("visibilitychange",liveTick);new MutationObserver(liveTick).observe(shell,{attributes:true,attributeFilter:["class"]});window.addEventListener("pagehide",()=>{generation++;clearInterval(liveTimer);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);stopPreview();for(const id of faces.keys())clearFace(id);},{once:true});
  save();new ResizeObserver(draw).observe(wrap);new MutationObserver(draw).observe(shell,{attributes:true,attributeFilter:["class"]});new MutationObserver(draw).observe(root,{attributes:true,attributeFilter:["data-dk-appearance"]});window.addEventListener("resize",draw);draw();
 }
-return {attach,defaults,normalize,normalizeProfiles,cleanName,createTileEditor};
+return {attach,defaults,normalize,normalizeProfiles,cleanName,createTileEditor,viewportPlacement};
 });
