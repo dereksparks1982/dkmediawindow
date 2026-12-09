@@ -444,7 +444,7 @@
      const e=matches[0],record=cinemaSeriesRecord(m);
      return {title:e.name,show:m.name,year:record.year,still:cinemaArt(e.thumbnail),series:record.seriesUrl,provider:"Cinemeta",credit:record.credit,details:{description:String(e.overview||e.description||""),runtime:e.runtime||null}};
    }
-   async function preferredEpisode(info){return await cinemaEpisode(info)||await preferredEpisode(info);}
+   async function preferredEpisode(info){return await cinemaEpisode(info)||await tvEpisode(info);}
    const seriesCache=new RecentCache(256);
    function seriesRecord(show){if(!show||!Number.isSafeInteger(show.id))return null;const art=allowedImage(show.image?.original||show.image?.medium,"TVmaze"),year=Number(String(show.premiered||"").slice(0,4))||null;return {title:show.name,year,provider:"TVmaze",providerIds:{Tvmaze:String(show.id)},seriesUrl:art,url:art,details:{description:String(show.summary||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),genres:show.genres||[],rating:show.rating?.average||null},credit:allowedCredit(show.url,"TVmaze")||"https://www.tvmaze.com"};}
    async function searchSeries(title,year){if(!enabled()||!String(title||"").trim())return [];const direct=/^tt\d{6,11}$/i.test(String(title).trim())?await cinemaDetails(String(title).trim().toLowerCase()):null;const movies=direct?[direct]:await cinemaSearch(title);const cinema=movies.map(cinemaSeriesRecord).filter(x=>x&&(!year||x.year===Number(year)));if(cinema.length)return cinema.slice(0,20);const list=await request(TV+"/search/shows?q="+encodeURIComponent(cleanQuery(title)));return (Array.isArray(list)?list:[]).map(x=>seriesRecord(x.show)).filter(x=>x&&(!year||x.year===Number(year))).slice(0,20);}
