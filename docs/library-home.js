@@ -350,7 +350,8 @@ const say=(english,russian)=>window.DKLocale?.pair(english,russian)??(lang()==="
 const localized=(record,field,fallback="")=>record?.localizations?.[lang()]?.[field]||fallback;
 const localizedRecord=record=>({...record,title:localized(record,"title",record?.title),details:{...record?.details,description:localized(record,"description",record?.details?.description)}});
 const localizedSearch=record=>["en","ru"].map(code=>record?.localizations?.[code]?.title).filter(Boolean);
-const displaySeriesName=row=>{const edition=seriesEdition(row),title=localized(seriesMetadata.get(edition.key),"title",edition.title);return edition.year&&!String(title).endsWith("("+edition.year+")")?title+" ("+edition.year+")":title;};
+function cleanDisplaySeriesTitle(title,year){const name=String(title||"").trim();return year?name.replace(new RegExp("\\s*\\("+Number(year)+"\\)\\s*$"),"").trim():name;}
+const displaySeriesName=row=>{const edition=seriesEdition(row),record=seriesMetadata.get(edition.key),title=localized(record,"title",edition.title);return cleanDisplaySeriesTitle(title,Number(record?.year)||edition.year);};
 let libraryNoticeTimer=null,libraryNoticeFadeTimer=null;
 const scanDebugKey="dk-kinehall.scan-debug.v1";
 let scanDebug=false;try{scanDebug=localStorage.getItem(scanDebugKey)==="on";}catch(_){}
@@ -405,6 +406,7 @@ const status=(en,ru=null,error=false)=>{
 const titleCollator=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
 const nameSort=(a,b)=>titleCollator.compare(String(a),String(b));
 const seriesKey=value=>window.DKMediaMetadata?.normalize(value)||String(value||"").trim().toLowerCase();
+const matchesSearch=(value,query)=>window.DKMediaMetadata.matchesSearch(value,query);
 let seriesResolver=window.DKMediaMetadata.createSeriesResolver([]);
 function seriesEdition(row){return seriesResolver.resolve(row);}
 function rebuildSeriesResolver(rows){seriesResolver=window.DKMediaMetadata.createSeriesResolver(rows);}
@@ -534,7 +536,7 @@ function paintWatchedCard(card,row,series=false){
   }else bar?.remove();
   if(series){
     const detail=card.querySelector(".library-card-detail");
-    if(detail)detail.textContent=say(count+" of "+rows.length+" watched","Просмотрено "+count+" из "+rows.length);
+    if(detail)detail.textContent=[cinemaYear(row)||"",say(count+" of "+rows.length+" watched","Просмотрено "+count+" из "+rows.length)].filter(Boolean).join(" · ");
   }
 }
 // Exact duplicate suppression is a reversible display policy. Source rows and history remain intact.
@@ -1114,7 +1116,7 @@ function createCard(row,{resume=false,series=false,next=false}={}){
       (resume||next?displaySeriesName(row)+" · "+formatCode(row):formatCode(row)):
       (nativeBridge?localized(row,"title",row.title):mediaName(row)));
   const detail=create("span","library-card-detail",
-    series?"":row.kind==="tv"?localized(row,"title",row.episodeTitle||""):row.year||"");
+    series?String(cinemaYear(row)||""):row.kind==="tv"?localized(row,"title",row.episodeTitle||""):row.year||"");
   if(row.kind==="movie"&&window.DKCollections){const version=window.DKCollections.edition(row);if(version)detail.textContent=[row.year,editionName(version)].filter(Boolean).join(" · ");}
   if(row.classificationReview||row.kind==="tv"&&!Number(row.episode)&&!series){detail.textContent=[detail.textContent,say("Check classification","Проверить категорию")].filter(Boolean).join(" · ");}
   card.append(box,title,detail);card.dataset.metadataArtId=artId(row,series);drawMetadataActivity(card,card.dataset.metadataArtId);
@@ -1854,7 +1856,7 @@ function openLocalCredits(){
   }
   heading.textContent=scopeTitle;msg.textContent=showScope?"Cast and crew for this show only. Portraits are loaded when available.":"Browse cached local credits. Portraits are loaded when available.";
   const q=seriesKey(search.value),rows=[];
-  for(const p of people){if(q&&!seriesKey(p.name).includes(q))continue;let n=0;for(const c of p.titles.values())if(matches(c))n++;if(n)rows.push({p,n});}
+  for(const p of people){if(q&&!matchesSearch(p.name,q))continue;let n=0;for(const c of p.titles.values())if(matches(c))n++;if(n)rows.push({p,n});}
   rows.sort((a,b)=>(sort.value==="count"?b.n-a.n:0)||nameSort(a.p.name,b.p.name)||nameSort(a.p.key,b.p.key));
   const images=[];
   for(const {p,n} of rows.slice(0,limit)){
@@ -2714,7 +2716,7 @@ function tvSmartMatches(g,f){
  if(f.kind&&f.value&&!tvSmartValues(g,f.kind).some(x=>seriesKey(x)===seriesKey(f.value)))return false;
  const q=seriesKey(f.query);if(!q)return true;
  const r=g.row,d=cinemaDetails(r);
- return [displaySeriesName(r),r.series,d.originalTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(g.key)),...["genre","actor","director","studio","country","certificate"].flatMap(k=>tvSmartValues(g,k))].some(x=>seriesKey(x).includes(q));
+ return [displaySeriesName(r),r.series,d.originalTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(g.key)),...["genre","actor","director","studio","country","certificate"].flatMap(k=>tvSmartValues(g,k))].some(x=>matchesSearch(x,q));
 }
 function readTVSmartPresets(){
  const raw=localStorage.getItem(tvSmartKey);if(raw===null)return [];
@@ -2824,7 +2826,7 @@ function openMediaPlaylists(addRow=null,wholeSeries=false){
  function drawMatches(){
   matches.replaceChildren();const q=seriesKey(search.value);if(!q){moreMatches.hidden=true;return;}
   const seen=new Set(items.map(e=>e.id)),found=[];
-  for(const r of all){if(!["movie","tv"].includes(r.kind)||seen.has(r.id)||r.missing||r.unavailable||!cinemaEligible(r))continue;const title=watchLaterTitle(r,false);if(seriesKey(title+" "+(r.filename||"")).includes(q))found.push(r);}
+  for(const r of all){if(!["movie","tv"].includes(r.kind)||seen.has(r.id)||r.missing||r.unavailable||!cinemaEligible(r))continue;const title=watchLaterTitle(r,false);if(matchesSearch(title+" "+(r.filename||""),q))found.push(r);}
   found.sort((a,b)=>nameSort(watchLaterTitle(a,false),watchLaterTitle(b,false)));
   for(const r of found.slice(0,searchLimit)){const line=create("div","dk-library-history-row");line.append(create("span",null,watchLaterTitle(r,false)),cinemaButton("Add","Add",()=>{if(!busy)appendRows([r]);}));matches.append(line);}
   moreMatches.hidden=found.length<=searchLimit;if(!found.length)matches.append(create("p","helper","No matching available titles."));
@@ -2884,7 +2886,7 @@ function openWatchLater(){
    if(e.type==="episode"){const r=catalogueItem(e.id);return eligible(r)&&r.kind==="tv"?r:null;}
    const original=catalogueItem(e.id),key=original?.kind==="tv"?seriesIdentity(original):e.series;return seriesMap.get(key)||seriesMap.get(e.series)||null;
   }
-  const q=seriesKey(search.value),rows=entries.map(e=>{const row=resolve(e);return {e,row,title:row?watchLaterTitle(row,e.type==="series"):e.title};}).filter(x=>(!scope.value||x.e.type===scope.value)&&(!q||seriesKey(x.title).includes(q)));
+  const q=seriesKey(search.value),rows=entries.map(e=>{const row=resolve(e);return {e,row,title:row?watchLaterTitle(row,e.type==="series"):e.title};}).filter(x=>(!scope.value||x.e.type===scope.value)&&(!q||matchesSearch(x.title,q)));
   rows.sort((a,b)=>sort.value==="title"?nameSort(a.title,b.title):sort.value==="old"?a.e.added-b.e.added:b.e.added-a.e.added);list.replaceChildren();
   for(const {e,row,title} of rows.slice(0,limit)){
    const box=create("div","dk-library-history-row"),copy=create("div"),label=e.type==="series"?"TV series":e.type==="episode"?"Episode":"Movie";
@@ -2908,7 +2910,7 @@ function openLibraryHistory(){
  const fmt=n=>new Date(Number(n)).toLocaleString();
  const title=r=>r.kind==="tv"?[displaySeriesName(r),Number.isInteger(Number(r.season))&&Number.isInteger(Number(r.episode))?"S"+String(r.season).padStart(2,"0")+"E"+String(r.episode).padStart(2,"0"):"",r.episodeTitle].filter(Boolean).join(" · "):r.title+(r.year?" ("+r.year+")":"");
  stats.textContent=recent.length.toLocaleString()+" titles with recorded last-played dates · "+recent.filter(r=>r.completed).length.toLocaleString()+" marked watched. This is a last-played history, not total watch-time tracking.";
- function draw(){const q=seriesKey(search.value),rows=recent.filter(r=>(!scope.value||r.kind===scope.value)&&(!stateFilter.value||historyBucket(r)===stateFilter.value)&&(!q||seriesKey(title(r)).includes(q)));list.replaceChildren();
+ function draw(){const q=seriesKey(search.value),rows=recent.filter(r=>(!scope.value||r.kind===scope.value)&&(!stateFilter.value||historyBucket(r)===stateFilter.value)&&(!q||matchesSearch(title(r),q)));list.replaceChildren();
   for(const row of rows.slice(0,100)){const box=create("div","dk-library-history-row"),copy=create("div"),h=create("strong",null,title(row)),meta=create("p","helper",fmt(row.lastPlayed)+" · "+(row.completed?"Marked watched":currentProgress(row)>2?"Saved position "+Math.floor(currentProgress(row)/60)+" min":"No saved position"));copy.append(h,meta);const latest=()=>catalogueItem(row.id)||row,open=cinemaButton("Details","Details",()=>{dlg.close();void showMovieDetails(latest(),false);}),play=cinemaButton(row.completed?"Play again":currentProgress(row)>2?"Resume":"Play",row.completed?"Play again":currentProgress(row)>2?"Resume":"Play",()=>{dlg.close();void openVideo(latest());});play.disabled=!!(row.missing||row.unavailable);box.append(copy,open,play);list.append(box);}footer.textContent=rows.length?"Showing "+Math.min(100,rows.length)+" of "+rows.length+" matching records.":"No matching viewing history.";}
  scope.onchange=stateFilter.onchange=search.oninput=draw;const controls=create("div","dk-library-filter-form");controls.append(scope,stateFilter,search);dlg.append(heading,stats,controls,list,footer,cinemaButton("Close","Close",()=>dlg.close()));document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});draw();dlg.showModal();
 }
@@ -3119,7 +3121,7 @@ async function renderCatalogue(){
       opt.selected=n===selectedSeason;
       return opt;
     }));
-    $("seriesTitle").textContent=scoped.length?displaySeriesName(scoped[0]):selectedSeries;
+    paintSeriesHeading(scoped.length?displaySeriesName(scoped[0]):selectedSeries,scoped.length?cinemaYear(scoped[0]):null);
     $("tvMetadataActions").hidden=!nativeBridge;
     $("seriesBackground").textContent=say("Series Background","Фон сериала");
     void displayHierarchy();
@@ -3884,7 +3886,7 @@ function openMetadataAudit(){
  function draw(){
   if(closed||!ready)return;
   const q=seriesKey(search.value),f=filter.value;
-  const rows=records.filter(({row,title,s})=>(!scope.value||row.kind===scope.value)&&(!q||seriesKey(title+" "+(row.filename||"")).includes(q))&&(!f||f==="incomplete"&&s.issues.length||f==="locked"&&s.locked.length||f==="manual"&&s.manual||f==="complete"&&!s.issues.length||s.issues.includes(f)));
+  const rows=records.filter(({row,title,s})=>(!scope.value||row.kind===scope.value)&&(!q||matchesSearch(title+" "+(row.filename||""),q))&&(!f||f==="incomplete"&&s.issues.length||f==="locked"&&s.locked.length||f==="manual"&&s.manual||f==="complete"&&!s.issues.length||s.issues.includes(f)));
   list.replaceChildren();
   for(const {row,title,s} of rows.slice(0,limit)){
    const box=create("div","dk-library-history-row"),copy=create("div");
@@ -4339,7 +4341,7 @@ async function showTVDetails(row,scope,tileId=""){
   if(!dialog.open)return;
   if(blob){url=URL.createObjectURL(blob);image.src=url;image.hidden=false;}
   const data=localizedRecord(await tvRecord(row,scope,false));if(!dialog.open)return;
-  if(scope==="item")episodeFavoriteHeading(heading,row,data.title||row.episodeTitle||row.filename);else{heading.textContent=data.title+(data.year?" ("+data.year+")":"");if(scope==="series"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));}
+  if(scope==="item")episodeFavoriteHeading(heading,row,data.title||row.episodeTitle||row.filename);else{heading.textContent=cleanDisplaySeriesTitle(data.title,data.year);if(scope==="series"&&window.DKCollections)heading.append(inlineFavoriteStar(row,"series"));}
   description.textContent=data.details?.description||say("No description available.","Описание недоступно.");
   const add=(label,value)=>{if(value)fields.append(create("dt",null,label),create("dd",null,String(value)));};
   add(say("Genre","Жанр"),data.details?.genres?.join(", "));
@@ -4375,7 +4377,11 @@ async function editHierarchyDialog(row,scope){
  dialog.showModal();
 }
 function releaseYear(...values){for(const value of values){const match=/^(\d{4})(?:$|[-/])/.exec(String(value??"").trim());if(match&&Number(match[1])>=1800&&Number(match[1])<=2200)return Number(match[1]);}return null;}
-function titleWithReleaseYear(title,year){const name=String(title||"");return year&&!name.endsWith("("+year+")")?name+" ("+year+")":name;}
+function paintSeriesHeading(title,year){
+ const heading=$("seriesTitle");heading.textContent=cleanDisplaySeriesTitle(title,year);
+ let meta=$("seriesReleaseYear");if(!meta){meta=create("span","helper");meta.id="seriesReleaseYear";heading.after(meta);}
+ meta.textContent=year?String(year):"";meta.hidden=!year;
+}
 let hierarchyRender=0;
 async function displayHierarchy(){
   const revision=++hierarchyRender,show=tvRepresentative("series"),season=tvRepresentative("season"),seriesName=selectedSeries,seasonNumber=selectedSeason;
@@ -4386,7 +4392,7 @@ async function displayHierarchy(){
   void paintBackdrop($("seriesDetail"),show,"series");
   const seriesData=localizedRecord(await tvRecord(show,"series"));
   if(!valid())return;
-  $("seriesTitle").textContent=titleWithReleaseYear(seriesData.title||displaySeriesName(show)||seriesName,releaseYear(seriesData.year,seriesData.details?.releaseDate,seriesEdition(show).year));
+  paintSeriesHeading(seriesData.title||displaySeriesName(show)||seriesName,releaseYear(seriesData.year,seriesData.details?.releaseDate,seriesEdition(show).year));
   summary.textContent=seriesData.details?.description||"";
   if(season){const data=localizedRecord(await tvRecord(season,"season"));if(valid())seasonSummary.textContent=data.details?.description||"";}
 }
@@ -4418,7 +4424,7 @@ function makeCinemaPredicate(f){
   if(f.genre&&!cinemaGenres(r).some(g=>seriesKey(g)===genre))return false;
   if(!q)return true;
   const d=cinemaDetails(r);
-  return [cinemaTitle(r),r.title,r.series,r.episodeTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(seriesIdentity(r))),d.originalTitle,...(Array.isArray(d.alternativeTitles)?d.alternativeTitles:[]),...cinemaGenres(r),...(Array.isArray(d.cast)?d.cast:[])].some(x=>seriesKey(x).includes(q));
+  return [cinemaTitle(r),r.title,r.series,r.episodeTitle,...localizedSearch(r),...localizedSearch(seriesMetadata.get(seriesIdentity(r))),d.originalTitle,...(Array.isArray(d.alternativeTitles)?d.alternativeTitles:[]),...cinemaGenres(r),...(Array.isArray(d.cast)?d.cast:[])].some(x=>matchesSearch(x,q));
  };
 }
 // Yield between slices, abandoning obsolete searches as soon as a new
@@ -5850,7 +5856,7 @@ function manageCustomCollection(group=null){
  const more=cinemaButton("Show more","Show more",()=>{limit+=100;draw();});
  function draw(){
   const activeIds=new Set([...selected].map(preferredId)),q=seriesKey(search.value);
-  const visible=movies.filter(r=>(!only.checked||activeIds.has(preferredId(r.id)))&&(!q||seriesKey([r.title,r.year,r.filename].filter(Boolean).join(" ")).includes(q)));
+  const visible=movies.filter(r=>(!only.checked||activeIds.has(preferredId(r.id)))&&(!q||matchesSearch([r.title,r.year,r.filename].filter(Boolean).join(" "),q)));
   list.replaceChildren();
   for(const r of visible.slice(0,limit)){const line=create("label","dk-collection-membership"),check=create("input");check.type="checkbox";check.checked=activeIds.has(preferredId(r.id));check.onchange=()=>{if(check.checked)selected.add(r.id);else for(const id of [...selected])if(preferredId(id)===preferredId(r.id))selected.delete(id);draw();};line.append(check,create("span",null,r.title+(r.year?" ("+r.year+")":"")));list.append(line);}
   const unavailable=[...selected].filter(id=>!movieIds.has(preferredId(id))).length;count.textContent=activeIds.size+" selected · "+unavailable+" unavailable saved file reference(s) retained · "+Math.min(limit,visible.length)+" of "+visible.length+" matching movies.";
@@ -5912,7 +5918,7 @@ function renderCollections(){
  const smartGroups=api.smartCollectionGroups(catalogueKind("movie").filter(cinemaEligible));
  const allGroups=[favoriteGroup,...[...api.groups(),...smartGroups].filter(g=>seriesKey(g.name)!=="favorites").map(g=>({...g,rows:collectionRows(g)})).filter(g=>!g.automatic||g.rows.length).sort((a,b)=>nameSort(a.name,b.name))];
  const q=seriesKey(homeFilters.query);const predicate=makeCinemaPredicate({query:homeFilters.query});
- const groups=allGroups.filter(g=>!q||seriesKey(g.name).includes(q)||g.rows.some(predicate));
+ const groups=allGroups.filter(g=>!q||matchesSearch(g.name,q)||g.rows.some(predicate));
  const chosen=allGroups.find(g=>seriesKey(g.name)===collectionBrowseId);
  list.replaceChildren();
  const refresh=cinemaButton("Refresh Collections","Обновить коллекции",()=>void refreshAutomaticCollections(true));
