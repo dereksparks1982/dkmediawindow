@@ -188,3 +188,5 @@ Continue Watching and Up Next cards and live tiles must expose their applicable 
 
 ## Search and release-year presentation (owner reaffirmed 2026-12-09)
 Main library search matches complete normalised words/phrases, not partial word fragments or possessive/plural variants. Searching Dexter returns Dexter and its titled spin-offs but not Dexter's Laboratory or Dexters Laboratory. Top-level TV series search matches series titles rather than incidental episode titles or cast. Punctuation and case do not obstruct matching. Release years remain independent display metadata, not appended to displayed media titles; retain years internally for correct editions and provider matching. Preserve all existing approved layouts.
+
+General media search is title-only for both films and television: match complete contiguous normalised words, ignore case and ordinary punctuation, and exclude incidental cast, genres, descriptions and filenames. Within a selected series the actual episode title can match as well. Dedicated advanced metadata filters are independent. Do not special-case Dexter or change existing provider identity matching.
