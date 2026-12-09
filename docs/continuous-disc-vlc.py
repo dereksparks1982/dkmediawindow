@@ -129,6 +129,10 @@ class MemorySurface:
             raise RuntimeError("Invalid frame mailbox")
         self.buffer = C.create_string_buffer(self.length + 31)
         self.address = (C.addressof(self.buffer) + 31) & ~31
+        # Keep a bounded view of the aligned LibVLC picture. pwrite can
+        # consume this buffer directly without a per-frame Python bytes copy.
+        self.pixels = (C.c_ubyte * self.length).from_address(self.address)
+        self.pixel_view = memoryview(self.pixels).cast("B")
         self.sequence = 0
         self.pack = struct.Struct("<Q")
         self.failed = False
@@ -152,7 +156,7 @@ class MemorySurface:
                 self.sequence += 2
                 # Commit sequence last; consumer checks both reads of it.
                 self.write(self.pack.pack(self.sequence - 1), 0)
-                self.write(C.string_at(self.address, self.length), 16)
+                self.write(self.pixel_view, 16)
                 self.write(self.pack.pack(self.sequence), 0)
             except Exception:
                 self.failed = True
@@ -176,6 +180,8 @@ class MemorySurface:
 
     def close(self):
         self.callbacks = None
+        self.pixel_view.release()
+        self.pixels = None
 
 
 def track_options(rows):
