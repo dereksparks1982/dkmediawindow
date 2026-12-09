@@ -2186,7 +2186,7 @@ async function hideContinueRow(row){
   catch(_){status("Could not remove from Continue Watching.","Не удалось убрать из списка продолжения просмотра.",true);return false;}
 }
 async function removeContinueWatching(){const row=contextRow;hideContextMenu();return hideContinueRow(row);}
-async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:firstSeriesSeason(selectedSeries);visibleCount=72;await render();recordNavigation();return true;}
+async function goToShow(row,season=false){if(!row?.id)return false;await loadCatalogue();const latest=catalogueItem(row.id);if(latest?.kind!=="tv")return false;recordNavigation();for(const d of document.querySelectorAll("dialog[open]"))d.close();window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();homePage=null;mode="tv";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";selectedSeries=seriesIdentity(latest);selectedSeason=season?latest.season:firstSeriesSeason(selectedSeries);visibleCount=72;await render();recordNavigation();return true;}
 window.DKGoToShow=goToShow;
 // Shared navigation entries for every existing media live-tile context menu.
 window.DKLiveTileNavigation=(selection,action)=>{
@@ -6160,7 +6160,7 @@ function connect(){
       event.preventDefault();event.stopImmediatePropagation();
       void navigateLocal(event.button===3?-1:1);
     };
-    window.addEventListener("mousedown",sideButton,true);
+    window.addEventListener("mousedown",event=>{if(event.button===3||event.button===4){event.preventDefault();event.stopImmediatePropagation();}},true);
     window.addEventListener("mouseup",sideButton,true);
     window.addEventListener("auxclick",sideButton,true);
     window.addEventListener("scroll",()=>{if(!restoringNavigation&&lastLibraryRoute){const view=navStates.get(lastLibraryRoute);if(view){view.scroll=window.scrollY;view.mainScroll=cinema?.main.scrollTop||0;view.homeScroll=$("dkExperimental")?.querySelector(".dk-metro-grid")?.scrollTop||0;}}},{passive:true,capture:true});
