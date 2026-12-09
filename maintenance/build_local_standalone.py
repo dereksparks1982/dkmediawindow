@@ -4,6 +4,7 @@ Never copy the user's library, credentials, preferences or media. Never overwrit
 """
 import hashlib, json, os, re, shutil, subprocess, sys, sysconfig, tarfile, tempfile
 from pathlib import Path
+from vlc_runtime import stage_runtime, verify_runtime
 
 def run(*args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, **kwargs)
@@ -123,6 +124,11 @@ def main():
             "    sys.path.insert(0, str(_private))\n"
             "    site.addsitedir(str(_private))\n",
             encoding="utf-8")
+        # Require a reviewed complete private upstream runtime for a new build.
+        vlc_input = Path(os.environ.get("DK_VLC_RUNTIME", str(data / "vlc-runtime")))
+        if not vlc_input.is_dir():
+            raise RuntimeError("Missing reviewed private LibVLC payload: " + str(vlc_input))
+        vlc_manifest = stage_runtime(vlc_input, app)
         # Gather linked native libraries (except host glibc/loader and drivers).
         # Existing private codecs are never overwritten.
         skip=re.compile(r"^(ld-linux|lib(?:c|m|pthread|dl|rt|resolv|util|nss_[^.]+)\.so(?:\.|$))")
@@ -130,7 +136,7 @@ def main():
             try:
                 with path.open("rb") as f: return f.read(4)==b"\x7fELF"
             except OSError: return False
-        queue=[p for p in app.rglob("*") if p.is_file() and elf(p)]
+        queue=[p for p in app.rglob("*") if p.is_file() and not p.is_relative_to(app/"vlc-runtime") and elf(p)]
         seen=set()
         env={**os.environ,"LD_LIBRARY_PATH":str(lib)}
         while queue:
@@ -233,6 +239,8 @@ engine=sherpa_onnx.OfflineSpeakerDiarization(config)
 assert engine.sample_rate==16000
 print("  Speaker models OK",flush=True)
 """,str(app),env=smoke_env,cwd=work,timeout=300)
+        print("Validating bundled LibVLC direct MKV decode...",flush=True)
+        vlc_evidence = verify_runtime(app, smoke_env)
         # Repack and update the original executable's archive identity.
         payload=(stage/"DK Kinehall").read_bytes()
         if payload.count(oldsha.encode())!=1:
@@ -282,6 +290,7 @@ print("  Speaker models OK",flush=True)
         for name in ("library-host.cjs","codec-host.cjs","dvr-center.cjs"):
             copy(desktop/name,candidate/"desktop"/name)
         report={"missing":sorted(set(missing)),"archive_sha256":newsha,
+                "private_vlc":{"version":vlc_manifest["version"],"decode_evidence":vlc_evidence},
                 "status":"candidate only; graphical acceptance and complete redistribution licence review required"}
         (candidate/"BUILD_REPORT.json").write_text(json.dumps(report,indent=2)+"\n")
         if out.exists(): raise RuntimeError("Candidate destination appeared during build")

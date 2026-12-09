@@ -809,7 +809,13 @@ function opticalX11Ready(platform,env){
 function opticalRuntimeEnv(){
  const env={...process.env,LC_ALL:"C"};
  for(const key of ["LD_PRELOAD","LD_AUDIT","LD_LIBRARY_PATH","VLC_PLUGIN_PATH","VLC_DATA_PATH","PYTHON_VLC_LIB_PATH","PYTHON_VLC_MODULE_PATH","PYTHONPATH","PYTHONHOME"])delete env[key];
- env.LD_LIBRARY_PATH=path.join(app.getAppPath(),"lib");
+ const base=app.getAppPath(),root=path.join(base,"vlc-runtime");
+ const privateCore=path.join(root,"lib","libvlc.so.5"),plugins=path.join(root,"plugins");
+ if(fs.existsSync(root)){
+  if(!fs.existsSync(privateCore)||!fs.existsSync(path.join(root,"lib","libvlccore.so.9"))||!fs.existsSync(plugins))throw Error("Incomplete bundled LibVLC runtime");
+  env.LD_LIBRARY_PATH=path.join(root,"lib")+path.delimiter+path.join(base,"lib");
+  env.PYTHON_VLC_LIB_PATH=privateCore;env.PYTHON_VLC_MODULE_PATH=plugins;env.VLC_PLUGIN_PATH=plugins;
+ }else env.LD_LIBRARY_PATH=path.join(base,"lib"); // legacy installed-runtime compatibility only
  return env;
 }
 let opticalProbe=null;

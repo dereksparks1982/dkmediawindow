@@ -4,6 +4,7 @@ No downloads, package installation, or publication. Personal data is untouched.
 """
 import argparse, fcntl, hashlib, json, os, shutil, signal, subprocess, tempfile, time
 from pathlib import Path
+from vlc_runtime import verify_runtime
 
 def stop(local):
     private=Path.home()/".local/share/dk-kinehall/jellyfin"
@@ -105,6 +106,14 @@ def verify(candidate):
         check("mpv",digital/"bin/mpv","--version",extra={"LD_LIBRARY_PATH":str(digital/"lib")+":"+str(app/"lib")})
         check("Jellyfin version",app/"jellyfin/runtime/jellyfin","--version",expected_version="Jellyfin.Server 10.11.11.0")
         check("Whisper",app/"speech-runtime/bin/whisper-cli","--help")
+        if "private_vlc" in report or (app/"vlc-runtime").exists():
+            try:
+                evidence=verify_runtime(app,env)
+                if evidence["version"] != report["private_vlc"]["decode_evidence"]["version"]:
+                    raise RuntimeError("Private VLC acceptance version mismatch")
+                print("Private LibVLC direct MKV decode OK:", evidence, flush=True)
+            except Exception as exc:
+                failures.append("Private LibVLC: "+str(exc))
         check("Private Python, wheels and six offline translation models",bin/"python3","-I","-c",
               """import sys,pathlib,ctranslate2,sentencepiece,sherpa_onnx,numpy
 app=pathlib.Path(sys.argv[1]).resolve()

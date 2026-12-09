@@ -614,8 +614,74 @@ def main():
         if surface:
             surface.close()
 
+def verify_private(sample):
+    """Verify actual decoded pictures and audio from a local fixture, no GUI."""
+    instance = player = media = None
+    try:
+        root = Path(__file__).resolve().parents[1] / "vlc-runtime"
+        root = root.resolve(strict=True)
+        if Path(os.environ.get("PYTHON_VLC_LIB_PATH", "/")).resolve() != root / "lib/libvlc.so.5":
+            raise RuntimeError("Private LibVLC library not selected")
+        if Path(os.environ.get("VLC_PLUGIN_PATH", "/")).resolve() != root / "plugins":
+            raise RuntimeError("Private VLC plugin path not selected")
+        vlc, version = load_vlc()
+        instance = vlc.Instance("--ignore-config", "--no-video-title-show",
+                                "--no-metadata-network-access", "--no-interact",
+                                "--aout=dummy", "--vout=dummy", "--no-plugins-cache",
+                                "--avcodec-hw=none")
+        if not instance:
+            raise RuntimeError("Private VLC initialization failed")
+        media = instance.media_new_path(str(Path(sample).resolve(strict=True)))
+        player = instance.media_player_new()
+        if not media or not player:
+            raise RuntimeError("Private VLC fixture setup failed")
+        player.set_media(media)
+        if player.play() == -1:
+            raise RuntimeError("LibVLC refused fixture")
+        deadline = time.monotonic() + 12
+        evidence = None
+        while time.monotonic() < deadline:
+            stats = disc_statistics(vlc, media)
+            if stats and (stats["decoded_video"] or 0) >= 12 and (stats["decoded_audio"] or 0) > 0:
+                evidence = stats
+                break
+            if player.get_state() in (vlc.State.Error, vlc.State.Ended):
+                break
+            time.sleep(.05)
+        if evidence is None:
+            raise RuntimeError("No verified audio and video decode")
+        # Detect accidental core/plugin use from a system VLC installation.
+        mapped = set()
+        for line in Path("/proc/self/maps").read_text().splitlines():
+            fields = line.split(None, 5)
+            if len(fields) != 6 or not fields[5].startswith("/"):
+                continue
+            p = Path(fields[5].removesuffix(" (deleted)"))
+            if p.name.startswith(("libvlc.so", "libvlccore.so")) or p.name.endswith("_plugin.so"):
+                mapped.add(p.resolve())
+        if not mapped or any(not p.is_relative_to(root) for p in mapped):
+            raise RuntimeError("Unexpected system VLC core/plugin mapping")
+        if not any(p.name.endswith("_plugin.so") for p in mapped):
+            raise RuntimeError("No private VLC decoding plugin loaded")
+        reply(True, {"version": version, "binding": vlc.__version__,
+                     "decodedVideo": evidence["decoded_video"],
+                     "decodedAudio": evidence["decoded_audio"],
+                     "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
+    except (Exception, SystemExit) as error:
+        reply(False, error=str(error)[:240] or "Private runtime verification failed")
+    finally:
+        if player:
+            player.stop()
+            player.release()
+        if media:
+            media.release()
+        if instance:
+            instance.release()
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
         probe()
+    elif len(sys.argv) == 3 and sys.argv[1] == "--verify-private":
+        verify_private(sys.argv[2])
     else:
         main()

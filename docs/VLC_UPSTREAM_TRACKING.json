@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "comparisonRelease": "3.0.24",
+  "checkedOn": "2026-12-09",
+  "source": "https://downloads.videolan.org/videolan/vlc/3.0.24/",
+  "moduleList": {
+    "repository": "https://github.com/videolan/vlc",
+    "path": "modules/MODULES_LIST",
+    "blob": "994dd37b46330cf99c59d2d4717e87ebfa9f4a57",
+    "count": 496,
+    "added": [],
+    "removed": []
+  },
+  "policy": "Review upstream releases and security fixes; do not auto-install or alter DK UI. Preserve cumulative module IDs and require evidence before closing parity."
+}
