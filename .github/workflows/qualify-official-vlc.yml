@@ -2,7 +2,7 @@ name: Qualify official VLC runtime
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/qualify-official-vlc.yml', 'maintenance/qualify_official_vlc.py']
+    paths: ['.github/workflows/qualify-official-vlc.yml', 'maintenance/qualify_official_vlc.py', 'docs/continuous-disc-vlc.py']
   workflow_dispatch:
 permissions:
   contents: read
