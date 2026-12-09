@@ -4,7 +4,6 @@ No downloads, package installation, or publication. Personal data is untouched.
 """
 import argparse, fcntl, hashlib, json, os, shutil, signal, subprocess, tempfile, time
 from pathlib import Path
-from vlc_runtime import verify_runtime
 
 def stop(local):
     private=Path.home()/".local/share/dk-kinehall/jellyfin"
@@ -108,6 +107,10 @@ def verify(candidate):
         check("Whisper",app/"speech-runtime/bin/whisper-cli","--help")
         if "private_vlc" in report or (app/"vlc-runtime").exists():
             try:
+                # Import only during candidate verification: the normal updater
+                # also loads stop() via runpy from a different directory.
+                import runpy
+                verify_runtime=runpy.run_path(str(Path(__file__).resolve().with_name("vlc_runtime.py")))["verify_runtime"]
                 evidence=verify_runtime(app,env)
                 if evidence["version"] != report["private_vlc"]["decode_evidence"]["version"]:
                     raise RuntimeError("Private VLC acceptance version mismatch")
