@@ -10368,17 +10368,21 @@
       const selected=[];
       for(const {row,opened} of rows||[]){
         try{selected.push(window.DKNativeFile.create(row,opened,window.DKLibraryBridge));}
-        catch(_){}
+        catch(error){console.error("DK Media Window external selection:",error);}
       }
-      // One Open action lets the existing queue policy start only if idle.
-      // Remaining files join Up Next without disturbing the current movie.
+      // File-manager Open is an explicit Play request, even if the existing
+      // player is running. Only additional files from this same action queue.
       if(selected.length){
-        addFiles([selected[0].file],[],"open",{nativeSrc:selected[0].src});
-        for(const item of selected.slice(1))
+        episodeFlow?.reset();
+        cancelNextCountdown();
+        addFiles([selected[0].file],[],"play-now",{nativeSrc:selected[0].src});
+        for(const item of selected.slice(1).reverse())
           addFiles([item.file],[],"queue",{nativeSrc:item.src});
+      }else if(rows?.length){
+        status("Cannot open the selected local media file.",false,true);
       }
       return selected.length>0;
-    }).catch(()=>{status("Cannot open the selected local video.");return false;});
+    }).catch(error=>{console.error("DK Media Window external selection:",error);status("Cannot open the selected local media file.",false,true);return false;});
     return externalChain;
   };
   window.DKLibraryBridge?.onExternalReady?.(()=>{deferStartup=false;void acceptExternal();});
