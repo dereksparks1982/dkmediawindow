@@ -202,7 +202,7 @@ function filter(rows,kind,value,query,onlySaved){
  return rows.filter(row=>{
   if(onlySaved&&!has(row)&&!(row.kind==="tv"&&has(row,"episode")))return false;
   if(kind&&v&&!values(row,kind,ratings).some(x=>norm(x)===v))return false;
-  return !q||[row.title,row.series,row.episodeTitle,row.filename,...words(row.movieDetails?.cast),...words(row.movieDetails?.directors),...words(row.movieDetails?.genres)].some(x=>norm(x).includes(q));
+  return !q||[row.title,row.series,row.episodeTitle,row.filename,...words(row.movieDetails?.cast),...words(row.movieDetails?.directors),...words(row.movieDetails?.genres)].some(x=>window.DKMediaMetadata?.matchesSearch?window.DKMediaMetadata.matchesSearch(x,q):(" "+norm(x)+" ").includes(" "+q+" "));
  });
 }
 const radioKey=(window.DKProfile?.key("dk-kinehall.radio.favorites.v1")||"dk-kinehall.radio.favorites.v1");
