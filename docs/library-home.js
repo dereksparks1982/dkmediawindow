@@ -621,11 +621,11 @@ async function handoffDuplicateHistory(){
  }
 }
 function scheduleDuplicateVerification(){
- if(!nativeBridge?.duplicateHash||duplicateVerifying||duplicateTimer)return;
- duplicateTimer=setTimeout(()=>{duplicateTimer=null;if(scanning||maintaining){scheduleDuplicateVerification();return;}if(document.hidden)return;void verifyDuplicates();},1500);
+ if(window.DKLibraryPlaybackPriority||!nativeBridge?.duplicateHash||duplicateVerifying||duplicateTimer)return;
+ duplicateTimer=setTimeout(()=>{duplicateTimer=null;if(scanning||maintaining){scheduleDuplicateVerification();return;}if((document.hidden||window.DKLibraryPlaybackPriority))return;void verifyDuplicates();},1500);
 }
 async function verifyDuplicates(force=false){
- if(duplicateVerifying||!nativeBridge?.duplicateHash)return;
+ if(window.DKLibraryPlaybackPriority||duplicateVerifying||!nativeBridge?.duplicateHash)return;
  duplicateVerifying=true;let saved=0,failed=0;
  try{
   const groups=duplicateCandidates(await store.entries());
@@ -633,7 +633,7 @@ async function verifyDuplicates(force=false){
   if(!force&&key===duplicatePassKey)return;
   const getHash=async(r,stage)=>{
    const cached=evidenceFor(r)[stage];if(/^[a-f0-9]{64}$/.test(cached||""))return cached;
-   if(scanning||maintaining||document.hidden)return null;
+   if(scanning||maintaining||(document.hidden||window.DKLibraryPlaybackPriority))return null;
    try{const result=await nativeBridge.duplicateHash({id:r.id,nativePath:r.nativePath,size:r.size,modified:r.modified},stage);
     if(await store.recordDuplicateEvidence(r,result)){r.duplicateEvidence={...evidenceFor(r),stamp:evidenceStamp(r),[stage]:result.hash};saved++;return result.hash;}
    }catch(_){failed++;}
@@ -641,9 +641,9 @@ async function verifyDuplicates(force=false){
   };
   let interrupted=false;
   for(const group of groups){
-   if(scanning||maintaining||document.hidden){interrupted=true;break;}
+   if(scanning||maintaining||(document.hidden||window.DKLibraryPlaybackPriority)){interrupted=true;break;}
    for(const row of group){
-    if(scanning||maintaining||document.hidden){interrupted=true;break;}
+    if(scanning||maintaining||(document.hidden||window.DKLibraryPlaybackPriority)){interrupted=true;break;}
     if(evidenceFor(row).quality)continue;
     try{const info=await nativeBridge.fileInfo(row.id,row.nativePath,{size:row.size,modified:row.modified}),quality=qualityFacts(row,info);
      if(!quality){failed++;continue;}
@@ -655,13 +655,13 @@ async function verifyDuplicates(force=false){
    for(const sameSize of sizes.values())if(sameSize.length>1){
     const samples=new Map();
     for(const row of sameSize){const hash=await getHash(row,"sample");if(hash){if(!samples.has(hash))samples.set(hash,[]);samples.get(hash).push(row);}}
-    for(const matches of samples.values())if(matches.length>1)for(const row of matches){if(scanning||maintaining||document.hidden){interrupted=true;break;}await getHash(row,"full");await new Promise(resolve=>setTimeout(resolve,50));}
+    for(const matches of samples.values())if(matches.length>1)for(const row of matches){if(scanning||maintaining||(document.hidden||window.DKLibraryPlaybackPriority)){interrupted=true;break;}await getHash(row,"full");await new Promise(resolve=>setTimeout(resolve,50));}
    }
    await uiYield();
   }
   duplicateFailures=failed;if(!interrupted)duplicatePassKey=key;
  }catch(_){duplicateFailures=failed+1;}
- finally{duplicateVerifying=false;if(saved){invalidateCatalogue();if(!scanning&&!maintaining&&!document.hidden)void render();}if(scanning||maintaining)scheduleDuplicateVerification();}
+ finally{duplicateVerifying=false;if(saved){invalidateCatalogue();if(!scanning&&!maintaining&&!(document.hidden||window.DKLibraryPlaybackPriority))void render();}if(scanning||maintaining)scheduleDuplicateVerification();}
 }
 async function showMediaDuplicates(force=false){
  if(!force){scheduleDuplicateVerification();return;}
@@ -779,6 +779,7 @@ function queueCachedDetails(task){
  cachedDetailsQueue.set(task.row.id,task);pumpCachedDetails();
 }
 function pumpCachedDetails(){
+ if(window.DKLibraryPlaybackPriority)return;
  if(scanning||maintaining||detailsBusy||imageQueue.length||artworkBusy||cacheReadBusy||cachedArtworkQueue.length)return;
  while(cachedDetailsQueue.size){
   const [id,task]=cachedDetailsQueue.entries().next().value;cachedDetailsQueue.delete(id);
@@ -808,10 +809,10 @@ function artworkTaskDistance(task){
  return Math.max(0,-r.bottom,r.top-window.innerHeight,-r.right,r.left-window.innerWidth);
 }
 async function pumpCachedArtwork(){
- if(cacheReadBusy)return;
+ if(cacheReadBusy||window.DKLibraryPlaybackPriority)return;
  cacheReadBusy=true;
  try{
-  while(cachedArtworkQueue.length||posterPrefetch.size){
+  while(!window.DKLibraryPlaybackPriority&&(cachedArtworkQueue.length||posterPrefetch.size)){
    // Cache hits always bypass the network/metadata worker slots.
    const tasks=cachedArtworkQueue.splice(0).filter(validArtworkTask);
    const priorities=tasks.map(task=>({task,distance:artworkTaskDistance(task)})).sort((a,b)=>a.distance-b.distance);
@@ -1554,6 +1555,7 @@ async function findNextScene(row,id){
 }
 
 async function pumpArtwork(){
+  if(window.DKLibraryPlaybackPriority)return;
   // Prioritize visible misses rather than filling the network slots with
   // speculative lookups far down a page. Cache reads are independent.
   if(imageQueue.length>1){
@@ -2667,9 +2669,9 @@ function scheduleHistoryRefresh(id=null,ids=null,force=false){
  if(id)historyDirtyIds.add(id);if(Array.isArray(ids))for(const key of ids)historyDirtyIds.add(key);
  if(!id&&!ids&&(force||Date.now()-lastHistoryFull>60000))historyFull=true;
  if(!historyFull&&!historyDirtyIds.size)return;
- if(historyTimer)return;
+ if(historyTimer||window.DKLibraryPlaybackPriority)return;
  historyTimer=setTimeout(async()=>{
-  historyTimer=null;const revision=++historyRevision,full=historyFull,keys=[...historyDirtyIds];historyFull=false;historyDirtyIds.clear();
+  historyTimer=null;if(window.DKLibraryPlaybackPriority)return;const revision=++historyRevision,full=historyFull,keys=[...historyDirtyIds];historyFull=false;historyDirtyIds.clear();
   try{
    if(full){lastHistoryFull=Date.now();const rows=(await store.entries()).filter(row=>!nativeBridge||!store.excludedDiscovery?.(row));if(revision!==historyRevision){historyFull=true;return;}const latest=new Map(rows.map(row=>[row.id,row]));all=all.map(row=>latest.get(row.id)||row);const known=new Set(all.map(row=>row.id));for(const row of rows)if(!known.has(row.id)&&needsContinue(row))all.push(row);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);}
    else{for(let i=0;i<keys.length;i+=64){const rows=await Promise.all(keys.slice(i,i+64).map(key=>store.item(key)));for(const row of rows)if(row)updateCatalogueRow(row);if(i)await uiYield();}}
@@ -3030,9 +3032,9 @@ function syncCollectionTools(rows,tv){
 let viewerPublishTimer=null,viewerPublishing=false,viewerPublishDirty=false;
 function publishViewerCatalog(){
  if(!nativeBridge?.publishViewerCatalog)return;viewerPublishDirty=true;
- if(viewerPublishTimer||viewerPublishing)return;
+ if(viewerPublishTimer||viewerPublishing||window.DKLibraryPlaybackPriority)return;
  viewerPublishTimer=setTimeout(async()=>{
-  viewerPublishTimer=null;viewerPublishing=true;viewerPublishDirty=false;
+  viewerPublishTimer=null;if(window.DKLibraryPlaybackPriority)return;viewerPublishing=true;viewerPublishDirty=false;
   try{const snapshot=all,rows=[];for(let i=0;i<snapshot.length;i++){const r=snapshot[i];if(r.source==="native"&&visibleLibraryItem(r)&&!store.excludedDiscovery?.(r))rows.push({id:r.id,nativePath:r.nativePath,kind:r.kind,title:r.title,series:r.series,episodeTitle:r.episodeTitle,year:r.year,season:r.season,episode:r.episode,genres:cinemaGenres(r),description:r.movieDetails?.description||r.episodeDescription||r.episodeDetails?.description||"",keywords:r.movieDetails?.keywords||r.episodeDetails?.keywords||[]});if(i&&i%1024===0)await uiYield();}await nativeBridge.publishViewerCatalog(rows);}catch(_){}finally{viewerPublishing=false;if(viewerPublishDirty)publishViewerCatalog();}
  },10000);
 }
@@ -3471,6 +3473,20 @@ function anyConnectedSource(sources,connectivity){return sources.some(s=>connect
 function newlyConnectedSource(previous,next){return [...next].some(([id,connected])=>connected&&previous.get(id)!==true);}
 let autoWatchTimer=null;
 function requestAutomaticScan(){if(profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil)return;autoScanNext=Math.min(autoScanNext,Date.now()+1000);clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),1100);}
+// Player and Library share a visible Electron window; document.hidden is not
+// sufficient to determine whether the Library is covered by video playback.
+window.DKSetPlaybackPriority=active=>{
+ const next=active===true;if(!!window.DKLibraryPlaybackPriority===next)return true;
+ window.DKLibraryPlaybackPriority=next;
+ if(next){
+  stopCinemaPreview();clearTimeout(historyTimer);historyTimer=null;
+  if(autoScanRunning&&scanning&&!controller?.signal.aborted){controller?.abort();void nativeBridge?.cancelScan?.().catch(()=>{});}
+ }else{
+  scheduleHistoryRefresh();scheduleDuplicateVerification();scheduleCacheRead();pumpArtwork();pumpCachedDetails();publishViewerCatalog();
+  setTimeout(()=>void automaticLibraryTick(),1000);
+ }
+ return true;
+};
 function canAutoScan({enabled,visible,busy,sources,now,next}){
  return enabled&&visible&&!busy&&sources>0&&now>=next;
 }
@@ -3482,12 +3498,12 @@ function setAutoScan(value){
  if(!autoScanEnabled&&autoScanRunning&&scanning)void scan(true);
 }
 async function automaticLibraryTick(){
- if(profileSwitchPreparing||!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(autoScanNext,autoScanPausedUntil)}))return;
+ if(window.DKLibraryPlaybackPriority||profileSwitchPreparing||!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(autoScanNext,autoScanPausedUntil)}))return;
  autoScanChecking=true;
  autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
  try{
   await refreshSourceConnectivity();
-  if(profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil||scanning||maintaining||recoveringFile||!anyConnectedSource(assignedSources,sourceConnectivity))return;
+  if(window.DKLibraryPlaybackPriority||profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil||scanning||maintaining||recoveringFile||!anyConnectedSource(assignedSources,sourceConnectivity))return;
   // A paused manual metadata job must not block new-file detection.
   if(profileSwitchPreparing||!autoScanEnabled||scanning||maintaining||recoveringFile)return;
   autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
@@ -3499,7 +3515,7 @@ async function automaticLibraryTick(){
 async function scan(manual=false,scopeKind=null,full=false,automatic=false){
   if(profileSwitchPreparing)return;
   if(scopeKind!==null&&!["movie","tv"].includes(scopeKind))return;
-  if(maintaining||automatic&&(scanning||Date.now()<autoScanPausedUntil))return;
+  if(maintaining||automatic&&(window.DKLibraryPlaybackPriority||scanning||Date.now()<autoScanPausedUntil))return;
   if(scanning){
     if(controller?.signal.aborted)return;
     pauseAutomaticScan();
@@ -3906,7 +3922,7 @@ async function toggleJellyfinPower(){
  finally{jfPowerBusy=false;await pollJellyfin();}
 }
 async function pollJellyfin(){
-  if(jfPollBusy||document.hidden||!nativeBridge?.metadataRequest)return;
+  if(window.DKLibraryPlaybackPriority||jfPollBusy||document.hidden||!nativeBridge?.metadataRequest)return;
   jfPollBusy=true;
   try{
     const data=await jfCall("status");paintJellyfinState(data);
@@ -5672,6 +5688,7 @@ async function readMetroFace(id,exclude){
  }catch(_){return null;}
 }
 async function metroMedia(id,exclude=[],previous,direction=1){
+ if(window.DKLibraryPlaybackPriority)return null;
  // History tiles must resolve current profile history, never a cached face.
  if(id!=="resume"&&id!=="next"&&!previous&&(!metroStartupSeen.has(id)||metroFaceReads.has(id))){metroStartupSeen.add(id);let pending=metroFaceReads.get(id);if(!pending){pending=readMetroFace(id,[]);metroFaceReads.set(id,pending);setTimeout(()=>{if(metroFaceReads.get(id)===pending)metroFaceReads.delete(id);},5000);}const cached=await pending;if(cached&&!exclude.includes(cached.key)&&window.DKLibraryMediaAvailable(cached,id))return cached;}
  const result=await resolveMetroMedia(id,exclude,previous,direction);if(!window.DKLibraryMediaAvailable(result,id))return null;if(id!=="resume"&&id!=="next")rememberMetroFace(id,result);return result;
@@ -6637,7 +6654,7 @@ function connect(){
     if(nativeBridge?.sourceStatuses){
      let checking=false;
      const poll=async()=>{
-      if(checking)return;
+      if(checking||window.DKLibraryPlaybackPriority)return;
       checking=true;
       try{if(await refreshSourceConnectivity())void automaticLibraryTick();}catch(_){}
       finally{checking=false;}
