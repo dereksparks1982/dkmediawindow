@@ -20,14 +20,7 @@
  const colors=["#176f9f","#ad2449","#6942ad","#006eaa","#a64c19","#a92267","#087c79","#236bba","#287c35","#663a9b","#067b85","#9b4e21","#506379","#297543","#18558d","#3d4659"];
  const makeTile=id=>({id,size:byId.get(id).size,color:byId.get(id).color,live:true});
  // Balanced factory layout: two six-column media panels and full-width utility row.
- function defaults(){
-  const tile=(id,size,x,y,w,h)=>({...makeTile(id),size,x,y,...(w?{w,h}:{})});
-  return {theme:"app",density:"normal",groups:[
-   {id:"media",name:"Media Centre",tiles:[tile("resume","large",0,0),tile("next","medium",4,0),tile("showPlayer","medium",4,2),tile("dkNavLibrary","wide",0,4),tile("dkNavCollections","medium",4,4)]},
-   {id:"discover",name:"Discover",tiles:[tile("discover","large",0,0),tile("dkNavWatch","medium",4,0),tile("libraryLiveTV","medium",4,2),tile("tabMovies","medium",0,4),tile("tabTV","medium",2,4),tile("libraryRadio","medium",4,4)]},
-   {id:"tools",name:"Tools",columns:12,tiles:[tile("dkNavStudio","wide",0,0),tile("dkNavRecordings","wide",4,0),tile("dkNavProfiles","medium",8,0),tile("librarySettings","small",10,0,2,1),tile("dkSidebarServer","small",10,1,2,1)]}
-  ]};
- }
+ function defaults(){return ownerScreenshotLayout({theme:"app",density:"normal",groups:[]});}
  // Exact geometry from the owner's 2026-12-08 04:49 screenshot.
  const ownerLayoutId="user-owner-approved-20261208";
  function ownerScreenshotLayout(previous){
@@ -282,7 +275,7 @@
   const groupLimit=()=>MAX_COLUMNS;
   function seedMissing(){for(const g of layout.groups){const packed=pack(g.tiles.map(dimensions),Math.max(6,g.columns||6),priority);for(const tile of g.tiles){const r=packed.get(tile.id);if(!Number.isFinite(tile.x)||!Number.isFinite(tile.y)){tile.x=r.x;tile.y=r.y;}}}}
   function metrics(){if(drag?.moved)return;const canvas=workspaceBands(layout.groups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
-   const approved=activePreset===ownerLayoutId&&fitMode()==="fill";
+   const approved=(activePreset===ownerLayoutId||activePreset==="classic"||activePreset==="custom")&&fitMode()==="fill";
    const zoom=Number(getComputedStyle(document.body).getPropertyValue("--dk-library-zoom").trim())||1;
    if(approved){gap/=zoom;dlg.style.setProperty("padding-inline",32/zoom+"px","important");grid.style.paddingInline=5/zoom+"px";grid.style.rowGap=8/zoom+"px";}
    else{dlg.style.removeProperty("padding-inline");grid.style.removeProperty("padding-inline");grid.style.removeProperty("row-gap");}
@@ -338,9 +331,10 @@
      if(shown.local.nativePath)action("Show in Folder",()=>void mediaAction("folder",shown));
     }
     const favLabel=favoriteLabel(shown,tile.id,window.DKCollections);if(favLabel)action(favLabel,()=>toggleTileFavorite(shown,tile.id,window.DKCollections));if(shown?.local?.kind==="tv"&&window.DKCollections){const row=shown.local,api=window.DKCollections;action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>api.toggle(row,"episode"));}
+    window.DKMediaWatchedActions?.(shown,action,()=>void refreshOne(tile,true));
     if(tile.id==="next"&&shown?.local)action("Remove from Up Next",()=>void applyMediaAction(tile,shown,"remove-next"));
     if(tile.id==="resume"&&shown?.local){
-     for(const [command,label] of [["remove","Remove from Continue Watching"],["watched","Mark as watched"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));
+     for(const [command,label] of [["remove","Remove from Continue Watching"],["restart","Start from beginning"]])action(label,()=>void applyMediaAction(tile,shown,command));
     }
     action(tile.live?"Turn This Live Tile Off":"Turn This Live Tile On",()=>{snapshot();tile.live=!tile.live;save();paint();},layout.liveTiles===false);
     if(rotatingTiles.has(tile.id)||tile.id==="libraryLiveTV"){action(tile.id==="libraryRadio"?"Previous station":"Previous title / channel",()=>stepTile(tile,-1));action(tile.id==="libraryRadio"?"Next station":"Next title / channel",()=>stepTile(tile,1));}
