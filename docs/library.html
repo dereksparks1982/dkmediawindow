@@ -2,6 +2,37 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<!-- Windows is the only desktop home. Never display the uninitialised library. -->
+<style>
+html.dk-desktop-starting,html.dk-desktop-starting body{background:#191919!important;background-image:none!important;color:#eee!important}
+html.dk-desktop-starting body> :not(#dkDesktopStartup){visibility:hidden!important}
+#dkDesktopStartup{display:none}
+html.dk-desktop-starting #dkDesktopStartup{visibility:visible!important;display:flex;position:fixed;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:12px;font:15px system-ui;background:#191919;color:#eee;z-index:2147483647;text-align:center;padding:24px}
+#dkDesktopStartup strong{font-size:19px}
+#dkDesktopStartup p{max-width:700px;overflow-wrap:anywhere}
+#dkDesktopStartup button{min-height:44px;padding:8px 20px;border:1px solid #888;border-radius:5px;background:#333;color:white}
+</style>
+<script>
+(()=>{"use strict";
+ if(location.protocol!=="file:"&&!window.DKLibraryBridge?.internalPages)return;
+ const html=document.documentElement;html.classList.add("dk-desktop-starting");
+ let done=false,failed=false,reason="",timer;
+ const render=()=>{
+  if(done)return;
+  let panel=document.getElementById("dkDesktopStartup");if(!panel&&document.body){panel=document.createElement("div");panel.id="dkDesktopStartup";panel.setAttribute("role","status");document.body.append(panel);}
+  if(!panel)return;
+  panel.replaceChildren();
+  const title=document.createElement("strong");title.textContent=failed?"Windows could not start":"Starting DK Media Window";panel.append(title);
+  if(failed){const note=document.createElement("p");note.textContent=reason+" Your saved layout and library have not been reset.";panel.append(note);const retry=document.createElement("button");retry.textContent="Retry";retry.onclick=()=>location.reload();panel.append(retry);}
+ };
+ const fail=message=>{if(done)return;failed=true;reason=String(message||"Startup failed.").slice(0,600);console.error("[DK Windows startup]",reason);render();};
+ window.addEventListener("error",e=>{if(!done)fail(e.message||"A required startup resource failed to load.");},true);
+ window.addEventListener("unhandledrejection",e=>{if(!done)fail(e.reason?.message||e.reason);});
+ document.addEventListener("DOMContentLoaded",render,{once:true});
+ timer=setTimeout(()=>{if(!done&&!failed)fail("Windows initialisation did not complete.");},15000);
+ window.DKDesktopStartup=Object.freeze({ready(){if(!document.getElementById("dkExperimental"))return;done=true;clearTimeout(timer);html.classList.remove("dk-desktop-starting");document.getElementById("dkDesktopStartup")?.remove();}});
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#350307">
 <meta name="application-name" content="DK Media Window">

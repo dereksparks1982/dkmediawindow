@@ -1554,7 +1554,7 @@ async function findNextScene(row,id){
  return null;
 }
 
-async // Retry unresolved visible posters after transient provider/network failures.
+// Retry unresolved visible posters after transient provider/network failures.
 const visibleArtworkRetries=new Map();
 let visibleArtworkRetryTimer=null;
 function queueVisibleArtworkRetry(id,views){
@@ -6688,7 +6688,7 @@ function connect(){
     button.addEventListener("click",()=>void openCinemaSettings(null));
     nativeBridge.onOpenHomeSettings?.(category=>void openCinemaSettings(category));
   }
-  if(nativeBridge?.internalPages){setupCinema();syncCinema();}
+  if(nativeBridge?.internalPages){setupCinema();syncCinema();if(!$("dkExperimental"))throw Error("Windows home screen did not initialise");window.DKDesktopStartup?.ready();}
   $("backToSeries").addEventListener("click",()=>{
     selectedSeries=null;selectedSeason=null;void render().then(recordNavigation);
   });
