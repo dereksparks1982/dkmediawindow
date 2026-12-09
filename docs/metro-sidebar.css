@@ -132,18 +132,12 @@ button.dk-sidebar-floating.dk-sidebar-neon-ready>.dk-sidebar-metro-glyph{display
 /* Glass icons must blend into black, never the legacy neon surface. */
 :is(#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-neon-ready,button.dk-sidebar-floating.dk-sidebar-neon-ready)>.dk-sidebar-neon-surface:has(>.dk-sidebar-neon-art[src*="smokedglass"]){background:#000!important}
 
-/* The same artwork-relative power-switch position on Library's server tile.
-   Keep the original status lamp for text navigation and missing artwork. */
-@supports (mask-image: url("")) {
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>.dk-sidebar-neon-surface:not([hidden])>.dk-sidebar-neon-art[src*="server.webp"]){
-  --dk-server-switch-colour:#777;
- }
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="ready"],[data-state="scanning"])){--dk-server-switch-colour:#36bc65}
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="off"],[data-state="unavailable"])){--dk-server-switch-colour:#d52b35}
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="starting"],[data-state="stopping"])){--dk-server-switch-colour:#f5f7fb}
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready>.dk-sidebar-neon-surface:not([hidden]):has(>.dk-sidebar-neon-art[src*="server.webp"])::after{
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Ccircle cx='297' cy='727' r='36' fill='white'/%3E%3C/svg%3E") center / contain no-repeat;background:var(--dk-server-switch-colour);opacity:.9;mix-blend-mode:screen;
- }
- #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>.dk-sidebar-neon-surface:not([hidden])>.dk-sidebar-neon-art[src*="server.webp"])>#dkSidebarServerLight{visibility:hidden!important}
+/* Library server tile: the SVG shares the centred square art coordinates.
+   Retain the original status indicator when the artwork is unavailable. */
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready>.dk-sidebar-neon-surface>.dk-server-power-art-light{
+ display:block!important;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;color:#777;
 }
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="ready"],[data-state="scanning"])) .dk-server-power-art-light{color:#56ed74!important}
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="off"],[data-state="unavailable"])) .dk-server-power-art-light{color:#ff4545!important}
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="starting"],[data-state="stopping"])) .dk-server-power-art-light{color:#f5f7fb!important}
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>.dk-sidebar-neon-surface:not([hidden])>.dk-server-power-art-light)>#dkSidebarServerLight{visibility:hidden!important}
