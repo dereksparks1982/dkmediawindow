@@ -2571,7 +2571,7 @@ function dismissLibraryUpNext(){
 }
 function paintContinueWatching(){
   const list=$("continueWatching"),previousFirst=list.firstElementChild?.dataset.libraryId;
-  const candidates=orderedContinueRows().filter(row=>homePage==="home"||row.kind===mode).filter(row=>!cinema||matchesCinema(row));
+  const candidates=orderedContinueRows().filter(row=>homePage==="home"||row.kind===mode).filter(row=>!cinema||homePage!=="home"||matchesCinema(row));
   const rows=nativeBridge?candidates:candidates.slice(0,30);
   const existing=new Map(Array.from(list.children).map(card=>[card.dataset.libraryId,card]));
   const keep=new Set(rows.map(row=>row.id));
@@ -3094,7 +3094,7 @@ async function renderCatalogue(){
   $("watchedFilter").hidden=!nativeBridge;
   $("watchedFilter").value=watchedFilter;
   const visibleIds=new Set(unfiltered.map(row=>row.id));
-  const resumeCandidates=orderedContinueRows().filter(row=>visibleIds.has(row.id)&&(!cinema||matchesCinema(row)));
+  const resumeCandidates=orderedContinueRows().filter(row=>visibleIds.has(row.id));
   const resume=nativeBridge?resumeCandidates:resumeCandidates.slice(0,30);
   const continueList=$("continueWatching");
   const previousFirst=continueList.firstElementChild?.dataset.libraryId;
