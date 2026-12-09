@@ -2273,6 +2273,33 @@ window.DKLastTilePlayback=(tileId,action)=>{
   }catch(error){status("Could not play the last item: "+String(error?.message||error),null,true);}
  })());
 };
+// Resolve history menus from the exact displayed selection, or current history
+// when a face is still loading / live tiles are disabled. No artwork dependency.
+window.DKTileMenuSelection=(tileId,selection)=>{
+ if(selection?.local?.id)return selection;
+ if(tileId!=="resume"&&tileId!=="next")return selection;
+ const row=(tileId==="resume"?continueTileRows():nextTileRows())[0];
+ return row?{local:row,name:row.kind==="tv"?displaySeriesName(row):row.title,kind:row.kind==="tv"?"series":"movie"}:selection;
+};
+window.DKTileMediaMenu=(tileId,selection,action,after=()=>{})=>{
+ const shown=window.DKTileMenuSelection(tileId,selection),row=shown?.local;
+ window.DKLiveTileNavigation(shown,action);
+ window.DKLastTilePlayback(tileId,action);
+ if(!row?.id||!["tv","movie"].includes(row.kind))return shown;
+ const latest=()=>catalogueItem(row.id)||catalogueItem(versionRepresentative.get(row.id));
+ action("Go to Library",()=>navigateCinema("home"));
+ action("Play",()=>{const r=latest();if(r)void openVideo(r);});
+ action(row.kind==="tv"?"View Episode Details":"View Movie Details",()=>void metroMediaAction("details",shown));
+ action("Media Information",()=>void metroMediaAction("file-info",shown));
+ if(row.nativePath)action("Show in Folder",()=>void metroMediaAction("folder",shown));
+ const api=window.DKCollections,fav=window.DKExperimental?.favoriteLabel(shown,tileId,api);
+ if(fav)action(fav,()=>{window.DKExperimental.toggleTileFavorite(shown,tileId,api);after();});
+ if(row.kind==="tv"&&api)action(api.has(row,"episode")?"Remove episode from Favourites":"Add episode to Favourites",()=>{api.toggle(row,"episode");after();});
+ window.DKMediaWatchedActions(shown,action,after);
+ window.DKHistoryTileRemoval(tileId,shown,action,after);
+ if(tileId==="resume")action("Start from beginning",()=>void metroMediaAction("restart",shown));
+ return shown;
+};
 // A title hit is consumed before the tile's playback or drag handler.
 window.DKHandleLiveShowClick=(event,selection)=>{
  const link=event.target?.closest?.("[data-dk-show-link]");
