@@ -11,6 +11,7 @@
     "docs/player.js",
     "docs/library-collections.js",
     "docs/compact-menus.js",
-    "docs/metro-sidebar.js"
+    "docs/metro-sidebar.js",
+    "docs/experimental.js"
   ]
 }
