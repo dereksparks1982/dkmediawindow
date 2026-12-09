@@ -8,6 +8,7 @@
     "docs/library-home.js",
     "docs/library.html",
     "desktop/library-host.cjs",
-    "docs/player.js"
+    "docs/player.js",
+    "docs/library-collections.js"
   ]
 }
