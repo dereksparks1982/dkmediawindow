@@ -50,7 +50,7 @@
  html.dk-standalone body:has(#page-player) input[type="search"]{background:#fff!important;color:#161616!important;border-color:#999!important}
  html.dk-standalone body:has(#page-player) :is(.playback-settings-panel,dialog) input:is([type="checkbox"],[type="radio"]){accent-color:#aaa!important}
  /* Native sliders retain real progress and chapter positions. The track is a
-    silver/black bevel; clear glass thumbs retain their native hit targets. */
+    silver/black bevel; thumb crops the actual right-hand knob of toggle.webp. */
  html.dk-standalone body:has(#page-player) .screen .controls #seek{--glass-progress:var(--dk-seek-progress,0%)}
  html.dk-standalone body:has(#page-player) .screen .controls #volume{--glass-progress:var(--dk-volume-progress,0%)}
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume){
@@ -63,13 +63,13 @@
  }
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-webkit-slider-thumb{
   -webkit-appearance:none!important;appearance:none!important;width:16px!important;height:16px!important;margin-top:-4.5px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;
-  background:transparent!important;
-  box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff35,0 0 1px #0009!important;
+  background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important;
+  box-shadow:0 1px 3px #000b!important;
  }
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume):hover::-webkit-slider-thumb{filter:brightness(1.25)}
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-track{height:7px!important;border-radius:5px!important;background:linear-gradient(#555,#111,#444)!important;box-shadow:inset 0 0 0 1px #777!important}
  html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-progress{height:7px!important;border-radius:5px!important;background:linear-gradient(#d0d0d0,#777,#aaa)!important}
- html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;background:transparent!important;box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff35,0 0 1px #0009!important}
+ html.dk-standalone body:has(#page-player) .screen .controls :is(#seek,#volume)::-moz-range-thumb{width:16px!important;height:16px!important;border:1px solid #b5b5b5!important;border-radius:50%!important;background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important}
  }
 }
 
@@ -236,6 +236,7 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
  html.dk-standalone body:has(#page-player) #screenControls{
   --dk-slider-end-label-width:48px;
   --dk-slider-end-gap:9px;
+  --dk-volume-end-extension:3px;
  }
  html.dk-standalone body:has(#page-player) #screenControls .seek-row{
   column-gap:var(--dk-slider-end-gap)!important;
@@ -253,24 +254,28 @@ html.dk-standalone body:has(#page-player) .screen .controls .buttons-row .player
   text-align:right!important;
   white-space:nowrap!important;
  }
+ html.dk-standalone body:has(#page-player) #screenControls #volumeValue{
+  flex-basis:calc(var(--dk-slider-end-label-width) - var(--dk-volume-end-extension))!important;
+  width:calc(var(--dk-slider-end-label-width) - var(--dk-volume-end-extension))!important;
+ }
  html.dk-standalone body:has(#page-player) #screenControls .buttons-row #volume{
-  width:calc(clamp(28px,8cqw,95px) + 5px)!important;
+  width:calc(clamp(28px,8cqw,95px) + 5px + var(--dk-volume-end-extension))!important;
   margin-inline:0!important;
   padding-inline:0!important;
   border-inline:0!important;
  }
  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body:has(#page-player) #screenControls .buttons-row #volume{
-  width:calc(clamp(90px,12cqw,150px) + 5px)!important;
+  width:calc(clamp(90px,12cqw,150px) + 5px + var(--dk-volume-end-extension))!important;
  }
  @media(forced-colors:none){
  html.dk-standalone body:has(#page-player) #screenControls :is(#seek,#volume)::-webkit-slider-thumb,
  html.dk-standalone body:has(#page-player) #screenControls :is(#seek,#volume):hover::-webkit-slider-thumb{
-  background:transparent!important;
-  box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff35,0 0 1px #0009!important;
+  background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important;
+  box-shadow:0 1px 3px #000b!important;
  }
  html.dk-standalone body:has(#page-player) #screenControls :is(#seek,#volume)::-moz-range-thumb{
-  background:transparent!important;
-  box-shadow:inset 0 0 0 1px #ffffff55,inset 0 1px 2px #ffffff80,inset 0 -1px 2px #ffffff35,0 0 1px #0009!important;
+  background:#202020 var(--dk-glass-knob) 87% 50% / 400% 140% no-repeat!important;
+  box-shadow:0 1px 3px #000b!important;
  }
  }
 }
