@@ -228,6 +228,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   a.wrap.hidden=!isLive(id);
  }
  async function refreshFace(id,force=false,direction=1){
+  if(window.DKLibraryPlaybackPriority)return;
   const b=byId.get(id);if(!liveActive()||!isLive(id)||pending.has(id)||!b||(!force&&id!=="showPlayer"&&faces.has(id)&&engine.hoverHeld(b))||typeof getMedia!=="function")return;
   const token=generation;pending.add(id);syncArrows(id);
   try{const result=await engine.acquireFace({getMedia,id,faces:new Map([...faces].map(([k,v])=>[k,v.item])),previous:faces.get(id)?.item?.key,direction,available:(item,id)=>window.DKLibraryMediaAvailable?.(item,id),valid:()=>token===generation&&liveActive()&&isLive(id)&&(force||engine.canRotate(id,faces.has(id),false,engine.hoverHeld(b)))});if(result.stale)return;const item=result.item;
@@ -274,6 +275,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   b.addEventListener("keydown",e=>{if(liveActive()&&!wrap.hidden&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();e.stopPropagation();stepLiveFace(id,e.key==="ArrowLeft"?-1:1);}});
  }
  function liveTick(){
+  if(window.DKLibraryPlaybackPriority)return;
   const on=liveActive();if(!on){hideSidebarControls();if(wasLive){generation++;stopPreview();for(const id of faces.keys())clearFace(id);due.clear();}wasLive=false;return;}wasLive=true;
   for(const id of liveIDs)if(!isLive(id)){if(id==="libraryLiveTV"&&(preview||previewPending))stopPreview();if(faces.has(id))clearFace(id);syncArrows(id);}
   if(shell.querySelector("main.dk-live-active")&&(preview||previewPending))stopPreview();
