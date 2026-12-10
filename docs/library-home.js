@@ -5130,7 +5130,7 @@ function openStudio(workspace=null){
  const existing=$("dkStudio");
  if(existing?.open){if(workspace&&workspace!=="home")existing.dispatchEvent(new CustomEvent("dk-studio-workspace",{detail:initial}));return;}
  const dlg=studioDialog("dkStudio","Studio","Studio");if(!dlg)return;
- let projects=studioRead(),kind=initial,selected=null,studioView="edit",selectedClip=-1;
+ let projects=studioRead(),kind=initial,selected=null,studioView="edit",selectedClip=-1,audioTools=false;
  const previewUrls=new Map(),previewFiles=new Map(),renderLinks=new Map(),undoStacks=new Map(),redoStacks=new Map();
  let rendering=false,renderId=null,renderTimer=null,renderMessage="",renderProgress=0;
  const uid=()=>crypto.randomUUID?.()||String(Date.now())+Math.random();
@@ -5324,7 +5324,9 @@ function openStudio(workspace=null){
   pages.replaceChildren();pages.hidden=kind!=="video";
   const compression=kind==="compression",locations=kind==="locations";
   dlg.dataset.studioSection=kind;
-  left.hidden=inspector.hidden=compression||locations;
+  const simpleAudio=kind==="audio"&&!audioTools;
+  dlg.dataset.studioAudioView=simpleAudio?"create":"tools";
+  left.hidden=inspector.hidden=compression||locations||simpleAudio;
   if(compression||locations){
    left.replaceChildren();inspector.replaceChildren();body.replaceChildren();
    if(locations){
@@ -5370,7 +5372,13 @@ function openStudio(workspace=null){
   if(kind==="restore")b(quick,"Picture settings","Настройки изображения",()=>{dlg.close();void openCinemaSettings?.("picture");});
   if(kind==="restore")b(quick,"Audio settings","Настройки звука",()=>{dlg.close();void openCinemaSettings?.("audio");});
   if(kind==="audio")b(quick,"Audio settings","Настройки звука",()=>{dlg.close();void openCinemaSettings?.("audio");});
-  body.append(quick);
+  if(kind==="audio"){
+   const switcher=create("div","dk-ai-workspace-switch");
+   b(switcher,audioTools?"Back to AI Music":"Projects and audio tools",audioTools?"Back to AI Music":"Projects and audio tools",()=>{audioTools=!audioTools;render();});
+   body.append(switcher);
+   if(simpleAudio)body.replaceChildren(switcher);
+  }
+  if(!simpleAudio)body.append(quick);
   if(kind==="disc")discImagePanel(body);
   const p=active();
   if(!p){
@@ -5381,9 +5389,10 @@ function openStudio(workspace=null){
   if(kind==="audio"&&!window.DKAIMusic)body.append(create("p","helper","AI Music interface failed to load."));
   if(kind==="audio"&&window.DKAIMusic){
    let initial=null;try{initial=JSON.parse(p.options?.aiMusicBrief||"null");}catch(_){}
-   disposeProgram=window.DKAIMusic.mount(body,{initial,bridge:nativeBridge,project:p.id,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
+   disposeProgram=window.DKAIMusic.mount(body,{initial,bridge:window.DKStudioMusicBridge||nativeBridge,project:p.id,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
     onExport:d=>studioDownload("DK-song-brief.json",JSON.stringify(d,null,2),"application/json")});
   }
+  if(simpleAudio)return;
   if(kind==="video"){
    const monitors=create("div","dk-studio-dual-monitors"),viewer=create("section","dk-studio-viewer");
    const chosen=p.assets?.[selectedClip],src=chosen?.id&&previewUrls.get(chosen.id);

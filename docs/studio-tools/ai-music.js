@@ -527,7 +527,7 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const mode=select("Create","mode",[["automatic","AI writes and sings the song"],["custom","Sing my lyrics"],["instrumental","Instrumental only"]]);
  const lyrics=area("Your lyrics","lyrics",12000,7);lyrics.parentElement.classList.add("dk-ai-description");
  function sync(){lyrics.disabled=draft.mode!=="custom";lyrics.parentElement.hidden=lyrics.disabled;}
- mode.addEventListener("change",sync);sync();
+ mode.addEventListener("change",sync);mode.disabled=true;sync();
  const language=input("Vocal language code (optional)","language",16);advancedFields.append(language.parentElement);
  advancedFields.append(number("Length in seconds","duration",10,600).parentElement,number("Tempo BPM (optional)","bpm",30,300,true).parentElement,input("Musical key (optional, e.g. C Major)","key",32).parentElement,number("Seed (optional)","seed",0,2147483647,true).parentElement);
  const format=select("Audio export format","format",[["wav","WAV"],["flac","FLAC"],["mp3","MP3"]]);advancedFields.append(format.parentElement);
@@ -535,7 +535,7 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
  const generate=node("button","btn dk-ai-generate","Generate song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save song");
  const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false,refreshing=false,recordingRows=[],recordingsLoaded=false,seenCompleted="";
- const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
+ const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field dk-ai-recording-select"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
  const playRecording=node("button","btn","Play selected recording"),audio=node("audio","dk-studio-preview-video");
  let previewUrl="",previewId="",previewTicket=0;
  audio.controls=true;audio.preload="none";audio.hidden=true;
@@ -554,11 +554,13 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
   }catch(e){if(!disposed&&ticket===previewTicket){uiError=String(e.message||e);status.textContent=uiError;}}
   finally{if(!disposed&&ticket===previewTicket){previewLoading=false;selectedRecording();}}
  };
- recordings.append(playRecording,audio);
- recordings.prepend(node("h4",null,"Generated recordings"),recordingSelect,recordingInfo,savePrevious,recordingLyrics);recordingSelect.setAttribute("aria-label","Generated recording");savePrevious.type="button";savePrevious.disabled=true;recordingLyrics.hidden=true;
+ recordings.append(audio);
+ recordings.prepend(node("h4",null,"Generated recordings"),recordingSelect,recordingInfo);const recordingControls=node("div","dk-studio-actions");recordingControls.append(playRecording,savePrevious);recordings.append(recordingControls,recordingLyrics);recordingSelect.setAttribute("aria-label","Generated recording");
+ function emptyRecordings(){const option=node("option",null,"No recordings yet");option.value="";recordingSelect.replaceChildren(option);recordingSelect.value="";recordingSelect.disabled=true;}
+ emptyRecordings();savePrevious.type="button";savePrevious.disabled=true;recordingLyrics.hidden=true;
  function selectedRecording(){const r=recordingRows.find(r=>r.id===recordingSelect.value);savePrevious.disabled=pending||!r;addGenerated.disabled=pending||!r;playRecording.disabled=previewLoading||!r||!bridge?.studioMusicPreview;if(previewId&&previewId!==r?.id)clearPreview();recordingInfo.textContent=recordingError|| (r?Math.round(r.duration)+" seconds · "+r.format.toUpperCase()+" · "+new Date(r.generatedAt).toLocaleString():"No completed recordings in this project.");recordingLyrics.hidden=!r?.lyrics;recordingLyrics.textContent=r?.lyrics||"";return r;}
  recordingSelect.onchange=()=>{clearPreview();selectedRecording();};
- async function loadRecordings(preferred=""){const previous=preferred||recordingSelect.value;const rows=await bridge?.studioMusicRecordings?.(project);if(disposed)return;if(!Array.isArray(rows))throw Error("Recording list unavailable");recordingError="";recordingRows=rows;recordingSelect.replaceChildren();for(const r of recordingRows){const o=node("option",null,r.title+" · "+new Date(r.generatedAt).toLocaleString());o.value=r.id;recordingSelect.append(o);}if(recordingRows.some(r=>r.id===previous))recordingSelect.value=previous;recordingsLoaded=true;selectedRecording();}
+ async function loadRecordings(preferred=""){const previous=preferred||recordingSelect.value;const rows=await bridge?.studioMusicRecordings?.(project);if(disposed)return;if(!Array.isArray(rows))throw Error("Recording list unavailable");recordingError="";recordingRows=rows;recordingSelect.replaceChildren();recordingSelect.disabled=!recordingRows.length;if(!recordingRows.length)emptyRecordings();for(const r of recordingRows){const o=node("option",null,r.title+" · "+new Date(r.generatedAt).toLocaleString());o.value=r.id;recordingSelect.append(o);}if(recordingRows.some(r=>r.id===previous))recordingSelect.value=previous;recordingsLoaded=true;selectedRecording();}
  for(const button of [generate,cancel,exportAudio]){button.type="button";button.disabled=true;}
  async function refresh(){
   if(disposed||!panel.isConnected||refreshing)return;
@@ -578,7 +580,7 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    const supported=s?.modes?.includes(draft.mode)&&s?.formats?.includes(draft.format);
    generate.disabled=pending||!s?.available||s.busy||!supported;
    generate.textContent=s?.busy?"Generating…":"Generate song";
-   mode.disabled=!!s?.busy;format.disabled=!!s?.busy;
+   mode.disabled=!s?.available||!!s?.busy;format.disabled=!s?.available||!!s?.busy;
    cancel.disabled=pending||!job||["completed","failed","cancelled"].includes(job.state);
    exportAudio.disabled=pending||job?.state!=="completed";
    status.textContent=uiError||job?.message||(!s?.available?(s?.reason||"AI Music engine unavailable."):s.busy?"Another audio project is generating a song.":!supported?"Choose a verified mode ("+(s.modes||[]).join(", ")+") and format ("+(s.formats||[]).join(", ")+").":s.privateUse?"Ready to generate locally. Instrumental quality is experimental.":"Ready to generate locally.");
@@ -597,7 +599,7 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  function openMix(){mix.open=true;if(!hybrid)hybrid=mountHybrid(mixBody,bridge,project);return hybrid;}
  mix.addEventListener("toggle",()=>{if(mix.open&&!disposed)openMix();});
  const addGenerated=node("button","btn","Add to mix");addGenerated.type="button";
- addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>openMix().importGenerated(r.id));};recordings.append(addGenerated);addGenerated.disabled=!recordingRows.length;
+ addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>openMix().importGenerated(r.id));};recordingControls.append(addGenerated);addGenerated.disabled=!recordingRows.length;
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
  return ()=>{disposed=true;clearInterval(timer);clearPreview();hybrid?.dispose();};
 }

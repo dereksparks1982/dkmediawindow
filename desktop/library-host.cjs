@@ -7004,6 +7004,36 @@ function install(originalWindow,originalPlayer){
   if(!originalWindow?.webContents||typeof originalPlayer!=="string")
     throw new Error("Existing DK Kinehall window was not provided");
   installed=true;home=originalWindow;playerFile=originalPlayer;
+  // The archived original preload contains an embedded Library bridge.
+  // Register an independent, narrowly scoped Studio frame preload instead
+  // of relying on that old concatenated source or exposing general IPC.
+  const musicContents=home.webContents,musicSession=musicContents.session;
+  const musicPreload=path.join(__dirname,"studio-music-preload.cjs");
+  let musicPreloadRegistered=false,musicPreloadRetried=false;
+  try{
+    if(!fs.statSync(musicPreload).isFile())throw Error("Studio preload file missing");
+    if(typeof musicSession.registerPreloadScript==="function"){
+      const registration=musicSession.registerPreloadScript({type:"frame",filePath:musicPreload});
+      musicContents.once("destroyed",()=>{try{musicSession.unregisterPreloadScript(registration);}catch(_){}});
+    }else{
+      const original=musicSession.getPreloads();
+      musicSession.setPreloads([...new Set([...original,musicPreload])]);
+      musicContents.once("destroyed",()=>{try{musicSession.setPreloads(musicSession.getPreloads().filter(p=>p!==musicPreload));}catch(_){}});
+    }
+    musicPreloadRegistered=true;
+    console.info("[DK Media Window] Studio Music preload registered");
+  }catch(e){console.error("[DK Media Window] Studio Music preload registration failed:",e.message);}
+  musicContents.on("did-finish-load",async()=>{
+    if(!musicPreloadRegistered||musicPreloadRetried||musicContents.isDestroyed()||!musicContents.getURL().startsWith("file:")||!musicContents.getURL().endsWith("/library.html"))return;
+    try{
+      const ready=await musicContents.executeJavaScript('typeof window.DKStudioMusicBridge?.studioMusicStatus === "function"');
+      if(!ready&&!musicContents.isDestroyed()){
+        // The first navigation may have begun before install() registered the preload.
+        musicPreloadRetried=true;
+        musicContents.reload();
+      }
+    }catch(e){console.error("[DK Media Window] Studio Music bridge check failed:",e.message);}
+  });
   // Run only our bundled calendar script. An absolute dated icon filename
   // also helps desktop shells distinguish it from a cached earlier palette.
   ipcMain.handle("dk-library:tablet-posture",event=>{if(!allowed(event)&&!onlyPlayer(event))throw Error("Posture request rejected");return tabletPosture();});

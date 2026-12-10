@@ -38,6 +38,7 @@
     "desktop/library-indexer.cjs",
     "desktop/ai-music-archive.cjs",
     "docs/studio-tools/live-vocal-worklet.js",
-    "desktop/stem-separation-host.cjs"
+    "desktop/stem-separation-host.cjs",
+    "desktop/studio-music-preload.cjs"
   ]
 }
