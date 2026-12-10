@@ -76,7 +76,13 @@ function createHybridStore(userData){
   // Older manifests have no clip edits; default to the complete recording.
   const edit=t.edit===undefined?{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false}:t.edit;
   if(!edit||!bounded(edit.trimIn,0,360)||!bounded(edit.trimOut,0,360)||edit.trimIn+edit.trimOut>=360||!bounded(edit.fadeIn,0,30)||!bounded(edit.fadeOut,0,30)||typeof edit.solo!=="boolean")throw Error("Invalid clip edit");
-  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo}};
+  const defaults={enabled:false,highpass:80,low:0,mid:0,high:0,threshold:-24,ratio:3,gate:-55,deess:0,reverb:0,echo:0,delay:.25};
+  const fx=t.fx===undefined?defaults:t.fx;
+  if(!fx||typeof fx.enabled!=="boolean")throw Error("Invalid track effects");
+  const ranges={highpass:[20,300],low:[-12,12],mid:[-12,12],high:[-12,12],threshold:[-60,0],ratio:[1,12],gate:[-80,-20],deess:[0,12],reverb:[0,.5],echo:[0,.5],delay:[.08,.8]};
+  const cleanFx={enabled:fx.enabled};
+  for(const [k,[min,max]] of Object.entries(ranges)){if(!bounded(fx[k],min,max))throw Error("Invalid effect parameter: "+k);cleanFx[k]=fx[k];}
+  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo},fx:cleanFx};
  }
  async function readManifest(d){
   const file=path.join(d,"project.json");
