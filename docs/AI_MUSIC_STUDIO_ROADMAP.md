@@ -100,3 +100,6 @@ Pinned portable CPython asset and implemented one maintainer entrypoint for inte
 
 ### Actual integrated assembly build
 Added and triggered one dedicated hosted integrated candidate build. It assembles real portable Python, locked dependencies, verified source and models and tests the actual private relocated launcher. Candidate review uses hosted FFmpeg solely for diagnostic audio validation; final release evidence uses the DK-bundled decoder. No runtime redistribution approved or claimed. Existing automatic inference review is independent.
+
+### Complementary upstream pins
+HeartMuLa, DiffRhythm2, YuE-v1, Demucs and pyloudnorm are now immutable source submodules, not merely proposed links. Exact source revisions and initial licences recorded in studio/upstream-lock.json. Model snapshots, their terms, dependency closure and actual execution remain unqualified. First read-only production QC worker uses pyloudnorm and estimates oversampled peak; final mastering is separate. ACE-Step XL remains a model candidate. No new CI run.
