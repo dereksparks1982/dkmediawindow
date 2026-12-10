@@ -141,3 +141,9 @@ button.dk-sidebar-floating.dk-sidebar-neon-ready>.dk-sidebar-metro-glyph{display
 #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="off"],[data-state="unavailable"])) .dk-server-power-art-light{color:#ff4545!important}
 #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>#dkSidebarServerLight:is([data-state="starting"],[data-state="stopping"])) .dk-server-power-art-light{color:#f5f7fb!important}
 #dkCinemaSidebar.dk-sidebar-tiles-active #dkSidebarServer.dk-sidebar-neon-ready:has(>.dk-sidebar-neon-surface:not([hidden])>.dk-server-power-art-light)>#dkSidebarServerLight{visibility:hidden!important}
+
+/* Keep tile editing geometry stable; prevent scrollbar and image layers from stealing the corner. */
+#dkCinemaSidebar.dk-sidebar-tiles-active{scrollbar-gutter:stable}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-dragging{transition:none!important;animation:none!important}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button>.dk-sidebar-tile-grip{width:24px;height:24px;z-index:12;pointer-events:auto}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-dragging:has(.dk-sidebar-tile-grip:hover){cursor:nwse-resize}
