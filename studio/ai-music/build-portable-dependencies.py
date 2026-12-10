@@ -137,7 +137,7 @@ def main():
         for key in ("VIRTUAL_ENV","PYTHONHOME","PYTHONPATH","UV_PYTHON"):
             env.pop(key,None)
         print("Installing immutable upstream dependency lock into build environment",flush=True)
-        print(run([uv,"sync","--locked","--no-dev","--no-editable","--python",python],env=env,cwd=source,timeout=3600),flush=True)
+        print(run([uv,"sync","--locked","--no-dev","--no-editable","--python",python],env=env,cwd=source,timeout=1800),flush=True)
         vinfo=pyinfo(venv/"bin/python")
         if vinfo["soabi"]!=relocated["soabi"]:
             raise RuntimeError("Dependency ABI mismatch")

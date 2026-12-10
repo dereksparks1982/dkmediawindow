@@ -97,3 +97,6 @@ The maintainer build now has a concrete locked non-editable CPython dependency c
 
 ### Integrated build orchestration checkpoint
 Pinned portable CPython asset and implemented one maintainer entrypoint for interpreter, dependency and model acquisition plus assembly. Added release sealing against actual sample hashes and independently supplied redistribution approval; fixed incorrect nano-vLLM module name. Existing inference job still active; assembled binary payload and qualification not yet produced.
+
+### Actual integrated assembly build
+Added and triggered one dedicated hosted integrated candidate build. It assembles real portable Python, locked dependencies, verified source and models and tests the actual private relocated launcher. Candidate review uses hosted FFmpeg solely for diagnostic audio validation; final release evidence uses the DK-bundled decoder. No runtime redistribution approved or claimed. Existing automatic inference review is independent.

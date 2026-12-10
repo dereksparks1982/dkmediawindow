@@ -119,7 +119,13 @@ def check_song(root, mode, ffmpeg, lib, evidence, seconds):
                 report.update(phase="generating",taskId=task,networkIsolated=True)
                 atomic_json(record,report)
                 deadline=time.monotonic()+seconds
+                last_heartbeat=0
                 while time.monotonic()<deadline:
+                    if time.monotonic()-last_heartbeat>=30:
+                        report.update(engineLogBytes=log.stat().st_size,secondsRemaining=max(0,int(deadline-time.monotonic())))
+                        atomic_json(record,report)
+                        print(mode,"seconds remaining:",report["secondsRemaining"],flush=True)
+                        last_heartbeat=time.monotonic()
                     if proc.poll() is not None:
                         raise RuntimeError("Engine exited during generation")
                     rows=rpc("/query_result",{"task_id_list":[task]})
@@ -175,6 +181,8 @@ def main():
     p.add_argument("app",type=Path,help="Existing DK runtime resources/app containing bundled FFmpeg")
     p.add_argument("evidence",type=Path)
     p.add_argument("--seconds",type=int,default=900)
+    p.add_argument("--review-decoder",type=Path,help="Maintainer candidate review only: external FFmpeg; cannot seal runtime")
+    p.add_argument("--modes",nargs="+",choices=("instrumental","custom","automatic"),default=["instrumental","custom","automatic"])
     a=p.parse_args()
     root=a.payload.resolve(strict=True);app=a.app.resolve(strict=True);evidence=a.evidence.resolve()
     if evidence.is_relative_to(root) or not 30<=a.seconds<=3600:
@@ -183,7 +191,8 @@ def main():
         p.error("Qualify an unpublished candidate")
     evidence.mkdir(parents=True,exist_ok=False)
     identity=verify(root,ready=False)
-    ffmpeg=app/"bin/ffmpeg"
+    ffmpeg=a.review_decoder.resolve(strict=True) if a.review_decoder else app/"bin/ffmpeg"
+    lib=Path("/nonexistent") if a.review_decoder else app/"lib"
     if not ffmpeg.is_file():
         raise RuntimeError("Bundled DK FFmpeg is required")
     with tempfile.TemporaryDirectory(prefix=".dk-music-relocation-",dir=root.parent) as td:
@@ -193,11 +202,13 @@ def main():
             if verify(relocated,ready=False)!=identity:
                 raise RuntimeError("Relocation inventory mismatch")
             tests={}
-            for mode in ("instrumental","custom","automatic"):
-                tests[mode]=check_song(relocated,mode,ffmpeg,app/"lib",evidence,a.seconds)
+            for mode in dict.fromkeys(a.modes):
+                print("Qualifying packaged mode:",mode,flush=True)
+                tests[mode]=check_song(relocated,mode,ffmpeg,lib,evidence,a.seconds)
             if verify(relocated,ready=False)!=identity:
                 raise RuntimeError("Runtime changed during inference")
-            atomic_json(evidence/"qualification.json",{"inventorySha256":identity,"transport":TRANSPORT,"networkIsolated":True,"relocationVerified":True,"tests":tests})
+            complete=set(tests)=={"instrumental","custom","automatic"} and not a.review_decoder
+            atomic_json(evidence/("qualification.json" if complete else "candidate-qualification.json"),{"inventorySha256":identity,"transport":TRANSPORT,"networkIsolated":True,"relocationVerified":True,"tests":tests,"releaseQualification":complete,"decoder":"DK bundled FFmpeg" if not a.review_decoder else "maintainer review FFmpeg"})
         finally:
             relocated.rename(root)
     print("Packaged inference qualification evidence written. Redistribution review remains separate.",flush=True)
