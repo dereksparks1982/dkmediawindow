@@ -7894,6 +7894,31 @@ function install(originalWindow,originalPlayer){
   });
   const musicAllowed=event=>allowed(event)&&activePage==="library"&&!!activeProfile&&!profileChanging&&!profileLeaving&&event.senderFrame===event.sender.mainFrame;
   app.once("before-quit",music.close);home.once("closed",music.close);
+
+  const hybridModule=require("./ai-music-archive.cjs"),hybrid=hybridModule.createHybridStore(app.getPath("userData")),hybridSongs=hybridModule.createArchive(app.getPath("userData"));
+  ipcMain.handle("dk-studio:hybrid-open",async(event,project)=>{
+    if(!musicAllowed(event))throw Error("Hybrid request rejected");
+    const owner=activeProfile,scope=hybridModule.scopeKey(owner,project),data=await hybrid.load(owner,project);
+    if(!musicAllowed(event)||activeProfile!==owner)throw Error("Profile changed");
+    return {...data,scope};
+  });
+  ipcMain.handle("dk-studio:hybrid-action",async(event,project,scope,action,value,extra)=>{
+    if(!musicAllowed(event))throw Error("Hybrid request rejected");
+    const owner=activeProfile;
+    if(scope!==hybridModule.scopeKey(owner,project))throw Error("Project scope changed");
+    if(action==="put")return hybrid.put(owner,project,value);
+    if(action==="get")return hybrid.get(owner,project,value);
+    if(action==="save")return hybrid.save(owner,project,value,extra);
+    if(action==="generated"){
+      const song=await hybridSongs.read(owner,project,value);
+      if(song.metadata.bytes>100*1024*1024)throw Error("Generated recording exceeds track size limit");
+      const bytes=new Uint8Array(await require("node:fs").promises.readFile(song.file));
+      if(!musicAllowed(event)||activeProfile!==owner)throw Error("Profile changed");
+      return {bytes,name:(song.metadata.brief.title||"Generated song").slice(0,200)+"."+song.metadata.brief.format};
+    }
+    throw Error("Unknown hybrid action");
+  });
+
   ipcMain.handle("dk-studio:music-status",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.status(activeProfile,project);});
   ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.start(activeProfile,project,brief);});
   ipcMain.handle("dk-studio:music-cancel",(event,project,id)=>{if(!musicAllowed(event))return false;return music.cancel(activeProfile,project,id);});
