@@ -82,3 +82,6 @@ Do not blindly combine multiple generators into a single inference graph. Use se
 ## Reporting and change control
 
 Update this roadmap when a milestone changes. A passing syntax check, downloaded weights or a source commit is not proof of installed inference. A running hosted job is not a completed build. Report blockers, actual evidence, commit and local-install state. Do not create a new workflow for documentation. Do not reset libraries, profiles or saved projects.
+
+### 2026-12-10 reference and implementation checkpoint
+Owner quality reference: https://www.youtube.com/watch?v=drjltnetKtQ (audio/title not accessible during review; no track-specific musical analysis claimed). Aim for comparable release-quality original productions, not a copy of a particular singer or recording. Runtime review 48533440082 ended unsuccessfully after model acquisition; failure logs unavailable. Internal Unix-socket/network-namespace launcher and integrated payload verification path implemented in source; actual packaged inference, relocation, licensing and installed UI remain pending. No new hosted workflow started.

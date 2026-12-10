@@ -1,0 +1,26 @@
+#!/bin/sh
+# Internal DK Media Window engine launcher. No system Python or download fallback.
+set -eu
+root=$(CDPATH= cd -- "${0%/*}/.." && pwd -P)
+job=${DK_MUSIC_JOB:?}
+sock=${DK_MUSIC_SOCKET:?}
+case "$job" in /*) ;; *) exit 65;; esac
+case "$sock" in /*/api.sock) ;; *) exit 65;; esac
+test -d "$job" && test -d "${sock%/*}"
+test -x "$root/bin/bwrap" && test -x "$root/python/bin/python3"
+# The supplied Python distribution is relocatable, not a venv with host links.
+# Only private job data and the Unix socket directory are writable.
+/bin/mkdir -p "$job/cache" "$job/tmp"
+exec "$root/bin/bwrap" --unshare-net --unshare-pid --unshare-ipc --die-with-parent \
+ --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 \
+ --dev /dev --proc /proc --tmpfs /tmp \
+ --ro-bind "$root" "$root" --bind "$job" "$job" --bind "${sock%/*}" "${sock%/*}" \
+ --bind "$job/cache" "$root/source/.cache" \
+ --chdir "$root/source" --setenv PYTHONHOME "$root/python" \
+ --setenv PYTHONPATH "$root/source" --setenv PYTHONNOUSERSITE 1 \
+ --setenv PYTHONDONTWRITEBYTECODE 1 --setenv LD_LIBRARY_PATH "$root/python/lib:$root/lib" \
+ --setenv HF_HUB_OFFLINE 1 --setenv TRANSFORMERS_OFFLINE 1 --setenv HF_DATASETS_OFFLINE 1 \
+ --setenv HF_HUB_DISABLE_TELEMETRY 1 --setenv ACESTEP_NO_INIT true \
+ --setenv ACESTEP_INIT_LLM true --setenv ACESTEP_LM_BACKEND pt \
+ --setenv ACESTEP_DEVICE cpu --setenv ACESTEP_QUEUE_WORKERS 1 \
+ "$root/python/bin/python3" "$root/serve-offline.py"

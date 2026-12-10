@@ -5,6 +5,7 @@ Never copy the user's library, credentials, preferences or media. Never overwrit
 import hashlib, json, os, re, shutil, subprocess, sys, sysconfig, tarfile, tempfile
 from pathlib import Path
 from vlc_runtime import stage_runtime, verify_runtime
+from ai_music_runtime import stage_music_runtime, verify_music_runtime
 
 def run(*args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, **kwargs)
@@ -241,6 +242,15 @@ print("  Speaker models OK",flush=True)
 """,str(app),env=smoke_env,cwd=work,timeout=300)
         print("Validating bundled LibVLC direct MKV decode...",flush=True)
         vlc_evidence = verify_runtime(app, smoke_env)
+        # Optional during development only: an enabled engine is never a partial payload.
+        music_input = os.environ.get("DK_AI_MUSIC_RUNTIME")
+        music_manifest = None
+        if music_input:
+            music_manifest = stage_music_runtime(Path(music_input), app)
+        elif (app/"ai-music-runtime").exists():
+            music_manifest = verify_music_runtime(app)
+        if os.environ.get("DK_REQUIRE_AI_MUSIC") == "1" and not music_manifest:
+            raise RuntimeError("Complete integrated AI Music runtime required for this release")
         # Repack and update the original executable's archive identity.
         payload=(stage/"DK Kinehall").read_bytes()
         if payload.count(oldsha.encode())!=1:
@@ -291,6 +301,7 @@ print("  Speaker models OK",flush=True)
             copy(desktop/name,candidate/"desktop"/name)
         report={"missing":sorted(set(missing)),"archive_sha256":newsha,
                 "private_vlc":{"version":vlc_manifest["version"],"decode_evidence":vlc_evidence},
+                "ai_music":music_manifest,
                 "status":"candidate only; graphical acceptance and complete redistribution licence review required"}
         (candidate/"BUILD_REPORT.json").write_text(json.dumps(report,indent=2)+"\n")
         if out.exists(): raise RuntimeError("Candidate destination appeared during build")

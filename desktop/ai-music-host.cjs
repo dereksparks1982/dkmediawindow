@@ -3,7 +3,7 @@
 const fs=require("node:fs");
 const fsp=fs.promises;
 const path=require("node:path");
-const net=require("node:net");
+const os=require("node:os");
 const http=require("node:http");
 const {spawn,execFile}=require("node:child_process");
 const {randomBytes}=require("node:crypto");
@@ -22,7 +22,7 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
   // may enable the feature. A future standalone builder supplies this gate.
   try{
    const manifest=JSON.parse(fs.readFileSync(path.join(root,"READY.json"),"utf8"));
-   if(manifest.schema!==1||manifest.sourceCommit!==PIN||manifest.runtimeReady!==true||manifest.redistributionApproved!==true||manifest.offlineGenerationVerified!==true||manifest.platform!==process.platform||manifest.arch!==process.arch)return null;
+   if(manifest.schema!==2||manifest.transport!=="unix-socket-netns-v1"||manifest.sourceCommit!==PIN||manifest.runtimeReady!==true||manifest.redistributionApproved!==true||manifest.offlineGenerationVerified!==true||manifest.platform!==process.platform||manifest.arch!==process.arch)return null;
    const launcher=path.join(root,"bin","dk-ace-step-offline");
    if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())return null;
    fs.accessSync(launcher,fs.constants.X_OK);
@@ -39,7 +39,7 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
  }
  function assertActive(j){if(current!==j||j.cancelled||!ownerActive(j.owner))throw Error("Generation cancelled or profile changed");}
  function stop(j){
-  if(!j?.child)return;
+  if(!j?.child||j.exited||j.child.exitCode!==null||j.child.signalCode!==null||!j.child.pid)return;
   const child=j.child;
   try{process.kill(-child.pid,"SIGTERM");}catch(_){try{child.kill("SIGTERM");}catch(_){}}
   const timer=setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)try{process.kill(-child.pid,"SIGKILL");}catch(_){}},2500);
@@ -52,17 +52,12 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
  }
  function close(){if(current){current.cancelled=true;stop(current);}}
  function recordings(owner,project){return archive.list(owner,project);}
- function port(){
-  return new Promise((resolve,reject)=>{
-   const s=net.createServer();s.once("error",reject);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(e=>e?reject(e):resolve(p));});
-  });
- }
  function request(j,method,route,body){
   if(!["/health","/release_task","/query_result"].includes(route))return Promise.reject(Error("Rejected music API route"));
   return new Promise((resolve,reject)=>{
    assertActive(j);
    const data=body==null?null:Buffer.from(JSON.stringify(body));
-   const req=http.request({hostname:"127.0.0.1",port:j.port,path:route,method,agent:false,timeout:15000,
+   const req=http.request({socketPath:j.socket,path:route,method,agent:false,timeout:15000,
     headers:{Authorization:"Bearer "+j.token,...(data?{"Content-Type":"application/json","Content-Length":data.length}:{})}},res=>{
     let bytes=0;const chunks=[];
     res.on("data",b=>{bytes+=b.length;if(bytes>4*1024*1024){req.destroy(Error("Music response too large"));return;}chunks.push(b);});
@@ -94,16 +89,18 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
    const parent=path.join(userData,"ai-music-jobs-v1");
    await fsp.mkdir(parent,{recursive:true,mode:0o700});
    j.dir=await fsp.mkdtemp(path.join(parent,"song-"));await fsp.chmod(j.dir,0o700);
-   assertActive(j);j.port=await port();assertActive(j);
+   assertActive(j);j.socketDir=await fsp.mkdtemp(path.join(os.tmpdir(),"dkmusic-"));await fsp.chmod(j.socketDir,0o700);
+   j.socket=path.join(j.socketDir,"api.sock");if(Buffer.byteLength(j.socket)>100)throw Error("Local music socket path too long");assertActive(j);
    j.token=randomBytes(32).toString("hex");
    // Fixed trusted launcher contract: a relocatable, packaged, offline
    // network-isolating entrypoint, with output rooted at ACESTEP_TMPDIR.
    const env={PATH:path.join(r.root,"bin"),HOME:j.dir,TMPDIR:j.dir,LANG:"C.UTF-8",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_HUB_DISABLE_TELEMETRY:"1",HF_DATASETS_OFFLINE:"1",PYTHONNOUSERSITE:"1",
-    ACESTEP_API_HOST:"127.0.0.1",ACESTEP_API_PORT:String(j.port),ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
-    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:"true",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1"};
-   j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:"ignore",shell:false});
+    DK_MUSIC_SOCKET:j.socket,DK_MUSIC_JOB:j.dir,ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
+    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:"true",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1",ACESTEP_QUEUE_WORKERS:"1",ACESTEP_DEVICE:"cpu",OMP_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2))),MKL_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2)))};
+   const log=await fsp.open(path.join(j.dir,"engine.log"),"wx",0o600);
+   try{j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:["ignore",log.fd,log.fd],shell:false});}finally{await log.close();}
    j.child.once("error",()=>{j.launchFailed=true;});
-   j.child.once("exit",()=>{j.exited=true;});
+   j.child.once("exit",()=>{j.exited=true;if(j.socketDir)void fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});});
    const deadline=Date.now()+180000;
    while(true){
     assertActive(j);if(j.launchFailed||j.exited)throw Error("Bundled music engine could not start");
@@ -131,7 +128,7 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
    }
    throw Error("Song generation timed out");
   }catch(e){if(!j.cancelled){j.state="failed";j.message=String(e.message||"Music generation failed").slice(0,300);}}
-  finally{stop(j);}
+  finally{stop(j);if(j.socketDir&&(!j.child||j.exited||j.launchFailed))await fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});}
  }
  function start(owner,project,raw){
   const r=runtime();if(!r)throw Error("Qualified bundled music engine is not installed");
