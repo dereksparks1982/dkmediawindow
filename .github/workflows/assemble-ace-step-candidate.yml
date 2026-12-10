@@ -32,11 +32,12 @@ jobs:
           mkdir -p integrated-review/dk/studio/ai-music/runtime/bin integrated-review/dk/maintenance integrated-review/logs
           tar -xzf ace-source-artifact/ace-step-source-review.tar.gz -C integrated-review
           cd integrated-review
-          for f in build-integrated-candidate.py build-portable-dependencies.py prepare-integrated-runtime.py qualify-integrated-runtime.py acquire-models.py model-lock.json portable-python-lock.json runtime/serve-offline.py runtime/bin/dk-ace-step-offline; do
+          for f in build-integrated-candidate.py build-portable-dependencies.py test-portable-dependencies.py prepare-integrated-runtime.py qualify-integrated-runtime.py acquire-models.py model-lock.json portable-python-lock.json runtime/serve-offline.py runtime/bin/dk-ace-step-offline; do
             curl -fsSL --retry 3 "https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/$GITHUB_SHA/studio/ai-music/$f" -o "dk/studio/ai-music/$f"
           done
           curl -fsSL --retry 3 "https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/$GITHUB_SHA/maintenance/ai_music_runtime.py" -o dk/maintenance/ai_music_runtime.py
           python3 -m compileall -q dk
+          python3 -B dk/studio/ai-music/test-portable-dependencies.py
           bash -n dk/studio/ai-music/runtime/bin/dk-ace-step-offline
           # Hosted runner only; never remove anything from a user's installation.
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost

@@ -102,6 +102,51 @@ def native_closure(binary, target):
             queue.append(out)
     return inventory
 
+def audit_startup_paths(py, sites, work, source):
+    # The exact CUDA wheel selected by the upstream lock ships a
+    # compatibility redirector. Verify its RECORD hash and package
+    # ownership before retaining it. This is not a build-environment hook.
+    approved_hooks = []
+    def locked_cuda_hook(hook):
+        records = list(hook.parent.glob("cuda_bindings-12.9.4.dist-info/RECORD"))
+        if len(records) != 1 or hook.name != "_cuda_bindings_redirector.pth":
+            return False
+        with records[0].open(newline="") as stream:
+            rows = [r for r in csv.reader(stream) if len(r)==3 and r[0]==hook.name]
+        actual = "sha256=" + base64.urlsafe_b64encode(bytes.fromhex(sha(hook))).decode().rstrip("=")
+        if len(rows)!=1 or rows[0][1]!=actual or rows[0][2]!=str(hook.stat().st_size):
+            return False
+        # No copied editable/build-directory paths. The installed
+        # locked wheel is the trust boundary, not arbitrary .pth code.
+        source_text = hook.read_text()
+        if str(work) in source_text or str(source) in source_text or "__editable__" in source_text:
+            return False
+        approved_hooks.append({"path":hook.relative_to(py).as_posix(),"sha256":sha(hook),"distribution":"cuda-bindings==12.9.4"})
+        return True
+    # Python site.addsitedir processes direct, non-hidden .pth files only.
+    # Nested package assets (including PyTorch binary .pth weights) are
+    # not startup hooks and must never be decoded as text.
+    for pth in sorted(p for site in sites for p in site.glob("*.pth")
+                      if not p.name.startswith(".") and p.is_file()):
+        print("Auditing startup path:",pth.relative_to(py),flush=True)
+        try:
+            lines = pth.read_text(encoding="utf-8",errors="strict").splitlines()
+        except UnicodeDecodeError as error:
+            raise RuntimeError("Invalid Python startup path file: "+str(pth)) from error
+        for line in lines:
+            line=line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if re.match(r"^import(?:\s|$)", line):
+                if pth.name=="distutils-precedence.pth" and "_distutils_hack" in line:
+                    continue
+                if locked_cuda_hook(pth):
+                    continue
+                raise RuntimeError("Unexpected executable .pth: "+str(pth))
+            elif Path(line).is_absolute() or ".." in Path(line).parts:
+                raise RuntimeError("External Python path: "+str(pth))
+    return approved_hooks
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("source","receipt","portable_python","uv","bubblewrap","output"):
@@ -178,48 +223,7 @@ def main():
                     item.unlink()
                 for cache in (site / "__pycache__").glob("_virtualenv.*.pyc"):
                     cache.unlink()
-        # The exact CUDA wheel selected by the upstream lock ships a
-        # compatibility redirector. Verify its RECORD hash and package
-        # ownership before retaining it. This is not a build-environment hook.
-        approved_hooks = []
-        def locked_cuda_hook(hook):
-            records = list(hook.parent.glob("cuda_bindings-12.9.4.dist-info/RECORD"))
-            if len(records) != 1 or hook.name != "_cuda_bindings_redirector.pth":
-                return False
-            with records[0].open(newline="") as stream:
-                rows = [r for r in csv.reader(stream) if len(r)==3 and r[0]==hook.name]
-            actual = "sha256=" + base64.urlsafe_b64encode(bytes.fromhex(sha(hook))).decode().rstrip("=")
-            if len(rows)!=1 or rows[0][1]!=actual or rows[0][2]!=str(hook.stat().st_size):
-                return False
-            # No copied editable/build-directory paths. The installed
-            # locked wheel is the trust boundary, not arbitrary .pth code.
-            source_text = hook.read_text()
-            if str(work) in source_text or str(source) in source_text or "__editable__" in source_text:
-                return False
-            approved_hooks.append({"path":hook.relative_to(py).as_posix(),"sha256":sha(hook),"distribution":"cuda-bindings==12.9.4"})
-            return True
-        # Python site.addsitedir processes direct, non-hidden .pth files only.
-        # Nested package assets (including PyTorch binary .pth weights) are
-        # not startup hooks and must never be decoded as text.
-        for pth in sorted(p for site in sites for p in site.glob("*.pth")
-                          if not p.name.startswith(".") and p.is_file()):
-            print("Auditing startup path:",pth.relative_to(py),flush=True)
-            try:
-                lines = pth.read_text(encoding="utf-8",errors="strict").splitlines()
-            except UnicodeDecodeError as error:
-                raise RuntimeError("Invalid Python startup path file: "+str(pth)) from error
-            for line in lines:
-                line=line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                if re.match(r"^import(?:\s|$)", line):
-                    if pth.name=="distutils-precedence.pth" and "_distutils_hack" in line:
-                        continue
-                    if locked_cuda_hook(pth):
-                        continue
-                    raise RuntimeError("Unexpected executable .pth: "+str(pth))
-                elif Path(line).is_absolute() or ".." in Path(line).parts:
-                    raise RuntimeError("External Python path: "+str(pth))
+        approved_hooks = audit_startup_paths(py, sites, work, source)
         clean={"PATH":"/usr/bin:/bin","HOME":str(work),"LANG":"C.UTF-8","HF_HUB_OFFLINE":"1",
                "TRANSFORMERS_OFFLINE":"1","PYTHONNOUSERSITE":"1","PYTHONDONTWRITEBYTECODE":"1"}
         print(run([uv,"pip","check","--python",python],env=clean),flush=True)
