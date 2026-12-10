@@ -151,6 +151,27 @@ def main():
                 continue
             dst.mkdir(parents=True,exist_ok=True)
             copy_tree(src,dst)
+        # uv creates a virtualenv-specific bootstrap in its temporary
+        # environment. It is not a dependency of the relocated CPython and
+        # must not execute in a standalone distribution. Remove only the
+        # exact bootstrap pair from the transplanted site-packages.
+        sites = {Path(relocated[key]).resolve() for key in ("purelib", "platlib")}
+        removed_bootstrap = []
+        for site in sorted(sites):
+            if not site.is_relative_to(py):
+                raise RuntimeError("Unexpected portable site-packages path")
+            hook = site / "_virtualenv.pth"
+            helper = site / "_virtualenv.py"
+            if hook.exists() or helper.exists():
+                if (not hook.is_file() or hook.is_symlink()
+                        or not helper.is_file() or helper.is_symlink()
+                        or hook.read_text().strip() != "import _virtualenv"):
+                    raise RuntimeError("Unrecognised virtualenv bootstrap")
+                for item in (hook, helper):
+                    removed_bootstrap.append({"path": item.relative_to(py).as_posix(), "sha256": sha(item)})
+                    item.unlink()
+                for cache in (site / "__pycache__").glob("_virtualenv.*.pyc"):
+                    cache.unlink()
         # Reject editable paths or external .pth injection. Permit only
         # ordinary relative paths or setuptools' known distutils shim.
         for pth in py.rglob("*.pth"):
@@ -158,7 +179,7 @@ def main():
                 line=line.strip()
                 if not line or line.startswith("#"):
                     continue
-                if line.startswith("import "):
+                if re.match(r"^import(?:\s|$)", line):
                     if pth.name!="distutils-precedence.pth" or "_distutils_hack" not in line:
                         raise RuntimeError("Unexpected executable .pth: "+str(pth))
                 elif Path(line).is_absolute() or ".." in Path(line).parts:
@@ -196,7 +217,7 @@ print(json.dumps(records,sort_keys=True))
                "soabi":relocated["soabi"],"uv":uv_version,
                "moduleImports":json.loads(modules.strip().splitlines()[-1]),
                "dependenciesSha256":sha(result/"dependencies.txt"),"sandboxSha256":sha(sandbox),
-               "nativeLibraries":native_files,"packageMetadata":notices,"redistributionApproved":False}
+               "nativeLibraries":native_files,"packageMetadata":notices,"removedBuildBootstrap":removed_bootstrap,"redistributionApproved":False}
         (result/"build-evidence.json").write_text(json.dumps(build,indent=2,sort_keys=True)+"\n")
         verify_receipt(source,receipt)
         result.rename(out)
