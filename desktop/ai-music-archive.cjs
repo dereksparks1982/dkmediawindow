@@ -82,7 +82,13 @@ function createHybridStore(userData){
   const ranges={highpass:[20,300],low:[-12,12],mid:[-12,12],high:[-12,12],threshold:[-60,0],ratio:[1,12],gate:[-80,-20],deess:[0,12],reverb:[0,.5],echo:[0,.5],delay:[.08,.8]};
   const cleanFx={enabled:fx.enabled};
   for(const [k,[min,max]] of Object.entries(ranges)){if(!bounded(fx[k],min,max))throw Error("Invalid effect parameter: "+k);cleanFx[k]=fx[k];}
-  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo},fx:cleanFx};
+  const derived=t.derived==null?null:t.derived;
+  let cleanDerived=null;
+  if(derived!==null){
+   if(!validId(derived.parent)||!validId(derived.asset)||!["interval","diatonic","double","choir"].includes(derived.kind)||!Number.isInteger(derived.interval)||!bounded(derived.interval,-12,12)||!Number.isInteger(derived.root)||!bounded(derived.root,0,11)||!["chromatic","major","minor"].includes(derived.scale)||!bounded(derived.width,0,1))throw Error("Invalid derived vocal provenance");
+   cleanDerived={parent:derived.parent,asset:derived.asset,kind:derived.kind,interval:derived.interval,root:derived.root,scale:derived.scale,width:derived.width};
+  }
+  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo},fx:cleanFx,derived:cleanDerived};
  }
  async function readManifest(d){
   const file=path.join(d,"project.json");
@@ -114,7 +120,7 @@ function createHybridStore(userData){
   const task=previous.catch(()=>{}).then(async()=>{
    const d=await dir(owner,project),old=await readManifest(d);
    if(old.revision!==revision)throw Error("Project changed; reopen before saving");
-   for(const t of clean){await asset(d,t.original);if(t.corrected)await asset(d,t.corrected);}
+   for(const t of clean){await asset(d,t.original);if(t.corrected)await asset(d,t.corrected);if(t.derived)await asset(d,t.derived.asset);}
    const m={schema:1,revision:revision+1,tracks:clean},tmp=path.join(d,".pending-"+randomBytes(16).toString("hex"));
    try{await fsp.writeFile(tmp,JSON.stringify(m),{flag:"wx",mode:0o600});await fsp.rename(tmp,path.join(d,"project.json"));}finally{await fsp.rm(tmp,{force:true});}
    return m.revision;
