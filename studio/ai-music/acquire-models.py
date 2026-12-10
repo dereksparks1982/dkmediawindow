@@ -23,7 +23,11 @@ def main():
     if lock["schema"]!=1 or lock["redistributionApproved"] is not False:
         raise RuntimeError("Unexpected model review policy")
     dest=source/"checkpoints"
-    dest.mkdir(exist_ok=False)
+    if dest.is_symlink():
+        raise RuntimeError("Unsafe checkpoint directory")
+    dest.mkdir(exist_ok=True)
+    if any(p.is_symlink() for p in dest.rglob("*")):
+        raise RuntimeError("Unexpected checkpoint symlink")
     api=HfApi()
     inventory={}
     licence_evidence=[]

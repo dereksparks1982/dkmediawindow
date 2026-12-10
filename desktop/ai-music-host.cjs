@@ -6,7 +6,7 @@ const path=require("node:path");
 const os=require("node:os");
 const http=require("node:http");
 const {spawn,execFile}=require("node:child_process");
-const {randomBytes}=require("node:crypto");
+const {randomBytes,createHash}=require("node:crypto");
 const {validate}=require("../docs/studio-tools/ai-music.js");
 const {createClient}=require("./ai-music-adapter.cjs");
 const {createArchive}=require("./ai-music-archive.cjs");
@@ -16,25 +16,37 @@ const within=(root,file)=>file!==root&&file.startsWith(root+path.sep);
 function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
  const archive=createArchive(userData);
  let current=null;
- const root=path.join(appRoot,"ai-music-runtime");
+ const allModes=["instrumental","custom","automatic"],allFormats=["wav","flac","mp3"];
+ const bundledRoot=path.join(appRoot,"ai-music-runtime");
+ // Private installations never count as a public release.
+ const privateParent=path.join(process.env.XDG_DATA_HOME&&path.isAbsolute(process.env.XDG_DATA_HOME)?process.env.XDG_DATA_HOME:path.join(os.homedir(),".local","share"),"dk-kinehall","private-ai-music-v1");
+ function launcherAt(root){
+  const launcher=path.join(root,"bin","dk-ace-step-offline");
+  if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())throw Error("Invalid runtime location");
+  fs.accessSync(launcher,fs.constants.X_OK);return launcher;
+ }
  function runtime(){
-  // No review artifact, source directory, local virtualenv or partial install
-  // may enable the feature. A future standalone builder supplies this gate.
   try{
-   const manifest=JSON.parse(fs.readFileSync(path.join(root,"READY.json"),"utf8"));
-   if(manifest.schema!==2||manifest.transport!=="unix-socket-netns-v1"||manifest.sourceCommit!==PIN||manifest.runtimeReady!==true||manifest.redistributionApproved!==true||manifest.offlineGenerationVerified!==true||manifest.platform!==process.platform||manifest.arch!==process.arch)return null;
-   const launcher=path.join(root,"bin","dk-ace-step-offline");
-   if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())return null;
-   fs.accessSync(launcher,fs.constants.X_OK);
-   return {launcher,root};
+   const manifest=JSON.parse(fs.readFileSync(path.join(bundledRoot,"READY.json"),"utf8"));
+   if(manifest.schema===2&&manifest.transport==="unix-socket-netns-v1"&&manifest.sourceCommit===PIN&&manifest.runtimeReady===true&&manifest.redistributionApproved===true&&manifest.offlineGenerationVerified===true&&manifest.platform===process.platform&&manifest.arch===process.arch)
+    return {launcher:launcherAt(bundledRoot),root:bundledRoot,modes:allModes,formats:allFormats,privateUse:false};
+  }catch(_){}
+  try{
+   const st=fs.lstatSync(privateParent),recordPath=path.join(privateParent,"PRIVATE_READY.json"),record=fs.lstatSync(recordPath);
+   if(!st.isDirectory()||!record.isFile()||st.uid!==process.getuid()||record.uid!==process.getuid()||(st.mode&0o077)||(record.mode&0o077))return null;
+   const m=JSON.parse(fs.readFileSync(recordPath,"utf8"));
+   if(m.schema!==1||m.privateUse!==true||m.sourceCommit!==PIN||m.transport!=="unix-socket-netns-v1"||m.platform!==process.platform||m.arch!==process.arch||m.offlineGenerationVerified!==true||!Array.isArray(m.modes)||!m.modes.length||m.modes.some(x=>!allModes.includes(x))||!Array.isArray(m.formats)||m.formats.length!==1||m.formats[0]!=="wav"||!/^[a-f0-9]{64}$/.test(m.inventorySha256))return null;
+   const root=path.join(privateParent,"runtime"),launcher=launcherAt(root);
+   if(createHash("sha256").update(fs.readFileSync(launcher)).digest("hex")!==m.launcherSha256)return null;
+   return {launcher,root,modes:m.modes,formats:m.formats,privateUse:true};
   }catch(_){return null;}
  }
  function publicJob(j){
   return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0}:null;
  }
  async function status(owner,project){
-  const ready=!!runtime();
-  return {available:ready,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
+  const ready=runtime();
+  return {available:!!ready,modes:ready?.modes||[],formats:ready?.formats||[],privateUse:!!ready?.privateUse,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
    job:current?.owner===owner&&current.project===project?publicJob(current):null};
  }
  function assertActive(j){if(current!==j||j.cancelled||!ownerActive(j.owner))throw Error("Generation cancelled or profile changed");}
@@ -96,7 +108,7 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
    // network-isolating entrypoint, with output rooted at ACESTEP_TMPDIR.
    const env={PATH:path.join(r.root,"bin"),HOME:j.dir,TMPDIR:j.dir,LANG:"C.UTF-8",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_HUB_DISABLE_TELEMETRY:"1",HF_DATASETS_OFFLINE:"1",PYTHONNOUSERSITE:"1",
     DK_MUSIC_SOCKET:j.socket,DK_MUSIC_JOB:j.dir,DK_MUSIC_HOST_NETNS:await fsp.readlink("/proc/self/ns/net"),ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
-    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:j.brief.mode==="automatic"?"true":"false",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1",ACESTEP_QUEUE_WORKERS:"1",ACESTEP_DEVICE:"cpu",OMP_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2))),MKL_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2)))};
+    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:j.brief.mode==="automatic"?"true":"false",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1",ACESTEP_QUEUE_WORKERS:"1",ACESTEP_DEVICE:"cpu",OMP_NUM_THREADS:String(Math.max(1,Math.min(4,os.availableParallelism?.()||2))),MKL_NUM_THREADS:String(Math.max(1,Math.min(4,os.availableParallelism?.()||2)))};
    assertActive(j);
    const log=await fsp.open(path.join(j.dir,"engine.log"),"wx",0o600);
    try{assertActive(j);j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:["ignore",log.fd,log.fd],shell:false});
@@ -137,6 +149,7 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
   if(current&&!["completed","failed","cancelled"].includes(current.state))throw Error("Another song is being generated");
   if(current?.child&&current.child.exitCode===null&&current.child.signalCode===null)throw Error("Previous music engine is shutting down");
   const brief=validate(raw);
+  if(!r.modes.includes(brief.mode)||!r.formats.includes(brief.format))throw Error("This engine has not yet verified the selected generation mode or format");
   const j={id:randomBytes(16).toString("hex"),owner,project,brief,state:"starting",message:"Starting the bundled music engine.",cancelled:false};
   current=j;void run(j,r);return publicJob(j);
  }

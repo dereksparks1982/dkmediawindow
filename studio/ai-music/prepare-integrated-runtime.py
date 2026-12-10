@@ -75,6 +75,7 @@ def main():
         for rel, record in models["files"].items():
             copy_verified(source/"checkpoints", rel, root/"source/checkpoints", record["sha256"])
         (root/"source/.cache").mkdir(exist_ok=True)
+        (root/"source/gradio_outputs").mkdir(exist_ok=True)
         portable_tree(interpreter, root/"python")
         portable_tree(a.native_libs.resolve(strict=True), root/"lib")
         (root/"bin").mkdir()

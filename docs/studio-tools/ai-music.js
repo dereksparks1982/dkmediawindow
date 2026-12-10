@@ -549,10 +549,11 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    const s=await bridge?.studioMusicStatus?.(project);
    if(disposed||!panel.isConnected)return;
    job=s?.job||null;
-   generate.disabled=pending||!s?.available||s.busy;
+   const supported=s?.modes?.includes(draft.mode)&&s?.formats?.includes(draft.format);
+   generate.disabled=pending||!s?.available||s.busy||!supported;
    cancel.disabled=pending||!job||["completed","failed","cancelled"].includes(job.state);
    exportAudio.disabled=pending||job?.state!=="completed";
-   status.textContent=job?.message||(!s?.available?"Qualified bundled music engine is not installed. Song briefs remain available.":s.busy?"Another audio project is generating a song.":"Ready to generate locally.");
+   status.textContent=job?.message||(!s?.available?"Qualified bundled music engine is not installed. Song briefs remain available.":s.busy?"Another audio project is generating a song.":!supported?"Choose a verified mode ("+(s.modes||[]).join(", ")+") and format ("+(s.formats||[]).join(", ")+").":s.privateUse?"Local AI engine ready. Experimental music quality; private installation.":"Ready to generate locally.");
    result.hidden=!job?.lyrics;result.textContent=job?.lyrics||"";
    if(!recordingsLoaded||job?.state==="completed"&&seenCompleted!==job.id){await loadRecordings();if(job?.state==="completed")seenCompleted=job.id;}
   }catch(_){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="Local music engine or recording library unavailable.";}finally{refreshing=false;selectedRecording();}
