@@ -73,7 +73,10 @@ function createHybridStore(userData){
   if(!t||!validId(t.id)||!validId(t.original)||!(t.corrected===null||validId(t.corrected))||typeof t.name!=="string"||!t.name||t.name.length>240||!["human","ai"].includes(t.source)||!bounded(t.gain,0,2)||!bounded(t.pan,-1,1)||!bounded(t.offset,-30,30)||typeof t.muted!=="boolean")throw Error("Invalid hybrid track");
   const tune=t.tune;
   if(!tune||!Number.isInteger(tune.root)||!bounded(tune.root,0,11)||!["chromatic","major","minor"].includes(tune.scale)||!bounded(tune.strength,0,100))throw Error("Invalid pitch settings");
-  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength}};
+  // Older manifests have no clip edits; default to the complete recording.
+  const edit=t.edit===undefined?{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false}:t.edit;
+  if(!edit||!bounded(edit.trimIn,0,360)||!bounded(edit.trimOut,0,360)||edit.trimIn+edit.trimOut>=360||!bounded(edit.fadeIn,0,30)||!bounded(edit.fadeOut,0,30)||typeof edit.solo!=="boolean")throw Error("Invalid clip edit");
+  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo}};
  }
  async function readManifest(d){
   const file=path.join(d,"project.json");
