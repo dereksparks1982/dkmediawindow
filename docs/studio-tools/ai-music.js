@@ -101,17 +101,82 @@ function audibleTracks(tracks){
  const unmuted=tracks.filter(t=>!t.muted);
  return unmuted.some(t=>t.edit?.solo)?unmuted.filter(t=>t.edit?.solo):unmuted;
 }
+function defaultFx(){return {enabled:false,highpass:80,low:0,mid:0,high:0,threshold:-24,ratio:3,gate:-55,deess:0,reverb:0,echo:0,delay:.25};}
+function detectorBlock(channels,start,end,sampleRate){
+ let sum=0,high=0,n=0;
+ const step=Math.max(1,Math.floor(sampleRate/44100)),rate=sampleRate/step,alpha=Math.exp(-2*Math.PI*5000/rate);
+ for(const data of channels){
+  let lp=data[Math.max(0,start-step)]||0;
+  for(let i=start;i<end;i+=step){const x=data[i]||0;lp=alpha*lp+(1-alpha)*x;const h=x-lp;sum+=x*x;high+=h*h;n++;}
+ }
+ return {db:10*Math.log10(Math.max(1e-12,sum/Math.max(1,n))),highFraction:high/Math.max(1e-12,sum)};
+}
+function detectorTargets(block,fx){
+ const openness=Math.max(0,Math.min(1,(block.db-fx.gate+4)/8));
+ const gate=fx.gate<=-80?1:.015+.985*openness;
+ const sibilance=Math.max(0,Math.min(1,(block.highFraction-.10)/.28));
+ const level=Math.max(0,Math.min(1,(block.db+55)/20));
+ return {gate,highDb:-fx.deess*sibilance*level};
+}
+function effectTail(t){const fx=t.fx||defaultFx();return fx.enabled?Math.max(fx.reverb>0?1.2:0,fx.echo>0?fx.delay:0):0;}
+function buildTrackEffects(audio,source,buffer,plan,at,fx,nodes){
+ if(!fx?.enabled)return source;
+ const gate=audio.createGain(),hp=audio.createBiquadFilter(),low=audio.createBiquadFilter(),mid=audio.createBiquadFilter(),high=audio.createBiquadFilter(),deess=audio.createBiquadFilter(),comp=audio.createDynamicsCompressor();
+ nodes.push(gate,hp,low,mid,high,deess,comp);
+ hp.type="highpass";hp.frequency.value=fx.highpass;hp.Q.value=.707;
+ low.type="lowshelf";low.frequency.value=180;low.gain.value=fx.low;
+ mid.type="peaking";mid.frequency.value=1200;mid.Q.value=.8;mid.gain.value=fx.mid;
+ high.type="highshelf";high.frequency.value=4500;high.gain.value=fx.high;
+ deess.type="highshelf";deess.frequency.value=5500;
+ comp.threshold.value=fx.threshold;comp.ratio.value=fx.ratio;comp.knee.value=12;comp.attack.value=.008;comp.release.value=.12;
+ const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),rate=buffer.sampleRate;
+ const step=Math.max(1,Math.round(rate*.025)),first=Math.floor(plan.source*rate),last=Math.min(buffer.length,Math.ceil((plan.source+plan.length)*rate));
+ let previous=null;
+ for(let i=first;i<last;i+=step){
+  const target=detectorTargets(detectorBlock(channels,i,Math.min(last,i+step),rate),fx),time=at+(i-first)/rate;
+  if(!previous){gate.gain.setValueAtTime(target.gate,time);deess.gain.setValueAtTime(target.highDb,time);}
+  else{
+   if(Math.abs(previous.gate-target.gate)>.015)gate.gain.setTargetAtTime(target.gate,time,target.gate>previous.gate?.008:.06);
+   if(Math.abs(previous.highDb-target.highDb)>.1)deess.gain.setTargetAtTime(target.highDb,time,target.highDb<previous.highDb?.008:.045);
+  }
+  previous=target;
+ }
+ source.connect(gate).connect(hp).connect(low).connect(mid).connect(high).connect(deess).connect(comp);
+ return comp;
+}
+const impulseCache=new WeakMap();
+function roomImpulse(audio){
+ let impulse=impulseCache.get(audio);if(impulse)return impulse;
+ const rate=audio.sampleRate,length=Math.ceil(rate*1.2);impulse=audio.createBuffer(2,length,rate);
+ let state=872341;
+ for(let ch=0;ch<2;ch++){const d=impulse.getChannelData(ch);for(let i=0;i<length;i++){state=(Math.imul(state,1664525)+1013904223)>>>0;d[i]=(state/4294967296*2-1)*Math.pow(1-i/length,3);}}
+ impulseCache.set(audio,impulse);return impulse;
+}
+function connectSpace(audio,source,destination,fx,nodes){
+ if(!fx?.enabled||(!fx.reverb&&!fx.echo)){source.connect(destination);return;}
+ const dry=audio.createGain();dry.gain.value=1;source.connect(dry).connect(destination);nodes.push(dry);
+ if(fx.reverb>0){
+  const room=audio.createConvolver(),wet=audio.createGain();room.buffer=roomImpulse(audio);wet.gain.value=fx.reverb;
+  source.connect(room).connect(wet).connect(destination);nodes.push(room,wet);
+ }
+ if(fx.echo>0){
+  const delay=audio.createDelay(1),wet=audio.createGain();delay.delayTime.value=fx.delay;wet.gain.value=fx.echo;
+  source.connect(delay).connect(wet).connect(destination);nodes.push(delay,wet);
+ }
+}
 function scheduleClip(audio,t,base,destination,volume=1){
  const buffer=t.corrected||t.data,plan=clipPlan(buffer.duration,t.offset,t.edit);
  if(plan.length<=.001)return null;
- const s=audio.createBufferSource(),g=audio.createGain(),p=audio.createStereoPanner();
+ const s=audio.createBufferSource(),g=audio.createGain(),p=audio.createStereoPanner(),nodes=[s,g,p];
  s.buffer=buffer;p.pan.value=t.pan;
  const at=base+plan.start,level=t.gain*volume,first=plan.skip,last=first+plan.length;
  g.gain.setValueAtTime(level*envelope(plan,first),at);
  const knots=[plan.fadeIn,plan.clipLength-plan.fadeOut,last].filter(x=>x>first&&x<=last).sort((a,b)=>a-b);
  for(const x of new Set(knots))g.gain.linearRampToValueAtTime(level*envelope(plan,x),at+x-first);
- s.connect(g).connect(p).connect(destination);s.start(at,plan.source,plan.length);
- return s;
+ const processed=buildTrackEffects(audio,s,buffer,plan,at,t.fx,nodes);
+ processed.connect(g).connect(p);connectSpace(audio,p,destination,t.fx,nodes);
+ s.start(at,plan.source,plan.length);
+ return {stop:()=>{try{s.stop();}catch(_){}},disconnect:()=>{for(const n of nodes)try{n.disconnect();}catch(_){}}};
 }
 function mountHybrid(container,bridge,project){
  const node=(tag,label)=>{const n=document.createElement(tag);if(label!==undefined)n.textContent=label;return n;};
@@ -131,7 +196,7 @@ function mountHybrid(container,bridge,project){
  const say=m=>{if(!disposed)status.textContent=m;};
  async function perform(fn){if(disposed||busy||!ready)return;busy=true;try{await fn();}catch(e){say(String(e?.message||e));}finally{busy=false;}}
  const call=(action,value,extra)=>bridge.studioHybridAction(project,scope,action,value,extra);
- const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit}});
+ const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit},fx:{...t.fx}});
  function persist(){
   if(disposed||!ready)return Promise.reject(Error("Project unavailable"));
   const snapshot=tracks.map(metadata);
@@ -151,7 +216,7 @@ function mountHybrid(container,bridge,project){
     let corrected=null;if(t.corrected){const b=await call("get",t.corrected);if(disposed)return;corrected=await context().decodeAudioData(await new Blob([b]).arrayBuffer());}
     if(disposed)return;
     if(data.duration>MAX||data.numberOfChannels>2||corrected&&(corrected.duration>MAX||corrected.numberOfChannels!==1))throw Error("Saved track exceeds supported audio bounds");
-    loaded.push({...t,edit:t.edit||{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},original,originalId:t.original,corrected,correctedId:t.corrected,data});
+    loaded.push({...t,fx:{...defaultFx(),...t.fx},edit:t.edit||{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},original,originalId:t.original,corrected,correctedId:t.corrected,data});
    }
    if(disposed)return;tracks.push(...loaded);ready=true;draw();say("Private project loaded · "+tracks.length+" tracks.");
   }catch(e){say("Project could not open; existing media left untouched: "+String(e?.message||e));}
@@ -167,7 +232,7 @@ function mountHybrid(container,bridge,project){
   if(disposed)return;
   if(data.duration>MAX||data.numberOfChannels>2)throw Error("Use mono or stereo audio no longer than six minutes");
   const id=await call("put",new Uint8Array(await blob.arrayBuffer()));if(disposed)return;
-  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false}});draw();await persist();
+  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},fx:defaultFx()});draw();await persist();
  }
  picker.onchange=()=>{const files=Array.from(picker.files||[]),kind=origin.value;picker.value="";void perform(async()=>{if(rec)throw Error("Stop recording first");for(const f of files)await add(f,f.name,kind);});};
  const record=button("Record microphone",async()=>{
@@ -241,6 +306,21 @@ function mountHybrid(container,bridge,project){
     redrawTimeline();change();
    };trimIn.onchange=trimOut.onchange=fadeIn.onchange=fadeOut.onchange=editChange;
    button("Reset clip edits",async()=>{t.edit={trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false};draw();await persist();},controls);
+   const effects=node("details"),fxControls=node("div");fxControls.className="dk-studio-actions";effects.append(node("summary","Track effects · EQ, dynamics and space"),fxControls);r.append(effects);
+   const enabled=node("input");enabled.type="checkbox";enabled.checked=t.fx.enabled;field("Enable track effects",enabled,fxControls);
+   const descriptors=[["High-pass (Hz)","highpass",20,300,5],["Bass (dB)","low",-12,12,.5],["Mid (dB)","mid",-12,12,.5],["Treble (dB)","high",-12,12,.5],["Compressor threshold (dB)","threshold",-60,0,1],["Compressor ratio","ratio",1,12,.5],["Gate threshold (dB; -80 bypasses)","gate",-80,-20,1],["De-ess max (dB)","deess",0,12,.5],["Room reverb (%)","reverb",0,50,1,100],["Echo (%)","echo",0,50,1,100],["Echo delay (s)","delay",.08,.8,.01]];
+   const fxInputs=new Map();
+   for(const [label,key,min,max,step,mult=1] of descriptors){
+    const input=field(label,num(t.fx[key]*mult,min,max,step),fxControls);fxInputs.set(key,{input,mult});
+    input.onchange=()=>{if(!ready||disposed)return;const v=Number(input.value);t.fx[key]=Math.max(min,Math.min(max,Number.isFinite(v)?v:t.fx[key]*mult))/mult;input.value=t.fx[key]*mult;change();};
+   }
+   enabled.onchange=()=>{t.fx.enabled=enabled.checked;change();};
+   const preset=field("Vocal effects preset",select([["clean","Clean vocal"],["warm","Warm vocal"],["bright","Bright vocal"],["room","Studio room"],["dry","Bypass / reset"]]),fxControls);
+   button("Apply preset",async()=>{
+    const presets={clean:{enabled:true,highpass:85,threshold:-22,ratio:3,gate:-58,deess:4},warm:{enabled:true,highpass:70,low:2,mid:-1,high:-1,threshold:-24,ratio:3,gate:-60,deess:3},bright:{enabled:true,highpass:100,low:-2,mid:1,high:3,threshold:-22,ratio:3,gate:-58,deess:5},room:{enabled:true,highpass:80,threshold:-24,ratio:2.5,gate:-60,deess:3,reverb:.18},dry:{}};
+    t.fx={...defaultFx(),...presets[preset.value]};enabled.checked=t.fx.enabled;for(const [key,{input,mult}] of fxInputs)input.value=t.fx[key]*mult;
+    await persist();
+   },fxControls);
    const root=field("Key",select(["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"].map((x,i)=>[String(i),x])),controls);
    const scale=field("Scale",select([["chromatic","Chromatic"],["major","Major"],["minor","Minor"]]),controls);
    const strength=field("Correction %",num(t.tune.strength,0,100,5),controls);
@@ -256,7 +336,7 @@ function mountHybrid(container,bridge,project){
  }
  async function mix(){
   if(rec)throw Error("Stop recording first");const active=audibleTracks(tracks).filter(t=>clipPlan((t.corrected||t.data).duration,t.offset,t.edit).length>.001);if(!active.length)throw Error("Add, unmute or untrim tracks first");
-  const length=Math.ceil(Math.max(...active.map(t=>clipPlan((t.corrected||t.data).duration,t.offset,t.edit).end))*RATE);if(length<=0||length>(MAX+30)*RATE)throw Error("Invalid mix duration");
+  const length=Math.ceil(Math.max(...active.map(t=>clipPlan((t.corrected||t.data).duration,t.offset,t.edit).end+effectTail(t)))*RATE);if(length<=0||length>(MAX+32)*RATE)throw Error("Invalid mix duration");
   const offline=new OfflineAudioContext(2,length,RATE);
   for(const t of active)scheduleClip(offline,t,0,offline.destination);
   const output=await offline.startRendering(),channels=[output.getChannelData(0),output.getChannelData(1)];let peak=0;for(const c of channels)for(let i=0;i<c.length;i++)peak=Math.max(peak,Math.abs(c[i]));
@@ -338,6 +418,6 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
  return ()=>{disposed=true;clearInterval(timer);hybrid.dispose();};
 }
-const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav,clipPlan,envelope,audibleTracks});
+const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav,clipPlan,envelope,audibleTracks,defaultFx,detectorBlock,detectorTargets,effectTail});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DKAIMusic=api;
 })(typeof window!=="undefined"?window:globalThis);
