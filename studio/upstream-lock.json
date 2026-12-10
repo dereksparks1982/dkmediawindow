@@ -119,9 +119,11 @@
       "repo": "ACE-Music/ACE-Step-1.5",
       "commit": "ca1e85fe9430179831e6bc6be790c332190a3866",
       "role": "local AI songwriting, singing and instrumental production",
-      "status": "pinned_not_acquired",
+      "status": "submodule_registered_not_acquired",
       "sourceLicense": "MIT",
-      "weightsReview": "pending"
+      "weightsReview": "pending",
+      "path": "third_party/ACE-Step-1.5",
+      "tree": "26db7af2913e7cc4fcfab7a1e020a8e08e5185a6"
     }
   ]
 }

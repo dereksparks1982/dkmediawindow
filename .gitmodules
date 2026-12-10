@@ -10,3 +10,6 @@
 [submodule "third_party/JavascriptSubtitlesOctopus"]
 	path = third_party/JavascriptSubtitlesOctopus
 	url = https://github.com/libass/JavascriptSubtitlesOctopus.git
+[submodule "third_party/ACE-Step-1.5"]
+	path = third_party/ACE-Step-1.5
+	url = https://github.com/ACE-Music/ACE-Step-1.5.git

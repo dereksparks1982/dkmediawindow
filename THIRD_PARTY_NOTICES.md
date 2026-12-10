@@ -82,3 +82,6 @@ Commercial distribution must separately review the runtime's exact plugins, corr
 ## Windows utility tile artwork
 
 The four owner-supplied retro images in `docs/assets/local-utility-art/` are used for Studio, DVR Centre, Settings and Server. The original files are unchanged. Individual authorship and redistribution permissions have not been established; do not treat these files as cleared for commercial distribution. Review and obtain permission or replace with cleared assets before release.
+
+## ACE-Step 1.5 (AI Music Studio candidate)
+Upstream https://github.com/ACE-Music/ACE-Step-1.5, pinned ca1e85fe9430179831e6bc6be790c332190a3866, MIT source licence (Copyright (c) 2026 ACEStep). Git submodule at third_party/ACE-Step-1.5 retains the full upstream source and notices when checked out. No upstream binaries, weights or dependency payload redistributed by this registration. Independently review weight licences, vendored components, Python packages, acceleration libraries and corresponding obligations before shipping.
