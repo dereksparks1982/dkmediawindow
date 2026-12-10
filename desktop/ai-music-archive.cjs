@@ -56,4 +56,63 @@ function createArchive(userData){
  }
  return Object.freeze({put,read,list});
 }
-module.exports={createArchive,scopeKey,validId};
+
+/* Hybrid tracks: immutable media objects and atomic versioned project manifest.
+ * Removed tracks are not deleted from disk. No renderer filesystem paths. */
+function createHybridStore(userData){
+ const base=path.join(userData,"hybrid-music-v1"),limit=100*1024*1024,queues=new Map();
+ const key=(owner,project)=>scopeKey(owner,project);
+ async function dir(owner,project){
+  const d=path.join(base,key(owner,project));
+  await fsp.mkdir(d,{recursive:true,mode:0o700});
+  if(await fsp.realpath(d)!==d)throw Error("Invalid hybrid project directory");
+  return d;
+ }
+ const bounded=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+ function cleanTrack(t){
+  if(!t||!validId(t.id)||!validId(t.original)||!(t.corrected===null||validId(t.corrected))||typeof t.name!=="string"||!t.name||t.name.length>240||!["human","ai"].includes(t.source)||!bounded(t.gain,0,2)||!bounded(t.pan,-1,1)||!bounded(t.offset,-30,30)||typeof t.muted!=="boolean")throw Error("Invalid hybrid track");
+  const tune=t.tune;
+  if(!tune||!Number.isInteger(tune.root)||!bounded(tune.root,0,11)||!["chromatic","major","minor"].includes(tune.scale)||!bounded(tune.strength,0,100))throw Error("Invalid pitch settings");
+  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength}};
+ }
+ async function readManifest(d){
+  const file=path.join(d,"project.json");
+  try{
+   const st=await fsp.lstat(file);if(!st.isFile()||st.size>65536||await fsp.realpath(file)!==file)throw Error("Invalid hybrid manifest");
+   const m=JSON.parse(await fsp.readFile(file,"utf8"));
+   if(m.schema!==1||!Number.isSafeInteger(m.revision)||m.revision<1||!Array.isArray(m.tracks)||m.tracks.length>4)throw Error("Invalid hybrid project");
+   return {schema:1,revision:m.revision,tracks:m.tracks.map(cleanTrack)};
+  }catch(e){if(e.code==="ENOENT")return {schema:1,revision:0,tracks:[]};throw e;}
+ }
+ async function asset(d,id){
+  if(!validId(id))throw Error("Invalid media ID");
+  const file=path.join(d,id+".audio"),st=await fsp.lstat(file);
+  if(!st.isFile()||st.size<1||st.size>limit||await fsp.realpath(file)!==file)throw Error("Invalid hybrid media");
+  return file;
+ }
+ async function put(owner,project,bytes){
+  if(!(bytes instanceof Uint8Array)||bytes.byteLength<1||bytes.byteLength>limit)throw Error("Invalid hybrid media bytes");
+  const d=await dir(owner,project),id=randomBytes(16).toString("hex"),file=path.join(d,id+".audio");
+  try{await fsp.writeFile(file,bytes,{flag:"wx",mode:0o600});}catch(e){if(e.code!=="EEXIST")await fsp.rm(file,{force:true});throw e;}
+  return id;
+ }
+ async function load(owner,project){return readManifest(await dir(owner,project));}
+ async function get(owner,project,id){return new Uint8Array(await fsp.readFile(await asset(await dir(owner,project),id)));}
+ async function save(owner,project,revision,tracks){
+  if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(tracks)||tracks.length>4)throw Error("Invalid hybrid save");
+  const clean=tracks.map(cleanTrack);if(new Set(clean.map(t=>t.id)).size!==clean.length)throw Error("Duplicate track ID");
+  const k=key(owner,project),previous=queues.get(k)||Promise.resolve();
+  const task=previous.catch(()=>{}).then(async()=>{
+   const d=await dir(owner,project),old=await readManifest(d);
+   if(old.revision!==revision)throw Error("Project changed; reopen before saving");
+   for(const t of clean){await asset(d,t.original);if(t.corrected)await asset(d,t.corrected);}
+   const m={schema:1,revision:revision+1,tracks:clean},tmp=path.join(d,".pending-"+randomBytes(16).toString("hex"));
+   try{await fsp.writeFile(tmp,JSON.stringify(m),{flag:"wx",mode:0o600});await fsp.rename(tmp,path.join(d,"project.json"));}finally{await fsp.rm(tmp,{force:true});}
+   return m.revision;
+  });
+  queues.set(k,task);try{return await task;}finally{if(queues.get(k)===task)queues.delete(k);}
+ }
+ return Object.freeze({put,get,load,save});
+}
+
+module.exports={createArchive,scopeKey,validId,createHybridStore};
