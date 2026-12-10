@@ -15,7 +15,7 @@ import tempfile
 
 PIN = "ca1e85fe9430179831e6bc6be790c332190a3866"
 MODULES = ("torch", "torchvision", "torchaudio", "transformers", "diffusers",
-           "fastapi", "uvicorn", "soundfile", "numpy", "nano_vllm")
+           "fastapi", "uvicorn", "soundfile", "numpy", "nanovllm")
 
 def sha(path):
     with path.open("rb") as f:
@@ -116,7 +116,7 @@ def main():
     if info["version"][:2] != [3,12] or info["machine"]!="x86_64" or Path(info["prefix"]).resolve()!=portable or info["prefix"]!=info["base"]:
         raise RuntimeError("Require complete relocatable Linux x86_64 CPython 3.12")
     uv_version = run([uv,"--version"]).strip()
-    if not uv_version.startswith("uv 0.10.9"):
+    if not re.fullmatch(r"uv 0\.10\.9(?:\s+.*)?",uv_version):
         raise RuntimeError("Use previously qualified uv 0.10.9")
     out.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".dk-music-python-",dir=out.parent) as temporary:

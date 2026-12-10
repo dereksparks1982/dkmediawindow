@@ -94,3 +94,6 @@ Recovery run 48546098987 completed direct offline instrumental synthesis and ret
 
 ### Portable dependency build checkpoint
 The maintainer build now has a concrete locked non-editable CPython dependency construction path, linked sandbox library collection and evidence binding to the integrated payload inventory. Still requires execution with reviewed portable CPython/bubblewrap inputs, full three-mode packaged qualification and redistribution clearance. Existing recovery job continues; do not repeat it solely for source changes.
+
+### Integrated build orchestration checkpoint
+Pinned portable CPython asset and implemented one maintainer entrypoint for interpreter, dependency and model acquisition plus assembly. Added release sealing against actual sample hashes and independently supplied redistribution approval; fixed incorrect nano-vLLM module name. Existing inference job still active; assembled binary payload and qualification not yet produced.
