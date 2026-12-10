@@ -34,6 +34,7 @@
     "docs/continuous-disc-vlc.py",
     "docs/studio-tools/ai-music.js",
     "desktop/ai-music-host.cjs",
-    "desktop/ai-music-adapter.cjs"
+    "desktop/ai-music-adapter.cjs",
+    "desktop/library-indexer.cjs"
   ]
 }

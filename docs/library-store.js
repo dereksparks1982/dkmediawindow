@@ -9,7 +9,7 @@
  if(typeof module==="object"&&module.exports){module.exports=api;return;}
  // Use the exact production parser and database transactions in a dedicated
  // Blob worker. Verify shared IndexedDB before dispatching any writes.
- const operations=new Set(["prepareNativeCatalogue","applyNativeScope","recordScanAttempt","recordDuplicateEvidence","inheritDuplicateHistory","beginScanJournal","advanceScanJournal","ingestNative","reconcileNative","resetNativeLibrary","emptyTrash","updateMetadata","applyVerifiedClassification","saveHierarchyMetadata","saveArtwork","removeArtwork","savePersonCache","reclassifyNative","editLocalMetadata","relocateNative"]);
+ const operations=new Set(["prepareNativeCatalogue","restoreCachedAvailability","applyNativeScope","recordScanAttempt","recordDuplicateEvidence","inheritDuplicateHistory","beginScanJournal","advanceScanJournal","ingestNative","reconcileNative","resetNativeLibrary","emptyTrash","updateMetadata","applyVerifiedClassification","saveHierarchyMetadata","saveArtwork","removeArtwork","savePersonCache","reclassifyNative","editLocalMetadata","relocateNative"]);
  let starting=null,worker=null,sequence=0,prepared=null,workerState="not-started";
  const pending=new Map();
  function workerProgram(){
@@ -588,6 +588,27 @@ function repairCachedFeature(row){
 function scopePatch(original,sources){
  const row=original.source==="native"&&!original.userHidden&&!original.resetArchived?repairCachedFeature(original):original,excluded=!sourceFor(row,sources);
  return row!==original||!!row.scopeExcluded!==excluded?{...row,scopeExcluded:excluded}:null;
+}
+// Reconnect updates only filesystem availability fields, using the current
+// IndexedDB row so concurrent playback progress and metadata cannot be lost.
+function cachedReconnectPatch(row,evidence){
+ if(!row||!evidence||row.source!=="native"||row.userHidden||row.libraryExcluded||row.scopeExcluded||row.resetArchived||
+  row.id!==evidence.id||row.nativePath!==evidence.nativePath||row.nativeRoot!==evidence.nativeRoot||row.sourceId!==evidence.sourceId||
+  row.size!==evidence.size||row.modified!==evidence.modified||row.fileNode!==evidence.previousFileNode||row.volumeIdentity!==evidence.previousVolumeIdentity||
+  typeof evidence.fileNode!=="string"||typeof evidence.volumeIdentity!=="string")return null;
+ if(!row.missing&&!row.unavailable&&row.fileNode===evidence.fileNode&&row.volumeIdentity===evidence.volumeIdentity)return null;
+ return {...row,fileNode:evidence.fileNode,volumeIdentity:evidence.volumeIdentity,missing:false,unavailable:false};
+}
+async function restoreCachedAvailability(evidence){
+ if(!Array.isArray(evidence)||evidence.length>128)throw Error("Invalid reconnect evidence");
+ const db=await open();let count=0;
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction("entries","readwrite"),table=tx.objectStore("entries");
+  for(const entry of evidence){if(typeof entry?.id!=="string")continue;const r=table.get(entry.id);r.onsuccess=()=>{const patch=cachedReconnectPatch(r.result,entry);if(patch){table.put(patch);count++;}};}
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||Error("Reconnect catalogue update failed"));
+ });
+ if(count)changed({entries:true,native:true});
+ return count;
 }
 async function applyNativeScope(sources){
  if(!Array.isArray(sources))throw Error("Invalid library sources");
@@ -1306,7 +1327,7 @@ async function saveArtwork(id,blob,credit="",manual=false){
 }
 return Object.freeze({workerProbe,forwardWorkerChange,prepareNativeCatalogue,excludedDiscovery,knownFeatureSpecial,repairCachedFeature,repairKnownEpisode,
   folders,addFolder,removeFolder,entries,item,profileEntries,profileItem,profileRow:historyView,classify,scanFolder,scanAll,
-  ingestNative,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
+  ingestNative,restoreCachedAvailability,cachedReconnectPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
   checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,saveArtwork,removeArtwork,onChange,
   MAX_FILES,MAX_VISITS
 });

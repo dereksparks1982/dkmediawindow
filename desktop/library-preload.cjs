@@ -231,6 +231,7 @@ const nativeLibrary=Object.freeze({
     String(id),String(filePath),Boolean(series),String(kind)),
   playbackAvailability:(id,filePath)=>libIpc.invoke("dk-library:playback-availability",String(id),String(filePath)),
   locateFile:language=>libIpc.invoke("dk-library:locate-file",String(language)),
+  restoreCachedPaths:rows=>libIpc.invoke("dk-library:restore-cached-paths",rows),
   checkCatalogPaths:rows=>libIpc.invoke("dk-library:check-catalog-paths",rows),
   duplicateHash:(row,stage)=>libIpc.invoke("dk-library:duplicate-hash",row,stage),
   fileInfo:(id,filePath,expected=null)=>libIpc.invoke("dk-library:file-info",String(id),String(filePath),expected),

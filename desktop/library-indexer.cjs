@@ -151,6 +151,39 @@ async function checkCatalogPaths(rows){
   }
   return results;
 }
+// Reconnect fast path: verify the exact previously indexed regular file
+// without decoding or changing its title, metadata, or viewing history.
+function reconnectFingerprint(row,stat,mount){
+ if(!row||!stat||!mount?.identity||!stat.isFile()||stat.isSymbolicLink()||stat.size!==row.size||stat.mtimeMs!==row.modified||!stat.ino||typeof row.fileNode!=="string")return false;
+ const currentNode=String(stat.dev)+":"+String(stat.ino);
+ if(currentNode===row.fileNode&&mount.identity===row.volumeIdentity)return true;
+ // Linux can renumber a mounted device. Require the same mount-root/source
+ // string and inode as well as exact size and mtime; otherwise normal scan
+ // re-verifies the actual video instead of trusting an old path.
+ const old=String(row.volumeIdentity||"").split("|"),next=mount.identity.split("|");
+ return old.length===3&&next.length===3&&old[1]===next[1]&&old[2]===next[2]&&!!old[2]&&row.fileNode.split(":")[1]===String(stat.ino);
+}
+async function restoreCachedPaths(rows,roots){
+ if(!Array.isArray(rows)||rows.length>128||!Array.isArray(roots))throw Error("Invalid reconnect batch");
+ const mounts=await mountedPaths(),result=[];
+ for(const row of rows){
+  try{
+   const root=roots.find(r=>r.id===row.sourceId&&r.path===row.nativeRoot&&containment(r.path,row.nativePath));
+   if(!root||row.missing===undefined&&row.unavailable===undefined&&row.volumeIdentity==null)continue;
+   const {target,stat}=await checkVideo(row.id,row.nativePath);
+   if(target!==row.nativePath||await fsp.realpath(target)!==target||excludedPath(target))continue;
+   const mount=mountFor(mounts,target);
+   if(!mount||["/media","/run/media","/mnt"].some(p=>containment(p,target))&&!["/media","/run/media","/mnt"].some(p=>mount.point===p||containment(p,mount.point)))continue;
+   if(!reconnectFingerprint(row,stat,mount))continue;
+   const after=await fsp.lstat(target);
+   if(!reconnectFingerprint(row,after,mount)||after.dev!==stat.dev||after.ino!==stat.ino)continue;
+   result.push({id:row.id,nativePath:target,nativeRoot:root.path,sourceId:root.id,size:stat.size,modified:stat.mtimeMs,previousFileNode:row.fileNode,previousVolumeIdentity:row.volumeIdentity,fileNode:String(stat.dev)+":"+String(stat.ino),volumeIdentity:mount.identity});
+  }catch(_){}
+ }
+ // Do not publish a batch collected while its mount was being replaced.
+ const now=await mountedPaths();
+ return result.filter(r=>mountFor(now,r.nativePath)?.identity===r.volumeIdentity);
+}
 function sameVerifiedFile(prior,file){
  return !!prior&&prior.id===file.id&&prior.nativePath===file.nativePath&&prior.root===file.root&&prior.size===file.size&&prior.modified===file.modified&&!!file.fileNode&&prior.fileNode===file.fileNode&&!!file.volumeIdentity&&prior.volumeIdentity===file.volumeIdentity;
 }
@@ -370,6 +403,7 @@ async function deleteVideos(rows,{dialog,shell,window}={}){
  return {deleted,failed,cancelled:false,method:permanent?"permanent":"trash"};
 }
 module.exports={
+  restoreCachedPaths,reconnectFingerprint,
   discover,retryScanVideo,openVideo,readRange,localArtwork,deleteVideo,deleteVideos,
   fileIdentity,checkVideo,rootPath,setSelectedRoots,chooseLocalPoster,checkCatalogPaths,playbackAvailability,relocationCandidate
 };

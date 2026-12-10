@@ -143,7 +143,7 @@ function queueLibraryWatch(){
 }
 function refreshLibraryWatch(){
  if(!libraryWatchEnabled)return;
- const roots=getLibrarySources().filter(sourceMounted).map(s=>s.path).sort(),signature=JSON.stringify(roots);
+ const mounts=currentLibraryMounts(),sources=getLibrarySources().filter(s=>sourceMounted(s,mounts)),roots=sources.map(s=>s.path).sort(),signature=JSON.stringify(sources.map(s=>[s.path,sourceMountRows(s,mounts)]).sort((a,b)=>a[0].localeCompare(b[0])));
  if(!libraryWatchWorker){
   const {Worker}=require("node:worker_threads");
   const workerCode=`const fs=require("node:fs"),{parentPort}=require("node:worker_threads");
@@ -151,7 +151,7 @@ function refreshLibraryWatch(){
    function changed(){const now=Date.now();if(now-last>=1000){last=now;parentPort.postMessage("changed");}else if(!changed.timer){changed.timer=setTimeout(()=>{changed.timer=null;last=Date.now();parentPort.postMessage("changed");},1000);}}
    function close(root){try{watchers.get(root)?.close();}catch(_){}watchers.delete(root);}
    parentPort.on("message",roots=>{
-    for(const root of watchers.keys())if(!roots.includes(root))close(root);
+    for(const root of watchers.keys())close(root);
     for(const root of roots){if(watchers.has(root))continue;
      let w;try{w=fs.watch(root,{recursive:true},changed);}catch(_){try{w=fs.watch(root,changed);}catch(_){continue;}}
      watchers.set(root,w);w.on("error",()=>{close(root);parentPort.postMessage("retry");});
@@ -8231,6 +8231,11 @@ function install(originalWindow,originalPlayer){
     const source=getLibrarySources().find(r=>inSource(r.path,result.nativePath));
     if(!source)throw Error("Choose a file inside an assigned library folder");
     return {...result,root:source.path,relative:path.relative(source.path,result.nativePath).split(path.sep).join("/"),category:source.kind,sourceId:source.id};
+  });
+  ipcMain.handle("dk-library:restore-cached-paths",(event,rows)=>{
+    if(!allowed(event))throw Error("Reconnect request rejected");
+    const mounts=currentLibraryMounts();
+    return native.restoreCachedPaths(rows,getLibrarySources().filter(s=>sourceMounted(s,mounts)));
   });
   ipcMain.handle("dk-library:check-catalog-paths",(event,rows)=>{
     if(!allowed(event))throw Error("Catalog status request rejected");

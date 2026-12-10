@@ -65,7 +65,7 @@ function updateCatalogueRow(row){ensureCatalogueIndex();const i=rowById.get(row.
 const uiYield=()=>new Promise(resolve=>setTimeout(resolve,0));
 async function loadCatalogue(){if(catalogueLoaded===catalogueRevision)return;if(catalogueLoad){await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();return;}const revision=catalogueRevision;catalogueLoad=(async()=>{const [nextFolders,raw]=await Promise.all([store.folders(),store.entries()]);const rows=[];for(let i=0;i<raw.length;i++){const row=raw[i];if((!nativeBridge||!store.excludedDiscovery?.(row))&&visibleLibraryItem(row))rows.push(row);if(i&&i%2048===0)await uiYield();}if(revision!==catalogueRevision)return;folders=nextFolders;rebuildSeriesResolver(rows);all=nativeBridge?suppressExactDuplicates(rows):rows;if(nativeBridge)await handoffDuplicateHistory();ensureCatalogueIndex();window.DKCollections?.rebuildLocal(rows);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);await readSeriesMetadata();catalogueLoaded=revision;publishViewerCatalog();scheduleDuplicateVerification();})().finally(()=>{catalogueLoad=null;});await catalogueLoad;if(catalogueLoaded!==catalogueRevision)return loadCatalogue();}
 // Only filter the visible catalog. Preserve records, art and resume data.
-let sourceConnectivity=new Map(),sourceMounts=new Map(),sourceTopologySignature="",sourceRefreshSerial=0,availabilityRenderTimer=null;
+let sourceConnectivity=new Map(),sourceMounts=new Map(),sourceTopologySignature="",sourceRefreshSerial=0,availabilityRenderTimer=null,reconnectPending=false,reconnectGeneration=0;
 const knownMountKey="dk-media-window.library.known-mount-points.v1";
 let knownMountPoints=new Map();try{const raw=JSON.parse(localStorage.getItem(knownMountKey)||"[]");if(Array.isArray(raw))knownMountPoints=new Map(raw.filter(v=>Array.isArray(v)&&typeof v[0]==="string"&&Array.isArray(v[1])).map(([id,points])=>[id,points.filter(p=>typeof p==="string"&&p.startsWith("/")&&p!=="/").slice(0,512)]));}catch(_){}
 const pathWithin=(root,target)=>typeof root==="string"&&typeof target==="string"&&(target===root||target.startsWith(root==="/"?"/":root+"/"));
@@ -94,7 +94,7 @@ async function refreshSourceConnectivity(){
   window.dispatchEvent(new Event("dk-library-availability-changed"));
   clearTimeout(availabilityRenderTimer);availabilityRenderTimer=setTimeout(()=>{availabilityRenderTimer=null;void render().catch(()=>{});},0);
  }
- if(reconnected)requestAutomaticScan();
+ if(reconnected){reconnectPending=true;reconnectGeneration++;requestAutomaticScan();}
  return changed;
 }
 function mountedCatalogueRow(row,sources,connectivity,mounts){
@@ -3561,7 +3561,7 @@ try{autoScanEnabled=automaticScanPreference(localStorage.getItem(AUTO_SCAN_KEY))
 function scanFolderSummary(){return "Assigned folders: "+assignedSources.length+" · "+(autoScanEnabled?"Automatic scans on":"Automatic scans off");}
 function anyConnectedSource(sources,connectivity){return sources.some(s=>connectivity.get(s.id)===true);}
 function newlyConnectedSource(previous,next){return [...next].some(([id,connected])=>connected&&previous.get(id)!==true);}
-let autoWatchTimer=null;
+let autoWatchTimer=null,playbackScanInterrupted=false;
 function requestAutomaticScan(){if(profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil)return;autoScanNext=Math.min(autoScanNext,Date.now()+1000);clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),1100);}
 // Player and Library share a visible Electron window; document.hidden is not
 // sufficient to determine whether the Library is covered by video playback.
@@ -3570,9 +3570,10 @@ window.DKSetPlaybackPriority=active=>{
  window.DKLibraryPlaybackPriority=next;
  if(next){
   stopCinemaPreview();clearTimeout(historyTimer);historyTimer=null;
-  if(autoScanRunning&&scanning&&!controller?.signal.aborted){controller?.abort();void nativeBridge?.cancelScan?.().catch(()=>{});}
+  if(autoScanRunning&&scanning&&!controller?.signal.aborted){playbackScanInterrupted=true;controller?.abort();void nativeBridge?.cancelScan?.().catch(()=>{});}
  }else{
   scheduleHistoryRefresh();scheduleDuplicateVerification();scheduleCacheRead();pumpArtwork();pumpCachedDetails();publishViewerCatalog();
+  if(reconnectPending||playbackScanInterrupted)requestAutomaticScan();
   setTimeout(()=>void automaticLibraryTick(),1000);
  }
  return true;
@@ -3587,19 +3588,40 @@ function setAutoScan(value){
  try{localStorage.setItem(AUTO_SCAN_KEY,autoScanEnabled?"1":"0");}catch(_){}
  if(!autoScanEnabled&&autoScanRunning&&scanning)void scan(true);
 }
+async function restoreReconnectCatalogue(generation){
+ if(!nativeBridge?.restoreCachedPaths||!store.restoreCachedAvailability)return;
+ const rows=(await store.entries()).filter(row=>row.source==="native"&&!row.userHidden&&!row.libraryExcluded&&!row.scopeExcluded&&!row.resetArchived&&
+  assignedSources.some(s=>s.id===row.sourceId&&s.path===row.nativeRoot&&sourceConnectivity.get(s.id)===true)&&
+  (row.missing||row.unavailable||!connectedLibraryItem(row)));
+ // Restore the exact most recently started/unfinished episodes first.
+ rows.sort((a,b)=>Number(needsContinue(b))-Number(needsContinue(a))||Number(b.lastPlayed||0)-Number(a.lastPlayed||0));
+ for(let i=0;i<rows.length;i+=128){
+  if(generation!==reconnectGeneration||profileSwitchPreparing||window.DKLibraryPlaybackPriority||Date.now()<autoScanPausedUntil||!autoScanEnabled)return;
+  const batch=rows.slice(i,i+128).map(({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable})=>({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable}));
+  const evidence=await nativeBridge.restoreCachedPaths(batch);
+  if(generation!==reconnectGeneration||profileSwitchPreparing||Date.now()<autoScanPausedUntil||!autoScanEnabled)return;
+  const count=await store.restoreCachedAvailability(evidence);
+  if(count){invalidateCatalogue();metroPools=null;await render();window.dispatchEvent(new Event("dk-library-availability-changed"));}
+  await uiYield();
+ }
+}
 async function automaticLibraryTick(){
- if(window.DKLibraryPlaybackPriority||profileSwitchPreparing||!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(autoScanNext,autoScanPausedUntil)}))return;
+ if(window.DKLibraryPlaybackPriority||profileSwitchPreparing||!nativeBridge?.internalPages||!canAutoScan({enabled:autoScanEnabled,visible:true,busy:scanning||maintaining||recoveringFile||autoScanChecking||!!document.querySelector("dialog[open]")||!!cinema?.main.classList.contains("dk-live-active")||!!cinema?.main.classList.contains("dk-dvr-active"),sources:assignedSources.length,now:Date.now(),next:Math.max(reconnectPending?0:autoScanNext,autoScanPausedUntil)}))return;
  autoScanChecking=true;
  autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
  try{
   await refreshSourceConnectivity();
   if(window.DKLibraryPlaybackPriority||profileSwitchPreparing||!autoScanEnabled||Date.now()<autoScanPausedUntil||scanning||maintaining||recoveringFile||!anyConnectedSource(assignedSources,sourceConnectivity))return;
+  const reconnect=reconnectPending,generation=reconnectGeneration;
+  if(reconnect)await restoreReconnectCatalogue(generation);
   // A paused manual metadata job must not block new-file detection.
   if(profileSwitchPreparing||!autoScanEnabled||scanning||maintaining||recoveringFile)return;
   autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;
+  if(reconnect&&generation===reconnectGeneration)reconnectPending=false;
+  playbackScanInterrupted=false;
   await scan(true,null,false,true);
  }catch(_){autoScanNext=Date.now()+AUTO_SCAN_INTERVAL;}
- finally{autoScanChecking=false;}
+ finally{autoScanChecking=false;if(reconnectPending&&autoScanEnabled&&Date.now()>=autoScanPausedUntil&&!window.DKLibraryPlaybackPriority){clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),3000);}}
 }
 
 async function scan(manual=false,scopeKind=null,full=false,automatic=false){
@@ -3758,12 +3780,14 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
     stopListening?.();
     const stopped=!!controller?.signal.aborted;
     if(preview)await preview.finish(stopped);
-    if(stopped&&!profileSwitchPreparing){pauseAutomaticScan();status("Scan stopped. Automatic scanning paused for 15 minutes.");}
+    if(stopped&&!profileSwitchPreparing&&!playbackScanInterrupted){pauseAutomaticScan();status("Scan stopped. Automatic scanning paused for 15 minutes.");}
+    if(playbackScanInterrupted){reconnectPending=true;reconnectGeneration++;autoScanNext=Date.now();}
     autoScanRunning=false;controller=null;
     if(maintenanceCatalogueDirty){flushMaintenanceCatalogue();void render();}
     $("libraryStatus")?.classList.remove("dk-status-active","dk-status-determinate");
     if(nativeBridge?.internalPages)await nativeBridge.setScanState(false).catch(()=>{});
     scanning=false;
+    if(reconnectPending&&!window.DKLibraryPlaybackPriority)requestAutomaticScan();
     $("scanLibrary").textContent=say("Scan Library","Проверить медиатеку");
     $("scanLibrary").setAttribute("aria-pressed","false");
     syncScanButton();
@@ -6789,7 +6813,7 @@ function connect(){
      const poll=async()=>{
       if(checking||window.DKLibraryPlaybackPriority)return;
       checking=true;
-      try{if(await refreshSourceConnectivity())void automaticLibraryTick();}catch(_){}
+      try{if(await refreshSourceConnectivity()||reconnectPending)void automaticLibraryTick();}catch(_){}
       finally{checking=false;}
      };
      window.addEventListener("focus",()=>void poll());
