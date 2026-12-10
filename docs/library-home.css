@@ -2123,3 +2123,10 @@ html.dk-standalone main.dk-studio-active>#dkStudio[open].dk-studio-dialog.dk-stu
 #dkStudio[data-studio-section="compression"] .dk-studio-layout{display:flex!important}
 #dkStudio[data-studio-section="compression"] .dk-studio-work{flex:1;min-height:0;overflow:auto}
 #dkStudio .dk-studio-compressor{display:block;width:100%;flex:1;min-height:360px;border:0;background:#111}
+
+/* AI Music: simple creation first, advanced production on demand. */
+#dkStudio .dk-ai-description{grid-column:1/-1}
+#dkStudio .dk-ai-description[hidden]{display:none!important}
+#dkStudio .dk-ai-advanced{margin:12px 0;border:1px solid rgba(190,200,210,.25);border-radius:8px;padding:10px 12px;min-width:0}
+#dkStudio .dk-ai-advanced>summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:32px}
+#dkStudio .dk-ai-music-panel textarea{width:100%;resize:vertical}

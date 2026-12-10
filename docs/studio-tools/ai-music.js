@@ -499,18 +499,19 @@ function mountHybrid(container,bridge,project){
  button("Preview mix",async()=>{const blob=await mix();if(disposed)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);player.src=url;await player.play();});
  button("Export stereo WAV",async()=>{const b=await mix();if(!disposed)download(b,"DK-Hybrid-Mix.wav");});
  panel.append(node("h3","Hybrid recording and vocal tuning"),node("p","Record your own singing or instruments, add AI backing tracks from your generated recordings, apply optional offline monophonic pitch correction, and combine them in a stereo mix. Pitch tuning is an initial natural-correction algorithm, not a licensed Auto-Tune plugin. Use headphones for backing playback and optional live vocal monitoring; adjust track offsets for recording latency."),buttons,inputs,stemPanel,timeline,rows,player,status);container.append(panel);
- void restore();void listInputs().catch(()=>{});
- return {importGenerated:async(id)=>{if(!ready||disposed||busy||rec||finishing)throw Error("Hybrid workspace is not ready");busy=true;try{const song=await call("generated",id);if(disposed)return;await add(new Blob([song.bytes]),song.name,"ai");}finally{busy=false;}},
+ const restored=restore();void listInputs().catch(()=>{});
+ return {importGenerated:async(id)=>{await restored;if(!ready||disposed||busy||rec||finishing)throw Error("Hybrid workspace is not ready");busy=true;try{const song=await call("generated",id);if(disposed)return;await add(new Blob([song.bytes]),song.name,"ai");}finally{busy=false;}},
  dispose:()=>{disposed=true;clearInterval(stemTimer);if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}stopMic();player.pause();player.removeAttribute("src");if(url)URL.revokeObjectURL(url);if(ctx)void ctx.close().catch(()=>{});tracks.length=0;}};
 
 }
 
 function mount(container,{initial,onChange,onExport,bridge,project}){
- let draft=normalize(initial);
+ let draft=normalize(initial||{duration:30});
  let uiError="";
  const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
- const panel=node("section","dk-ai-music-panel"),fields=node("div","dk-studio-fields");
- panel.append(node("h3",null,"AI Music Studio"),node("p","helper","Plan a complete song: lyrics, singing, instruments and production. Drafts are stored inside this audio project."));
+ const panel=node("section","dk-ai-music-panel"),fields=node("div","dk-studio-fields"),advanced=node("details","dk-ai-advanced"),advancedFields=node("div","dk-studio-fields");
+ advanced.append(node("summary",null,"Advanced song settings"),advancedFields);
+ panel.append(node("h3",null,"AI Music Studio"),node("p","helper","Describe what you want to hear, then generate, listen and save. Your songs stay in this project."));
  const status=node("p","helper","Checking bundled music engine…");status.setAttribute("role","status");
  function set(key,value){draft=normalize({...draft,[key]:value});uiError="";onChange({...draft});}
  function field(label,key,e,read){
@@ -521,21 +522,18 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  function area(label,key,max,rows){const e=node("textarea");e.rows=rows;e.maxLength=max;return field(label,key,e);}
  function select(label,key,choices){const e=node("select");for(const [value,name] of choices){const o=node("option",null,name);o.value=value;e.append(o);}return field(label,key,e);}
  function number(label,key,min,max,optional=false){const e=node("input");e.type="number";e.min=min;e.max=max;e.step=1;return field(label,key,e,v=>v===""&&optional?null:Number(v));}
- input("Song title","title",160);
- const mode=select("Songwriting mode","mode",[["automatic","AI writes and sings the song"],["custom","Sing my lyrics"],["instrumental","Instrumental only"]]);
- area("Describe the genre, mood, story, voice and instruments","description",2000,4);
- const lyrics=area("Your lyrics (custom mode)","lyrics",12000,7);
- function sync(){lyrics.disabled=draft.mode!=="custom";}
+ const description=area("Describe your song","description",2000,5);description.placeholder="For example: acoustic country, warm guitar, fiddle and a steady rhythm";description.parentElement.classList.add("dk-ai-description");
+ input("Song title (optional)","title",160);
+ const mode=select("Create","mode",[["automatic","AI writes and sings the song"],["custom","Sing my lyrics"],["instrumental","Instrumental only"]]);
+ const lyrics=area("Your lyrics","lyrics",12000,7);lyrics.parentElement.classList.add("dk-ai-description");
+ function sync(){lyrics.disabled=draft.mode!=="custom";lyrics.parentElement.hidden=lyrics.disabled;}
  mode.addEventListener("change",sync);sync();
- input("Vocal language code (optional)","language",16);
- number("Length in seconds","duration",10,600);
- number("Tempo BPM (optional)","bpm",30,300,true);
- input("Musical key (optional, e.g. C Major)","key",32);
- number("Seed (optional)","seed",0,2147483647,true);
- const format=select("Audio export format","format",[["wav","WAV"],["flac","FLAC"],["mp3","MP3"]]);
+ const language=input("Vocal language code (optional)","language",16);advancedFields.append(language.parentElement);
+ advancedFields.append(number("Length in seconds","duration",10,600).parentElement,number("Tempo BPM (optional)","bpm",30,300,true).parentElement,input("Musical key (optional, e.g. C Major)","key",32).parentElement,number("Seed (optional)","seed",0,2147483647,true).parentElement);
+ const format=select("Audio export format","format",[["wav","WAV"],["flac","FLAC"],["mp3","MP3"]]);advancedFields.append(format.parentElement);
  const controls=node("div","dk-studio-actions"),save=node("button","btn","Export song brief");
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
- const generate=node("button","btn","Generate complete song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save recording");
+ const generate=node("button","btn","Generate song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save song");
  const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false,refreshing=false,recordingRows=[],recordingsLoaded=false,seenCompleted="";
  const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
  const playRecording=node("button","btn","Play selected recording"),audio=node("audio","dk-studio-preview-video");
@@ -591,12 +589,15 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  cancel.onclick=()=>void action(()=>bridge.studioMusicCancel(project,job.id));
  exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
  savePrevious.onclick=()=>{const r=selectedRecording();if(r)void action(()=>bridge.studioMusicSave(project,r.id));};
- controls.append(save,generate,cancel,exportAudio);panel.append(fields,controls,status,result,recordings);container.append(panel);
- const hybrid=mountHybrid(container,bridge,project);
+ controls.append(generate,cancel,exportAudio);advanced.append(save);panel.append(fields,controls,status,result,advanced,recordings);container.append(panel);
+ const mix=node("details","dk-ai-advanced"),mixBody=node("div");mix.append(node("summary",null,"Record, tune vocals and mix music"),mixBody);container.append(mix);
+ let hybrid=null;
+ function openMix(){mix.open=true;if(!hybrid)hybrid=mountHybrid(mixBody,bridge,project);return hybrid;}
+ mix.addEventListener("toggle",()=>{if(mix.open&&!disposed)openMix();});
  const addGenerated=node("button","btn","Add selected recording to hybrid mix");addGenerated.type="button";
- addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>hybrid.importGenerated(r.id));};recordings.append(addGenerated);
+ addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>openMix().importGenerated(r.id));};recordings.append(addGenerated);
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
- return ()=>{disposed=true;clearInterval(timer);clearPreview();hybrid.dispose();};
+ return ()=>{disposed=true;clearInterval(timer);clearPreview();hybrid?.dispose();};
 }
 const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav,clipPlan,envelope,audibleTracks,defaultFx,detectorBlock,detectorTargets,effectTail,harmonyTarget,vocalLayer});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DKAIMusic=api;
