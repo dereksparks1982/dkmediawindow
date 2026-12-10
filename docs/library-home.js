@@ -5125,10 +5125,10 @@ function studioDialog(id,en,ru){
 async function launchLibraryTool(kind,dlg){
  try{await nativeBridge.openMediaTool(kind);dlg?.close();}catch(_){status("Could not open media tool.","Не удалось открыть инструмент.",true);}
 }
-function openStudio(workspace="home"){
- homePage=null;const initial=["home","compression","locations"].includes(workspace)||studioTypes.some(t=>t[0]===workspace)?workspace:"home";
+function openStudio(workspace=null){
+ homePage=null;const initial=["compression","locations"].includes(workspace)||studioTypes.some(t=>t[0]===workspace)?workspace:"video";
  const existing=$("dkStudio");
- if(existing?.open){existing.dispatchEvent(new CustomEvent("dk-studio-workspace",{detail:initial}));return;}
+ if(existing?.open){if(workspace&&workspace!=="home")existing.dispatchEvent(new CustomEvent("dk-studio-workspace",{detail:initial}));return;}
  const dlg=studioDialog("dkStudio","Studio","Studio");if(!dlg)return;
  let projects=studioRead(),kind=initial,selected=null,studioView="edit",selectedClip=-1;
  const previewUrls=new Map(),previewFiles=new Map(),renderLinks=new Map(),undoStacks=new Map(),redoStacks=new Map();
@@ -5233,7 +5233,7 @@ function openStudio(workspace="home"){
  async function deliver(p,settings){if(rendering)return;const rows=timelineRows(p).filter(x=>!x.asset.disabled);if(rows.some(x=>x.track==="subtitle")){message.textContent="Disable subtitle clips before this first timeline export.";return;}const clips=[];for(const x of rows){const a=x.asset,src=renderLinks.get(a.id);if(!src||src.name!==a.name||src.size!==a.size||!x.length){message.textContent="Link and set a valid range for every enabled clip: "+a.name;return;}clips.push({token:src.token,track:x.track,lane:x.lane,start:x.start,in:Number(a.in)||0,out:(Number(a.in)||0)+x.length,gain:Number.isFinite(a.gain)?a.gain:1,mute:!!a.mute,...fadeValues(a,x.length)});}rendering=true;renderId=uid();renderMessage="Choose output filename…";renderProgress=0;render();const id=renderId;renderTimer=setInterval(async()=>{try{const s=await nativeBridge.studioStatus(id);if(!s||renderId!==id)return;renderProgress=s.index===2?99:s.duration?Math.min(98,Math.floor(98*s.seconds/s.duration)):0;renderMessage=s.phase==="cancelling"?"Cancelling…":s.index===2?"Checking output…":s.phase==="selecting"?"Choose output filename…":"Rendering "+renderProgress+"% · "+(s.speed||"");const node=dlg.querySelector(".dk-studio-render-status"),bar=dlg.querySelector(".dk-studio-render-progress");if(node)node.textContent=renderMessage;if(bar)bar.value=renderProgress;}catch(_){}},500);try{const result=await nativeBridge.studioRender(clips,settings,id);renderMessage=result.cancelled?"Export cancelled.":"Exported "+result.name+" · "+result.duration.toFixed(2)+"s";renderProgress=result.cancelled?0:100;}catch(e){renderMessage=String(e.message||e);renderProgress=0;}finally{clearInterval(renderTimer);renderTimer=null;rendering=false;renderId=null;if(dlg.open)render();}}
  dlg.addEventListener("close",()=>{disposeProgram();if(renderId)void nativeBridge.studioCancel?.(renderId).catch(()=>{});clearInterval(renderTimer);for(const url of previewUrls.values())URL.revokeObjectURL(url);previewUrls.clear();});
  dlg.addEventListener("dk-studio-workspace",event=>{
-  if(!["home","compression","locations"].includes(event.detail)&&!studioTypes.some(t=>t[0]===event.detail))return;
+  if(!["compression","locations"].includes(event.detail)&&!studioTypes.some(t=>t[0]===event.detail))return;
   kind=event.detail;selected=null;selectedClip=-1;render();
  });
  const tabs=create("nav","dk-studio-tabs"),pages=create("nav","dk-studio-pages"),layout=create("div","dk-studio-layout");
@@ -5312,32 +5312,19 @@ function openStudio(workspace="home"){
   disposeProgram();disposeProgram=()=>{};
   const switchKind=(id,project=null)=>{kind=id;selected=project;selectedClip=-1;render();};
   tabs.replaceChildren();tabs.setAttribute("aria-label","Studio sections");
-  const sections=[["home","Home","Home"],...studioTypes,["compression","Compression","Compression"],["locations","Locations & Scheduling","Locations & Scheduling"]];
+  const sections=[...studioTypes,["compression","Compression","Compression"],["locations","Locations & Scheduling","Locations & Scheduling"]];
   for(const t of sections){const tab=b(tabs,t[1],t[2],()=>switchKind(t[0]));tab.setAttribute("aria-pressed",String(kind===t[0]));}
   pages.replaceChildren();pages.hidden=kind!=="video";
-  const landing=kind==="home",compression=kind==="compression",locations=kind==="locations";
+  const compression=kind==="compression",locations=kind==="locations";
   dlg.dataset.studioSection=kind;
-  left.hidden=inspector.hidden=landing||compression||locations;
-  if(landing||compression||locations){
+  left.hidden=inspector.hidden=compression||locations;
+  if(compression||locations){
    left.replaceChildren();inspector.replaceChildren();body.replaceChildren();
    if(locations){
     disposeProgram=window.DKProduction?.mount(body)||(()=>{});
    }else if(compression){
     body.append(create("h3",null,"Image compression"));
     const frame=create("iframe","dk-studio-compressor");frame.title="Full-resolution image compressor";frame.setAttribute("sandbox","allow-scripts allow-downloads");frame.src="./studio-tools/image-compressor.html";body.append(frame);
-   }else{
-    body.append(create("h3",null,"Studio Home"),create("p","helper","Choose a workspace or resume an existing project."));
-    const grid=create("div","dk-studio-home-grid");
-    for(const [id,label,ru,description] of [...studioTypes,["compression","Compression","Compression","Reduce image file size without resizing"],["locations","Locations & Scheduling","Locations & Scheduling","Scout filming locations and plan shoots around daylight and forecast conditions"]]){
-     const card=b(grid,label,ru,()=>switchKind(id));card.append(create("span","dk-studio-card-description",description)); 
-    }
-    body.append(grid,create("h3",null,"Recent projects"));
-    const recent=create("div","dk-studio-recent");
-    for(const p of [...projects].sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,12)){
-     const row=b(recent,p.name,p.name,()=>switchKind(p.kind,p.id));row.append(create("span","dk-studio-card-description",studioTypes.find(t=>t[0]===p.kind)?.[1]||""));
-    }
-    if(!recent.childElementCount)recent.append(create("p","helper","No projects yet. Choose a workspace to begin."));
-    body.append(recent);
    }
    return;
   }
