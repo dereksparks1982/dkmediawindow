@@ -7920,7 +7920,18 @@ function install(originalWindow,originalPlayer){
   });
 
   ipcMain.handle("dk-studio:music-status",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.status(activeProfile,project);});
-  ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.start(activeProfile,project,brief);});
+  const stems=require("./stem-separation-host.cjs").createStemManager({appRoot:app.getAppPath(),userData:app.getPath("userData"),hybrid,ownerActive:owner=>activeProfile===owner&&!profileChanging&&!profileLeaving,generatorBusy:async()=>!!(await music.status(activeProfile,"")).busy});
+  app.once("before-quit",stems.close);home.once("closed",stems.close);
+  ipcMain.handle("dk-studio:stem-action",(event,project,scope,action,value,extra)=>{
+    if(!musicAllowed(event))throw Error("Stem request rejected");
+    const owner=activeProfile;if(scope!==hybridModule.scopeKey(owner,project))throw Error("Project scope changed");
+    if(action==="status")return stems.status(owner,project);
+    if(action==="start")return stems.start(owner,project,value,extra);
+    if(action==="cancel")return stems.cancel(owner,project,value);
+    if(action==="get")return stems.get(owner,project,value,extra);
+    throw Error("Unknown stem action");
+  });
+  ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");if(stems.busy())throw Error("Stem separation is busy");return music.start(activeProfile,project,brief);});
   ipcMain.handle("dk-studio:music-cancel",(event,project,id)=>{if(!musicAllowed(event))return false;return music.cancel(activeProfile,project,id);});
   ipcMain.handle("dk-studio:music-save",(event,project,id)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.save(activeProfile,project,id);});
   ipcMain.handle("dk-studio:music-recordings",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.recordings(activeProfile,project);});
