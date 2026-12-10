@@ -13,13 +13,14 @@ const {createArchive}=require("./ai-music-archive.cjs");
 const PIN="ca1e85fe9430179831e6bc6be790c332190a3866";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const within=(root,file)=>file!==root&&file.startsWith(root+path.sep);
-function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
+function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDialog,ownerActive=()=>true}){
  const archive=createArchive(userData);
  let current=null;
  const allModes=["instrumental","custom","automatic"],allFormats=["wav","flac","mp3"];
  const bundledRoot=path.join(appRoot,"ai-music-runtime");
  // Private installations never count as a public release.
- const privateParent=path.join(process.env.XDG_DATA_HOME&&path.isAbsolute(process.env.XDG_DATA_HOME)?process.env.XDG_DATA_HOME:path.join(os.homedir(),".local","share"),"dk-kinehall","private-ai-music-v1");
+ const privateParents=[...new Set([process.env.XDG_DATA_HOME,path.join(homeDirectory,".local","share")].filter(x=>x&&path.isAbsolute(x)))].map(base=>path.join(base,"dk-kinehall","private-ai-music-v1"));
+ let detectionError="No installed AI Music runtime found.";
  function launcherAt(root){
   const launcher=path.join(root,"bin","dk-ace-step-offline");
   if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())throw Error("Invalid runtime location");
@@ -31,22 +32,24 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
    if(manifest.schema===2&&manifest.transport==="unix-socket-netns-v1"&&manifest.sourceCommit===PIN&&manifest.runtimeReady===true&&manifest.redistributionApproved===true&&manifest.offlineGenerationVerified===true&&manifest.platform===process.platform&&manifest.arch===process.arch)
     return {launcher:launcherAt(bundledRoot),root:bundledRoot,modes:allModes,formats:allFormats,privateUse:false};
   }catch(_){}
-  try{
+  detectionError="No installed AI Music runtime found.";
+  for(const privateParent of privateParents)try{
    const st=fs.lstatSync(privateParent),recordPath=path.join(privateParent,"PRIVATE_READY.json"),record=fs.lstatSync(recordPath);
-   if(!st.isDirectory()||!record.isFile()||st.uid!==process.getuid()||record.uid!==process.getuid()||(st.mode&0o077)||(record.mode&0o077))return null;
+   if(!st.isDirectory()||!record.isFile()||st.uid!==process.getuid()||record.uid!==process.getuid()||(st.mode&0o077)||(record.mode&0o077))throw Error("Private AI Music installation permissions are invalid");
    const m=JSON.parse(fs.readFileSync(recordPath,"utf8"));
-   if(m.schema!==1||m.privateUse!==true||m.sourceCommit!==PIN||m.transport!=="unix-socket-netns-v1"||m.platform!==process.platform||m.arch!==process.arch||m.offlineGenerationVerified!==true||!Array.isArray(m.modes)||!m.modes.length||m.modes.some(x=>!allModes.includes(x))||!Array.isArray(m.formats)||m.formats.length!==1||m.formats[0]!=="wav"||!/^[a-f0-9]{64}$/.test(m.inventorySha256))return null;
+   if(m.schema!==1||m.privateUse!==true||m.sourceCommit!==PIN||m.transport!=="unix-socket-netns-v1"||m.platform!==process.platform||m.arch!==process.arch||m.offlineGenerationVerified!==true||!Array.isArray(m.modes)||!m.modes.length||m.modes.some(x=>!allModes.includes(x))||!Array.isArray(m.formats)||m.formats.length!==1||m.formats[0]!=="wav"||!/^[a-f0-9]{64}$/.test(m.inventorySha256))throw Error("Private AI Music readiness record is invalid");
    const root=path.join(privateParent,"runtime"),launcher=launcherAt(root);
-   if(createHash("sha256").update(fs.readFileSync(launcher)).digest("hex")!==m.launcherSha256)return null;
+   if(createHash("sha256").update(fs.readFileSync(launcher)).digest("hex")!==m.launcherSha256)throw Error("Private AI Music launcher checksum differs");
    return {launcher,root,modes:m.modes,formats:m.formats,privateUse:true};
-  }catch(_){return null;}
+  }catch(e){if(e.code!=="ENOENT")detectionError=String(e.message||e).slice(0,240);}
+  return null;
  }
  function publicJob(j){
   return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0}:null;
  }
  async function status(owner,project){
   const ready=runtime();
-  return {available:!!ready,modes:ready?.modes||[],formats:ready?.formats||[],privateUse:!!ready?.privateUse,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
+  return {available:!!ready,modes:ready?.modes||[],formats:ready?.formats||[],privateUse:!!ready?.privateUse,reason:ready?null:detectionError,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
    job:current?.owner===owner&&current.project===project?publicJob(current):null};
  }
  function assertActive(j){if(current!==j||j.cancelled||!ownerActive(j.owner))throw Error("Generation cancelled or profile changed");}
@@ -140,11 +143,11 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
     await sleep(2500);
    }
    throw Error("Song generation timed out");
-  }catch(e){if(!j.cancelled){j.state="failed";j.message=String(e.message||"Music generation failed").slice(0,300);}}
+  }catch(e){if(!j.cancelled){j.state="failed";j.message=String(e.message||"Music generation failed").slice(0,300)+(j.dir?" (Engine log: "+path.join(j.dir,"engine.log")+")":"");}}
   finally{stop(j);if(j.socketDir&&(!j.child||j.exited||j.launchFailed))await fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});}
  }
  function start(owner,project,raw){
-  const r=runtime();if(!r)throw Error("Qualified bundled music engine is not installed");
+  const r=runtime();if(!r)throw Error(detectionError);
   if(typeof project!=="string"||project.length<1||project.length>128)throw Error("Invalid audio project");
   if(current&&!["completed","failed","cancelled"].includes(current.state))throw Error("Another song is being generated");
   if(current?.child&&current.child.exitCode===null&&current.child.signalCode===null)throw Error("Previous music engine is shutting down");

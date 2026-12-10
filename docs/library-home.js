@@ -5311,6 +5311,13 @@ function openStudio(workspace=null){
  function render(){
   disposeProgram();disposeProgram=()=>{};
   const switchKind=(id,project=null)=>{kind=id;selected=project;selectedClip=-1;render();};
+  // Audio opens directly into a usable project; no hidden generator behind an empty Media Pool.
+  if(kind==="audio"&&!active()){
+   const previous=projects.filter(p=>p.kind==="audio").sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
+   if(previous)selected=previous.id;
+   else{const project={id:crypto.randomUUID?.()||String(Date.now())+Math.random(),kind:"audio",name:"AI Music project",notes:"",assets:[],options:{},updated:Date.now()};projects.push(project);selected=project.id;save();}
+   selectedClip=-1;
+  }
   tabs.replaceChildren();tabs.setAttribute("aria-label","Studio sections");
   const sections=[...studioTypes,["compression","Compression","Compression"],["locations","Locations & Scheduling","Locations & Scheduling"]];
   for(const t of sections){const tab=b(tabs,t[1],t[2],()=>switchKind(t[0]));tab.setAttribute("aria-pressed",String(kind===t[0]));}
@@ -5371,6 +5378,7 @@ function openStudio(workspace=null){
    inspector.append(create("p","helper","Choose a project from the Media Pool."));
    return;
   }
+  if(kind==="audio"&&!window.DKAIMusic)body.append(create("p","helper","AI Music interface failed to load."));
   if(kind==="audio"&&window.DKAIMusic){
    let initial=null;try{initial=JSON.parse(p.options?.aiMusicBrief||"null");}catch(_){}
    disposeProgram=window.DKAIMusic.mount(body,{initial,bridge:nativeBridge,project:p.id,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),

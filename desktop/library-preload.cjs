@@ -189,6 +189,7 @@ const nativeLibrary=Object.freeze({
   extractAudio:(format,profile={},id)=>libIpc.invoke("dk-library:extract-audio",String(format),{height:Number(profile.height??0),quality:String(profile.quality??"standard"),bitrate:Number(profile.bitrate??0),batch:profile.batch===true,copy:profile.copy===true,sourceToken:String(profile.sourceToken||""),videoTrack:Number(profile.videoTrack??-1),audioTrack:Number(profile.audioTrack??-1),subtitleTrack:Number(profile.subtitleTrack??-2),timecodeMode:String(profile.timecodeMode??"skip"),customTimecode:String(profile.customTimecode??""),professionalAudioMode:String(profile.professionalAudioMode??"default"),professionalAudioDepth:Number(profile.professionalAudioDepth??24)},String(id)),
   pickConversionSource:()=>libIpc.invoke("dk-library:conversion-pick"),
   studioMusicRecordings:project=>libIpc.invoke("dk-studio:music-recordings",String(project)),
+  studioMusicPreview:(project,id)=>libIpc.invoke("dk-studio:music-preview",String(project),String(id)),
 
   studioHybridOpen:project=>libIpc.invoke("dk-studio:hybrid-open",String(project)),
   studioStemAction:(project,scope,action,value,extra)=>libIpc.invoke("dk-studio:stem-action",String(project),String(scope),String(action),value,extra),
