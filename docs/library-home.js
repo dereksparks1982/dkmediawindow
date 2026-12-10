@@ -5358,6 +5358,11 @@ function openStudio(workspace="home"){
    inspector.append(create("p","helper","Choose a project from the Media Pool."));
    return;
   }
+  if(kind==="audio"&&window.DKAIMusic){
+   let initial=null;try{initial=JSON.parse(p.options?.aiMusicBrief||"null");}catch(_){}
+   window.DKAIMusic.mount(body,{initial,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
+    onExport:d=>studioDownload("DK-song-brief.json",JSON.stringify(d,null,2),"application/json")});
+  }
   if(kind==="video"){
    const monitors=create("div","dk-studio-dual-monitors"),viewer=create("section","dk-studio-viewer");
    const chosen=p.assets?.[selectedClip],src=chosen?.id&&previewUrls.get(chosen.id);

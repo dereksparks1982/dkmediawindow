@@ -113,6 +113,15 @@
       "commit": "6532c21545b74e8dbc62183785d397da73e2442e",
       "role": "compiler",
       "status": "pinned_not_built"
+    },
+    {
+      "name": "ACE-Step",
+      "repo": "ACE-Music/ACE-Step-1.5",
+      "commit": "ca1e85fe9430179831e6bc6be790c332190a3866",
+      "role": "local AI songwriting, singing and instrumental production",
+      "status": "pinned_not_acquired",
+      "sourceLicense": "MIT",
+      "weightsReview": "pending"
     }
   ]
 }
