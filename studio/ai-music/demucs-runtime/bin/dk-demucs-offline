@@ -1,7 +1,7 @@
 #!/bin/sh
 # Maintainer payload entrypoint. No host Python or model downloads.
 set -eu
-root=$(CDPATH= cd -- ""${0%/*}"/.." && pwd -P)
+root=$(CDPATH= cd -- "${0%/*}/.." && pwd -P)
 [ "$#" -eq 6 ] && [ "$1" = --app ] && [ "$3" = --runtime ] && [ "$5" = --job ] || exit 65
 app=$2
 job=$6
