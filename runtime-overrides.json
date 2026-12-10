@@ -36,6 +36,7 @@
     "desktop/ai-music-host.cjs",
     "desktop/ai-music-adapter.cjs",
     "desktop/library-indexer.cjs",
-    "desktop/ai-music-archive.cjs"
+    "desktop/ai-music-archive.cjs",
+    "docs/studio-tools/live-vocal-worklet.js"
   ]
 }
