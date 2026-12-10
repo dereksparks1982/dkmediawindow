@@ -30,7 +30,10 @@ def main():
     identity=verify(root,ready=False)
     qualification=json.loads((evidence/"qualification.json").read_text())
     rights=json.loads(rights_path.read_text())
-    if qualification.get("inventorySha256")!=identity or qualification.get("transport")!=TRANSPORT or qualification.get("networkIsolated") is not True or qualification.get("relocationVerified") is not True:
+    if (qualification.get("inventorySha256")!=identity or qualification.get("transport")!=TRANSPORT
+            or qualification.get("networkIsolated") is not True or qualification.get("relocationVerified") is not True
+            or qualification.get("releaseQualification") is not True or qualification.get("decoder")!="DK bundled FFmpeg"
+            or qualification.get("failures")):
         raise RuntimeError("Packaged qualification is missing or belongs to a different payload")
     for mode in ("instrumental","custom","automatic"):
         row=qualification.get("tests",{}).get(mode,{})
