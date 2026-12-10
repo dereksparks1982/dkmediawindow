@@ -123,12 +123,12 @@ function mountHybrid(container){
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
   if(disposed){stopMic();return;}
   try{
-   const chunks=[],r=new MediaRecorder(mic);rec=r;
+   const chunks=[],r=new MediaRecorder(mic);let failed=false;rec=r;
    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-   r.onerror=()=>{say("Microphone recording failed");try{if(r.state!=="inactive")r.stop();}catch(_){}stopMic();rec=null;record.disabled=false;stop.disabled=true;};
-   r.onstop=()=>{stopMic();rec=null;record.disabled=false;stop.disabled=true;if(disposed||!chunks.length)return;const type=r.mimeType||chunks[0].type||"audio/webm",ext=type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";void perform(()=>add(new Blob(chunks,{type}),"Vocal-"+Date.now()+"."+ext,"human"));};
+   r.onerror=()=>{failed=true;say("Microphone recording failed");try{if(r.state!=="inactive")r.stop();}catch(_){}stopMic();rec=null;record.disabled=false;stop.disabled=true;};
+   r.onstop=()=>{stopMic();rec=null;record.disabled=false;stop.disabled=true;if(disposed||failed||!chunks.length)return;const type=r.mimeType||chunks[0].type||"audio/webm",ext=type.includes("ogg")?"ogg":type.includes("mp4")?"m4a":"webm";void perform(()=>add(new Blob(chunks,{type}),"Vocal-"+Date.now()+"."+ext,"human"));};
    r.start(1000);record.disabled=true;stop.disabled=false;
-   if(backing.checked){const when=audio.currentTime+.03;for(const t of tracks){if(t.muted)continue;const s=audio.createBufferSource(),g=audio.createGain(),p=audio.createStereoPanner();s.buffer=t.corrected||t.data;g.gain.value=t.gain/Math.max(1,tracks.length);p.pan.value=t.pan;s.connect(g).connect(p).connect(audio.destination);preview.push(s);s.start(when+Math.max(0,t.offset),Math.max(0,-t.offset));}}
+   if(backing.checked){const when=audio.currentTime+.03;for(const t of tracks){if(t.muted||Math.max(0,-t.offset)>=(t.corrected||t.data).duration)continue;const s=audio.createBufferSource(),g=audio.createGain(),p=audio.createStereoPanner();s.buffer=t.corrected||t.data;g.gain.value=t.gain/Math.max(1,tracks.length);p.pan.value=t.pan;s.connect(g).connect(p).connect(audio.destination);preview.push(s);s.start(when+Math.max(0,t.offset),Math.max(0,-t.offset));}}
    timer=setTimeout(()=>{if(r.state==="recording")r.stop();},MAX*1000);say("Recording your real voice or instrument. Stop when finished.");
   }catch(e){if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}rec=null;stopMic();record.disabled=false;stop.disabled=true;throw e;}
  });
