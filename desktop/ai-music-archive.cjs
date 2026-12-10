@@ -95,7 +95,7 @@ function createHybridStore(userData){
   try{
    const st=await fsp.lstat(file);if(!st.isFile()||st.size>65536||await fsp.realpath(file)!==file)throw Error("Invalid hybrid manifest");
    const m=JSON.parse(await fsp.readFile(file,"utf8"));
-   if(m.schema!==1||!Number.isSafeInteger(m.revision)||m.revision<1||!Array.isArray(m.tracks)||m.tracks.length>4)throw Error("Invalid hybrid project");
+   if(m.schema!==1||!Number.isSafeInteger(m.revision)||m.revision<1||!Array.isArray(m.tracks)||m.tracks.length>8)throw Error("Invalid hybrid project");
    return {schema:1,revision:m.revision,tracks:m.tracks.map(cleanTrack)};
   }catch(e){if(e.code==="ENOENT")return {schema:1,revision:0,tracks:[]};throw e;}
  }
@@ -114,7 +114,7 @@ function createHybridStore(userData){
  async function load(owner,project){return readManifest(await dir(owner,project));}
  async function get(owner,project,id){return new Uint8Array(await fsp.readFile(await asset(await dir(owner,project),id)));}
  async function save(owner,project,revision,tracks){
-  if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(tracks)||tracks.length>4)throw Error("Invalid hybrid save");
+  if(!Number.isSafeInteger(revision)||revision<0||!Array.isArray(tracks)||tracks.length>8)throw Error("Invalid hybrid save");
   const clean=tracks.map(cleanTrack);if(new Set(clean.map(t=>t.id)).size!==clean.length)throw Error("Duplicate track ID");
   const k=key(owner,project),previous=queues.get(k)||Promise.resolve();
   const task=previous.catch(()=>{}).then(async()=>{
