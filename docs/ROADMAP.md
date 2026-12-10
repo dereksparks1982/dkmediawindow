@@ -1,3 +1,15 @@
+## Planned: Discover live video tiles (deferred by user, 10 December 2026)
+
+- Windows and Library Discover tiles share a single lightweight preview engine. For owned movies and TV episodes, play a short preview from the actual local media. For unowned titles, use an available official trailer through an authorised playback source; otherwise retain existing artwork.
+- Start muted, with a sound toggle; show title and year; aim for 20–30 second preview rotation. Prefer spoiler-minimising, nonblank scenes, without promising automatic spoiler detection.
+- Preserve all-eras Discover selection, existing hover pause and at least ten seconds of post-hover rotation protection, approved smoky-glass styling and static glass icon when live tiles are disabled.
+- Preserve current Discover navigation prompts. Preview playback never starts the full movie or changes viewing/resume history. Stop preview decoding when the tile is hidden, the screen is left, or playback requires resources. Keep the Surface's limited memory in mind.
+- Implementation deferred. No preview feature claimed complete.
+
+## Current priority: private ACE-Step integration (10 December 2026)
+
+The 18 GiB locally assembled ACE-Step candidate successfully generated and decoded an offline instrumental WAV; musical quality was rejected by the user. Source integration and private installer committed in c8838217da4f09d1292ee8fba2f5569e22bc49e7. Install from the existing candidate and genuine qualification evidence, enabling only verified generation modes/formats. Local application acceptance, custom and automatic vocal generation, musical quality and multi-engine integration remain open. Public standalone distribution remains separate. Reuse downloaded files and use local builds, not repeated hosted CI builds.
+
 ## 1.359.0: Native legacy game and tracker soundtracks
 
 Expanded external soundtrack decoding to 36 additional candidate extensions and 15 demuxers, with bundled FFmpeg/ffprobe inventory gating, existing duration limits and local-file protocol restrictions. Eleven legacy generated samples (ADX, ALP, APM, Argonaut ASF, RSO, SoX, Wave64, IRCAM, AST, SBC, FLV Nellymoser) plus synthetic ProTracker MOD and Sega VGM passed system FFmpeg 7.1.5 probe and stereo Opus conversion. Optional tracker, console music and Musepack support depends on installed demuxers; individual untested formats remain candidates. No new third-party dependency added, no bundled-runtime verification. Twelve newly assessed VLC inventory modules (9 partial, 3 research). No theme/layout changes.
