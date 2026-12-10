@@ -14,7 +14,7 @@ jobs:
   runtime:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 65
     steps:
       - name: Retrieve verified upstream source and wheel
         uses: actions/download-artifact@v4
@@ -75,17 +75,50 @@ jobs:
           cd "$RUNNER_TEMP/ace-review"
           export HF_HOME="$RUNNER_TEMP/ace-hf-cache" HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_XET=1
           source/.venv/bin/python dk/acquire-models.py source dk/model-lock.json evidence/model-inventory.json
-      - name: Qualify actual local song generation without external networking
+      - name: Preserve verified dependency and model acquisition evidence before inference
+        uses: actions/upload-artifact@v4
+        with:
+          name: dk-ace-step-acquisition-evidence
+          path: ${{ runner.temp }}/ace-review/evidence
+          retention-days: 7
+          if-no-files-found: error
+      - name: Verify isolated API startup and bounded direct instrumental generation
+        id: instrumental
+        timeout-minutes: 14
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/ace-review"
-          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5" --generate' _ "$(id -un)" "$PWD/source/.venv/bin/python" "$PWD/dk/qualify-runtime.py" "$PWD/source" "$PWD/evidence/offline-runtime.json"
-      - name: Preserve build and qualification evidence (not redistribute weights)
+          free -h
+          df -h "$PWD"
+          # Independent root-owned timeout and PID namespace. Killing namespace
+          # PID 1 terminates all inference descendants, including native workers.
+          sudo timeout --signal=TERM --kill-after=10s 12m unshare --fork --pid --kill-child=SIGKILL --mount-proc --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5" --mode instrumental --seconds 480 --threads 4' _ "$(id -un)" "$PWD/source/.venv/bin/python" "$PWD/dk/qualify-runtime.py" "$PWD/source" "$PWD/evidence/instrumental.json"
+      - name: Preserve instrumental diagnostics independently
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dk-ace-step-runtime-evidence
-          path: ${{ runner.temp }}/ace-review/evidence
+          name: dk-ace-step-instrumental-evidence
+          path: |
+            ${{ runner.temp }}/ace-review/evidence/instrumental.*
+            ${{ runner.temp }}/ace-review/evidence/generated-instrumental.wav
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Qualify automatic songwriting only after direct synthesis passes
+        if: steps.instrumental.outcome == 'success'
+        timeout-minutes: 19
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ace-review"
+          sudo timeout --signal=TERM --kill-after=10s 17m unshare --fork --pid --kill-child=SIGKILL --mount-proc --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- "$2" "$3" "$4" "$5" --mode automatic --seconds 780 --threads 4' _ "$(id -un)" "$PWD/source/.venv/bin/python" "$PWD/dk/qualify-runtime.py" "$PWD/source" "$PWD/evidence/automatic.json"
+      - name: Preserve automatic songwriting diagnostics independently
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dk-ace-step-automatic-evidence
+          path: |
+            ${{ runner.temp }}/ace-review/evidence/automatic.*
+            ${{ runner.temp }}/ace-review/evidence/generated-automatic.wav
           retention-days: 7
           if-no-files-found: warn

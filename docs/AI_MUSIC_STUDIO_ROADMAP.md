@@ -85,3 +85,6 @@ Update this roadmap when a milestone changes. A passing syntax check, downloaded
 
 ### 2026-12-10 reference and implementation checkpoint
 Owner quality reference: https://www.youtube.com/watch?v=drjltnetKtQ (audio/title not accessible during review; no track-specific musical analysis claimed). Aim for comparable release-quality original productions, not a copy of a particular singer or recording. Runtime review 48533440082 ended unsuccessfully after model acquisition; failure logs unavailable. Internal Unix-socket/network-namespace launcher and integrated payload verification path implemented in source; actual packaged inference, relocation, licensing and installed UI remain pending. No new hosted workflow started.
+
+### Inference recovery checkpoint
+Previous job exceeded its intended internal timeout, with no retained log. Corrected qualification harness: direct instrumental isolation before automatic songwriting, CPU thread bounds, actual-duration reporting, atomic phase records, process-group cleanup, namespace watchdog and independently uploaded diagnostics. One necessary recovery workflow triggered by its own workflow edit; do not start further retries until its evidence is examined. Exact original failure remains unconfirmed.
