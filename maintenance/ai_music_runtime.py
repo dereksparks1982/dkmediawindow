@@ -89,7 +89,10 @@ def verify(root, ready=True):
         return identity
     qualification = read(root, "qualification.json")
     rights = read(root, "redistribution.json")
-    if qualification.get("inventorySha256") != identity or qualification.get("transport") != TRANSPORT or qualification.get("networkIsolated") is not True or qualification.get("relocationVerified") is not True:
+    if (qualification.get("inventorySha256") != identity or qualification.get("transport") != TRANSPORT
+            or qualification.get("networkIsolated") is not True or qualification.get("relocationVerified") is not True
+            or qualification.get("releaseQualification") is not True or qualification.get("decoder") != "DK bundled FFmpeg"
+            or qualification.get("failures")):
         raise RuntimeError("Integrated offline runtime qualification missing")
     tests = qualification.get("tests", {})
     for mode in ("automatic", "custom", "instrumental"):
