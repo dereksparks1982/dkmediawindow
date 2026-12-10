@@ -21,6 +21,6 @@ exec "$root/bin/bwrap" --unshare-net --unshare-pid --unshare-ipc --die-with-pare
  --setenv PYTHONDONTWRITEBYTECODE 1 --setenv LD_LIBRARY_PATH "$root/python/lib:$root/lib" \
  --setenv HF_HUB_OFFLINE 1 --setenv TRANSFORMERS_OFFLINE 1 --setenv HF_DATASETS_OFFLINE 1 \
  --setenv HF_HUB_DISABLE_TELEMETRY 1 --setenv ACESTEP_NO_INIT true \
- --setenv ACESTEP_INIT_LLM true --setenv ACESTEP_LM_BACKEND pt \
+ --setenv ACESTEP_INIT_LLM "${ACESTEP_INIT_LLM:-true}" --setenv ACESTEP_LM_BACKEND pt \
  --setenv ACESTEP_DEVICE cpu --setenv ACESTEP_QUEUE_WORKERS 1 \
  "$root/python/bin/python3" "$root/serve-offline.py"

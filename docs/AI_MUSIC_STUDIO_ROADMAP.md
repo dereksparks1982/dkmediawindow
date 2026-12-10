@@ -88,3 +88,6 @@ Owner quality reference: https://www.youtube.com/watch?v=drjltnetKtQ (audio/titl
 
 ### Inference recovery checkpoint
 Previous job exceeded its intended internal timeout, with no retained log. Corrected qualification harness: direct instrumental isolation before automatic songwriting, CPU thread bounds, actual-duration reporting, atomic phase records, process-group cleanup, namespace watchdog and independently uploaded diagnostics. One necessary recovery workflow triggered by its own workflow edit; do not start further retries until its evidence is examined. Exact original failure remains unconfirmed.
+
+### First successful synthesis checkpoint
+Recovery run 48546098987 completed direct offline instrumental synthesis and retained evidence artifact 16405589450. Automatic mode remains in progress. Integrated assembly and relocated three-mode qualification scripts added; no complete payload, rights approval or installed test yet. Direct instrumental/custom path avoids unnecessary language-model work; automatic target duration remains advisory.

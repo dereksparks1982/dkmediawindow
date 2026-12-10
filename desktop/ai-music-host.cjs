@@ -95,12 +95,13 @@ function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
    // Fixed trusted launcher contract: a relocatable, packaged, offline
    // network-isolating entrypoint, with output rooted at ACESTEP_TMPDIR.
    const env={PATH:path.join(r.root,"bin"),HOME:j.dir,TMPDIR:j.dir,LANG:"C.UTF-8",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_HUB_DISABLE_TELEMETRY:"1",HF_DATASETS_OFFLINE:"1",PYTHONNOUSERSITE:"1",
-    DK_MUSIC_SOCKET:j.socket,DK_MUSIC_JOB:j.dir,ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
-    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:"true",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1",ACESTEP_QUEUE_WORKERS:"1",ACESTEP_DEVICE:"cpu",OMP_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2))),MKL_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2)))};
+    DK_MUSIC_SOCKET:j.socket,DK_MUSIC_JOB:j.dir,DK_MUSIC_HOST_NETNS:await fsp.readlink("/proc/self/ns/net"),ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
+    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:j.brief.mode==="automatic"?"true":"false",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1",ACESTEP_QUEUE_WORKERS:"1",ACESTEP_DEVICE:"cpu",OMP_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2))),MKL_NUM_THREADS:String(Math.max(1,Math.min(8,os.availableParallelism?.()||2)))};
+   assertActive(j);
    const log=await fsp.open(path.join(j.dir,"engine.log"),"wx",0o600);
-   try{j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:["ignore",log.fd,log.fd],shell:false});}finally{await log.close();}
+   try{assertActive(j);j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:["ignore",log.fd,log.fd],shell:false});
    j.child.once("error",()=>{j.launchFailed=true;});
-   j.child.once("exit",()=>{j.exited=true;if(j.socketDir)void fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});});
+   j.child.once("exit",()=>{j.exited=true;if(j.socketDir)void fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});});}finally{await log.close();}
    const deadline=Date.now()+180000;
    while(true){
     assertActive(j);if(j.launchFailed||j.exited)throw Error("Bundled music engine could not start");

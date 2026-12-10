@@ -12,7 +12,12 @@ def main():
         raise RuntimeError("Private interpreter required")
     if not (source / "checkpoints").is_dir():
         raise RuntimeError("Bundled checkpoints missing")
-    # A namespace must actually differ from the host; require no external route.
+    # Confirm a distinct network namespace, not just a failed remote probe.
+    host_ns = os.environ.get("DK_MUSIC_HOST_NETNS", "")
+    local_ns = os.readlink("/proc/self/ns/net")
+    if not host_ns.startswith("net:[") or host_ns == local_ns:
+        raise RuntimeError("Private network namespace required")
+    # Require no external route as an additional check.
     with socket.socket() as probe:
         probe.settimeout(1)
         try:
@@ -33,6 +38,7 @@ def main():
     import uvicorn
     if not Path(acestep.api_server.__file__).resolve().is_relative_to(source):
         raise RuntimeError("Upstream import escaped bundled source")
+    print("DK offline network namespace verified", flush=True)
     uvicorn.run(acestep.api_server.app, uds=str(endpoint), workers=1, access_log=False)
 
 if __name__ == "__main__":
