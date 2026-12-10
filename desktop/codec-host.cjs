@@ -897,11 +897,26 @@ function nativeAudioContainer(ext,b){
   case ".ape":return ascii(0,"MAC ")?"ape":null;
   case ".wv":return ascii(0,"wvpk")?"wavpack":null;
   case ".au":case ".snd":return ascii(0,".snd")&&b.length>=24?"au":null;
+  // Bounded container headers only: the isolated VLC demuxer still decides
+  // whether each selected stream is actually playable.
+  case ".mka":return b.length>=4&&b.subarray(0,4).equals(Buffer.from("1a45dfa3","hex"))?"matroska-audio":null;
+  case ".caf":return b.length>=8&&ascii(0,"caff")&&b.readUInt16BE(4)===1?"caf":null;
+  case ".tta":return b.length>=22&&ascii(0,"TTA1")?"tta":null;
+  case ".tak":return b.length>=8&&ascii(0,"tBaK")?"tak":null;
+  case ".voc":return b.length>=26&&b.subarray(0,20).equals(Buffer.from("Creative Voice File\x1a","ascii"))&&b.readUInt16LE(20)>=26?"voc":null;
+  case ".amr":return b.length>=6&&b.subarray(0,6).equals(Buffer.from("#!AMR\n"))?"amr-nb":null;
+  case ".awb":return b.length>=9&&b.subarray(0,9).equals(Buffer.from("#!AMR-WB\n"))?"amr-wb":null;
+  case ".ac3":case ".eac3":case ".ec3":{
+   if(b.length<7||b[0]!==0x0b||b[1]!==0x77)return null;
+   const bsid=b[5]>>3;
+   if(ext===".ac3")return bsid<=10&&(b[4]>>6)!==3&&(b[4]&63)<=37?"ac3":null;
+   return bsid>=11&&bsid<=16&&(b[2]>>6)!==3&&((((b[2]&7)<<8)|b[3])+1)*2>=7?"eac3":null;
+  }
   default:return null;
  }
 }
 function openDirectAudio(file){
- if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd)$/i.test(file))throw Error("Select a supported local audio file");
+ if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3)$/i.test(file))throw Error("Select a supported local audio file");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");

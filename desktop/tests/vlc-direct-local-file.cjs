@@ -5,6 +5,7 @@ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
 const h=read("desktop/codec-host.cjs"),pre=read("desktop/codec-preload.cjs"),worker=read("docs/continuous-disc-vlc.py");
 new vm.Script(h);new vm.Script(pre);
 const open=new Function("fs","Buffer",h.slice(h.indexOf("function nativeContainer("),h.indexOf("async function continuousFileStart("))+"return openDirectVideo")(fs,Buffer);
+const openAudio=new Function("fs","Buffer",h.slice(h.indexOf("function nativeAudioContainer("),h.indexOf("async function continuousFileStart("))+"return openDirectAudio")(fs,Buffer);
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),"dk-direct-mkv-"));
 try{
  const good=path.join(temp,"good.mkv"),bad=path.join(temp,"bad.mkv"),link=path.join(temp,"link.mkv"),wrong=path.join(temp,"wrong.txt");
@@ -33,6 +34,27 @@ try{
   const result=open(file);try{assert.equal(result.container,kind);}finally{fs.closeSync(result.fd);}
   fs.writeFileSync(file,"#EXTM3U\nhttps://example.invalid/stream");assert.throws(()=>open(file));
  }
+ const voc=Buffer.alloc(26);voc.write("Creative Voice File\x1a","ascii");voc.writeUInt16LE(26,20);
+ const audioFormats=[
+  ["sample.mka",Buffer.from("1a45dfa3","hex"),"matroska-audio"],
+  ["sample.caf",Buffer.from("6361666600010000","hex"),"caf"],
+  ["sample.tta",Buffer.concat([Buffer.from("TTA1"),Buffer.alloc(18)]),"tta"],
+  ["sample.tak",Buffer.from("7442614b00000000","hex"),"tak"],
+  ["sample.voc",voc,"voc"],
+  ["sample.amr",Buffer.from("#!AMR\n"),"amr-nb"],
+  ["sample.awb",Buffer.from("#!AMR-WB\n"),"amr-wb"],
+  ["sample.ac3",Buffer.from("0b770000004000","hex"),"ac3"],
+  ["sample.eac3",Buffer.from("0b77000f008000","hex"),"eac3"],
+  ["sample.ec3",Buffer.from("0b77000f008000","hex"),"eac3"]
+ ];
+ for(const [name,data,kind] of audioFormats){
+  const file=path.join(temp,name);fs.writeFileSync(file,data);
+  const result=openAudio(file);try{assert.equal(result.container,kind);}finally{fs.closeSync(result.fd);}
+  fs.writeFileSync(file,"#EXTM3U\nhttps://example.invalid/stream");assert.throws(()=>openAudio(file));
+  fs.writeFileSync(file,data.subarray(0,3));assert.throws(()=>openAudio(file));
+ }
+ const wrongAc3=path.join(temp,"wrong.ac3");fs.writeFileSync(wrongAc3,Buffer.from("0b77000f008000","hex"));assert.throws(()=>openAudio(wrongAc3));
+ const wrongAmr=path.join(temp,"wrong.amr");fs.writeFileSync(wrongAmr,Buffer.from("#!AMR-WB\n"));assert.throws(()=>openAudio(wrongAmr));
  const mismatch=path.join(temp,"wrong.mp4");fs.writeFileSync(mismatch,Buffer.from("1a45dfa3","hex"));assert.throws(()=>open(mismatch));
  assert(h.includes("continuous-file-start"));
  assert(pre.includes('ipcRenderer.invoke("dk-codec:continuous-file-start",value,rect)'));
