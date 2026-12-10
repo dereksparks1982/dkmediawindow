@@ -5655,7 +5655,7 @@ function setupCinema(){
   server.replaceChildren(lamp,label);server.setAttribute("aria-haspopup","dialog");server.setAttribute("aria-label",say("Server Settings","Настройки сервера"));bottom.append(server);
   if(jfLast)paintJellyfinState(jfLast);
  }
- window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:openLiveTileMedia});
+ window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:openLiveTileMedia,openLibrary:()=>navigateCinema("home")});
  tabs.hidden=true;
  // No application-wide footer; the workspace uses the full height.
  for(const id of ["addLibraryFolder","scanLibrary","libraryEmptyTrash","libraryRefreshMetadata"])$(id)?.classList.add("dk-management-only");
@@ -5921,7 +5921,7 @@ function syncCinema(){
  const n=cinema,recordings=n.main.classList.contains("dk-dvr-active"),live=n.main.classList.contains("dk-live-active")||recordings,home=homePage==="home",watch=homePage==="watch",collections=homePage==="collections",studioOpen=Boolean($("dkStudio")?.open);
  const start=homePage==="start"&&!live&&!studioOpen;
  n.main.classList.toggle("dk-start-active",start);n.shell.classList.toggle("dk-start-shell",start);
- if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio():$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
+ if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio():id==="dkNavLibrary"?navigateCinema("home"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  n.shell.classList.toggle("dk-cinema-home",home&&!live&&!studioOpen);n.shell.classList.toggle("dk-cinema-watch",watch&&!live&&!studioOpen);
  n.syncViewSwitches();

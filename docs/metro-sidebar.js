@@ -92,7 +92,7 @@ function sidebarResizePlan(tiles,initial,id,w,h,cols){
 function sidebarDropCell(rect,point,grid,zoom,step,rowStep,grab){
  return {x:Math.round((point.x-grid.left-grab.x)/zoom/step),y:Math.round((point.y-grid.top-grab.y)/zoom/rowStep),w:rect.w,h:rect.h};
 }
-function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
+function attach({shell,side,nav,bottom,pack,getMedia,openMedia,openLibrary}){
  if(!shell||!side||!nav||!bottom||typeof pack!=="function"||side.dataset.sidebarInstalled)return;
  side.dataset.sidebarInstalled="true";
  const root=document.documentElement,wrap=document.createElement("div");wrap.className="dk-sidebar-grid";nav.before(wrap);wrap.append(nav,bottom);
@@ -160,7 +160,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   action(layout.liveTiles===false?"Turn On Live Tiles":"Turn Off Live Tiles",()=>{change(()=>{layout.liveTiles=layout.liveTiles===false;});generation++;if(layout.liveTiles===false){stopPreview();for(const id of [...faces.keys()])clearFace(id);}due.clear();for(const id of liveIDs)syncArrows(id);liveTick();});
   if(t){
    const selection=window.DKTileMediaMenu?.(t.id,faces.get(t.id)?.item?.selection,action,()=>{syncFavorite(t.id);due.set(t.id,Date.now());void refreshFace(t.id,true,0);})||faces.get(t.id)?.item?.selection;
-   if(t.id==="dkNavLibrary"){if(!selection?.local)action("Go to Library",()=>b.click());if(selection)action("Open displayed title",()=>openMedia(selection,t.id));}
+   if(t.id==="dkNavLibrary"){if(!selection?.local)action("Go to Library",()=>openLibrary());if(selection)action("Open displayed title",()=>openMedia(selection,t.id));}
    if(liveIDs.has(t.id))action(t.live===false?"Enable live tile":"Disable live tile",()=>{change(()=>{t.live=t.live===false;});if(t.live===false){if(t.id==="libraryLiveTV")stopPreview();clearFace(t.id);}else due.set(t.id,0);});
    action("Tile colour…",()=>{const c=window.DKAppearance?.theme()==="purple"?"#7935b8":getComputedStyle(b).getPropertyValue("--metro-role").trim();window.DKColourPicker.open({title:b.querySelector(".dk-cinema-nav-label")?.textContent||"Sidebar tile",fixedWhiteInk:true,current:t.color,fallback:c,apply:colour=>{if(tile(t.id)!==t)return;change(()=>{t.color=colour||null;});}});});
    if(!layout.locked&&!t.locked){
@@ -255,10 +255,10 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   if(!edgeFrame){edgeLast=0;edgeRemainder=0;edgeFrame=requestAnimationFrame(edgeTick);}
  }
  const editor=createTileEditor({
-  get:()=>drag,set:d=>{drag=d;},snapshot,suppress:until=>{suppress=until;},host:()=>document.body,draggingClass:"dk-sidebar-dragging",floatingClass:"dk-sidebar-floating",strip:"video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite",
+  get:()=>drag,set:d=>{drag=d;},snapshot,suppress:until=>{suppress=until;},host:()=>document.body,draggingClass:"dk-sidebar-dragging",floatingClass:"dk-sidebar-floating",strip:"video,.dk-sidebar-tile-grip,.dk-sidebar-live-arrows,.dk-sidebar-live-favorite,.dk-sidebar-library-actions",
   begin:(e,id,b)=>{
    const resize=!!e.target.closest(".dk-sidebar-tile-grip");
-   if(!active()||layout.locked||wd||!resize&&e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,[data-dk-show-link]"))return null;
+   if(!active()||layout.locked||wd||!resize&&e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite,.dk-sidebar-library-actions,[data-dk-show-link]"))return null;
    const t=tile(id),p=rects.get(id);if(!p||!t||t.locked)return null;
    const bounds=b.getBoundingClientRect(),zoom=side.getBoundingClientRect().width/(side.offsetWidth||1)||1;
    return {b,t,p:{...p},scroll:side.scrollTop,resize,old:{...t},priority:layout.priority,initial:new Map(rects),zoom,step,rowStep,cols,grab:{x:e.clientX-bounds.left,y:e.clientY-bounds.top}};
@@ -317,7 +317,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  // Capture before the existing navigation callbacks, even on a cancelled drag.
  side.addEventListener("click",e=>{
   const titleTile=e.target.closest("button");if(e.target.closest("[data-dk-show-link]")){if(window.DKLiveTileUsesInformationCard?.(titleTile?.id)&&liveActive()&&isLive(titleTile.id)&&faces.get(titleTile.id)?.item?.selection){e.preventDefault();e.stopImmediatePropagation();if(Date.now()>=suppress)openMedia(faces.get(titleTile.id).item.selection,titleTile.id);return;}window.DKHandleLiveShowClick?.(e,faces.get(titleTile?.id)?.item?.selection);return;}
-  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden])"))return;
+  if(e.target.closest(".dk-sidebar-live-favorite:not([hidden]),.dk-sidebar-library-actions"))return;
   if(Date.now()<suppress||e.target.closest(".dk-sidebar-tile-grip")){e.preventDefault();e.stopImmediatePropagation();return;}
   if(!e.isTrusted||!liveActive()||e.target.closest(".dk-sidebar-live-arrows,.dk-sidebar-live-favorite"))return;
   const b=e.target.closest("button"),id=b?.id;if(!isLive(id)||id==="showPlayer")return;
@@ -358,7 +358,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  const delay=id=>engine.interval(id);
  function clearFace(id){
   const b=byId.get(id),old=faces.get(id);if(old?.url)URL.revokeObjectURL(old.url);
-  void window.DKMetroMediaPreview?.clear(b);old?.node?.remove();old?.caption?.remove();faces.delete(id);syncFavorite(id);b?.classList.remove("dk-sidebar-live-face","dk-sidebar-live-radio");
+  void window.DKMetroMediaPreview?.clear(b);old?.node?.remove();old?.caption?.remove();faces.delete(id);syncArrows(id);syncFavorite(id);b?.classList.remove("dk-sidebar-live-face","dk-sidebar-live-radio");
   if(b){const label=b.querySelector(".dk-cinema-nav-label")?.textContent||id;b.title=label;b.setAttribute("aria-label",label);}
  }
  function setFace(id,item){
@@ -373,6 +373,7 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
   const a=arrows.get(id);if(!a)return;const h=histories.get(id),available=id==="libraryLiveTV"?previewIndex>0:id==="resume"?!!window.DKContinueTileHasPrevious?.(faces.get(id)?.item?.key):id==="next"?!!window.DKNextTileHasPrevious?.(faces.get(id)?.item?.key):!!h&&h.index>0;
   a.prev.setAttribute("aria-disabled",String(!available));a.next.setAttribute("aria-disabled",String(id==="libraryLiveTV"?previewPending:pending.has(id)));
   a.wrap.hidden=!isLive(id);
+  if(a.actions)a.actions.hidden=!isLive(id)||!faces.get(id)?.item?.selection;
  }
  async function refreshFace(id,force=false,direction=1){
   if(window.DKLibraryPlaybackPriority)return;
@@ -415,7 +416,17 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia}){
  }
  for(const id of liveIDs){const b=byId.get(id);if(!b)continue;const star=document.createElement("span");star.className="dk-sidebar-live-favorite";star.hidden=true;star.setAttribute("aria-hidden","true");star.addEventListener("pointerdown",e=>e.stopPropagation());star.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();window.DKExperimental?.toggleTileFavorite(faces.get(id)?.item?.selection,id,window.DKCollections);syncFavorite(id);});b.append(star);stars.set(id,star);b.setAttribute("aria-keyshortcuts","F E");b.addEventListener("keydown",e=>{const row=faces.get(id)?.item?.selection?.local;if(e.key.toLowerCase()==="e"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&row?.kind==="tv"&&window.DKCollections){e.preventDefault();e.stopPropagation();window.DKCollections.toggle(row,"episode");syncFavorite(id);}});b.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="f"&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&window.DKExperimental?.favoriteLabel(faces.get(id)?.item?.selection,id,window.DKCollections)){e.preventDefault();e.stopPropagation();window.DKExperimental.toggleTileFavorite(faces.get(id)?.item?.selection,id,window.DKCollections);syncFavorite(id);}});if(id==="showPlayer")continue;const wrap=document.createElement("span");wrap.className="dk-sidebar-live-arrows";const pair={wrap};
   for(const [dir,name,glyph] of [[-1,"prev","‹"],[1,"next","›"]]){const arrow=document.createElement("span");arrow.className="dk-sidebar-live-arrow dk-sidebar-live-"+name;arrow.textContent=glyph;arrow.title=dir<0?"Previous live title":"Next live title";arrow.setAttribute("aria-hidden","true");arrow.addEventListener("pointerdown",e=>e.stopPropagation());arrow.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(arrow.getAttribute("aria-disabled")!=="true")stepLiveFace(id,dir);});wrap.append(arrow);pair[name]=arrow;}
-  b.append(wrap);arrows.set(id,pair);syncArrows(id);
+  b.append(wrap);arrows.set(id,pair);
+  if(id==="dkNavLibrary"){
+   const actions=document.createElement("span");actions.className="dk-sidebar-library-actions";actions.hidden=true;
+   for(const [label,description,displayed] of [["Library","Open the Library (L)",false],["View","Open the displayed title",true]]){
+    const control=document.createElement("span");control.className="dk-sidebar-library-action";control.textContent=label;control.title=description;control.setAttribute("aria-hidden","true");
+    control.addEventListener("pointerdown",e=>e.stopPropagation());control.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(Date.now()<suppress)return;if(!displayed){openLibrary();return;}const selection=faces.get(id)?.item?.selection;if(selection)openMedia(selection,id);});actions.append(control);
+   }
+   b.append(actions);pair.actions=actions;b.setAttribute("aria-keyshortcuts","F E L");
+   b.addEventListener("keydown",e=>{if(e.key.toLowerCase()==="l"&&!e.ctrlKey&&!e.altKey&&!e.metaKey){e.preventDefault();e.stopPropagation();openLibrary();}});
+  }
+  syncArrows(id);
   b.addEventListener("pointerdown",e=>{b.dataset.dkTilePointer=e.pointerType;},true);
   const reveal=e=>{if(!liveActive()||wrap.hidden||!(e.pointerType==="mouse"||e.pointerType==="pen"))return;const hit=document.elementFromPoint(e.clientX,e.clientY);if(hit&&b.contains(hit))showSidebarControls(b);else b.classList.remove("dk-tile-controls-visible");};
   b.addEventListener("pointerenter",reveal);b.addEventListener("pointermove",reveal);b.addEventListener("pointerleave",e=>{if(e.pointerType!=="touch")b.classList.remove("dk-tile-controls-visible");});b.addEventListener("pointercancel",()=>b.classList.remove("dk-tile-controls-visible"));

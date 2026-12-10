@@ -147,3 +147,11 @@ button.dk-sidebar-floating.dk-sidebar-neon-ready>.dk-sidebar-metro-glyph{display
 #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-dragging{transition:none!important;animation:none!important}
 #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button>.dk-sidebar-tile-grip{width:24px;height:24px;z-index:12;pointer-events:auto}
 #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-dragging:has(.dk-sidebar-tile-grip:hover){cursor:nwse-resize}
+
+/* Match the Library / View controls on the Windows tile. */
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-library-actions{position:absolute;top:5px;right:5px;max-width:calc(100% - 12px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;z-index:9;opacity:0;pointer-events:none;visibility:hidden}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-library-actions[hidden]{display:none!important}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-library-action{display:grid;place-items:center;box-sizing:border-box;min-height:34px;padding:3px 9px;color:#fff;background:#151515c9;border:1px solid #ffffff40;font-size:13px;line-height:1.1;cursor:pointer;touch-action:manipulation}
+#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-library-action:hover{background:#353535e8;border-color:#fff}
+#dkCinemaSidebar.dk-sidebar-tiles-active #dkNavLibrary:is(.dk-tile-controls-visible,:focus-visible):not(.dk-sidebar-dragging) .dk-sidebar-library-actions:not([hidden]){visibility:visible;opacity:1;pointer-events:auto}
+@media(any-pointer:coarse){#dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-library-action{min-height:44px}}
