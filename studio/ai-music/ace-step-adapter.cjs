@@ -4,13 +4,13 @@
 const {validate}=require("../../docs/studio-tools/ai-music.js");
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function taskRequest(raw){
- const d=validate(raw),body={task_type:"text2music",batch_size:1,audio_format:d.format,thinking:true,audio_duration:d.duration};
+ const d=validate(raw),body={task_type:"text2music",batch_size:1,audio_format:d.format,thinking:true,lm_backend:"pt",audio_duration:d.duration};
  if(d.mode==="automatic"){body.sample_mode=true;body.sample_query=d.description;}
  else{body.prompt=d.description;body.lyrics=d.mode==="instrumental"?"[Instrumental]":d.lyrics;}
  if(d.language&&d.mode!=="instrumental")body.vocal_language=d.language;
  if(d.bpm!==null)body.bpm=d.bpm;
  if(d.key)body.key_scale=d.key;
- if(d.seed!==null)body.seed=d.seed;
+ if(d.seed!==null){body.seed=d.seed;body.use_random_seed=false;}
  return body;
 }
 function unwrap(message){

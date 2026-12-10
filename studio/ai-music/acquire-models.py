@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from safetensors import safe_open
 
 def sha256(path):
@@ -26,6 +26,7 @@ def main():
     dest.mkdir(exist_ok=False)
     api=HfApi()
     inventory={}
+    licence_evidence=[]
     for item in lock["repositories"]:
         revision=item["revision"]
         if not re.fullmatch("[0-9a-f]{40}",revision):
@@ -34,8 +35,25 @@ def main():
         if info.sha!=revision or info.gated or info.private:
             raise RuntimeError("Model identity or access differs")
         card=info.card_data
-        if not card or str(card.get("license","")).lower()!=item["licence"]:
-            raise RuntimeError("Model licence differs from reviewed metadata")
+        declared=str(card.get("license") or "").strip().lower() if card is not None else ""
+        if declared and declared!=item["licence"]:
+            raise RuntimeError("Model licence differs from reviewed metadata: "+declared)
+        # The reviewed historical model card has no YAML licence field.
+        # Accept its exact explicit declaration only for this pinned revision.
+        # Never treat missing metadata by itself as permission.
+        evidence={"repo":item["repo"],"revision":revision,"metadataLicence":declared or None}
+        if not declared:
+            legacy=item.get("licenceEvidence",{})
+            if legacy.get("path")!="README.md" or legacy.get("line")!="- **License:** [MIT]" or item["licence"]!="mit":
+                raise RuntimeError("Model licence metadata absent and no reviewed historical declaration")
+            card_path=Path(hf_hub_download(item["repo"],"README.md",revision=revision))
+            if legacy["line"] not in card_path.read_text(encoding="utf-8").splitlines():
+                raise RuntimeError("Reviewed licence declaration missing from pinned model card")
+            evidence.update(source="pinned-card-body",declaration=legacy["line"],sha256=sha256(card_path))
+        else:
+            evidence.update(source="model-card-metadata")
+        licence_evidence.append(evidence)
+        print("Verified licence declaration:",evidence["source"],item["repo"],flush=True)
         expected={}
         for file in info.siblings:
             rel=PurePosixPath(file.rfilename)
@@ -52,6 +70,8 @@ def main():
             digest=sha256(path)
             if entry.lfs and digest!=entry.lfs.sha256:
                 raise RuntimeError("Model LFS SHA-256 mismatch: "+rel)
+            if not entry.lfs and not entry.blob_id:
+                raise RuntimeError("Missing immutable remote file identity: "+rel)
             if not entry.lfs and entry.blob_id:
                 h=hashlib.sha1()
                 h.update(("blob %d\0"%entry.size).encode())
@@ -75,7 +95,7 @@ def main():
             raise RuntimeError("Unexpected symlink in checkpoint tree")
         if path.is_file() and ".cache" not in path.relative_to(dest).parts and str(path.relative_to(dest)) not in inventory:
             raise RuntimeError("Uninventoried model file: "+str(path))
-    report={"sourceCommit":lock["sourceCommit"],"profile":lock["profile"],"repositories":lock["repositories"],"files":inventory,"bytes":sum(x["bytes"] for x in inventory.values()),"modelAcquisitionVerified":True,"redistributionApproved":False,"runtimeReady":False}
+    report={"licenceEvidence":licence_evidence,"sourceCommit":lock["sourceCommit"],"profile":lock["profile"],"repositories":lock["repositories"],"files":inventory,"bytes":sum(x["bytes"] for x in inventory.values()),"modelAcquisitionVerified":True,"redistributionApproved":False,"runtimeReady":False}
     a.report.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     print("Verified model files:",len(inventory),"bytes:",report["bytes"],flush=True)
 if __name__=="__main__":

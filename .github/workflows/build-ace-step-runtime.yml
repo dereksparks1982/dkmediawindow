@@ -47,6 +47,12 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
           df -h "$RUNNER_TEMP"
           free -h
+      - name: Preflight exact historical model card before heavy dependency acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://huggingface.co/ACE-Music/Ace-Step1.5/raw/dac790fa41a3e38698bd21368db8993453d84f36/README.md" -o "$RUNNER_TEMP/ace-review/evidence/model-card.md"
+          grep -Fx -- '- **License:** [MIT]' "$RUNNER_TEMP/ace-review/evidence/model-card.md"
       - name: Assemble pinned Python inference dependency environment
         shell: bash
         run: |
