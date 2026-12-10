@@ -45,9 +45,9 @@ function targetPitch(hz,root,scale,strength){
  if(steps)for(let k=Math.floor(midi)-6;k<=Math.ceil(midi)+6;k++)if(steps.includes(((k-root)%12+12)%12)&&Math.abs(k-midi)<distance){distance=Math.abs(k-midi);best=k;}
  return 440*2**((midi+(best-midi)*strength-69)/12);
 }
-function correctVocal(samples,rate,root=0,scale="chromatic",strength=.75){
+function correctVocal(samples,rate,root=0,scale="chromatic",strength=.75,pitchMap=null){
  if(!(samples instanceof Float32Array)||!Number.isFinite(rate)||rate<8000||rate>96000||samples.length>rate*360||!Number.isFinite(strength)||strength<0||strength>1)throw Error("Unsupported vocal input");
- if(strength===0)return new Float32Array(samples);
+ if(strength===0&&!pitchMap)return new Float32Array(samples);
  const hop=Math.round(rate*.025),n=samples.length,frames=Math.ceil(n/hop),f0=new Float32Array(frames),out=new Float32Array(samples);
  for(let i=0;i<frames;i++)f0[i]=pitchAt(samples,rate,i*hop);
  const at=t=>f0[Math.max(0,Math.min(frames-1,Math.round(t/hop)))];
@@ -70,12 +70,42 @@ function correctVocal(samples,rate,root=0,scale="chromatic",strength=.75){
    while(j+1<marks.length&&Math.abs(marks[j+1]-t)<Math.abs(marks[j]-t))j++;
    const source=marks[j],hz=at(source)||at(start+hop/2),radius=Math.max(2,Math.round(rate/hz)),dest=Math.round(t);
    for(let k=-radius;k<=radius;k++){const ix=dest+k-start,src=source+k;if(ix<0||ix>=len||src<0||src>=n)continue;const w=.5+.5*Math.cos(Math.PI*k/radius);acc[ix]+=samples[src]*w;weight[ix]+=w;}
-   t+=rate/targetPitch(hz,root,scale,strength);
+   const target=pitchMap?pitchMap(hz):targetPitch(hz,root,scale,strength);t+=rate/Math.max(30,Math.min(1600,Number.isFinite(target)?target:hz));
   }
   const fade=Math.max(1,Math.round(rate*.02));
   for(let k=0;k<len;k++){const mix=Math.min(1,k/fade,(len-1-k)/fade);if(weight[k]>.02)out[start+k]=samples[start+k]*(1-mix)+acc[k]/weight[k]*mix;}
  }
  return out;
+}
+
+function harmonyTarget(hz,root,scale,interval,diatonic=false){
+ const midi=69+12*Math.log2(hz/440);
+ if(!diatonic||scale==="chromatic")return hz*Math.pow(2,interval/12);
+ const steps=scale==="minor"?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+ const scaleNote=i=>root+12*Math.floor(i/7)+steps[((i%7)+7)%7];
+ const approx=Math.floor((midi-root)/12)*7;
+ let degree=approx,best=Infinity;
+ for(let i=approx-7;i<=approx+13;i++){const d=Math.abs(midi-scaleNote(i));if(d<best){best=d;degree=i;}}
+ // Preserve slight expressive deviations from the nearest scale tone.
+ const target=scaleNote(degree+interval)+(midi-scaleNote(degree));
+ return 440*Math.pow(2,(target-69)/12);
+}
+function vocalLayer(samples,rate,kind,root,scale,interval,width){
+ if(!["interval","diatonic","double","choir"].includes(kind)||!Number.isInteger(interval)||Math.abs(interval)>12||!Number.isFinite(width)||width<0||width>1)throw Error("Invalid vocal layer settings");
+ const n=samples.length;
+ const specs=kind==="double"?[{shift:-.09,pan:-width,delay:.014,gain:.7},{shift:.09,pan:width,delay:.024,gain:.7}]:
+ kind==="choir"?[{degree:-2,pan:-width,delay:.012,gain:.55},{degree:2,pan:width,delay:.019,gain:.55},{shift:12,pan:0,delay:.027,gain:.35}]:
+ [{degree:kind==="diatonic"?interval:undefined,shift:kind==="interval"?interval:undefined,pan:0,delay:0,gain:1}];
+ const left=new Float32Array(n),right=new Float32Array(n);
+ for(const voice of specs){
+  const mapper=hz=>voice.degree!==undefined?harmonyTarget(hz,root,scale,voice.degree,true):hz*Math.pow(2,voice.shift/12);
+  const pcm=correctVocal(samples,rate,root,scale,1,mapper);
+  const offset=Math.round(rate*voice.delay),angle=(voice.pan+1)*Math.PI/4,l=voice.gain*Math.cos(angle),r=voice.gain*Math.sin(angle);
+  for(let i=offset;i<n;i++){left[i]+=pcm[i-offset]*l;right[i]+=pcm[i-offset]*r;}
+ }
+ let peak=0;for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
+ if(peak>.95){const gain=.95/peak;for(let i=0;i<n;i++){left[i]*=gain;right[i]*=gain;}}
+ return [left,right];
 }
 function encodeWav(channels,rate){
  const count=channels.length,n=channels[0].length;
@@ -196,7 +226,7 @@ function mountHybrid(container,bridge,project){
  const say=m=>{if(!disposed)status.textContent=m;};
  async function perform(fn){if(disposed||busy||!ready)return;busy=true;try{await fn();}catch(e){say(String(e?.message||e));}finally{busy=false;}}
  const call=(action,value,extra)=>bridge.studioHybridAction(project,scope,action,value,extra);
- const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit},fx:{...t.fx}});
+ const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit},fx:{...t.fx},derived:t.derived||null});
  function persist(){
   if(disposed||!ready)return Promise.reject(Error("Project unavailable"));
   const snapshot=tracks.map(metadata);
@@ -225,14 +255,14 @@ function mountHybrid(container,bridge,project){
  function stopPreview(){for(const s of preview){try{s.stop();}catch(_){}try{s.disconnect();}catch(_){}}preview=[];}
  function stopMic(){if(timer){clearTimeout(timer);timer=null;}if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}stopPreview();}
  function download(blob,name){const u=URL.createObjectURL(blob),a=node("a");a.href=u;a.download=name;panel.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
- async function add(blob,name,source){
+ async function add(blob,name,source,options={}){
   if(tracks.length>=LIMIT)throw Error("Four tracks per project in this build");
   if(blob.size>100*1024*1024)throw Error("Audio file exceeds 100 MB");
   const data=await context().decodeAudioData(await blob.arrayBuffer());
   if(disposed)return;
   if(data.duration>MAX||data.numberOfChannels>2)throw Error("Use mono or stereo audio no longer than six minutes");
   const id=await call("put",new Uint8Array(await blob.arrayBuffer()));if(disposed)return;
-  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},fx:defaultFx()});draw();await persist();
+  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},fx:defaultFx(),derived:options.derived||null});const added=tracks[tracks.length-1];if(options.derived){added.gain=.45;added.offset=options.offset;added.edit={...added.edit,...options.edit,solo:false};added.tune={...options.tune};}draw();await persist();
  }
  picker.onchange=()=>{const files=Array.from(picker.files||[]),kind=origin.value;picker.value="";void perform(async()=>{if(rec)throw Error("Stop recording first");for(const f of files)await add(f,f.name,kind);});};
  const record=button("Record microphone",async()=>{
@@ -329,6 +359,25 @@ function mountHybrid(container,bridge,project){
    root.onchange=scale.onchange=strength.onchange=setTune;
    button("Pitch correct vocal",async()=>{if(rec)throw Error("Stop recording first");say("Analysing monophonic vocal; original remains unchanged.");await new Promise(r=>setTimeout(r,20));if(disposed)return;const d=t.data,mono=new Float32Array(d.length);for(let c=0;c<d.numberOfChannels;c++){const a=d.getChannelData(c);for(let i=0;i<a.length;i++)mono[i]+=a[i]/d.numberOfChannels;}
     const s=Math.max(0,Math.min(100,Number(strength.value)||0))/100,pcm=correctVocal(mono,d.sampleRate,Number(root.value),scale.value,s),b=context().createBuffer(1,pcm.length,d.sampleRate);b.copyToChannel(pcm,0);const id=await call("put",new Uint8Array(encodeWav([pcm],d.sampleRate)));if(disposed)return;t.corrected=b;t.correctedId=id;t.tune={root:Number(root.value),scale:scale.value,strength:s*100};redrawTimeline();await persist();},controls);
+   const layers=node("details"),layerControls=node("div");layerControls.className="dk-studio-actions";
+   layers.append(node("summary","Vocal layers · harmony, doubling and choir"),layerControls);r.append(layers);
+   if(t.derived)layers.append(node("p","Derived vocal layer ("+t.derived.kind+"); the source recording is retained."));
+   const layerMode=field("Layer type",select([["interval","Fixed semitone harmony"],["diatonic","Key-aware harmony"],["double","Stereo double tracking"],["choir","Three-voice choir layer"]]),layerControls);
+   const interval=field("Interval",num(3,-12,12,1),layerControls);
+   const width=field("Stereo width (%)",num(80,0,100,5),layerControls);
+   const hint=node("p","Use an isolated monophonic vocal. Fixed intervals are semitones; key-aware intervals are scale steps (2 = a third). Choir uses two scale thirds and an octave. Select Major or Minor for key-aware layers.");hint.className="helper";layers.append(hint);
+   layerMode.onchange=()=>{interval.disabled=["double","choir"].includes(layerMode.value);width.disabled=["interval","diatonic"].includes(layerMode.value);if(layerMode.value==="diatonic")interval.value=2;};layerMode.onchange();
+   button("Create separate vocal layer",async()=>{
+    if(rec)throw Error("Stop recording first");if(tracks.length>=LIMIT)throw Error("Remove a track before creating a vocal layer");
+    const kind=layerMode.value,k=Number(root.value),sc=scale.value,step=Math.round(Math.max(-12,Math.min(12,Number(interval.value)||0))),w=Math.max(0,Math.min(100,Number(width.value)||0))/100;
+    if(["diatonic","choir"].includes(kind)&&sc==="chromatic")throw Error("Choose a Major or Minor key first");
+    const d=t.corrected||t.data,mono=new Float32Array(d.length);
+    for(let c=0;c<d.numberOfChannels;c++){const data=d.getChannelData(c);for(let i=0;i<data.length;i++)mono[i]+=data[i]/d.numberOfChannels;}
+    say("Rendering vocal layer locally; your original will not change.");await new Promise(r=>setTimeout(r,20));if(disposed)return;
+    const channels=vocalLayer(mono,d.sampleRate,kind,k,sc,step,w);
+    const name=t.name.replace(/\.[^.]+$/,"").slice(0,175)+" - "+kind+(["interval","diatonic"].includes(kind)?" "+(step>=0?"+":"")+step:"")+".wav";
+    await add(new Blob([encodeWav(channels,d.sampleRate)],{type:"audio/wav"}),name,t.source,{offset:t.offset,edit:{...t.edit,solo:false},tune:{...t.tune},derived:{parent:t.id,asset:t.correctedId||t.originalId,kind,interval:step,root:k,scale:sc,width:w}});
+   },layerControls);
    button("Use original",async()=>{t.corrected=null;t.correctedId=null;redrawTimeline();await persist();},controls);
    button("Export original",()=>download(t.original,t.name),controls);
    button("Export corrected WAV",()=>{if(!t.corrected)throw Error("Pitch correct this track first");download(new Blob([encodeWav([t.corrected.getChannelData(0)],t.corrected.sampleRate)],{type:"audio/wav"}),"corrected-"+t.name.replace(/\.[^.]+$/,"")+".wav");},controls);
@@ -418,6 +467,6 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
  return ()=>{disposed=true;clearInterval(timer);hybrid.dispose();};
 }
-const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav,clipPlan,envelope,audibleTracks,defaultFx,detectorBlock,detectorTargets,effectTail});
+const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav,clipPlan,envelope,audibleTracks,defaultFx,detectorBlock,detectorTargets,effectTail,harmonyTarget,vocalLayer});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DKAIMusic=api;
 })(typeof window!=="undefined"?window:globalThis);
