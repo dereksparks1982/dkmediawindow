@@ -36,3 +36,6 @@ Audio projects now expose generation, cancellation and saving through a restrict
 
 ## Persistent generated recordings
 Completed audio is copied to a private, per-profile/per-project archive before reporting success. A published recording directory contains the original recording and provenance; incomplete directories are ignored. The Studio panel lists up to 200 latest completed recordings, allows reading their lyrics and exporting any selected recording without overwriting files. The main process derives profile identity, not renderer input. This does not enable generation until a qualified engine is installed. Previous source and runtime qualification stages remain separate. No automatic deletion of prior recordings.
+
+## Owner-directed professional multi-engine programme
+The [AI Music Studio roadmap](../../docs/AI_MUSIC_STUDIO_ROADMAP.md) is the current requirements and milestone authority. Historical scaffold descriptions above remain records of earlier stages, not the current complete status. Finish actual offline generation and integrate the complete runtime inside DK Media Window before enabling generation. Additional engines are candidates, not installed components. No separate application or installer; no first-run downloads. Studio Home removal is pending.
