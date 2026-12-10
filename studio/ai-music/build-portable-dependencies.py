@@ -24,9 +24,13 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 def run(args, *, env=None, cwd=None, timeout=900):
-    return subprocess.run([str(a) for a in args], check=True, text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          env=env, cwd=cwd, timeout=timeout).stdout
+    try:
+        return subprocess.run([str(a) for a in args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              env=env, cwd=cwd, timeout=timeout).stdout
+    except subprocess.CalledProcessError as error:
+        print(error.stdout or "",flush=True)
+        raise
 
 def pyinfo(python):
     return json.loads(run([python, "-I", "-c",
@@ -194,9 +198,17 @@ def main():
                 return False
             approved_hooks.append({"path":hook.relative_to(py).as_posix(),"sha256":sha(hook),"distribution":"cuda-bindings==12.9.4"})
             return True
-        # Reject unknown executable hooks and external .pth paths.
-        for pth in py.rglob("*.pth"):
-            for line in pth.read_text(errors="strict").splitlines():
+        # Python site.addsitedir processes direct, non-hidden .pth files only.
+        # Nested package assets (including PyTorch binary .pth weights) are
+        # not startup hooks and must never be decoded as text.
+        for pth in sorted(p for site in sites for p in site.glob("*.pth")
+                          if not p.name.startswith(".") and p.is_file()):
+            print("Auditing startup path:",pth.relative_to(py),flush=True)
+            try:
+                lines = pth.read_text(encoding="utf-8",errors="strict").splitlines()
+            except UnicodeDecodeError as error:
+                raise RuntimeError("Invalid Python startup path file: "+str(pth)) from error
+            for line in lines:
                 line=line.strip()
                 if not line or line.startswith("#"):
                     continue
