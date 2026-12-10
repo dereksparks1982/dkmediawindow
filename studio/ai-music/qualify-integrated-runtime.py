@@ -202,13 +202,42 @@ def main():
             if verify(relocated,ready=False)!=identity:
                 raise RuntimeError("Relocation inventory mismatch")
             tests={}
-            for mode in dict.fromkeys(a.modes):
+            failures={}
+            modes=list(dict.fromkeys(a.modes))
+            def report_progress(verified=False):
+                passed={mode for mode,row in tests.items()
+                        if row.get("songGenerated") is True and row.get("decoded") is True}
+                complete=(verified and passed=={"instrumental","custom","automatic"}
+                          and not failures and not a.review_decoder)
+                report={"inventorySha256":identity,"transport":TRANSPORT,
+                        "networkIsolated":bool(tests) and all(row.get("networkIsolated") is True for row in tests.values()),
+                        "relocationVerified":verified,"tests":tests,"failures":failures,
+                        "requestedModes":modes,"passedModes":sorted(passed),
+                        "releaseQualification":complete,
+                        "decoder":"DK bundled FFmpeg" if not a.review_decoder else "maintainer review FFmpeg"}
+                atomic_json(evidence/"candidate-qualification.json",report)
+                if complete:
+                    atomic_json(evidence/"qualification.json",report)
+            report_progress()
+            for mode in modes:
                 print("Qualifying packaged mode:",mode,flush=True)
-                tests[mode]=check_song(relocated,mode,ffmpeg,lib,evidence,a.seconds)
+                try:
+                    tests[mode]=check_song(relocated,mode,ffmpeg,lib,evidence,a.seconds)
+                except Exception as error:
+                    failures[mode]=str(error)[:1000]
+                    record=evidence/(mode+".json")
+                    if record.is_file():
+                        tests[mode]=json.loads(record.read_text())
+                    else:
+                        tests[mode]={"mode":mode,"songGenerated":False,"decoded":False,
+                                     "phase":"failed","error":failures[mode]}
+                    print("Mode failed:",mode,failures[mode],flush=True)
+                report_progress()
             if verify(relocated,ready=False)!=identity:
                 raise RuntimeError("Runtime changed during inference")
-            complete=set(tests)=={"instrumental","custom","automatic"} and not a.review_decoder
-            atomic_json(evidence/("qualification.json" if complete else "candidate-qualification.json"),{"inventorySha256":identity,"transport":TRANSPORT,"networkIsolated":True,"relocationVerified":True,"tests":tests,"releaseQualification":complete,"decoder":"DK bundled FFmpeg" if not a.review_decoder else "maintainer review FFmpeg"})
+            report_progress(verified=True)
+            if failures:
+                raise RuntimeError("Packaged inference failed in: "+", ".join(failures))
         finally:
             relocated.rename(root)
     print("Packaged inference qualification evidence written. Redistribution review remains separate.",flush=True)
