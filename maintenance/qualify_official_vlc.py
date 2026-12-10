@@ -186,6 +186,14 @@ def assemble(artifact,root):
     (review/"candidate.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
     return env
 
+def require_stream_information(result, audio_only=False):
+    info=result.get("mediaInformation") or {}
+    tracks=info.get("tracks") or []
+    audio=any(t.get("type")=="audio" and t.get("channels",0) and t.get("sampleRate",0) and t.get("fourcc") for t in tracks)
+    video=any(t.get("type")=="video" and t.get("width")==160 and t.get("height")==90 and t.get("fourcc") for t in tracks)
+    if not audio or not audio_only and not video:
+        raise RuntimeError("Missing native stream information: "+str(info))
+
 def qualify(app,env):
     app=app.resolve(strict=True)
     root=app/"vlc-runtime"
@@ -209,6 +217,7 @@ def qualify(app,env):
                     or result.get("decodedVideo",0)<12 or result.get("decodedAudio",0)<1
                     or (mode.endswith("memory") and result.get("distinctMemoryFrames",0)<3)):
                     raise RuntimeError(f"{suffix} {mode}: {data}")
+                require_stream_information(result)
                 key=suffix+("-memory" if mode.endswith("memory") else "")
                 results[key]=result
                 print(key,json.dumps(result),flush=True)
@@ -219,6 +228,7 @@ def qualify(app,env):
             result=data.get("result") or {}
             if not data.get("ok") or not result.get("version","").startswith("3.0.24") or result.get("input")!="inherited-file-descriptor" or result.get("audioOnly") is not True or result.get("decodedAudio",0)<1 or result.get("decodedVideo")!=0:
                 raise RuntimeError(f"{suffix} audio-only: {data}")
+            require_stream_information(result,True)
             results[suffix+"-audio"]=result
             print(suffix+"-audio",json.dumps(result),flush=True)
     (root/"review/worker-decode.json").write_text(json.dumps(results,indent=2)+"\n")

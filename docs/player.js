@@ -5252,12 +5252,12 @@
     for(const [input,action] of [[discTitle,"title"],[discChapter,"chapter"]])input.onchange=()=>{if(input.value!==""&&input.validity.valid)void discRequest(action,Number(input.value));};
     const discInfoPanel=document.createElement("details"),discInfoHeading=document.createElement("summary"),discInfoRefresh=document.createElement("button"),discInfoNote=document.createElement("small");
     const discNamedTitle=document.createElement("select"),discNamedChapter=document.createElement("select"),discStatsPanel=document.createElement("details"),discStatsHeading=document.createElement("summary"),discStatsRefresh=document.createElement("button"),discStatsList=document.createElement("dl"),discStatsNote=document.createElement("small");
-    discInfoHeading.textContent="Disc titles and chapters";discStatsHeading.textContent="Native playback statistics";
-    for(const [button,label,action] of [[discInfoRefresh,"Load / refresh descriptions","disc-descriptions"],[discStatsRefresh,"Read native statistics","disc-statistics"]]){button.type="button";button.className="btn ghost";button.textContent=label;button.disabled=true;button.onclick=()=>void discRequest(action);}
+    discInfoHeading.textContent="Disc titles and chapters";discStatsHeading.textContent="Native media information and statistics";
+    for(const [button,label,action] of [[discInfoRefresh,"Load / refresh descriptions","disc-descriptions"],[discStatsRefresh,"Read media information and statistics","disc-statistics"]]){button.type="button";button.className="btn ghost";button.textContent=label;button.disabled=true;button.onclick=()=>void discRequest(action);}
     const titleChoice=document.createElement("label"),chapterChoice=document.createElement("label");titleChoice.append("Disc title ",discNamedTitle);chapterChoice.append("Current title chapter ",discNamedChapter);
     discNamedTitle.setAttribute("aria-label","Named disc title");discNamedChapter.setAttribute("aria-label","Named disc chapter");
     for(const [select,action] of [[discNamedTitle,"title"],[discNamedChapter,"chapter"]]){select.disabled=true;select.style.maxWidth="100%";select.onchange=()=>{if(select.value!=="")void discRequest(action,Number(select.value));};}
-    discInfoPanel.append(discInfoHeading,discInfoRefresh,titleChoice,chapterChoice,discInfoNote);discStatsPanel.append(discStatsHeading,discStatsRefresh,discStatsList,discStatsNote);
+    discInfoPanel.append(discInfoHeading,discInfoRefresh,titleChoice,chapterChoice,discInfoNote);const nativeMediaInfo=document.createElement("dl");discStatsPanel.append(discStatsHeading,discStatsRefresh,nativeMediaInfo,discStatsList,discStatsNote);
     let discDescriptions=null;
     const paintNamed=(select,data,index,chapter=false)=>{
       const rows=data?.rows||[],signature=JSON.stringify(rows);
@@ -5274,13 +5274,38 @@
       if(!active)discNamedTitle.disabled=discNamedChapter.disabled=true;
       const limited=discDescriptions&&(discDescriptions.titles.count>discDescriptions.titles.rows.length||validChapter&&discDescriptions.chapters.count>discDescriptions.chapters.rows.length);
       discInfoNote.textContent=!discDescriptions?"Load authored descriptions from LibVLC. Numeric navigation remains available.":!validChapter?"Title changed. Refresh to list its chapters.":limited?"First 64 descriptions only; numeric navigation remains available.":"Names, start times and durations reported by the disc engine.";
+      if(Object.hasOwn(result,"mediaInformation")){
+        nativeMediaInfo.replaceChildren();
+        const info=result.mediaInformation;
+        const add=(label,value)=>{if(value===null||value===undefined||value==="")return;const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=String(value);nativeMediaInfo.append(dt,dd);};
+        const tagNames={Title:"Title",Artist:"Artist",Album:"Album",AlbumArtist:"Album artist",Genre:"Genre",Date:"Date",TrackNumber:"Track number",TrackTotal:"Total tracks",DiscNumber:"Disc number",DiscTotal:"Total discs",Director:"Director",ShowName:"Show",Season:"Season",Episode:"Episode",Publisher:"Publisher",Language:"Language",Copyright:"Copyright",EncodedBy:"Encoded by"};
+        for(const [key,label] of Object.entries(tagNames))add(label,info.tags[key]);
+        add("Reported streams",info.count);
+        if(info.count>info.tracks.length)add("Stream listing","Showing "+info.tracks.length+" of "+info.count+" streams");
+        if(!info.count)add("Stream information","Not reported by this media yet. Refresh during playback.");
+        for(const t of info.tracks){
+          const name=t.type[0].toUpperCase()+t.type.slice(1)+" stream "+t.id;
+          add(name,[t.codec,t.fourcc?"["+t.fourcc+"]":"",t.originalFourcc&&t.originalFourcc!==t.fourcc?"Original "+t.originalFourcc:"",t.language,t.description].filter(Boolean).join(" · ")||"Codec not reported");
+          const details=[];
+          if(t.width&&t.height)details.push(t.width+" × "+t.height);
+          if(t.frameRate)details.push(t.frameRate+" fps (source)");
+          if(t.pixelAspect)details.push("Pixel aspect "+t.pixelAspect);
+          if(t.channels)details.push(t.channels+" channels");
+          if(t.sampleRate)details.push(t.sampleRate+" Hz");
+          if(t.bitrate)details.push((t.bitrate/1000).toFixed(1)+" kbps");
+          if(t.profile!==null)details.push("Profile "+t.profile);
+          if(t.level!==null)details.push("Level "+t.level);
+          if(t.encoding)details.push(t.encoding);
+          add("Stream details",details.join(" · "));
+        }
+      }
       if(Object.hasOwn(result,"discStatistics")){
         discStatsList.replaceChildren();const stats=result.discStatistics;
         discStatsNote.textContent=stats?"Native cumulative counters at the last refresh; not live FPS.":"Native counters are not available for this media.";
         if(stats)for(const [label,key,rate] of [["Input bytes","read_bytes"],["Demux bytes","demux_read_bytes"],["Demux corruption","demux_corrupted"],["Demux discontinuities","demux_discontinuity"],["Decoded video","decoded_video"],["Displayed pictures","displayed_pictures"],["Lost pictures","lost_pictures"],["Decoded audio","decoded_audio"],["Played audio buffers","played_abuffers"],["Lost audio buffers","lost_abuffers"],["Input rate","input_bitrate",true],["Demux rate","demux_bitrate",true]]){const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=stats[key]===null?"Not reported":rate?(stats[key]*.008).toFixed(3)+" Mbps":String(stats[key]);discStatsList.append(dt,dd);}
       }
     };
-    const resetDiscInformation=()=>{discDescriptions=null;discInfoPanel.open=discStatsPanel.open=false;discInfoRefresh.disabled=discStatsRefresh.disabled=true;paintNamed(discNamedTitle,null,-1);paintNamed(discNamedChapter,null,-1,true);discStatsList.replaceChildren();discStatsNote.textContent="Read current native counters on demand.";discInfoNote.textContent="Load authored descriptions from LibVLC.";};
+    const resetDiscInformation=()=>{discDescriptions=null;discInfoPanel.open=discStatsPanel.open=false;discInfoRefresh.disabled=discStatsRefresh.disabled=true;paintNamed(discNamedTitle,null,-1);paintNamed(discNamedChapter,null,-1,true);nativeMediaInfo.replaceChildren();discStatsList.replaceChildren();discStatsNote.textContent="Read current native stream details and counters on demand.";discInfoNote.textContent="Load authored descriptions from LibVLC.";};
     const audioDelayLabel=document.createElement("label"),subtitleDelayLabel=document.createElement("label");audioDelayLabel.append("Audio delay (ms) ",discAudioDelay);subtitleDelayLabel.append("Subtitle delay (ms) ",discSubtitleDelay);
     for(const [input,action] of [[discAudioDelay,"audio-delay"],[discSubtitleDelay,"subtitle-delay"]])input.onchange=()=>{if(input.value!==""&&input.validity.valid)void discRequest(action,Number(input.value));};
     const rateLabel=document.createElement("label");rateLabel.append("Playback speed ",discRate);discRate.onchange=()=>{if(discRate.value!=="")void discRequest("rate",Number(discRate.value));};

@@ -127,6 +127,14 @@ def stage_runtime(source, app):
     inspect_runtime(target)
     return manifest
 
+def verify_stream_information(evidence, audio_only=False):
+    info=evidence.get("mediaInformation") or {}
+    tracks=info.get("tracks") or []
+    audio=any(t.get("type")=="audio" and t.get("channels") and t.get("sampleRate") and t.get("fourcc") for t in tracks)
+    video=any(t.get("type")=="video" and t.get("width")==160 and t.get("height")==90 and t.get("fourcc") for t in tracks)
+    if not audio or not audio_only and not video:
+        raise RuntimeError("Private VLC track information missing")
+
 def verify_runtime(app, base=None):
     app = Path(app).resolve()
     manifest, elf = inspect_runtime(app / "vlc-runtime")
@@ -206,6 +214,7 @@ def verify_runtime(app, base=None):
                     raise RuntimeError("Loaded LibVLC version does not match manifest")
                 if evidence.get("input") != "inherited-file-descriptor":
                     raise RuntimeError("Direct descriptor decode evidence missing")
+                verify_stream_information(evidence)
                 results[demux] = evidence
             except Exception as exc:
                 raise RuntimeError("Private LibVLC fixture failed (" + demux + "): " + str(exc)) from exc
@@ -225,6 +234,7 @@ def verify_runtime(app, base=None):
                     or result.get("input") != "inherited-file-descriptor" or result.get("audioOnly") is not True
                     or result.get("decodedAudio", 0) < 1 or result.get("decodedVideo") != 0):
                 raise RuntimeError("Private VLC audio-only fixture failed: " + suffix + " " + str(payload.get("error")))
+            verify_stream_information(result,True)
             audio_results[suffix] = result
         result = subprocess.run([str(app / "bin/python3"), "-I",
                                  str(app / "docs/continuous-disc-vlc.py"),
@@ -234,6 +244,7 @@ def verify_runtime(app, base=None):
         memory = json.loads(result.stdout)
         if not memory.get("ok") or memory.get("result", {}).get("distinctMemoryFrames", 0) < 3:
             raise RuntimeError("Private VLC memory rendering failed: " + str(memory.get("error")))
+        verify_stream_information(memory["result"])
         return {**results["matroska"], "formats": results, "audioOnlyFormats": audio_results, "memory": memory["result"],
                 "reviewedHostDependencies": host_dependencies}
 

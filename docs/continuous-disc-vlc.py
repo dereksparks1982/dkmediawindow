@@ -321,6 +321,96 @@ def disc_descriptions(vlc, player, chapter_title=None):
         if pointer and count >= 0:
             release(pointer, count)
 
+# LibVLC 3's media-track ABI contains ONE union of three pointers.
+# The pinned generated binding describes them as three successive fields.
+# Keep the vendored binding intact, call its allocator/releaser, and cast
+# the returned entries to the exact public LibVLC 3 layout here.
+# https://videolan.videolan.me/vlc-3.0/structlibvlc__media__track__t.html
+class MediaTrackData(C.Union):
+    _fields_ = [("audio", P), ("video", P), ("subtitle", P)]
+
+class MediaTrackABI(C.Structure):
+    _fields_ = [("codec", C.c_uint32), ("original", C.c_uint32),
+                ("id", I), ("type", I), ("profile", I), ("level", I),
+                ("data", MediaTrackData), ("bitrate", U),
+                ("language", C.c_char_p), ("description", C.c_char_p)]
+
+def media_text(value, limit=160):
+    if isinstance(value, bytes):
+        value = value[:limit * 4].decode("utf-8", errors="replace")
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.split())[:limit]
+
+def media_positive(value, maximum):
+    return value if type(value) is int and 0 < value <= maximum else None
+
+def media_ratio(numerator, denominator, maximum):
+    if not numerator or not denominator:
+        return None
+    value = numerator / denominator
+    return round(value, 4) if 0 < value <= maximum else None
+
+def media_fourcc(value):
+    return "".join(chr(b) if 32 <= b <= 126 else "." for b in int(value).to_bytes(4, "little")) if value else ""
+
+MEDIA_TAGS = ("Title", "Artist", "Album", "AlbumArtist", "Genre",
+              "Date", "TrackNumber", "TrackTotal", "DiscNumber", "DiscTotal",
+              "Director", "ShowName", "Season", "Episode", "Publisher",
+              "Language", "Copyright", "EncodedBy")
+
+def media_information(vlc, media):
+    pointer = C.POINTER(vlc.MediaTrack)()
+    count = vlc.libvlc_media_tracks_get(media, C.byref(pointer))
+    rows = []
+    try:
+        if count and pointer:
+            array = C.cast(pointer, C.POINTER(C.POINTER(MediaTrackABI)))
+            for index in range(min(count, 24)):
+                if not array[index]:
+                    continue
+                t = array[index].contents
+                kind = {0: "audio", 1: "video", 2: "subtitle"}.get(t.type, "unknown")
+                codec = media_text(vlc.libvlc_media_get_codec_description(vlc.TrackType(t.type), t.codec), 120) if kind != "unknown" and t.codec else ""
+                row = {"id": int(t.id), "type": kind, "codec": codec,
+                       "fourcc": media_fourcc(t.codec), "originalFourcc": media_fourcc(t.original),
+                       "profile": t.profile if t.profile >= 0 else None,
+                       "level": t.level if t.level >= 0 else None,
+                       "bitrate": media_positive(t.bitrate, 4294967295),
+                       "language": media_text(t.language, 40),
+                       "description": media_text(t.description, 120)}
+                if kind == "audio" and t.data.audio:
+                    audio = C.cast(t.data.audio, C.POINTER(vlc.AudioTrack)).contents
+                    row.update(channels=media_positive(audio.channels, 1024),
+                               sampleRate=media_positive(audio.rate, 2000000))
+                elif kind == "video" and t.data.video:
+                    video = C.cast(t.data.video, C.POINTER(vlc.VideoTrack)).contents
+                    row.update(width=media_positive(video.width, 65536),
+                               height=media_positive(video.height, 65536),
+                               frameRate=media_ratio(video.frame_rate_num, video.frame_rate_den, 10000),
+                               pixelAspect=media_ratio(video.sar_num, video.sar_den, 1000))
+                elif kind == "subtitle" and t.data.subtitle:
+                    subtitle = C.cast(t.data.subtitle, C.POINTER(vlc.SubtitleTrack)).contents
+                    row["encoding"] = media_text(subtitle.encoding, 64)
+                rows.append(row)
+    finally:
+        if pointer:
+            vlc.libvlc_media_tracks_release(C.cast(pointer, C.POINTER(C.POINTER(vlc.MediaTrack))), count)
+    # Metadata is taken from the current media only, without requesting
+    # artwork URLs, remote parsing or any external metadata service.
+    tags = {}
+    for key in MEDIA_TAGS:
+        value = media_text(media.get_meta(getattr(vlc.Meta, key)), 160)
+        if value:
+            tags[key] = value
+    return {"count": int(count), "tracks": rows, "tags": tags}
+
+def media_info_matches(info, audio_only=False):
+    tracks = info["tracks"]
+    audio = any(t["type"] == "audio" and t.get("channels") and t.get("sampleRate") and t["fourcc"] for t in tracks)
+    video = any(t["type"] == "video" and t.get("width") == 160 and t.get("height") == 90 and t["fourcc"] for t in tracks)
+    return bool(audio and (audio_only or video))
+
 DISC_COUNTERS = ("read_bytes", "demux_read_bytes", "demux_corrupted", "demux_discontinuity",
                  "decoded_video", "decoded_audio", "displayed_pictures", "lost_pictures",
                  "played_abuffers", "lost_abuffers")
@@ -513,6 +603,7 @@ def main():
                         "chapters": disc_descriptions(vlc, player, title) if title >= 0 else {"count": 0, "rows": []}}
                 elif action == "disc-statistics":
                     extra["discStatistics"] = disc_statistics(vlc, media)
+                    extra["mediaInformation"] = media_information(vlc, media)
                 elif action == "pause":
                     if player.get_state() != vlc.State.Paused and not player.can_pause():
                         raise RuntimeError("Disc cannot pause at this position")
@@ -748,6 +839,7 @@ def verify_private(sample, memory_output=False, audio_only=False):
             raise RuntimeError("LibVLC refused fixture")
         deadline = time.monotonic() + 12
         evidence = None
+        info = None
         frames = set()
         last_sequence = 0
         while time.monotonic() < deadline:
@@ -763,13 +855,15 @@ def verify_private(sample, memory_output=False, audio_only=False):
             stats = disc_statistics(vlc, media)
             video_ok = stats and ((stats["decoded_video"] or 0) == 0 if audio_only else (stats["decoded_video"] or 0) >= 12)
             if stats and video_ok and (stats["decoded_audio"] or 0) > 0 and (not memory_output or len(frames) >= 3):
-                evidence = stats
-                break
+                candidate = media_information(vlc, media)
+                if media_info_matches(candidate, audio_only):
+                    evidence, info = stats, candidate
+                    break
             if player.get_state() in (vlc.State.Error, vlc.State.Ended):
                 break
             time.sleep(.05)
         if evidence is None:
-            raise RuntimeError("No verified audio-only decode" if audio_only else "No verified audio and video decode")
+            raise RuntimeError("No verified audio-only decode and track information" if audio_only else "No verified audio/video decode and track information")
         # Detect accidental core/plugin use from a system VLC installation.
         mapped = set()
         for line in Path("/proc/self/maps").read_text().splitlines():
@@ -788,6 +882,7 @@ def verify_private(sample, memory_output=False, audio_only=False):
                      "decodedAudio": evidence["decoded_audio"],
                      "input": "inherited-file-descriptor",
                      "audioOnly": audio_only,
+                     "mediaInformation": info,
                      "distinctMemoryFrames": len(frames) if memory_output else None,
                      "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
     except (Exception, SystemExit) as error:

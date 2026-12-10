@@ -1054,6 +1054,7 @@ async function continuousSessionStart(event,source,rect,fd=null,frame=null){
    if(!["audioDelay","subtitleDelay"].every(k=>Number.isFinite(result[k])&&Math.abs(result[k])<=86400000))throw Error("Invalid optical synchronization state");
    if(Object.hasOwn(result,"discDescriptions")&&!opticalDescriptions(result.discDescriptions))throw Error("Invalid optical descriptions");
    if(Object.hasOwn(result,"discStatistics")&&!opticalStatistics(result.discStatistics))throw Error("Invalid optical statistics");
+   if(Object.hasOwn(result,"mediaInformation")&&!opticalMediaInformation(result.mediaInformation))throw Error("Invalid native media information");
    p.resolve(result);
   }catch(error){p.reject(error);}
   s.watchdog=setTimeout(fail,6000);
@@ -1085,6 +1086,25 @@ function opticalDescriptions(value){
  const seconds=v=>v===null||Number.isFinite(v)&&v>=0&&v<=864000;
  const list=(data,chapters)=>!!data&&Number.isInteger(data.count)&&data.count>=0&&data.count<=10000&&Array.isArray(data.rows)&&data.rows.length<=64&&data.rows.length<=data.count&&new Set(data.rows.map(r=>r?.id)).size===data.rows.length&&data.rows.every(r=>r&&Number.isInteger(r.id)&&r.id>=0&&r.id<Math.min(64,data.count)&&typeof r.label==="string"&&r.label.length<=128&&seconds(r.duration)&&(chapters?seconds(r.offset):Number.isInteger(r.flags)&&r.flags>=0&&r.flags<=4294967295));
  return !!value&&Number.isInteger(value.title)&&value.title>=-1&&value.title<10000&&list(value.titles,false)&&list(value.chapters,true);
+}
+// Native stream data is a bounded, typed read-only snapshot. IDs are
+// demuxer-specific, not necessarily the same as the selectable track IDs.
+function opticalMediaInformation(value){
+ const whole=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ const nullableInt=(v,min,max)=>v===null||whole(v,min,max);
+ const nullableNumber=(v,max)=>v===null||typeof v==="number"&&Number.isFinite(v)&&v>0&&v<=max;
+ const text=(v,max)=>typeof v==="string"&&Array.from(v).length<=max;
+ const tags=["Title","Artist","Album","AlbumArtist","Genre","Date","TrackNumber","TrackTotal","DiscNumber","DiscTotal","Director","ShowName","Season","Episode","Publisher","Language","Copyright","EncodedBy"];
+ const common=["id","type","codec","fourcc","originalFourcc","profile","level","bitrate","language","description"];
+ const typeKeys={audio:["channels","sampleRate"],video:["width","height","frameRate","pixelAspect"],subtitle:["encoding"],unknown:[]};
+ if(!value||typeof value!=="object"||!whole(value.count,0,4294967295)||!Array.isArray(value.tracks)||value.tracks.length>Math.min(24,value.count)||!value.tags||typeof value.tags!=="object"||Array.isArray(value.tags)||Object.entries(value.tags).some(([key,v])=>!tags.includes(key)||!text(v,160)))return false;
+ return value.tracks.every(t=>{
+  if(!t||typeof t!=="object"||!Object.hasOwn(typeKeys,t.type)||!whole(t.id,-2147483648,2147483647)||!text(t.codec,120)||!text(t.fourcc,4)||!text(t.originalFourcc,4)||!nullableInt(t.profile,0,2147483647)||!nullableInt(t.level,0,2147483647)||!nullableInt(t.bitrate,1,4294967295)||!text(t.language,40)||!text(t.description,120)||Object.keys(t).some(k=>!common.includes(k)&&!typeKeys[t.type].includes(k)))return false;
+  if(t.type==="audio")return (!Object.hasOwn(t,"channels")||nullableInt(t.channels,1,1024))&&(!Object.hasOwn(t,"sampleRate")||nullableInt(t.sampleRate,1,2000000));
+  if(t.type==="video")return (!Object.hasOwn(t,"width")||nullableInt(t.width,1,65536))&&(!Object.hasOwn(t,"height")||nullableInt(t.height,1,65536))&&(!Object.hasOwn(t,"frameRate")||nullableNumber(t.frameRate,10000))&&(!Object.hasOwn(t,"pixelAspect")||nullableNumber(t.pixelAspect,1000));
+  if(t.type==="subtitle")return !Object.hasOwn(t,"encoding")||text(t.encoding,64);
+  return true;
+ });
 }
 function opticalStatistics(value){
  if(value===null)return true;
