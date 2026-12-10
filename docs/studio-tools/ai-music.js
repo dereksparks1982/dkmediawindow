@@ -507,12 +507,12 @@ function mountHybrid(container,bridge,project){
 
 function mount(container,{initial,onChange,onExport,bridge,project}){
  let draft=normalize(initial||{duration:30});
- let uiError="";
+ let uiError="",recordingError="",previewLoading=false;
  const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
  const panel=node("section","dk-ai-music-panel"),fields=node("div","dk-studio-fields"),advanced=node("details","dk-ai-advanced"),advancedFields=node("div","dk-studio-fields");
  advanced.append(node("summary",null,"Advanced song settings"),advancedFields);
  panel.append(node("h3",null,"AI Music Studio"),node("p","helper","Describe what you want to hear, then generate, listen and save. Your songs stay in this project."));
- const status=node("p","helper","Checking bundled music engine…");status.setAttribute("role","status");
+ const status=node("p","helper","Checking AI Music…");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  function set(key,value){draft=normalize({...draft,[key]:value});uiError="";onChange({...draft});}
  function field(label,key,e,read){
   const wrap=node("label","dk-studio-field",label);e.className="field";e.value=draft[key]??"";e.setAttribute("aria-label",label);
@@ -533,32 +533,32 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const format=select("Audio export format","format",[["wav","WAV"],["flac","FLAC"],["mp3","MP3"]]);advancedFields.append(format.parentElement);
  const controls=node("div","dk-studio-actions"),save=node("button","btn","Export song brief");
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
- const generate=node("button","btn","Generate song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save song");
+ const generate=node("button","btn dk-ai-generate","Generate song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save song");
  const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false,refreshing=false,recordingRows=[],recordingsLoaded=false,seenCompleted="";
  const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
  const playRecording=node("button","btn","Play selected recording"),audio=node("audio","dk-studio-preview-video");
  let previewUrl="",previewId="",previewTicket=0;
  audio.controls=true;audio.preload="none";audio.hidden=true;
- function clearPreview(){previewTicket++;audio.pause();audio.removeAttribute("src");audio.load();if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl="";previewId="";audio.hidden=true;}
+ function clearPreview(){previewTicket++;previewLoading=false;audio.pause();audio.removeAttribute("src");audio.load();if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl="";previewId="";audio.hidden=true;}
  playRecording.type="button";playRecording.disabled=true;
  playRecording.onclick=async()=>{
   const id=recordingSelect.value;if(!id||disposed)return;
-  clearPreview();const ticket=previewTicket;playRecording.disabled=true;
+  clearPreview();const ticket=previewTicket;previewLoading=true;playRecording.disabled=true;
   try{
    const reply=await bridge.studioMusicPreview(project,id);
    if(disposed||ticket!==previewTicket||recordingSelect.value!==id)return;
    const mime={wav:"audio/wav",flac:"audio/flac",mp3:"audio/mpeg"}[reply.format];
    if(!mime||!reply.bytes?.byteLength)throw Error("Recording preview is empty");
    previewUrl=URL.createObjectURL(new Blob([reply.bytes],{type:mime}));previewId=id;audio.src=previewUrl;audio.hidden=false;
-   await audio.play().catch(()=>{});
+   try{await audio.play();}catch(e){if(ticket===previewTicket&&!disposed){uiError="Press Play on the audio controls to listen. "+String(e.message||"");status.textContent=uiError;}}
   }catch(e){if(!disposed&&ticket===previewTicket){uiError=String(e.message||e);status.textContent=uiError;}}
-  finally{if(!disposed)selectedRecording();}
+  finally{if(!disposed&&ticket===previewTicket){previewLoading=false;selectedRecording();}}
  };
  recordings.append(playRecording,audio);
  recordings.prepend(node("h4",null,"Generated recordings"),recordingSelect,recordingInfo,savePrevious,recordingLyrics);recordingSelect.setAttribute("aria-label","Generated recording");savePrevious.type="button";savePrevious.disabled=true;recordingLyrics.hidden=true;
- function selectedRecording(){const r=recordingRows.find(r=>r.id===recordingSelect.value);savePrevious.disabled=pending||!r;playRecording.disabled=!r||!bridge?.studioMusicPreview;if(previewId&&previewId!==r?.id)clearPreview();recordingInfo.textContent=r?Math.round(r.duration)+" seconds · "+r.format.toUpperCase()+" · "+new Date(r.generatedAt).toLocaleString():"No completed recordings in this project.";recordingLyrics.hidden=!r?.lyrics;recordingLyrics.textContent=r?.lyrics||"";return r;}
+ function selectedRecording(){const r=recordingRows.find(r=>r.id===recordingSelect.value);savePrevious.disabled=pending||!r;addGenerated.disabled=pending||!r;playRecording.disabled=previewLoading||!r||!bridge?.studioMusicPreview;if(previewId&&previewId!==r?.id)clearPreview();recordingInfo.textContent=recordingError|| (r?Math.round(r.duration)+" seconds · "+r.format.toUpperCase()+" · "+new Date(r.generatedAt).toLocaleString():"No completed recordings in this project.");recordingLyrics.hidden=!r?.lyrics;recordingLyrics.textContent=r?.lyrics||"";return r;}
  recordingSelect.onchange=()=>{clearPreview();selectedRecording();};
- async function loadRecordings(){const previous=recordingSelect.value;const rows=await bridge?.studioMusicRecordings?.(project);if(disposed)return;recordingRows=Array.isArray(rows)?rows:[];recordingSelect.replaceChildren();for(const r of recordingRows){const o=node("option",null,r.title+" · "+new Date(r.generatedAt).toLocaleString());o.value=r.id;recordingSelect.append(o);}if(recordingRows.some(r=>r.id===previous))recordingSelect.value=previous;recordingsLoaded=true;selectedRecording();}
+ async function loadRecordings(preferred=""){const previous=preferred||recordingSelect.value;const rows=await bridge?.studioMusicRecordings?.(project);if(disposed)return;if(!Array.isArray(rows))throw Error("Recording list unavailable");recordingError="";recordingRows=rows;recordingSelect.replaceChildren();for(const r of recordingRows){const o=node("option",null,r.title+" · "+new Date(r.generatedAt).toLocaleString());o.value=r.id;recordingSelect.append(o);}if(recordingRows.some(r=>r.id===previous))recordingSelect.value=previous;recordingsLoaded=true;selectedRecording();}
  for(const button of [generate,cancel,exportAudio]){button.type="button";button.disabled=true;}
  async function refresh(){
   if(disposed||!panel.isConnected||refreshing)return;
@@ -577,15 +577,17 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    for(const o of format.options)o.disabled=!!s?.available&&!s.formats?.includes(o.value);
    const supported=s?.modes?.includes(draft.mode)&&s?.formats?.includes(draft.format);
    generate.disabled=pending||!s?.available||s.busy||!supported;
+   generate.textContent=s?.busy?"Generating…":"Generate song";
+   mode.disabled=!!s?.busy;format.disabled=!!s?.busy;
    cancel.disabled=pending||!job||["completed","failed","cancelled"].includes(job.state);
    exportAudio.disabled=pending||job?.state!=="completed";
-   status.textContent=uiError||job?.message||(!s?.available?(s?.reason||"AI Music engine unavailable."):s.busy?"Another audio project is generating a song.":!supported?"Choose a verified mode ("+(s.modes||[]).join(", ")+") and format ("+(s.formats||[]).join(", ")+").":s.privateUse?"Local AI engine ready. Experimental music quality; private installation.":"Ready to generate locally.");
+   status.textContent=uiError||job?.message||(!s?.available?(s?.reason||"AI Music engine unavailable."):s.busy?"Another audio project is generating a song.":!supported?"Choose a verified mode ("+(s.modes||[]).join(", ")+") and format ("+(s.formats||[]).join(", ")+").":s.privateUse?"Ready to generate locally. Instrumental quality is experimental.":"Ready to generate locally.");
    result.hidden=!job?.lyrics;result.textContent=job?.lyrics||"";
-   if(!recordingsLoaded||job?.state==="completed"&&seenCompleted!==job.id){try{await loadRecordings();if(job?.state==="completed")seenCompleted=job.id;}catch(e){recordingInfo.textContent="Recording library: "+String(e.message||e);}}
+   if(!recordingsLoaded||job?.state==="completed"&&seenCompleted!==job.id){try{await loadRecordings(job?.state==="completed"&&seenCompleted!==job.id?job.id:"");if(job?.state==="completed")seenCompleted=job.id;}catch(e){recordingError="Recording library: "+String(e.message||e);}}
   }catch(e){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="AI Music connection: "+String(e.message||e);}finally{refreshing=false;selectedRecording();}
  }
  async function action(fn){if(pending||disposed)return;pending=true;uiError="";for(const button of [generate,cancel,exportAudio,savePrevious])button.disabled=true;try{await fn();pending=false;await refresh();}catch(e){pending=false;await refresh();if(!disposed){uiError=String(e.message||e);status.textContent=uiError;}}}
- generate.onclick=()=>void action(()=>bridge.studioMusicStart(project,validate(draft)));
+ generate.onclick=()=>void action(async()=>{const brief=validate(draft);status.textContent="Starting your song…";generate.textContent="Starting…";await bridge.studioMusicStart(project,brief);});
  cancel.onclick=()=>void action(()=>bridge.studioMusicCancel(project,job.id));
  exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
  savePrevious.onclick=()=>{const r=selectedRecording();if(r)void action(()=>bridge.studioMusicSave(project,r.id));};
@@ -594,8 +596,8 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  let hybrid=null;
  function openMix(){mix.open=true;if(!hybrid)hybrid=mountHybrid(mixBody,bridge,project);return hybrid;}
  mix.addEventListener("toggle",()=>{if(mix.open&&!disposed)openMix();});
- const addGenerated=node("button","btn","Add selected recording to hybrid mix");addGenerated.type="button";
- addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>openMix().importGenerated(r.id));};recordings.append(addGenerated);
+ const addGenerated=node("button","btn","Add to mix");addGenerated.type="button";
+ addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>openMix().importGenerated(r.id));};recordings.append(addGenerated);addGenerated.disabled=!recordingRows.length;
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
  return ()=>{disposed=true;clearInterval(timer);clearPreview();hybrid?.dispose();};
 }
