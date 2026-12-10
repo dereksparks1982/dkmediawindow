@@ -191,6 +191,7 @@ const nativeLibrary=Object.freeze({
   studioMusicRecordings:project=>libIpc.invoke("dk-studio:music-recordings",String(project)),
 
   studioHybridOpen:project=>libIpc.invoke("dk-studio:hybrid-open",String(project)),
+  studioStemAction:(project,scope,action,value,extra)=>libIpc.invoke("dk-studio:stem-action",String(project),String(scope),String(action),value,extra),
   studioHybridAction:(project,scope,action,value,extra)=>libIpc.invoke("dk-studio:hybrid-action",String(project),String(scope),String(action),value,extra),
 
   studioMusicStatus:project=>libIpc.invoke("dk-studio:music-status",String(project)),
