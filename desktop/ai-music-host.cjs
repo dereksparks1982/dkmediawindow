@@ -9,10 +9,12 @@ const {spawn,execFile}=require("node:child_process");
 const {randomBytes}=require("node:crypto");
 const {validate}=require("../docs/studio-tools/ai-music.js");
 const {createClient}=require("./ai-music-adapter.cjs");
+const {createArchive}=require("./ai-music-archive.cjs");
 const PIN="ca1e85fe9430179831e6bc6be790c332190a3866";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const within=(root,file)=>file!==root&&file.startsWith(root+path.sep);
-function createMusicManager({appRoot,userData,saveDialog}){
+function createMusicManager({appRoot,userData,saveDialog,ownerActive=()=>true}){
+ const archive=createArchive(userData);
  let current=null;
  const root=path.join(appRoot,"ai-music-runtime");
  function runtime(){
@@ -30,12 +32,12 @@ function createMusicManager({appRoot,userData,saveDialog}){
  function publicJob(j){
   return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0}:null;
  }
- function status(owner,project){
+ async function status(owner,project){
   const ready=!!runtime();
   return {available:ready,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
    job:current?.owner===owner&&current.project===project?publicJob(current):null};
  }
- function assertActive(j){if(current!==j||j.cancelled)throw Error("Generation cancelled");}
+ function assertActive(j){if(current!==j||j.cancelled||!ownerActive(j.owner))throw Error("Generation cancelled or profile changed");}
  function stop(j){
   if(!j?.child)return;
   const child=j.child;
@@ -49,6 +51,7 @@ function createMusicManager({appRoot,userData,saveDialog}){
   j.cancelled=true;j.state="cancelled";j.message="Generation cancelled.";stop(j);return true;
  }
  function close(){if(current){current.cancelled=true;stop(current);}}
+ function recordings(owner,project){return archive.list(owner,project);}
  function port(){
   return new Promise((resolve,reject)=>{
    const s=net.createServer();s.once("error",reject);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(e=>e?reject(e):resolve(p));});
@@ -121,8 +124,8 @@ function createMusicManager({appRoot,userData,saveDialog}){
      const output=await checkedOutput(j,r.audioReference);assertActive(j);
      j.file=output.file;j.bytes=output.bytes;j.duration=output.duration;j.lyrics=r.lyrics;
      const provenance={schema:1,aiGenerated:true,engine:"ACE-Step 1.5",sourceCommit:PIN,brief:j.brief,lyrics:j.lyrics,generatedAt:new Date().toISOString(),durationSeconds:j.duration};
-     await fsp.writeFile(path.join(j.dir,"provenance.json"),JSON.stringify(provenance,null,2),{flag:"wx",mode:0o600});assertActive(j);
-     j.state="completed";j.message="Song generated. Save the recording to keep it.";return;
+     await archive.put(j.owner,j.project,j.id,j.file,provenance,j.bytes);assertActive(j);
+     j.state="completed";j.message="Song generated and stored in this audio project.";return;
     }
     await sleep(2500);
    }
@@ -140,19 +143,19 @@ function createMusicManager({appRoot,userData,saveDialog}){
   current=j;void run(j,r);return publicJob(j);
  }
  async function save(owner,project,id){
-  const j=current;
-  if(!j||j.owner!==owner||j.project!==project||j.id!==id||j.state!=="completed"||!j.file)throw Error("No completed song to save");
-  const name=(j.brief.title||"DK AI Song").replace(/[^\p{L}\p{N} ._-]/gu,"_").slice(0,100)+"."+j.brief.format;
-  const picked=await saveDialog(name,j.brief.format);
+  if(!ownerActive(owner))throw Error("Viewing profile changed");
+  const recording=await archive.read(owner,project,id),m=recording.metadata;
+  const name=(m.brief.title||"DK AI Song").replace(/[^\p{L}\p{N} ._-]/gu,"_").slice(0,100)+"."+m.brief.format;
+  const picked=await saveDialog(name,m.brief.format);
   if(!picked)return {cancelled:true};
-  if(current!==j||path.extname(picked).toLowerCase()!=="."+j.brief.format)throw Error("Invalid song export destination");
-  const source=await fsp.realpath(j.file);
-  if(!within(j.dir,source))throw Error("Invalid private recording");
-  await fsp.copyFile(source,picked,fs.constants.COPYFILE_EXCL);
-  try{await fsp.copyFile(path.join(j.dir,"provenance.json"),picked+".ai.json",fs.constants.COPYFILE_EXCL);}
+  if(!ownerActive(owner)||path.extname(picked).toLowerCase()!=="."+m.brief.format)throw Error("Invalid song export destination or profile changed");
+  const verified=await archive.read(owner,project,id);
+  if(!ownerActive(owner))throw Error("Viewing profile changed");
+  await fsp.copyFile(verified.file,picked,fs.constants.COPYFILE_EXCL);
+  try{await fsp.copyFile(verified.manifest,picked+".ai.json",fs.constants.COPYFILE_EXCL);}
   catch(e){await fsp.unlink(picked).catch(()=>{});throw Error("Could not save AI provenance beside recording; no existing file overwritten");}
   return {saved:true};
  }
- return Object.freeze({status,start,cancel,save,close});
+ return Object.freeze({status,start,cancel,save,close,recordings});
 }
 module.exports={createMusicManager};

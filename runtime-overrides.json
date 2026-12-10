@@ -35,6 +35,7 @@
     "docs/studio-tools/ai-music.js",
     "desktop/ai-music-host.cjs",
     "desktop/ai-music-adapter.cjs",
-    "desktop/library-indexer.cjs"
+    "desktop/library-indexer.cjs",
+    "desktop/ai-music-archive.cjs"
   ]
 }

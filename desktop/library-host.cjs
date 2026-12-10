@@ -7889,15 +7889,16 @@ function install(originalWindow,originalPlayer){
   ipcMain.handle("dk-library:screen-record-begin",(event,id,format,videoCodec,audioCodec,encoding)=>{if(!onlyPlayer(event)||activePage!=="player")throw Error("Capture request rejected");return screenRecordBegin(event,id,format,videoCodec,audioCodec,encoding);});
   ipcMain.handle("dk-library:screen-record-action",(event,action,token,chunk)=>{if(!onlyPlayer(event))throw Error("Capture request rejected");return screenRecordAction(event,action,token,chunk);});
   const music=require("./ai-music-host.cjs").createMusicManager({
-    appRoot:app.getAppPath(),userData:app.getPath("userData"),
+    appRoot:app.getAppPath(),userData:app.getPath("userData"),ownerActive:owner=>activeProfile===owner&&!profileChanging&&!profileLeaving,
     saveDialog:async(name,format)=>{const r=await dialog.showSaveDialog(home,{title:"Save AI-generated song",defaultPath:path.join(app.getPath("music"),name),filters:[{name:format.toUpperCase()+" audio",extensions:[format]}]});return r.canceled?null:r.filePath;}
   });
-  const musicAllowed=event=>allowed(event)&&activePage==="library"&&event.senderFrame===event.sender.mainFrame;
+  const musicAllowed=event=>allowed(event)&&activePage==="library"&&!!activeProfile&&!profileChanging&&!profileLeaving&&event.senderFrame===event.sender.mainFrame;
   app.once("before-quit",music.close);home.once("closed",music.close);
-  ipcMain.handle("dk-studio:music-status",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.status(event.sender.id,project);});
-  ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.start(event.sender.id,project,brief);});
-  ipcMain.handle("dk-studio:music-cancel",(event,project,id)=>{if(!musicAllowed(event))return false;return music.cancel(event.sender.id,project,id);});
-  ipcMain.handle("dk-studio:music-save",(event,project,id)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.save(event.sender.id,project,id);});
+  ipcMain.handle("dk-studio:music-status",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.status(activeProfile,project);});
+  ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.start(activeProfile,project,brief);});
+  ipcMain.handle("dk-studio:music-cancel",(event,project,id)=>{if(!musicAllowed(event))return false;return music.cancel(activeProfile,project,id);});
+  ipcMain.handle("dk-studio:music-save",(event,project,id)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.save(activeProfile,project,id);});
+  ipcMain.handle("dk-studio:music-recordings",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.recordings(activeProfile,project);});
   app.once("before-quit",isoCancel);
   ipcMain.handle("dk-studio:iso-status",event=>{if(!allowed(event))throw Error("ISO request rejected");return isoStatus();});
   ipcMain.handle("dk-studio:iso-cancel",event=>{if(!allowed(event)||isoJob?.owner!==event.sender.id)return false;return isoCancel();});

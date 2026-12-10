@@ -52,10 +52,16 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const controls=node("div","dk-studio-actions"),save=node("button","btn","Export song brief");
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
  const generate=node("button","btn","Generate complete song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save recording");
- const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false;
+ const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false,refreshing=false,recordingRows=[],recordingsLoaded=false,seenCompleted="";
+ const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
+ recordings.append(node("h4",null,"Generated recordings"),recordingSelect,recordingInfo,savePrevious,recordingLyrics);recordingSelect.setAttribute("aria-label","Generated recording");savePrevious.type="button";savePrevious.disabled=true;recordingLyrics.hidden=true;
+ function selectedRecording(){const r=recordingRows.find(r=>r.id===recordingSelect.value);savePrevious.disabled=pending||!r;recordingInfo.textContent=r?Math.round(r.duration)+" seconds · "+r.format.toUpperCase()+" · "+new Date(r.generatedAt).toLocaleString():"No completed recordings in this project.";recordingLyrics.hidden=!r?.lyrics;recordingLyrics.textContent=r?.lyrics||"";return r;}
+ recordingSelect.onchange=selectedRecording;
+ async function loadRecordings(){const previous=recordingSelect.value;const rows=await bridge?.studioMusicRecordings?.(project);if(disposed)return;recordingRows=Array.isArray(rows)?rows:[];recordingSelect.replaceChildren();for(const r of recordingRows){const o=node("option",null,r.title+" · "+new Date(r.generatedAt).toLocaleString());o.value=r.id;recordingSelect.append(o);}if(recordingRows.some(r=>r.id===previous))recordingSelect.value=previous;recordingsLoaded=true;selectedRecording();}
  for(const button of [generate,cancel,exportAudio]){button.type="button";button.disabled=true;}
  async function refresh(){
-  if(disposed||!panel.isConnected)return;
+  if(disposed||!panel.isConnected||refreshing)return;
+  refreshing=true;
   try{
    const s=await bridge?.studioMusicStatus?.(project);
    if(disposed||!panel.isConnected)return;
@@ -65,13 +71,15 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    exportAudio.disabled=pending||job?.state!=="completed";
    status.textContent=job?.message||(!s?.available?"Qualified bundled music engine is not installed. Song briefs remain available.":s.busy?"Another audio project is generating a song.":"Ready to generate locally.");
    result.hidden=!job?.lyrics;result.textContent=job?.lyrics||"";
-  }catch(_){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="Local music engine status unavailable.";}
+   if(!recordingsLoaded||job?.state==="completed"&&seenCompleted!==job.id){await loadRecordings();if(job?.state==="completed")seenCompleted=job.id;}
+  }catch(_){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="Local music engine or recording library unavailable.";}finally{refreshing=false;selectedRecording();}
  }
- async function action(fn){if(pending||disposed)return;pending=true;for(const button of [generate,cancel,exportAudio])button.disabled=true;try{await fn();pending=false;await refresh();}catch(e){pending=false;await refresh();if(!disposed)status.textContent=String(e.message||e);}}
+ async function action(fn){if(pending||disposed)return;pending=true;for(const button of [generate,cancel,exportAudio,savePrevious])button.disabled=true;try{await fn();pending=false;await refresh();}catch(e){pending=false;await refresh();if(!disposed)status.textContent=String(e.message||e);}}
  generate.onclick=()=>void action(()=>bridge.studioMusicStart(project,validate(draft)));
  cancel.onclick=()=>void action(()=>bridge.studioMusicCancel(project,job.id));
  exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
- controls.append(save,generate,cancel,exportAudio);panel.append(fields,controls,status,result);container.append(panel);
+ savePrevious.onclick=()=>{const r=selectedRecording();if(r)void action(()=>bridge.studioMusicSave(project,r.id));};
+ controls.append(save,generate,cancel,exportAudio);panel.append(fields,controls,status,result,recordings);container.append(panel);
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
  return ()=>{disposed=true;clearInterval(timer);};
 }
