@@ -800,6 +800,25 @@
  function matchesSearch(value,query){
    const q=normalize(query);return !q||(" "+normalize(value)+" ").includes(" "+q+" ");
  }
+ // Explicit season-folder evidence can disambiguate a shortened episode
+ // filename (e.g. "Dexter.S01E01" inside "Dexter - New Blood/Season 1").
+ // Do not infer series from unrelated directories, release packs or providers.
+ function folderSeriesEvidence(name,relative,parsed=null){
+   const dirs=String(relative||"").split(/[\\/]/).slice(0,-1);
+   const seasonPattern=/^(?:season|series|сезон|s)[ ._-]*0*(\d{1,2})(?:\b|$)/i;
+   let at=-1;for(let i=dirs.length-1;i>0;i--)if(seasonPattern.test(dirs[i])){at=i;break;}
+   if(at<1)return null;
+   const folder=dirs[at-1].replace(/[._]+/g," ").trim(),yearMatch=/\s+[([]?((?:19|20)\d{2})[)\]]?$/.exec(folder);
+   const title=(yearMatch?folder.slice(0,yearMatch.index):folder).replace(/[\s:–—-]+$/g,"").trim(),key=normalize(title);
+   if(!key||/\b(?:complete|collection|pack|all seasons|full series|1080p|2160p|720p|bluray|web dl|x264|x265)\b/.test(key))return null;
+   const p=parsed?.type==="episode"?parsed:contextualEpisode(name,relative);
+   if(!p||Number(p.season)!==Number(seasonPattern.exec(dirs[at])[1])||!(Number(p.episode)>0))return null;
+   const short=normalize(p.series);
+   if(!short||short===key||!key.startsWith(short+" "))return null;
+   // The longer name is a separate local series identity, not a substring
+   // or a new guessed season. Preserve all episode numbers.
+   return {...p,series:title,year:yearMatch?Number(yearMatch[1]):null};
+ }
  function seriesEdition(row){
    const raw=String(row?.series||row?.title||"").trim();
    const parts=String(row?.relative||row?.nativePath||"").split(/[\\/]/).slice(0,-1);
@@ -837,5 +856,5 @@
    };
    return {resolve,alias,raw};
  }
- return {normalize,matchesSearch,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
+ return {normalize,matchesSearch,folderSeriesEvidence,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
 });

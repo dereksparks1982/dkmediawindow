@@ -199,7 +199,8 @@ async function putBatch(table,rows){
 function classify(name,relative=name){
   if(!/\.(mp4|m4v|mov|qt|mkv|avi|webm|ogv|ts|mts|m2ts|mpeg|mpg|m2v|mxf|vob|wmv|asf|flv|f4v|3gp|3g2|dv|divx|rm|rmvb|mpv|nut|fli|flc|r3d|roq|flx|cdxl|anm|smk|bik|bk2|mve|vmd|str|viv|vivo|nsv|nuv|ivf|h263|h264|264|hevc|h265|265|vvc|h266|266|vc1|mjpeg|mjpg|m1v|pva|gxf|y4m|cpk|thp|wtv|dxa|xmv|4xm|amv|drc|dirac|vqa|ser|apng|h261|obu|av1|ogm|m2t|trp|tod|dvr-ms|mj2|mjp2|cine|mlv|dav|dhav|mvi|bfi|c93|rl2|rpl|sga|siff|yop|pmp|jv|mtv|cavs|vc2|mod|mxg|bmv|gdv|hnm|tmv|ipu)$/i.test(name))return null;
   if(/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(name))return null;
-  const parsed=globalThis.DKMediaMetadata?.knownSeriesEpisode?.(name,relative)||globalThis.DKMediaMetadata?.parseFilename?.(name)||null;
+  const original=globalThis.DKMediaMetadata?.knownSeriesEpisode?.(name,relative)||globalThis.DKMediaMetadata?.parseFilename?.(name)||null;
+  const parsed=globalThis.DKMediaMetadata?.folderSeriesEvidence?.(name,relative,original)||original;
   if(parsed?.type==="episode")return {
     kind:"tv",title:parsed.series,series:parsed.series,season:parsed.season,
     episode:parsed.episode,episodeTitle:parsed.episodeTitle||"",
@@ -291,6 +292,16 @@ function goldenGunIdentity(row){
 function repairKnownEpisode(row){
  if(!row||row.userHidden||row.manualClassification||row.manualMatch||row.manualFields)return row;
  let known=globalThis.DKMediaMetadata?.knownSeriesEpisode?.(row.filename,row.nativePath||row.relative);
+ if(!known&&row.kind==="tv"){
+   const parser=globalThis.DKMediaMetadata,parsed=parser?.parseFilename?.(row.filename),rel=row.relative||row.nativePath;
+   const folder=parser?.folderSeriesEvidence?.(row.filename,rel,parsed);
+   const candidate=folder||parsed;
+   // Repair only a shortened existing series identity using explicit
+   // numbered episode evidence. Never collapse a longer spin-off title.
+   const old=parser?.normalize(row.series),next=parser?.normalize(candidate?.series);
+   if(candidate?.type==="episode"&&old&&next&&next.startsWith(old+" ")&&Number(candidate.season)===Number(row.season)&&Number(candidate.episode)===Number(row.episode))
+     known={...candidate,year:candidate.year||null};
+ }
  if(!known&&row.kind==="tv"&&!(Number(row.episode)>0)&&!knownFeatureSpecial(row.filename,row.relative)){
    const parsed=classify(row.filename,row.relative||row.nativePath||row.filename);
    const hint=globalThis.DKMediaMetadata?.contextualEpisode?.(row.filename,row.relative||row.nativePath,row.series);
@@ -593,11 +604,11 @@ function scopePatch(original,sources){
 // IndexedDB row so concurrent playback progress and metadata cannot be lost.
 function cachedReconnectPatch(row,evidence){
  if(!row||!evidence||row.source!=="native"||row.userHidden||row.libraryExcluded||row.scopeExcluded||row.resetArchived||
-  row.id!==evidence.id||row.nativePath!==evidence.nativePath||row.nativeRoot!==evidence.nativeRoot||row.sourceId!==evidence.sourceId||
+  row.id!==evidence.id||row.nativePath!==evidence.nativePath||row.nativeRoot!==evidence.nativeRoot||(row.sourceId??null)!==(Object.prototype.hasOwnProperty.call(evidence,"previousSourceId")?evidence.previousSourceId:evidence.sourceId??null)||
   row.size!==evidence.size||row.modified!==evidence.modified||row.fileNode!==evidence.previousFileNode||row.volumeIdentity!==evidence.previousVolumeIdentity||
   typeof evidence.fileNode!=="string"||typeof evidence.volumeIdentity!=="string")return null;
- if(!row.missing&&!row.unavailable&&row.fileNode===evidence.fileNode&&row.volumeIdentity===evidence.volumeIdentity)return null;
- return {...row,fileNode:evidence.fileNode,volumeIdentity:evidence.volumeIdentity,missing:false,unavailable:false};
+ if(!row.missing&&!row.unavailable&&row.fileNode===evidence.fileNode&&row.volumeIdentity===evidence.volumeIdentity&&row.sourceId===evidence.sourceId)return null;
+ return {...row,sourceId:evidence.sourceId,fileNode:evidence.fileNode,volumeIdentity:evidence.volumeIdentity,missing:false,unavailable:false};
 }
 async function restoreCachedAvailability(evidence){
  if(!Array.isArray(evidence)||evidence.length>128)throw Error("Invalid reconnect evidence");
@@ -674,7 +685,7 @@ async function ingestNative(scan){
     seen.add(file.id);
     if(previous?.userHidden)continue;
     if(previous?.manualClassification)info={...previous.manualClassification};
-    else if(previous?.verifiedClassification&&previous.size===file.size&&previous.modified===file.modified)info={...previous.verifiedClassification};
+    else if(previous?.verifiedClassification&&previous.size===file.size&&previous.modified===file.modified&&!repaired)info={...previous.verifiedClassification};
     else if(previous?.featureClassification&&previous.nativePath===file.nativePath&&previous.size===file.size&&previous.modified===file.modified)info={...previous.featureClassification};
     if(!previous?.manualClassification&&!previous?.verifiedClassification&&info.kind==="movie"&&goldenGunIdentity({...previous,filename:file.filename,kind:"movie"}))
       info={...info,title:"The Man with the Golden Gun",year:1974};

@@ -18,3 +18,6 @@ assert.equal(patch.episode,1);assert.equal(patch.lastPlayed,300);
 for(const flag of ["userHidden","scopeExcluded","resetArchived","libraryExcluded"])assert.equal(cachedReconnectPatch({...row,[flag]:true},evidence),null);
 assert.equal(cachedReconnectPatch({...row,fileNode:"other"},evidence),null);
 console.log("Drive reconnect fingerprint and history-preservation checks passed.");
+
+const migrated=cachedReconnectPatch({...row,sourceId:null},{...evidence,previousSourceId:null,sourceId:"tv"});
+assert.equal(migrated.sourceId,"tv");assert.equal(migrated.position,95);

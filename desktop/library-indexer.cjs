@@ -168,7 +168,7 @@ async function restoreCachedPaths(rows,roots){
  const mounts=await mountedPaths(),result=[];
  for(const row of rows){
   try{
-   const root=roots.find(r=>r.id===row.sourceId&&r.path===row.nativeRoot&&containment(r.path,row.nativePath));
+   const root=roots.find(r=>r.path===row.nativeRoot&&containment(r.path,row.nativePath));
    if(!root||row.missing===undefined&&row.unavailable===undefined&&row.volumeIdentity==null)continue;
    const {target,stat}=await checkVideo(row.id,row.nativePath);
    if(target!==row.nativePath||await fsp.realpath(target)!==target||excludedPath(target))continue;
@@ -177,7 +177,7 @@ async function restoreCachedPaths(rows,roots){
    if(!reconnectFingerprint(row,stat,mount))continue;
    const after=await fsp.lstat(target);
    if(!reconnectFingerprint(row,after,mount)||after.dev!==stat.dev||after.ino!==stat.ino)continue;
-   result.push({id:row.id,nativePath:target,nativeRoot:root.path,sourceId:root.id,size:stat.size,modified:stat.mtimeMs,previousFileNode:row.fileNode,previousVolumeIdentity:row.volumeIdentity,fileNode:String(stat.dev)+":"+String(stat.ino),volumeIdentity:mount.identity});
+   result.push({id:row.id,nativePath:target,nativeRoot:root.path,sourceId:root.id,previousSourceId:row.sourceId??null,size:stat.size,modified:stat.mtimeMs,previousFileNode:row.fileNode,previousVolumeIdentity:row.volumeIdentity,fileNode:String(stat.dev)+":"+String(stat.ino),volumeIdentity:mount.identity});
   }catch(_){}
  }
  // Do not publish a batch collected while its mount was being replaced.

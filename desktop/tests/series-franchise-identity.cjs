@@ -1,0 +1,24 @@
+"use strict";
+const assert=require("node:assert/strict");
+const metadata=require("../../docs/episode-metadata.js");
+globalThis.DKMediaMetadata=metadata;
+const store=require("../../docs/library-store.js");
+const titles=["Dexter","Dexter: New Blood","Dexter: Original Sin","Dexter: Resurrection"];
+const rows=titles.map((title,i)=>{
+ const relative=title+"/Season 1/Dexter.S01E01.mkv";
+ const row={id:"episode-"+i,kind:"tv",series:"Dexter",title:"Dexter",season:1,episode:1,filename:"Dexter.S01E01.mkv",relative,position:95,profileHistory:{owner:{position:95}}};
+ const repaired=store.repairKnownEpisode(row);
+ assert.equal(metadata.normalize(repaired.series),metadata.normalize(title));
+ assert.equal(repaired.position,95);assert.deepEqual(repaired.profileHistory,row.profileHistory);
+ const classified=store.classifyAssigned({filename:row.filename,relative,category:"tv"});
+ assert.equal(metadata.normalize(classified.series),metadata.normalize(title));
+ return repaired;
+});
+const resolver=metadata.createSeriesResolver(rows);
+assert.equal(new Set(rows.map(r=>resolver.resolve(r).key)).size,4);
+assert.equal(rows.filter(r=>metadata.matchesSearch(r.series,"dexter")).length,4);
+assert.equal(metadata.matchesSearch("Dexter's Laboratory","Dexter"),false);
+assert.equal(metadata.matchesSearch("Dexters Laboratory","dexter"),false);
+assert.equal(metadata.folderSeriesEvidence("Dexter.S01E01.mkv","Dexter Complete Collection/Season 1/Dexter.S01E01.mkv",metadata.parseFilename("Dexter.S01E01.mkv")),null);
+assert.equal(store.repairKnownEpisode({...rows[1],manualMatch:{id:"manual"},series:"Dexter"}).series,"Dexter");
+console.log("Four distinct Dexter series, whole-word search and retained playback history PASS");

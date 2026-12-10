@@ -2875,7 +2875,7 @@ function tvSmartMatches(g,f){
  if(f.favorite&&!window.DKCollections?.has(g.row,"series"))return false;
  if(f.kind&&f.value&&!tvSmartValues(g,f.kind).some(x=>seriesKey(x)===seriesKey(f.value)))return false;
  const q=seriesKey(f.query);if(!q)return true;
- return matchesSearch(displaySeriesName(g.row),q);
+ return matchesSearch(displaySeriesName(g.row),q)||matchesSearch(seriesEdition(g.row).title,q);
 }
 function readTVSmartPresets(){
  const raw=localStorage.getItem(tvSmartKey);if(raw===null)return [];
@@ -3591,17 +3591,19 @@ function setAutoScan(value){
 async function restoreReconnectCatalogue(generation){
  if(!nativeBridge?.restoreCachedPaths||!store.restoreCachedAvailability)return;
  const rows=(await store.entries()).filter(row=>row.source==="native"&&!row.userHidden&&!row.libraryExcluded&&!row.scopeExcluded&&!row.resetArchived&&
-  assignedSources.some(s=>s.id===row.sourceId&&s.path===row.nativeRoot&&sourceConnectivity.get(s.id)===true)&&
-  (row.missing||row.unavailable||!connectedLibraryItem(row)));
+  assignedSources.some(s=>s.path===row.nativeRoot&&sourceConnectivity.get(s.id)===true)&&
+  (row.missing||row.unavailable||!connectedLibraryItem(row)||!assignedSources.some(s=>s.id===row.sourceId&&s.path===row.nativeRoot)));
  // Restore the exact most recently started/unfinished episodes first.
  rows.sort((a,b)=>Number(needsContinue(b))-Number(needsContinue(a))||Number(b.lastPlayed||0)-Number(a.lastPlayed||0));
+ let dirty=false,lastPaint=0;
  for(let i=0;i<rows.length;i+=128){
   if(generation!==reconnectGeneration||profileSwitchPreparing||window.DKLibraryPlaybackPriority||Date.now()<autoScanPausedUntil||!autoScanEnabled)return;
   const batch=rows.slice(i,i+128).map(({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable})=>({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable}));
   const evidence=await nativeBridge.restoreCachedPaths(batch);
   if(generation!==reconnectGeneration||profileSwitchPreparing||Date.now()<autoScanPausedUntil||!autoScanEnabled)return;
   const count=await store.restoreCachedAvailability(evidence);
-  if(count){invalidateCatalogue();metroPools=null;await render();window.dispatchEvent(new Event("dk-library-availability-changed"));}
+  if(count)dirty=true;
+  if(dirty&&(i===0||Date.now()-lastPaint>=1500||i+128>=rows.length)){dirty=false;lastPaint=Date.now();invalidateCatalogue();metroPools=null;await render();window.dispatchEvent(new Event("dk-library-availability-changed"));}
   await uiYield();
  }
 }
@@ -4623,7 +4625,7 @@ function makeCinemaPredicate(f){
   if(!q)return true;
   // Search only the title of the item being browsed. Genre, cast and
   // other metadata have their own filters and never expand title results.
-  if(matchesSearch(cinemaTitle(r),q))return true;
+  if(matchesSearch(cinemaTitle(r),q)||r.kind==="tv"&&matchesSearch(seriesEdition(r).title,q))return true;
   return r.kind==="tv"&&!!selectedSeries&&seriesIdentity(r)===seriesResolver.alias(selectedSeries)&&matchesSearch(localized(r,"title",r.episodeTitle||""),q);
  };
 }
