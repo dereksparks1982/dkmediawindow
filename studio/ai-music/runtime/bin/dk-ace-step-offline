@@ -11,7 +11,7 @@ test -x "$root/bin/bwrap" && test -x "$root/python/bin/python3"
 # The supplied Python distribution is relocatable, not a venv with host links.
 # Only private job data and the Unix socket directory are writable.
 /bin/mkdir -p "$job/cache" "$job/tmp"
-exec "$root/bin/bwrap" --unshare-net --unshare-pid --unshare-ipc --die-with-parent \
+LD_LIBRARY_PATH="$root/lib" exec "$root/bin/bwrap" --unshare-net --unshare-pid --unshare-ipc --die-with-parent \
  --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 \
  --dev /dev --proc /proc --tmpfs /tmp \
  --ro-bind "$root" "$root" --bind "$job" "$job" --bind "${sock%/*}" "${sock%/*}" \

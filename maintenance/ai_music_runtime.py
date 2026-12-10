@@ -47,7 +47,8 @@ def verify(root, ready=True):
     required = ("bin/dk-ace-step-offline", "bin/bwrap", "python/bin/python3",
                 "serve-offline.py", "source/LICENSE", "source/uv.lock",
                 "source/acestep/api_server.py", "source-receipt.json",
-                "model-inventory.json", "THIRD_PARTY_NOTICES.txt")
+                "model-inventory.json", "THIRD_PARTY_NOTICES.txt",
+                "dependency-build-evidence.json","python-dependencies.txt")
     for name in required:
         if name not in rows:
             raise RuntimeError("Incomplete AI Music runtime: " + name)
@@ -62,6 +63,16 @@ def verify(root, ready=True):
     for rel, sha in receipt["sha256"].items():
         if rows.get("source/" + rel, {}).get("sha256") != sha:
             raise RuntimeError("Upstream source mismatch: " + rel)
+    dep=read(root,"dependency-build-evidence.json")
+    if dep.get("sourceCommit")!=PIN or dep.get("sourceInventorySha256")!=receipt.get("inventorySha256") or dep.get("dependencyLockSha256")!=rows["source/uv.lock"]["sha256"] or dep.get("dependenciesSha256")!=rows["python-dependencies.txt"]["sha256"] or dep.get("sandboxSha256")!=rows["bin/bwrap"]["sha256"]:
+        raise RuntimeError("Dependency build evidence differs from payload")
+    for name in ("torch","torchaudio","transformers","diffusers","fastapi","uvicorn","soundfile","numpy"):
+        rel=dep.get("moduleImports",{}).get(name)
+        if not isinstance(rel,str) or "python/"+rel not in rows:
+            raise RuntimeError("Missing verified Python module: "+name)
+    for name,facts in dep.get("nativeLibraries",{}).items():
+        if rows.get("lib/"+name)!=facts:
+            raise RuntimeError("Native dependency mismatch: "+name)
     models = read(root, "model-inventory.json")
     if models.get("sourceCommit") != PIN or models.get("modelAcquisitionVerified") is not True or [x.get("revision") for x in models.get("repositories", [])] != [REV]:
         raise RuntimeError("Unverified model snapshot")

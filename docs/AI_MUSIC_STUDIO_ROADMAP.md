@@ -91,3 +91,6 @@ Previous job exceeded its intended internal timeout, with no retained log. Corre
 
 ### First successful synthesis checkpoint
 Recovery run 48546098987 completed direct offline instrumental synthesis and retained evidence artifact 16405589450. Automatic mode remains in progress. Integrated assembly and relocated three-mode qualification scripts added; no complete payload, rights approval or installed test yet. Direct instrumental/custom path avoids unnecessary language-model work; automatic target duration remains advisory.
+
+### Portable dependency build checkpoint
+The maintainer build now has a concrete locked non-editable CPython dependency construction path, linked sandbox library collection and evidence binding to the integrated payload inventory. Still requires execution with reviewed portable CPython/bubblewrap inputs, full three-mode packaged qualification and redistribution clearance. Existing recovery job continues; do not repeat it solely for source changes.

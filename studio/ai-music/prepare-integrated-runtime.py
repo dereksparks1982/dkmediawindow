@@ -51,6 +51,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ("source", "source_receipt", "model_inventory", "python", "sandbox_bin", "native_libs", "notices", "output"):
         p.add_argument(arg, type=Path)
+    p.add_argument("--dependency-evidence",type=Path,required=True)
+    p.add_argument("--dependency-freeze",type=Path,required=True)
     a = p.parse_args()
     source = a.source.resolve(strict=True)
     interpreter = a.python.resolve(strict=True)
@@ -59,6 +61,9 @@ def main():
     dest = a.output.resolve()
     if dest.exists() or dest.is_relative_to(source) or dest.is_relative_to(interpreter):
         raise RuntimeError("Choose a new payload directory outside source/interpreter")
+    dep = json.loads(a.dependency_evidence.read_text())
+    if dep.get("sourceCommit")!="ca1e85fe9430179831e6bc6be790c332190a3866" or dep.get("dependencyLockSha256")!=digest(source/"uv.lock") or dep.get("dependenciesSha256")!=digest(a.dependency_freeze) or dep.get("sandboxSha256")!=digest(a.sandbox_bin):
+        raise RuntimeError("Dependency build evidence does not match inputs")
     receipt = json.loads(a.source_receipt.read_text())
     models = json.loads(a.model_inventory.read_text())
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -80,6 +85,8 @@ def main():
         shutil.copy2(a.source_receipt, root/"source-receipt.json")
         shutil.copy2(a.model_inventory, root/"model-inventory.json")
         shutil.copy2(a.notices, root/"THIRD_PARTY_NOTICES.txt")
+        shutil.copy2(a.dependency_evidence,root/"dependency-build-evidence.json")
+        shutil.copy2(a.dependency_freeze,root/"python-dependencies.txt")
         identity = verify(root, ready=False)
         root.rename(dest)
     print("Complete payload candidate assembled:", dest, flush=True)
