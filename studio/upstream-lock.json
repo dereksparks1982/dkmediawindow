@@ -190,12 +190,20 @@
       "files": 101,
       "sourceLicense": "MIT",
       "role": "estimated four-stem separation",
-      "modelCandidates": [],
+      "modelCandidates": [
+        "htdemucs"
+      ],
       "path": "third_party/Demucs",
-      "status": "source_pinned_not_built",
+      "status": "source_pinned_worker_and_host_adapter_implemented_runtime_unqualified",
       "weightsReview": "pending",
       "redistributionApproved": false,
-      "archivedUpstream": true
+      "archivedUpstream": true,
+      "modelArtifact": {
+        "filename": "955717e8-8726e21a.th",
+        "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th",
+        "upstreamSha256Prefix": "8726e21a",
+        "fullSha256": null
+      }
     },
     {
       "name": "pyloudnorm",
