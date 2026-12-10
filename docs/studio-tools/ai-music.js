@@ -226,7 +226,7 @@ function mountHybrid(container,bridge,project){
  const say=m=>{if(!disposed)status.textContent=m;};
  async function perform(fn){if(disposed||busy||finishing||!ready)return;busy=true;try{await fn();}catch(e){say(String(e?.message||e));}finally{busy=false;}}
  const call=(action,value,extra)=>bridge.studioHybridAction(project,scope,action,value,extra);
- const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit},fx:{...t.fx},derived:t.derived||null});
+ const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune},edit:{...t.edit},fx:{...t.fx},derived:t.derived||null,stem:t.stem||null});
  function persist(){
   if(disposed||!ready)return Promise.reject(Error("Project unavailable"));
   const snapshot=tracks.map(metadata);
@@ -248,7 +248,7 @@ function mountHybrid(container,bridge,project){
     if(data.duration>MAX||data.numberOfChannels>2||corrected&&(corrected.duration>MAX||corrected.numberOfChannels!==1))throw Error("Saved track exceeds supported audio bounds");
     loaded.push({...t,fx:{...defaultFx(),...t.fx},edit:t.edit||{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},original,originalId:t.original,corrected,correctedId:t.corrected,data});
    }
-   if(disposed)return;tracks.push(...loaded);ready=true;draw();say("Private project loaded · "+tracks.length+" tracks.");
+   if(disposed)return;tracks.push(...loaded);ready=true;draw();void refreshStems();say("Private project loaded · "+tracks.length+" tracks.");
   }catch(e){say("Project could not open; existing media left untouched: "+String(e?.message||e));}
  }
  function context(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:RATE,latencyHint:"interactive"});return ctx;}
@@ -264,7 +264,7 @@ function mountHybrid(container,bridge,project){
   const pcmBytes=b=>b?b.length*b.numberOfChannels*4:0;
   if(tracks.reduce((n,t)=>n+pcmBytes(t.data)+pcmBytes(t.corrected),0)+pcmBytes(data)>PCM_BUDGET)throw Error("Decoded audio memory budget exceeded; export and remove an unused track first");
   const id=await call("put",new Uint8Array(await blob.arrayBuffer()));if(disposed)return;
-  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},fx:defaultFx(),derived:options.derived||null});const added=tracks[tracks.length-1];if(Number.isFinite(options.offset))added.offset=Math.max(-30,Math.min(30,options.offset));if(options.derived){added.gain=.45;added.offset=options.offset;added.edit={...added.edit,...options.edit,solo:false};added.tune={...options.tune};}draw();await persist();
+  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75},edit:{trimIn:0,trimOut:0,fadeIn:0,fadeOut:0,solo:false},fx:defaultFx(),derived:options.derived||null,stem:options.stem||null});const added=tracks[tracks.length-1];if(Number.isFinite(options.offset))added.offset=Math.max(-30,Math.min(30,options.offset));if(options.derived){added.gain=.45;added.offset=options.offset;added.edit={...added.edit,...options.edit,solo:false};added.tune={...options.tune};}if(options.stem){added.gain=options.gain;added.edit={...added.edit,...options.edit,solo:false};}draw();await persist();
  }
  picker.onchange=()=>{const files=Array.from(picker.files||[]),kind=origin.value;picker.value="";void perform(async()=>{if(rec)throw Error("Stop recording first");for(const f of files)await add(f,f.name,kind);});};
 
@@ -382,8 +382,47 @@ function mountHybrid(container,bridge,project){
    timelineRows.append(label,c);
   }
  }
+
+ const stemPanel=node("section"),stemControls=node("div"),stemStatus=node("p","Checking bundled separation engine…");
+ stemPanel.className="dk-ai-recordings";stemControls.className="dk-studio-actions";stemStatus.className="helper";stemStatus.setAttribute("role","status");
+ stemPanel.append(node("h4","AI stem separation"),node("p","Separate an existing recording into estimated vocals, drums, bass and other instruments, or import only the reconstructed instrumental. Results are estimates, not original studio multitracks."),stemControls,stemStatus);
+ const stemSource=field("Source track",select([]),stemControls),stemKind=field("Import stem",select([["instrumental","Instrumental (no lead vocal estimate)"],["vocals","Vocals"],["drums","Drums"],["bass","Bass"],["other","Other instruments"]]),stemControls);
+ let stemState=null,stemPolling=false;
+ const stemCall=(action,value,extra)=>bridge.studioStemAction(project,scope,action,value,extra);
+ function syncStemControls(){
+  const prev=stemSource.value;stemSource.replaceChildren();
+  for(const t of tracks){const o=node("option",t.name);o.value=t.id;stemSource.append(o);}
+  if(tracks.some(t=>t.id===prev))stemSource.value=prev;
+  stemStart.disabled=!ready||!stemState?.available||stemState.busy||!tracks.length;
+  stemCancel.disabled=!stemState?.job||["completed","failed","cancelled"].includes(stemState.job.state);
+  const complete=stemState?.job?.state==="completed";
+  stemImport.disabled=!complete||tracks.length>=LIMIT||!tracks.some(t=>t.id===stemState.job.parent);
+  stemMute.disabled=!complete||!tracks.some(t=>t.id===stemState.job.parent);
+ }
+ async function refreshStems(){
+  if(disposed||!ready||stemPolling)return;stemPolling=true;
+  try{if(!bridge?.studioStemAction)throw Error("Bundled stem interface is not installed");const next=await stemCall("status");if(disposed)return;stemState=next;stemStatus.textContent=next.job?.message||(!next.available?"Qualified Demucs runtime is not installed. Existing audio editing remains available.":next.busy?"Another music project is separating audio.":"Ready for local stem separation.");}
+  catch(e){stemState=null;if(!disposed)stemStatus.textContent=String(e?.message||e);}
+  finally{stemPolling=false;if(!disposed)syncStemControls();}
+ }
+ const stemStart=button("Separate source track",async()=>{
+  if(rec||finishing)throw Error("Finish recording first");const t=tracks.find(t=>t.id===stemSource.value);if(!t)throw Error("Select a source track");
+  await persist();await stemCall("start",t.id,t.correctedId||t.originalId);await refreshStems();
+ },stemControls);
+ const stemCancel=button("Cancel separation",async()=>{if(stemState?.job)await stemCall("cancel",stemState.job.id);await refreshStems();},stemControls);
+ const stemImport=button("Add selected stem to mix",async()=>{
+  if(rec||finishing)throw Error("Finish recording first");if(tracks.length>=LIMIT)throw Error("Track limit reached");
+  const j=stemState?.job,t=tracks.find(t=>t.id===j?.parent);if(!t||j.state!=="completed")throw Error("Completed separation source unavailable");
+  const name=stemKind.value,result=await stemCall("get",j.id,name);
+  if(disposed)return;
+  await add(new Blob([result.bytes],{type:"audio/wav"}),t.name.replace(/\.[^.]+$/,"").slice(0,175)+" - "+name+".wav",t.source,{offset:t.offset,gain:t.gain,edit:{...t.edit,solo:false},stem:{parent:result.parent,asset:result.asset,name,model:result.model,weightSha256:result.weightSha256,sharedGain:result.sharedGain}});
+  say("Estimated "+name+" added; mute the original if replacing it.");
+ },stemControls);
+ const stemMute=button("Mute original source",async()=>{const t=tracks.find(t=>t.id===stemState?.job?.parent);if(!t)throw Error("Original track not found");t.muted=true;t.edit.solo=false;draw();await persist();},stemControls);
+ stemStart.disabled=stemCancel.disabled=stemImport.disabled=stemMute.disabled=true;
+ const stemTimer=setInterval(()=>void refreshStems(),1800);
  function draw(){
-  redrawTimeline();
+  syncStemControls();redrawTimeline();
   rows.replaceChildren();for(const t of tracks){const r=node("section"),controls=node("div");controls.className="dk-studio-actions";r.append(node("h4",t.name+" · "+(t.source==="ai"?"AI":"Real")+" · "+t.data.duration.toFixed(1)+"s"),controls);
    const gain=field("Gain",num(t.gain,0,2,.05),controls),pan=field("Pan",num(t.pan,-1,1,.05),controls),offset=field("Offset seconds",num(t.offset,-30,30,.01),controls);
    gain.onchange=()=>{t.gain=Math.max(0,Math.min(2,Number(gain.value)||0));change();};pan.onchange=()=>{t.pan=Math.max(-1,Math.min(1,Number(pan.value)||0));change();};offset.onchange=()=>{t.offset=Math.max(-30,Math.min(30,Number(offset.value)||0));redrawTimeline();change();};
@@ -459,10 +498,10 @@ function mountHybrid(container,bridge,project){
  button("Save project",()=>persist());
  button("Preview mix",async()=>{const blob=await mix();if(disposed)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);player.src=url;await player.play();});
  button("Export stereo WAV",async()=>{const b=await mix();if(!disposed)download(b,"DK-Hybrid-Mix.wav");});
- panel.append(node("h3","Hybrid recording and vocal tuning"),node("p","Record your own singing or instruments, add AI backing tracks from your generated recordings, apply optional offline monophonic pitch correction, and combine them in a stereo mix. Pitch tuning is an initial natural-correction algorithm, not a licensed Auto-Tune plugin. Use headphones for backing playback and optional live vocal monitoring; adjust track offsets for recording latency."),buttons,inputs,timeline,rows,player,status);container.append(panel);
+ panel.append(node("h3","Hybrid recording and vocal tuning"),node("p","Record your own singing or instruments, add AI backing tracks from your generated recordings, apply optional offline monophonic pitch correction, and combine them in a stereo mix. Pitch tuning is an initial natural-correction algorithm, not a licensed Auto-Tune plugin. Use headphones for backing playback and optional live vocal monitoring; adjust track offsets for recording latency."),buttons,inputs,stemPanel,timeline,rows,player,status);container.append(panel);
  void restore();void listInputs().catch(()=>{});
  return {importGenerated:async(id)=>{if(!ready||disposed||busy||rec||finishing)throw Error("Hybrid workspace is not ready");busy=true;try{const song=await call("generated",id);if(disposed)return;await add(new Blob([song.bytes]),song.name,"ai");}finally{busy=false;}},
- dispose:()=>{disposed=true;if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}stopMic();player.pause();player.removeAttribute("src");if(url)URL.revokeObjectURL(url);if(ctx)void ctx.close().catch(()=>{});tracks.length=0;}};
+ dispose:()=>{disposed=true;clearInterval(stemTimer);if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}stopMic();player.pause();player.removeAttribute("src");if(url)URL.revokeObjectURL(url);if(ctx)void ctx.close().catch(()=>{});tracks.length=0;}};
 
 }
 
