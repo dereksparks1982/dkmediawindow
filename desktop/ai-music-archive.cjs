@@ -88,7 +88,9 @@ function createHybridStore(userData){
    if(!validId(derived.parent)||!validId(derived.asset)||!["interval","diatonic","double","choir"].includes(derived.kind)||!Number.isInteger(derived.interval)||!bounded(derived.interval,-12,12)||!Number.isInteger(derived.root)||!bounded(derived.root,0,11)||!["chromatic","major","minor"].includes(derived.scale)||!bounded(derived.width,0,1))throw Error("Invalid derived vocal provenance");
    cleanDerived={parent:derived.parent,asset:derived.asset,kind:derived.kind,interval:derived.interval,root:derived.root,scale:derived.scale,width:derived.width};
   }
-  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo},fx:cleanFx,derived:cleanDerived};
+  const stem=t.stem==null?null:t.stem;
+  if(stem&&(!validId(stem.parent)||!validId(stem.asset)||!["drums","bass","other","vocals","instrumental"].includes(stem.name)||stem.model!=="htdemucs"||!/^8726e21a[a-f0-9]{56}$/.test(stem.weightSha256)||!bounded(stem.sharedGain,Number.MIN_VALUE,1)))throw Error("Invalid stem provenance");
+  return {id:t.id,original:t.original,corrected:t.corrected,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{root:tune.root,scale:tune.scale,strength:tune.strength},edit:{trimIn:edit.trimIn,trimOut:edit.trimOut,fadeIn:edit.fadeIn,fadeOut:edit.fadeOut,solo:edit.solo},fx:cleanFx,derived:cleanDerived,stem:stem?{parent:stem.parent,asset:stem.asset,name:stem.name,model:stem.model,weightSha256:stem.weightSha256,sharedGain:stem.sharedGain}:null};
  }
  async function readManifest(d){
   const file=path.join(d,"project.json");
@@ -120,7 +122,7 @@ function createHybridStore(userData){
   const task=previous.catch(()=>{}).then(async()=>{
    const d=await dir(owner,project),old=await readManifest(d);
    if(old.revision!==revision)throw Error("Project changed; reopen before saving");
-   for(const t of clean){await asset(d,t.original);if(t.corrected)await asset(d,t.corrected);if(t.derived)await asset(d,t.derived.asset);}
+   for(const t of clean){await asset(d,t.original);if(t.corrected)await asset(d,t.corrected);if(t.derived)await asset(d,t.derived.asset);if(t.stem)await asset(d,t.stem.asset);}
    const m={schema:1,revision:revision+1,tracks:clean},tmp=path.join(d,".pending-"+randomBytes(16).toString("hex"));
    try{await fsp.writeFile(tmp,JSON.stringify(m),{flag:"wx",mode:0o600});await fsp.rename(tmp,path.join(d,"project.json"));}finally{await fsp.rm(tmp,{force:true});}
    return m.revision;
