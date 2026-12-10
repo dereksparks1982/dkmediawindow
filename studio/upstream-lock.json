@@ -180,7 +180,9 @@
       "status": "source_pinned_not_built",
       "weightsReview": "pending",
       "redistributionApproved": false,
-      "branch": "YuE-v1"
+      "branch": "YuE-v1",
+      "checkoutMode": "explicit_nonrecursive_maintainer_checkout",
+      "checkoutBlocker": "Pinned upstream contains an unregistered nested gitlink at evals/pitch_range/extract_pitch_values_from_audio. Complete source staging remains blocked pending upstream nested-source resolution."
     },
     {
       "name": "Demucs",

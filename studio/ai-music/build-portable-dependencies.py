@@ -4,6 +4,8 @@ into a complete CPython distribution and collect the sandbox's native libraries.
 This never runs at end-user startup. Output is an unqualified private candidate.
 """
 import argparse
+import base64
+import csv
 import hashlib
 import json
 import os
@@ -172,16 +174,38 @@ def main():
                     item.unlink()
                 for cache in (site / "__pycache__").glob("_virtualenv.*.pyc"):
                     cache.unlink()
-        # Reject editable paths or external .pth injection. Permit only
-        # ordinary relative paths or setuptools' known distutils shim.
+        # The exact CUDA wheel selected by the upstream lock ships a
+        # compatibility redirector. Verify its RECORD hash and package
+        # ownership before retaining it. This is not a build-environment hook.
+        approved_hooks = []
+        def locked_cuda_hook(hook):
+            records = list(hook.parent.glob("cuda_bindings-12.9.4.dist-info/RECORD"))
+            if len(records) != 1 or hook.name != "_cuda_bindings_redirector.pth":
+                return False
+            with records[0].open(newline="") as stream:
+                rows = [r for r in csv.reader(stream) if len(r)==3 and r[0]==hook.name]
+            actual = "sha256=" + base64.urlsafe_b64encode(bytes.fromhex(sha(hook))).decode().rstrip("=")
+            if len(rows)!=1 or rows[0][1]!=actual or rows[0][2]!=str(hook.stat().st_size):
+                return False
+            # No copied editable/build-directory paths. The installed
+            # locked wheel is the trust boundary, not arbitrary .pth code.
+            source_text = hook.read_text()
+            if str(work) in source_text or str(source) in source_text or "__editable__" in source_text:
+                return False
+            approved_hooks.append({"path":hook.relative_to(py).as_posix(),"sha256":sha(hook),"distribution":"cuda-bindings==12.9.4"})
+            return True
+        # Reject unknown executable hooks and external .pth paths.
         for pth in py.rglob("*.pth"):
             for line in pth.read_text(errors="strict").splitlines():
                 line=line.strip()
                 if not line or line.startswith("#"):
                     continue
                 if re.match(r"^import(?:\s|$)", line):
-                    if pth.name!="distutils-precedence.pth" or "_distutils_hack" not in line:
-                        raise RuntimeError("Unexpected executable .pth: "+str(pth))
+                    if pth.name=="distutils-precedence.pth" and "_distutils_hack" in line:
+                        continue
+                    if locked_cuda_hook(pth):
+                        continue
+                    raise RuntimeError("Unexpected executable .pth: "+str(pth))
                 elif Path(line).is_absolute() or ".." in Path(line).parts:
                     raise RuntimeError("External Python path: "+str(pth))
         clean={"PATH":"/usr/bin:/bin","HOME":str(work),"LANG":"C.UTF-8","HF_HUB_OFFLINE":"1",
@@ -217,7 +241,7 @@ print(json.dumps(records,sort_keys=True))
                "soabi":relocated["soabi"],"uv":uv_version,
                "moduleImports":json.loads(modules.strip().splitlines()[-1]),
                "dependenciesSha256":sha(result/"dependencies.txt"),"sandboxSha256":sha(sandbox),
-               "nativeLibraries":native_files,"packageMetadata":notices,"removedBuildBootstrap":removed_bootstrap,"redistributionApproved":False}
+               "nativeLibraries":native_files,"packageMetadata":notices,"removedBuildBootstrap":removed_bootstrap,"approvedPackageHooks":approved_hooks,"redistributionApproved":False}
         (result/"build-evidence.json").write_text(json.dumps(build,indent=2,sort_keys=True)+"\n")
         verify_receipt(source,receipt)
         result.rename(out)

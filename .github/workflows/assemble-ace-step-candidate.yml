@@ -60,7 +60,7 @@ jobs:
           } > candidate-notices.txt
           free -h
           df -h "$PWD"
-      # Retry the exact integrated build after removing the uv-only virtualenv bootstrap.
+      # Retry after separating build-only hooks from verified locked-wheel startup hooks.
       - name: Build complete portable dependency and model payload
         id: assemble
         timeout-minutes: 45
