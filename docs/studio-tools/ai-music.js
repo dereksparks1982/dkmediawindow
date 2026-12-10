@@ -86,9 +86,9 @@ function encodeWav(channels,rate){
  return ab;
 }
 
-function mountHybrid(container){
+function mountHybrid(container,bridge,project){
  const node=(tag,label)=>{const n=document.createElement(tag);if(label!==undefined)n.textContent=label;return n;};
- const panel=node("section"),rows=node("div"),status=node("p","Session-only tracks. Export your originals and mix before leaving this workspace.");
+ const panel=node("section"),rows=node("div"),status=node("p","Loading private project recordings…");
  panel.className="dk-ai-recordings";status.className="helper";status.setAttribute("role","status");
  const buttons=node("div");buttons.className="dk-studio-actions";
  function button(label,fn,parent=buttons){const b=node("button",label);b.className="btn";b.type="button";b.onclick=()=>void perform(fn);parent.append(b);return b;}
@@ -98,22 +98,49 @@ function mountHybrid(container){
  const origin=field("Import as",select([["human","Real vocal or instrument"],["ai","AI-generated backing or vocal"]]));
  const picker=field("Import audio",node("input"));picker.type="file";picker.accept="audio/*,.wav,.flac,.mp3,.m4a,.ogg,.webm";picker.multiple=true;
  const backing=node("input");backing.type="checkbox";backing.checked=true;field("Play existing tracks while recording (headphones recommended)",backing);
- const tracks=[];let ctx=null,rec=null,mic=null,preview=[],timer=null,disposed=false,busy=false,url=null;
+ const tracks=[];let ctx=null,rec=null,mic=null,preview=[],timer=null,disposed=false,busy=false,url=null,scope=null,revision=0,ready=false,saveTail=Promise.resolve(),saveFailed=false;
  const player=node("audio");player.controls=true;player.preload="none";
  const MAX=360,RATE=44100,LIMIT=4;
  const say=m=>{if(!disposed)status.textContent=m;};
- async function perform(fn){if(disposed||busy)return;busy=true;try{await fn();}catch(e){say(String(e?.message||e));}finally{busy=false;}}
+ async function perform(fn){if(disposed||busy||!ready)return;busy=true;try{await fn();}catch(e){say(String(e?.message||e));}finally{busy=false;}}
+ const call=(action,value,extra)=>bridge.studioHybridAction(project,scope,action,value,extra);
+ const metadata=t=>({id:t.id,original:t.originalId,corrected:t.correctedId,name:t.name,source:t.source,gain:t.gain,pan:t.pan,offset:t.offset,muted:t.muted,tune:{...t.tune}});
+ function persist(){
+  if(disposed||!ready)return Promise.reject(Error("Project unavailable"));
+  const snapshot=tracks.map(metadata);
+  const next=saveTail.catch(()=>{}).then(async()=>{revision=await call("save",revision,snapshot);saveFailed=false;say("Project saved locally · "+snapshot.length+" tracks.");});
+  saveTail=next;next.catch(e=>{saveFailed=true;say("Project NOT saved: "+String(e?.message||e));});return next;
+ }
+ const change=()=>{void persist().catch(()=>{});};
+ async function restore(){
+  try{
+   if(!bridge?.studioHybridOpen||!bridge?.studioHybridAction)throw Error("Private project storage not installed");
+   const m=await bridge.studioHybridOpen(project);if(disposed)return;
+   scope=m.scope;revision=m.revision;
+   const loaded=[];
+   for(const t of m.tracks){
+    const bytes=await call("get",t.original);if(disposed)return;
+    const original=new Blob([bytes]),data=await context().decodeAudioData(await original.arrayBuffer());
+    let corrected=null;if(t.corrected){const b=await call("get",t.corrected);if(disposed)return;corrected=await context().decodeAudioData(await new Blob([b]).arrayBuffer());}
+    if(disposed)return;
+    if(data.duration>MAX||data.numberOfChannels>2||corrected&&(corrected.duration>MAX||corrected.numberOfChannels!==1))throw Error("Saved track exceeds supported audio bounds");
+    loaded.push({...t,original,originalId:t.original,corrected,correctedId:t.corrected,data});
+   }
+   if(disposed)return;tracks.push(...loaded);ready=true;draw();say("Private project loaded · "+tracks.length+" tracks.");
+  }catch(e){say("Project could not open; existing media left untouched: "+String(e?.message||e));}
+ }
  function context(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:RATE});return ctx;}
  function stopPreview(){for(const s of preview){try{s.stop();}catch(_){}try{s.disconnect();}catch(_){}}preview=[];}
  function stopMic(){if(timer){clearTimeout(timer);timer=null;}if(mic){mic.getTracks().forEach(t=>t.stop());mic=null;}stopPreview();}
  function download(blob,name){const u=URL.createObjectURL(blob),a=node("a");a.href=u;a.download=name;panel.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}
  async function add(blob,name,source){
-  if(tracks.length>=LIMIT)throw Error("Four tracks per session in this first build");
+  if(tracks.length>=LIMIT)throw Error("Four tracks per project in this build");
   if(blob.size>100*1024*1024)throw Error("Audio file exceeds 100 MB");
   const data=await context().decodeAudioData(await blob.arrayBuffer());
   if(disposed)return;
   if(data.duration>MAX||data.numberOfChannels>2)throw Error("Use mono or stereo audio no longer than six minutes");
-  tracks.push({name,source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false});draw();say("Added "+name+"; original preserved.");
+  const id=await call("put",new Uint8Array(await blob.arrayBuffer()));if(disposed)return;
+  tracks.push({id,originalId:id,correctedId:null,name:String(name).slice(0,240)||"Recording",source,original:blob,data,corrected:null,gain:1,pan:0,offset:0,muted:false,tune:{root:0,scale:"chromatic",strength:75}});draw();await persist();
  }
  picker.onchange=()=>{const files=Array.from(picker.files||[]),kind=origin.value;picker.value="";void perform(async()=>{if(rec)throw Error("Stop recording first");for(const f of files)await add(f,f.name,kind);});};
  const record=button("Record microphone",async()=>{
@@ -136,17 +163,20 @@ function mountHybrid(container){
  function draw(){
   rows.replaceChildren();for(const t of tracks){const r=node("section"),controls=node("div");controls.className="dk-studio-actions";r.append(node("h4",t.name+" · "+(t.source==="ai"?"AI":"Real")+" · "+t.data.duration.toFixed(1)+"s"),controls);
    const gain=field("Gain",num(t.gain,0,2,.05),controls),pan=field("Pan",num(t.pan,-1,1,.05),controls),offset=field("Offset seconds",num(t.offset,-30,30,.01),controls);
-   gain.onchange=()=>{t.gain=Math.max(0,Math.min(2,Number(gain.value)||0));};pan.onchange=()=>{t.pan=Math.max(-1,Math.min(1,Number(pan.value)||0));};offset.onchange=()=>{t.offset=Math.max(-30,Math.min(30,Number(offset.value)||0));};
-   const mute=node("input");mute.type="checkbox";mute.checked=t.muted;field("Mute",mute,controls);mute.onchange=()=>{t.muted=mute.checked;};
+   gain.onchange=()=>{t.gain=Math.max(0,Math.min(2,Number(gain.value)||0));change();};pan.onchange=()=>{t.pan=Math.max(-1,Math.min(1,Number(pan.value)||0));change();};offset.onchange=()=>{t.offset=Math.max(-30,Math.min(30,Number(offset.value)||0));change();};
+   const mute=node("input");mute.type="checkbox";mute.checked=t.muted;field("Mute",mute,controls);mute.onchange=()=>{t.muted=mute.checked;change();};
    const root=field("Key",select(["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"].map((x,i)=>[String(i),x])),controls);
    const scale=field("Scale",select([["chromatic","Chromatic"],["major","Major"],["minor","Minor"]]),controls);
-   const strength=field("Correction %",num(75,0,100,5),controls);
+   const strength=field("Correction %",num(t.tune.strength,0,100,5),controls);
+   root.value=String(t.tune.root);scale.value=t.tune.scale;
+   const setTune=()=>{t.tune={root:Number(root.value),scale:scale.value,strength:Math.max(0,Math.min(100,Number(strength.value)||0))};change();};
+   root.onchange=scale.onchange=strength.onchange=setTune;
    button("Pitch correct vocal",async()=>{if(rec)throw Error("Stop recording first");say("Analysing monophonic vocal; original remains unchanged.");await new Promise(r=>setTimeout(r,20));if(disposed)return;const d=t.data,mono=new Float32Array(d.length);for(let c=0;c<d.numberOfChannels;c++){const a=d.getChannelData(c);for(let i=0;i<a.length;i++)mono[i]+=a[i]/d.numberOfChannels;}
-    const s=Math.max(0,Math.min(100,Number(strength.value)||0))/100,pcm=correctVocal(mono,d.sampleRate,Number(root.value),scale.value,s),b=context().createBuffer(1,pcm.length,d.sampleRate);b.copyToChannel(pcm,0);t.corrected=b;say("Pitch-corrected take ready. Use Preview mix to hear it.");},controls);
-   button("Use original",()=>{t.corrected=null;say("Original take restored.");},controls);
+    const s=Math.max(0,Math.min(100,Number(strength.value)||0))/100,pcm=correctVocal(mono,d.sampleRate,Number(root.value),scale.value,s),b=context().createBuffer(1,pcm.length,d.sampleRate);b.copyToChannel(pcm,0);const id=await call("put",new Uint8Array(encodeWav([pcm],d.sampleRate)));if(disposed)return;t.corrected=b;t.correctedId=id;t.tune={root:Number(root.value),scale:scale.value,strength:s*100};await persist();},controls);
+   button("Use original",async()=>{t.corrected=null;t.correctedId=null;await persist();},controls);
    button("Export original",()=>download(t.original,t.name),controls);
    button("Export corrected WAV",()=>{if(!t.corrected)throw Error("Pitch correct this track first");download(new Blob([encodeWav([t.corrected.getChannelData(0)],t.corrected.sampleRate)],{type:"audio/wav"}),"corrected-"+t.name.replace(/\.[^.]+$/,"")+".wav");},controls);
-   button("Remove track",()=>{if(rec)throw Error("Stop recording first");tracks.splice(tracks.indexOf(t),1);draw();},controls);rows.append(r);}
+   button("Remove from mix",async()=>{if(rec)throw Error("Stop recording first");if(!window.confirm("Remove this track from the mix? Its saved original will remain on disk."))return;tracks.splice(tracks.indexOf(t),1);draw();await persist();},controls);rows.append(r);}
  }
  async function mix(){
   if(rec)throw Error("Stop recording first");const active=tracks.filter(t=>!t.muted);if(!active.length)throw Error("Add or unmute tracks first");
@@ -158,10 +188,14 @@ function mountHybrid(container){
   say(peak>.98?"Mix peak reduced to avoid clipping; originals unchanged.":"Mix ready; originals unchanged.");
   return new Blob([encodeWav(channels,RATE)],{type:"audio/wav"});
  }
+ button("Save project",()=>persist());
  button("Preview mix",async()=>{const blob=await mix();if(disposed)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);player.src=url;await player.play();});
  button("Export stereo WAV",async()=>{const b=await mix();if(!disposed)download(b,"DK-Hybrid-Mix.wav");});
- panel.append(node("h3","Hybrid recording and vocal tuning"),node("p","Record your own singing or instruments, import exported AI backing tracks, apply optional offline monophonic pitch correction, and combine them in a stereo mix. Pitch tuning is an initial natural-correction algorithm, not a licensed Auto-Tune plugin. Use headphones for backing playback; adjust track offsets for recording latency."),buttons,rows,player,status);container.append(panel);
- return ()=>{disposed=true;if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}stopMic();player.pause();player.removeAttribute("src");if(url)URL.revokeObjectURL(url);if(ctx)void ctx.close().catch(()=>{});tracks.length=0;};
+ panel.append(node("h3","Hybrid recording and vocal tuning"),node("p","Record your own singing or instruments, add AI backing tracks from your generated recordings, apply optional offline monophonic pitch correction, and combine them in a stereo mix. Pitch tuning is an initial natural-correction algorithm, not a licensed Auto-Tune plugin. Use headphones for backing playback; adjust track offsets for recording latency."),buttons,rows,player,status);container.append(panel);
+ void restore();
+ return {importGenerated:async(id)=>{if(!ready||disposed||busy||rec)throw Error("Hybrid workspace is not ready");busy=true;try{const song=await call("generated",id);if(disposed)return;await add(new Blob([song.bytes]),song.name,"ai");}finally{busy=false;}},
+ dispose:()=>{disposed=true;if(rec&&rec.state!=="inactive")try{rec.stop();}catch(_){}stopMic();player.pause();player.removeAttribute("src");if(url)URL.revokeObjectURL(url);if(ctx)void ctx.close().catch(()=>{});tracks.length=0;}};
+
 }
 
 function mount(container,{initial,onChange,onExport,bridge,project}){
@@ -222,9 +256,11 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
  savePrevious.onclick=()=>{const r=selectedRecording();if(r)void action(()=>bridge.studioMusicSave(project,r.id));};
  controls.append(save,generate,cancel,exportAudio);panel.append(fields,controls,status,result,recordings);container.append(panel);
- const disposeHybrid=mountHybrid(container);
+ const hybrid=mountHybrid(container,bridge,project);
+ const addGenerated=node("button","btn","Add selected recording to hybrid mix");addGenerated.type="button";
+ addGenerated.onclick=()=>{const r=selectedRecording();if(r)void action(()=>hybrid.importGenerated(r.id));};recordings.append(addGenerated);
  const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
- return ()=>{disposed=true;clearInterval(timer);disposeHybrid();};
+ return ()=>{disposed=true;clearInterval(timer);hybrid.dispose();};
 }
 const api=Object.freeze({normalize,validate,mount,pitchAt,targetPitch,correctVocal,encodeWav});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DKAIMusic=api;
