@@ -5360,7 +5360,7 @@ function openStudio(workspace="home"){
   }
   if(kind==="audio"&&window.DKAIMusic){
    let initial=null;try{initial=JSON.parse(p.options?.aiMusicBrief||"null");}catch(_){}
-   window.DKAIMusic.mount(body,{initial,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
+   disposeProgram=window.DKAIMusic.mount(body,{initial,bridge:nativeBridge,project:p.id,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
     onExport:d=>studioDownload("DK-song-brief.json",JSON.stringify(d,null,2),"application/json")});
   }
   if(kind==="video"){

@@ -1,0 +1,158 @@
+"use strict";
+// Lazy, host-only AI music job lifecycle. No network downloads or PATH fallback.
+const fs=require("node:fs");
+const fsp=fs.promises;
+const path=require("node:path");
+const net=require("node:net");
+const http=require("node:http");
+const {spawn,execFile}=require("node:child_process");
+const {randomBytes}=require("node:crypto");
+const {validate}=require("../docs/studio-tools/ai-music.js");
+const {createClient}=require("./ai-music-adapter.cjs");
+const PIN="ca1e85fe9430179831e6bc6be790c332190a3866";
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const within=(root,file)=>file!==root&&file.startsWith(root+path.sep);
+function createMusicManager({appRoot,userData,saveDialog}){
+ let current=null;
+ const root=path.join(appRoot,"ai-music-runtime");
+ function runtime(){
+  // No review artifact, source directory, local virtualenv or partial install
+  // may enable the feature. A future standalone builder supplies this gate.
+  try{
+   const manifest=JSON.parse(fs.readFileSync(path.join(root,"READY.json"),"utf8"));
+   if(manifest.schema!==1||manifest.sourceCommit!==PIN||manifest.runtimeReady!==true||manifest.redistributionApproved!==true||manifest.offlineGenerationVerified!==true||manifest.platform!==process.platform||manifest.arch!==process.arch)return null;
+   const launcher=path.join(root,"bin","dk-ace-step-offline");
+   if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())return null;
+   fs.accessSync(launcher,fs.constants.X_OK);
+   return {launcher,root};
+  }catch(_){return null;}
+ }
+ function publicJob(j){
+  return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0}:null;
+ }
+ function status(owner,project){
+  const ready=!!runtime();
+  return {available:ready,busy:!!current&&!["completed","failed","cancelled"].includes(current.state),
+   job:current?.owner===owner&&current.project===project?publicJob(current):null};
+ }
+ function assertActive(j){if(current!==j||j.cancelled)throw Error("Generation cancelled");}
+ function stop(j){
+  if(!j?.child)return;
+  const child=j.child;
+  try{process.kill(-child.pid,"SIGTERM");}catch(_){try{child.kill("SIGTERM");}catch(_){}}
+  const timer=setTimeout(()=>{if(child.exitCode===null&&child.signalCode===null)try{process.kill(-child.pid,"SIGKILL");}catch(_){}},2500);
+  timer.unref();
+ }
+ function cancel(owner,project,id){
+  const j=current;
+  if(!j||j.owner!==owner||j.project!==project||j.id!==id||["completed","failed","cancelled"].includes(j.state))return false;
+  j.cancelled=true;j.state="cancelled";j.message="Generation cancelled.";stop(j);return true;
+ }
+ function close(){if(current){current.cancelled=true;stop(current);}}
+ function port(){
+  return new Promise((resolve,reject)=>{
+   const s=net.createServer();s.once("error",reject);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(e=>e?reject(e):resolve(p));});
+  });
+ }
+ function request(j,method,route,body){
+  if(!["/health","/release_task","/query_result"].includes(route))return Promise.reject(Error("Rejected music API route"));
+  return new Promise((resolve,reject)=>{
+   assertActive(j);
+   const data=body==null?null:Buffer.from(JSON.stringify(body));
+   const req=http.request({hostname:"127.0.0.1",port:j.port,path:route,method,agent:false,timeout:15000,
+    headers:{Authorization:"Bearer "+j.token,...(data?{"Content-Type":"application/json","Content-Length":data.length}:{})}},res=>{
+    let bytes=0;const chunks=[];
+    res.on("data",b=>{bytes+=b.length;if(bytes>4*1024*1024){req.destroy(Error("Music response too large"));return;}chunks.push(b);});
+    res.on("error",reject);
+    res.on("end",()=>{try{if(res.statusCode!==200)throw Error("Music API request failed");resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));}catch(e){reject(e);}});
+   });
+   req.on("timeout",()=>req.destroy(Error("Music API timed out")));req.on("error",reject);req.end(data||undefined);
+  });
+ }
+ async function checkedOutput(j,ref){
+  const u=new URL(ref,"http://127.0.0.1");
+  if(u.origin!=="http://127.0.0.1"||u.pathname!=="/v1/audio"||u.hash||[...u.searchParams.keys()].join()!=="path")throw Error("Invalid generated audio reference");
+  const raw=u.searchParams.get("path");
+  if(!raw||!path.isAbsolute(raw))throw Error("Generated output path is not absolute");
+  const outputRoot=await fsp.realpath(path.join(j.dir,"tmp","api_audio"));
+  const file=await fsp.realpath(raw);
+  if(!within(j.dir,outputRoot)||!within(outputRoot,file)||path.extname(file).toLowerCase()!=="."+j.brief.format)throw Error("Generated output escaped the private job directory");
+  const st=await fsp.stat(file);
+  if(!st.isFile()||st.size<128||st.size>512*1024*1024)throw Error("Invalid generated audio size");
+  const probe=path.join(appRoot,"bin","ffprobe");
+  const info=await new Promise((resolve,reject)=>execFile(probe,["-v","error","-protocol_whitelist","file","-show_streams","-show_format","-of","json",file],
+   {timeout:20000,maxBuffer:1024*1024,env:{...process.env,LD_LIBRARY_PATH:path.join(appRoot,"lib")}},(e,out)=>{if(e)reject(Error("Generated audio inspection failed"));else try{resolve(JSON.parse(out));}catch(err){reject(err);}}));
+  const duration=Number(info.format?.duration);
+  if(!info.streams?.some(s=>s.codec_type==="audio")||!Number.isFinite(duration)||duration<=0||duration>660)throw Error("Generated file is not valid song audio");
+  return {file,bytes:st.size,duration};
+ }
+ async function run(j,r){
+  try{
+   const parent=path.join(userData,"ai-music-jobs-v1");
+   await fsp.mkdir(parent,{recursive:true,mode:0o700});
+   j.dir=await fsp.mkdtemp(path.join(parent,"song-"));await fsp.chmod(j.dir,0o700);
+   assertActive(j);j.port=await port();assertActive(j);
+   j.token=randomBytes(32).toString("hex");
+   // Fixed trusted launcher contract: a relocatable, packaged, offline
+   // network-isolating entrypoint, with output rooted at ACESTEP_TMPDIR.
+   const env={PATH:path.join(r.root,"bin"),HOME:j.dir,TMPDIR:j.dir,LANG:"C.UTF-8",HF_HUB_OFFLINE:"1",TRANSFORMERS_OFFLINE:"1",HF_HUB_DISABLE_TELEMETRY:"1",HF_DATASETS_OFFLINE:"1",PYTHONNOUSERSITE:"1",
+    ACESTEP_API_HOST:"127.0.0.1",ACESTEP_API_PORT:String(j.port),ACESTEP_API_KEY:j.token,ACESTEP_TMPDIR:path.join(j.dir,"tmp"),
+    ACESTEP_CONFIG_PATH:"acestep-v15-turbo",ACESTEP_LM_MODEL_PATH:"acestep-5Hz-lm-1.7B",ACESTEP_LM_BACKEND:"pt",ACESTEP_INIT_LLM:"true",ACESTEP_NO_INIT:"true",ACESTEP_API_WORKERS:"1"};
+   j.child=spawn(r.launcher,[],{cwd:r.root,env,detached:true,stdio:"ignore",shell:false});
+   j.child.once("error",()=>{j.launchFailed=true;});
+   j.child.once("exit",()=>{j.exited=true;});
+   const deadline=Date.now()+180000;
+   while(true){
+    assertActive(j);if(j.launchFailed||j.exited)throw Error("Bundled music engine could not start");
+    try{const h=await request(j,"GET","/health");if(h.status==="ok"||h.data?.status==="ok")break;}catch(_){}
+    if(Date.now()>deadline)throw Error("Bundled music engine did not become ready");
+    await sleep(1000);
+   }
+   assertActive(j);j.state="submitting";j.message="Submitting song to the local engine.";
+   const client=createClient((method,route,body)=>request(j,method,route,body));
+   const id=await client.submit(j.brief);assertActive(j);j.state="generating";j.message="Generating your song locally.";
+   const end=Date.now()+60*60*1000;
+   while(Date.now()<end){
+    assertActive(j);if(j.exited)throw Error("Music engine exited before completion");
+    const r=await client.poll(id);assertActive(j);
+    if(r.state==="failed")throw Error("Music engine reported a failed generation");
+    if(r.state==="completed"){
+     j.state="validating";j.message="Checking generated audio.";
+     const output=await checkedOutput(j,r.audioReference);assertActive(j);
+     j.file=output.file;j.bytes=output.bytes;j.duration=output.duration;j.lyrics=r.lyrics;
+     const provenance={schema:1,aiGenerated:true,engine:"ACE-Step 1.5",sourceCommit:PIN,brief:j.brief,lyrics:j.lyrics,generatedAt:new Date().toISOString(),durationSeconds:j.duration};
+     await fsp.writeFile(path.join(j.dir,"provenance.json"),JSON.stringify(provenance,null,2),{flag:"wx",mode:0o600});assertActive(j);
+     j.state="completed";j.message="Song generated. Save the recording to keep it.";return;
+    }
+    await sleep(2500);
+   }
+   throw Error("Song generation timed out");
+  }catch(e){if(!j.cancelled){j.state="failed";j.message=String(e.message||"Music generation failed").slice(0,300);}}
+  finally{stop(j);}
+ }
+ function start(owner,project,raw){
+  const r=runtime();if(!r)throw Error("Qualified bundled music engine is not installed");
+  if(typeof project!=="string"||project.length<1||project.length>128)throw Error("Invalid audio project");
+  if(current&&!["completed","failed","cancelled"].includes(current.state))throw Error("Another song is being generated");
+  if(current?.child&&current.child.exitCode===null&&current.child.signalCode===null)throw Error("Previous music engine is shutting down");
+  const brief=validate(raw);
+  const j={id:randomBytes(16).toString("hex"),owner,project,brief,state:"starting",message:"Starting the bundled music engine.",cancelled:false};
+  current=j;void run(j,r);return publicJob(j);
+ }
+ async function save(owner,project,id){
+  const j=current;
+  if(!j||j.owner!==owner||j.project!==project||j.id!==id||j.state!=="completed"||!j.file)throw Error("No completed song to save");
+  const name=(j.brief.title||"DK AI Song").replace(/[^\p{L}\p{N} ._-]/gu,"_").slice(0,100)+"."+j.brief.format;
+  const picked=await saveDialog(name,j.brief.format);
+  if(!picked)return {cancelled:true};
+  if(current!==j||path.extname(picked).toLowerCase()!=="."+j.brief.format)throw Error("Invalid song export destination");
+  const source=await fsp.realpath(j.file);
+  if(!within(j.dir,source))throw Error("Invalid private recording");
+  await fsp.copyFile(source,picked,fs.constants.COPYFILE_EXCL);
+  try{await fsp.copyFile(path.join(j.dir,"provenance.json"),picked+".ai.json",fs.constants.COPYFILE_EXCL);}
+  catch(e){await fsp.unlink(picked).catch(()=>{});throw Error("Could not save AI provenance beside recording; no existing file overwritten");}
+  return {saved:true};
+ }
+ return Object.freeze({status,start,cancel,save,close});
+}
+module.exports={createMusicManager};

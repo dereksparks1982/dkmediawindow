@@ -1,8 +1,5 @@
 name: Build ACE-Step source review candidate
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/build-ace-step-source.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,8 +16,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/dk/studio/ai-music" "$RUNNER_TEMP/dk/docs/studio-tools"
-          for file in studio/ai-music/stage-source.py studio/ai-music/ace-step-adapter.cjs studio/ai-music/test-adapter.cjs docs/studio-tools/ai-music.js; do
+          mkdir -p "$RUNNER_TEMP/dk/studio/ai-music" "$RUNNER_TEMP/dk/docs/studio-tools" "$RUNNER_TEMP/dk/desktop"
+          for file in studio/ai-music/stage-source.py studio/ai-music/ace-step-adapter.cjs studio/ai-music/test-adapter.cjs docs/studio-tools/ai-music.js desktop/ai-music-adapter.cjs; do
             curl -fsSL --retry 3 "https://raw.githubusercontent.com/dereksparks1982/dkmediawindow/$GITHUB_SHA/$file" -o "$RUNNER_TEMP/dk/$file"
           done
           git init -q "$RUNNER_TEMP/upstream"

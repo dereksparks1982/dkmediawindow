@@ -22,12 +22,12 @@ function validate(raw){
  if(d.key&&!/^[A-G](?:#|b)? (?:Major|Minor)$/.test(d.key))throw Error("Use a key such as C Major or A Minor");
  return d;
 }
-function mount(container,{initial,onChange,onExport}){
+function mount(container,{initial,onChange,onExport,bridge,project}){
  let draft=normalize(initial);
  const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
  const panel=node("section","dk-ai-music-panel"),fields=node("div","dk-studio-fields");
  panel.append(node("h3",null,"AI Music Studio"),node("p","helper","Plan a complete song: lyrics, singing, instruments and production. Drafts are stored inside this audio project."));
- const status=node("p","helper","Engine not packaged yet. Song generation is unavailable in this scaffold.");status.setAttribute("role","status");
+ const status=node("p","helper","Checking bundled music engine…");status.setAttribute("role","status");
  function set(key,value){draft=normalize({...draft,[key]:value});onChange({...draft});}
  function field(label,key,e,read){
   const wrap=node("label","dk-studio-field",label);e.className="field";e.value=draft[key]??"";e.setAttribute("aria-label",label);
@@ -51,7 +51,29 @@ function mount(container,{initial,onChange,onExport}){
  select("Audio export format","format",[["wav","WAV"],["flac","FLAC"],["mp3","MP3"]]);
  const controls=node("div","dk-studio-actions"),save=node("button","btn","Export song brief");
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
- controls.append(save);panel.append(fields,controls,status);container.append(panel);
+ const generate=node("button","btn","Generate complete song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save recording");
+ const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false;
+ for(const button of [generate,cancel,exportAudio]){button.type="button";button.disabled=true;}
+ async function refresh(){
+  if(disposed||!panel.isConnected)return;
+  try{
+   const s=await bridge?.studioMusicStatus?.(project);
+   if(disposed||!panel.isConnected)return;
+   job=s?.job||null;
+   generate.disabled=pending||!s?.available||s.busy;
+   cancel.disabled=pending||!job||["completed","failed","cancelled"].includes(job.state);
+   exportAudio.disabled=pending||job?.state!=="completed";
+   status.textContent=job?.message||(!s?.available?"Qualified bundled music engine is not installed. Song briefs remain available.":s.busy?"Another audio project is generating a song.":"Ready to generate locally.");
+   result.hidden=!job?.lyrics;result.textContent=job?.lyrics||"";
+  }catch(_){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="Local music engine status unavailable.";}
+ }
+ async function action(fn){if(pending||disposed)return;pending=true;for(const button of [generate,cancel,exportAudio])button.disabled=true;try{await fn();pending=false;await refresh();}catch(e){pending=false;await refresh();if(!disposed)status.textContent=String(e.message||e);}}
+ generate.onclick=()=>void action(()=>bridge.studioMusicStart(project,validate(draft)));
+ cancel.onclick=()=>void action(()=>bridge.studioMusicCancel(project,job.id));
+ exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
+ controls.append(save,generate,cancel,exportAudio);panel.append(fields,controls,status,result);container.append(panel);
+ const timer=setInterval(()=>{if(!pending)void refresh();},1800);void refresh();
+ return ()=>{disposed=true;clearInterval(timer);};
 }
 const api=Object.freeze({normalize,validate,mount});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.DKAIMusic=api;
