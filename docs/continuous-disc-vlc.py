@@ -405,11 +405,11 @@ def media_information(vlc, media):
             tags[key] = value
     return {"count": int(count), "tracks": rows, "tags": tags}
 
-def media_info_matches(info, audio_only=False):
+def media_info_matches(info, audio_only=False, video_only=False):
     tracks = info["tracks"]
     audio = any(t["type"] == "audio" and t.get("channels") and t.get("sampleRate") and t["fourcc"] for t in tracks)
     video = any(t["type"] == "video" and t.get("width") == 160 and t.get("height") == 90 and t["fourcc"] for t in tracks)
-    return bool(audio and (audio_only or video))
+    return bool(video if video_only else audio and (audio_only or video))
 
 DISC_COUNTERS = ("read_bytes", "demux_read_bytes", "demux_corrupted", "demux_discontinuity",
                  "decoded_video", "decoded_audio", "displayed_pictures", "lost_pictures",
@@ -470,6 +470,42 @@ def probe():
     finally:
         if player:
             player.release()
+        if instance:
+            instance.release()
+
+def inspect_fd():
+    """Preparse a selected regular descriptor using only the private core."""
+    instance = media = None
+    try:
+        root = (Path(__file__).resolve().parents[1] / "vlc-runtime").resolve(strict=True)
+        if Path(os.environ.get("PYTHON_VLC_LIB_PATH", "/")).resolve() != root / "lib/libvlc.so.5" or Path(os.environ.get("VLC_PLUGIN_PATH", "/")).resolve() != root / "plugins":
+            raise RuntimeError("Private LibVLC runtime required")
+        if not stat.S_ISREG(os.fstat(3).st_mode):
+            raise RuntimeError("Invalid inherited media descriptor")
+        vlc, _ = load_vlc()
+        instance = create_instance(vlc)
+        media = instance.media_new_fd(3)
+        if not media or media.parse_with_options(vlc.MediaParseFlag.local, 4000) != 0:
+            raise RuntimeError("LibVLC could not begin local preparse")
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            status = media.get_parsed_status()
+            if status == vlc.MediaParsedStatus.done:
+                info = media_information(vlc, media)
+                if not info["tracks"]:
+                    raise RuntimeError("Native preparse returned no tracks")
+                reply(True, info)
+                return
+            if status in (vlc.MediaParsedStatus.failed, vlc.MediaParsedStatus.skipped, vlc.MediaParsedStatus.timeout):
+                raise RuntimeError("Native local preparse did not complete")
+            time.sleep(.05)
+        media.parse_stop()
+        raise RuntimeError("Native local preparse timed out")
+    except (Exception, SystemExit) as error:
+        reply(False, error=str(error)[:240] or "Native local preparse failed")
+    finally:
+        if media:
+            media.release()
         if instance:
             instance.release()
 
@@ -802,7 +838,7 @@ def main():
         if surface:
             surface.close()
 
-def verify_private(sample, memory_output=False, audio_only=False):
+def verify_private(sample, memory_output=False, audio_only=False, video_only=False):
     """Verify actual decoded pictures and audio from a local fixture, no GUI."""
     instance = player = media = None
     fd = None
@@ -818,6 +854,8 @@ def verify_private(sample, memory_output=False, audio_only=False):
         options = ["--ignore-config", "--no-video-title-show", "--no-metadata-network-access", "--no-interact", "--aout=dummy", "--vout=dummy", "--no-plugins-cache", "--avcodec-hw=none"]
         if audio_only:
             options.append("--no-video")
+        if video_only:
+            options.append("--no-audio")
         instance = vlc.Instance(*options)
         if not instance:
             raise RuntimeError("Private VLC initialization failed")
@@ -854,9 +892,10 @@ def verify_private(sample, memory_output=False, audio_only=False):
                             frames.add(hashlib.sha256(pixels).hexdigest())
             stats = disc_statistics(vlc, media)
             video_ok = stats and ((stats["decoded_video"] or 0) == 0 if audio_only else (stats["decoded_video"] or 0) >= 12)
-            if stats and video_ok and (stats["decoded_audio"] or 0) > 0 and (not memory_output or len(frames) >= 3):
+            audio_ok = stats and ((stats["decoded_audio"] or 0) == 0 if video_only else (stats["decoded_audio"] or 0) > 0)
+            if stats and video_ok and audio_ok and (not memory_output or len(frames) >= 3):
                 candidate = media_information(vlc, media)
-                if media_info_matches(candidate, audio_only):
+                if media_info_matches(candidate, audio_only, video_only):
                     evidence, info = stats, candidate
                     break
             if player.get_state() in (vlc.State.Error, vlc.State.Ended):
@@ -882,6 +921,7 @@ def verify_private(sample, memory_output=False, audio_only=False):
                      "decodedAudio": evidence["decoded_audio"],
                      "input": "inherited-file-descriptor",
                      "audioOnly": audio_only,
+                     "videoOnly": video_only,
                      "mediaInformation": info,
                      "distinctMemoryFrames": len(frames) if memory_output else None,
                      "privatePluginsLoaded": sum(p.name.endswith("_plugin.so") for p in mapped)})
@@ -905,7 +945,9 @@ def verify_private(sample, memory_output=False, audio_only=False):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--probe"]:
         probe()
-    elif len(sys.argv) == 3 and sys.argv[1] in ("--verify-private", "--verify-private-memory", "--verify-private-audio"):
-        verify_private(sys.argv[2], sys.argv[1] == "--verify-private-memory", sys.argv[1] == "--verify-private-audio")
+    elif sys.argv[1:] == ["--inspect-fd"]:
+        inspect_fd()
+    elif len(sys.argv) == 3 and sys.argv[1] in ("--verify-private", "--verify-private-memory", "--verify-private-audio", "--verify-private-video"):
+        verify_private(sys.argv[2], sys.argv[1] == "--verify-private-memory", sys.argv[1] == "--verify-private-audio", sys.argv[1] == "--verify-private-video")
     else:
         main()

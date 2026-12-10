@@ -5240,7 +5240,7 @@
     const jumpButtons=[-60,-10,10,60].map(n=>repeatButton((n>0?"+":"")+n+" s","jump",n));
     const markA=repeatButton("Mark A","loop-a"),markB=repeatButton("Mark B / repeat","loop-b"),clearAB=repeatButton("Clear repeat","loop-clear");
     discRepeat.append(repeatSummary,repeatRow,repeatNote);
-    const paintDiscRepeat=result=>{const r=result.repeatRange,ready=result.seekable&&result.title>=0&&result.duration>0&&["Playing","Paused"].includes(result.state);for(const b of jumpButtons)b.disabled=!result.seekable||result.duration<=0||!["Playing","Paused"].includes(result.state);markA.disabled=!ready;markB.disabled=!ready||r.a===null||result.time-r.a<1||result.time>result.duration-.5;clearAB.disabled=r.a===null;repeatNote.textContent=r.note|| (r.b!==null?"Repeating "+time(r.a)+" to "+time(r.b)+" (approximate)":r.a!==null?"A: "+time(r.a)+" · continue playback and mark B":"Mark A, then B at least one second later. Disc navigation or manual seeking clears repeat.");};
+    const paintDiscRepeat=result=>{const r=result.repeatRange,ready=result.seekable&&(frameMode||result.title>=0)&&result.duration>0&&["Playing","Paused"].includes(result.state);for(const b of jumpButtons)b.disabled=!result.seekable||result.duration<=0||!["Playing","Paused"].includes(result.state);markA.disabled=!ready;markB.disabled=!ready||r.a===null||result.time-r.a<1||result.time>result.duration-.5;clearAB.disabled=r.a===null;repeatNote.textContent=r.note|| (r.b!==null?"Repeating "+time(r.a)+" to "+time(r.b)+" (approximate)":r.a!==null?"A: "+time(r.a)+" · continue playback and mark B":"Mark A, then B at least one second later. Disc navigation or manual seeking clears repeat.");};
     const positionLabel=document.createElement("label"),volumeLabel=document.createElement("label");positionLabel.append("Position ",range);volumeLabel.append("Volume ",volume);
     const audioLabel=document.createElement("label"),subtitleLabel=document.createElement("label"),muteLabel=document.createElement("label");audioLabel.append("Audio track ",discAudio);subtitleLabel.append("Subtitle track ",discSubtitle);muteLabel.append(discMute," Mute");
     discAudio.onchange=()=>void discRequest("audio-track",Number(discAudio.value));discSubtitle.onchange=()=>void discRequest("subtitle-track",Number(discSubtitle.value));discMute.onchange=()=>void discRequest("mute",discMute.checked);
@@ -5358,7 +5358,37 @@
     continuousButton.onclick=()=>void openNativeSession();
     if(window.DKNativeVLCFrame&&window.DKCodecBridge.continuousMemoryProbe&&window.DKCodecBridge.continuousMemoryStart){
       const preview=document.createElement("button"),previewNote=document.createElement("p");preview.type="button";preview.className="btn small";preview.textContent="Try native LibVLC file preview";previewNote.className="helper";previewNote.setAttribute("role","status");section.append(preview,previewNote);
-      preview.onclick=async()=>{const item=current(),file=item?.file,size=item?.audio?{width:0,height:0,audioOnly:true}:window.DKNativeVLCFrame.dimensions(media.videoWidth,media.videoHeight);if(!item||!file||file.dvdToken||file.networkToken||!size||discStarting||discId){previewNote.textContent="Select a local audio file or play a local video first to determine its dimensions.";return;}preview.disabled=true;try{const ready=await window.DKCodecBridge.continuousMemoryProbe();if(current()!==item)return;if(!ready?.available){previewNote.textContent=ready?.reason||"Native preview unavailable.";return;}previewNote.textContent="Experimental preview starts from the beginning; normal playback history is not advanced by preview.";await openNativeSession(size);}catch(error){previewNote.textContent=String(error?.message||error);}finally{preview.disabled=false;}};
+      preview.onclick=async()=>{
+        const item=current(),file=item?.file;
+        if(!item||!file||file.dvdToken||file.networkToken||discStarting||discId){previewNote.textContent="Select a local audio or video file.";return;}
+        preview.disabled=true;
+        const stillSelected=()=>current()===item&&current()?.file===file&&!discStarting&&!discId;
+        try{
+          const ready=await window.DKCodecBridge.continuousMemoryProbe();
+          if(!stillSelected())return;
+          if(!ready?.available){previewNote.textContent=ready?.reason||"Native preview unavailable.";return;}
+          let size=null;
+          previewNote.textContent="Reading local media stream information…";
+          if(window.DKCodecBridge.continuousFileInformation){
+            const native=await window.DKCodecBridge.continuousFileInformation(file).catch(()=>null);
+            if(!stillSelected())return;
+            const video=native?.tracks?.find(t=>t.type==="video"&&t.width&&t.height);
+            if(video)size=window.DKNativeVLCFrame.dimensions(video.width,video.height);
+            else if(native?.tracks?.some(t=>t.type==="audio")&&!native.tracks.some(t=>t.type==="video"))size={width:0,height:0,audioOnly:true};
+          }
+          if(!size){
+            const info=await localCodecBridge.probe(file).catch(()=>null);
+            if(!stillSelected())return;
+            if(info?.hasVideo)size=window.DKNativeVLCFrame.dimensions(info.width,info.height);
+            else if(info?.hasAudio&&!info.hasVideo)size={width:0,height:0,audioOnly:true};
+          }
+          if(!size&&item.audio)size={width:0,height:0,audioOnly:true};
+          if(!size){previewNote.textContent="No usable local video dimensions or audio streams were reported.";return;}
+          previewNote.textContent="Experimental preview starts from the beginning; normal playback history is not advanced by preview.";
+          await openNativeSession(size);
+        }catch(error){if(current()===item)previewNote.textContent=String(error?.message||error);}
+        finally{preview.disabled=false;}
+      };
     }
     const closeDVD=document.createElement("button");closeDVD.type="button";closeDVD.className="btn";closeDVD.textContent="Cancel";closeDVD.dataset.dkDialogClose="true";
     const openDVD=document.createElement("button");openDVD.id="dkOpenDVD";openDVD.type="button";openDVD.className="btn ghost";openDVD.textContent="Open DVD…";

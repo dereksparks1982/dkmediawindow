@@ -863,11 +863,18 @@ function nativeContainer(ext,b){
   case ".ts":case ".mts":case ".m2ts":
    return [ [0,188],[4,192] ].some(([o,s])=>b.length>o+2*s&&[0,1,2].every(i=>b[o+i*s]===0x47))?"mpeg-ts":null;
   case ".mxf":return at(0,"060e2b34020501010d010201")?"mxf":null;
+  case ".rm":case ".rmvb":return ascii(0,".RMF")&&b.length>=10&&b.readUInt32BE(4)>=10?"realmedia":null;
+  case ".nut":return b.length>=25&&b.subarray(0,25).equals(Buffer.from("nut/multimedia container\0","ascii"))?"nut":null;
+  case ".ivf":return b.length>=32&&ascii(0,"DKIF")&&b.readUInt16LE(4)===0&&b.readUInt16LE(6)===32&&["VP80","VP90","AV01"].some(x=>ascii(8,x))&&b.readUInt16LE(12)>0&&b.readUInt16LE(14)>0?"ivf":null;
+  case ".y4m":return ascii(0,"YUV4MPEG2 ")&&b.indexOf(10,10)>10?"y4m":null;
+  case ".fli":case ".flc":return b.length>=128&&[0xaf11,0xaf12].includes(b.readUInt16LE(4))&&b.readUInt32LE(0)>=128&&b.readUInt16LE(8)>0&&b.readUInt16LE(10)>0?"flic":null;
+  case ".ogm":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg":null;
+  case ".m2v":case ".mpv":return at(0,"000001b3")&&b.length>=8?"mpeg-video":null;
   default:return null;
  }
 }
 function openDirectVideo(file){
- if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf)$/i.test(file))throw Error("Select a supported local video container");
+ if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf|rm|rmvb|nut|ivf|y4m|fli|flc|ogm|m2v|mpv)$/i.test(file))throw Error("Select a supported local video container");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   const stat=fs.fstatSync(fd),header=Buffer.alloc(4096);
@@ -996,6 +1003,32 @@ async function continuousMemoryProbe(event){
   if(msg.ok!==true||!msg.result?.version?.startsWith("3.")||msg.result.binding!=="3.0.21203")return {available:false,reason:"Private LibVLC initialization failed"};
   return {available:true,version:msg.result.version};
  }catch(_){return {available:false,reason:"Private LibVLC initialization failed"};}
+}
+// Explicit native preparse: one bounded worker, no playback or remote metadata.
+let nativeFileProbeBusy=false;
+async function continuousFileInformation(event,value){
+ if(!onlyWindow(event)||process.platform!=="linux"||nativeFileProbeBusy||continuousDisc)throw Error("Native file information unavailable");
+ if(!fs.existsSync(path.join(app.getAppPath(),"vlc-runtime","MANIFEST.json")))throw Error("Private LibVLC runtime not packaged");
+ if(typeof value!=="string"&&value?.kind!=="native")throw Error("Select a local file");
+ nativeFileProbeBusy=true;let fd,child;
+ try{
+  const file=await resolveSource(value,checkVideo);
+  if(!onlyWindow(event)||continuousDisc)throw Error("Native file information cancelled");
+  try{fd=openDirectVideo(file).fd;}catch(videoError){try{fd=openDirectAudio(file).fd;}catch(_){throw videoError;}}
+  const env=opticalRuntimeEnv();
+  const data=await new Promise((resolve,reject)=>{
+   child=spawn(binary("python3"),["-I",path.join(app.getAppPath(),"docs","continuous-disc-vlc.py"),"--inspect-fd"],{stdio:["ignore","pipe","ignore",fd],env,shell:false});
+   let output="",finished=false;
+   const finish=(error,result)=>{if(finished)return;finished=true;clearTimeout(timer);if(error){try{child.kill("SIGKILL");}catch(_){}reject(error);}else resolve(result);};
+   const timer=setTimeout(()=>finish(Error("Native file information timed out")),8000);
+   child.stdout.setEncoding("utf8");
+   child.stdout.on("data",chunk=>{output+=chunk;if(output.length>65536)finish(Error("Native file information exceeds limit"));});
+   child.on("error",error=>finish(error));
+   child.on("close",code=>{if(code!==0)return finish(Error("Native file information worker failed"));try{const msg=JSON.parse(output);if(msg.ok!==true)throw Error(String(msg.error||"Native preparse unavailable").slice(0,240));if(!opticalMediaInformation(msg.result))throw Error("Invalid native media information");finish(null,msg.result);}catch(error){finish(error);}});
+  });
+  if(!onlyWindow(event)||continuousDisc)throw Error("Native file information cancelled");
+  return data;
+ }finally{if(fd!==undefined)fs.closeSync(fd);nativeFileProbeBusy=false;}
 }
 async function continuousMemoryStart(event,value,width,height){
  const audioOnly=width===0&&height===0;
@@ -3975,6 +4008,7 @@ function install(win,contents=win?.webContents) {
   ipcMain.handle("dk-codec:continuous-disc-start",continuousDiscStart);
   ipcMain.handle("dk-codec:continuous-file-start",continuousFileStart);
   ipcMain.handle("dk-codec:continuous-memory-probe",continuousMemoryProbe);
+  ipcMain.handle("dk-codec:continuous-file-information",continuousFileInformation);
   ipcMain.handle("dk-codec:continuous-memory-start",continuousMemoryStart);
   ipcMain.handle("dk-codec:continuous-memory-frame",continuousMemoryFrame);
   ipcMain.handle("dk-codec:continuous-disc-control",continuousDiscControl);

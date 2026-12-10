@@ -194,7 +194,7 @@ def require_stream_information(result, audio_only=False):
     if not audio or not audio_only and not video:
         raise RuntimeError("Missing native stream information: "+str(info))
 
-def qualify(app,env):
+def qualify(app,env,extended=False):
     app=app.resolve(strict=True)
     root=app/"vlc-runtime"
     env.update(PYTHON_VLC_LIB_PATH=str(root/"lib/libvlc.so.5"),
@@ -232,12 +232,36 @@ def qualify(app,env):
             results[suffix+"-audio"]=result
             print(suffix+"-audio",json.dumps(result),flush=True)
     (root/"review/worker-decode.json").write_text(json.dumps(results,indent=2)+"\n")
+    if extended:
+        # Maintainer-only opt-in: never silently treat absent encoders or
+        # decoding plugins as success. Keep original qualification intact.
+        extra={}
+        with tempfile.TemporaryDirectory(prefix="dk-vlc-silent-") as temp:
+            for name,suffix,codec,muxer in (("vp8-ivf","ivf","libvpx","ivf"),("vp9-ivf","ivf","libvpx-vp9","ivf"),
+                                          ("mpeg2-elementary","m2v","mpeg2video","mpeg2video"),
+                                          ("nut","nut","mpeg4","nut"),("y4m","y4m","rawvideo","yuv4mpegpipe"),
+                                          ("h264","mp4","libx264","mp4"),("hevc","mp4","libx265","mp4"),
+                                          ("av1","ivf","libaom-av1","ivf")):
+                sample=Path(temp)/(name+"."+suffix)
+                run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i","testsrc2=size=160x90:rate=24",
+                     "-t","3","-an","-c:v",codec,"-f",muxer,str(sample)],timeout=90)
+                data=json.loads(run(["python3","-I",str(app/"docs/continuous-disc-vlc.py"),"--verify-private-video",str(sample)],env,30))
+                result=data.get("result") or {}
+                tracks=result.get("mediaInformation",{}).get("tracks",[])
+                if (not data.get("ok") or not result.get("version","").startswith("3.0.24") or result.get("input")!="inherited-file-descriptor"
+                    or result.get("videoOnly") is not True or result.get("decodedVideo",0)<12 or result.get("decodedAudio")!=0
+                    or not any(t.get("type")=="video" and t.get("width")==160 and t.get("height")==90 and t.get("fourcc") for t in tracks)):
+                    raise RuntimeError(f"{name} silent video: {data}")
+                extra[name]=result
+                print(name,json.dumps(result),flush=True)
+        (root/"review/extended-video-decode.json").write_text(json.dumps(extra,indent=2)+"\n")
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact",type=Path,required=True)
     parser.add_argument("--app",type=Path,required=True)
+    parser.add_argument("--extended",action="store_true",help="Also require additional silent-video decoder fixtures")
     args=parser.parse_args()
     env=assemble(args.artifact,args.app/"vlc-runtime")
-    qualify(args.app,env)
+    qualify(args.app,env,args.extended)
     print("Private review candidate assembled and worker decode passed; not a standalone release.")
