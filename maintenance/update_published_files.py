@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Update existing project from public GitHub main; no login, full ZIP or local build."""
-import hashlib, json, os, shutil, stat, subprocess, sys, tempfile, urllib.request, urllib.parse, fcntl, runpy, time
+import base64, hashlib, json, os, shutil, stat, subprocess, sys, tempfile, urllib.request, urllib.parse, fcntl, runpy, time
 from pathlib import Path, PurePosixPath
 
 root=Path(sys.argv[1]).expanduser().resolve(strict=True)
@@ -65,11 +65,19 @@ def main():
             for rel in changed:
                 item=files[rel]; mode=int(item["mode"][-3:],8)
                 out=stage/rel; out.parent.mkdir(parents=True,exist_ok=True)
-                with get(raw+"/"+revision+"/"+urllib.parse.quote(rel,safe="/")) as f,out.open("wb") as o:
-                    while block:=f.read(1024*1024):
-                        o.write(block); received+=len(block)
-                        progress(15+60*received/max(1,total),"Downloading changed files")
-                if out.stat().st_size!=item["size"] or digest(out)!=item["sha"]: raise RuntimeError("Blob mismatch: "+rel)
+                try:
+                    with get(raw+"/"+revision+"/"+urllib.parse.quote(rel,safe="/")+"?blob="+item["sha"]) as f,out.open("wb") as o:
+                        while block:=f.read(1024*1024):
+                            o.write(block); received+=len(block)
+                            progress(15+60*received/max(1,total),"Downloading changed files")
+                except OSError:
+                    pass
+                if not out.is_file() or out.stat().st_size!=item["size"] or digest(out)!=item["sha"]:
+                    print("Raw delivery failed verification; fetching immutable blob:",rel,flush=True)
+                    blob=metadata(api+"/git/blobs/"+item["sha"])
+                    if blob.get("sha")!=item["sha"] or blob.get("encoding")!="base64": raise RuntimeError("Unexpected blob: "+rel)
+                    out.write_bytes(base64.b64decode(blob["content"]))
+                    if out.stat().st_size!=item["size"] or digest(out)!=item["sha"]: raise RuntimeError("Blob mismatch: "+rel)
                 out.chmod(mode)
             progress(75,"Verifying published runtime and changed files")
             def candidate(rel): return stage/rel if rel in changed else root/rel
@@ -117,6 +125,12 @@ def main():
                     progress(88+8*finished/max(1,install_count),"Installing verified files")
                 for rel,mode in modes:
                     dst=target(rel); oldmodes.append((rel,stat.S_IMODE(dst.stat().st_mode))); dst.chmod(mode)
+                progress(96,"Verifying all installed tracked files")
+                for rel,item in files.items():
+                    dst=target(rel)
+                    if not dst.is_file() or dst.stat().st_size!=item["size"] or digest(dst)!=item["sha"] or stat.S_IMODE(dst.stat().st_mode)!=int(item["mode"][-3:],8):
+                        raise RuntimeError("Installed file verification failed: "+rel)
+                print("SYNC VERIFIED:",len(files),"of",len(files),"tracked files identical to",revision,flush=True)
             except BaseException:
                 for rel,mode in reversed(oldmodes): (root/rel).chmod(mode)
                 for rel in reversed(installed):

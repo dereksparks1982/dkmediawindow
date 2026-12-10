@@ -28,6 +28,9 @@
     "docs/assets/today-glass.svg",
     "docs/production-locations.js",
     "docs/production-locations.css",
-    "docs/assets/local-utility-art/today.webp"
+    "docs/assets/local-utility-art/today.webp",
+    "desktop/codec-host.cjs",
+    "desktop/codec-preload.cjs",
+    "docs/continuous-disc-vlc.py"
   ]
 }
