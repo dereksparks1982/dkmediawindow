@@ -2123,3 +2123,6 @@ html.dk-standalone main.dk-studio-active>#dkStudio[open].dk-studio-dialog.dk-stu
 #dkStudio[data-studio-section="compression"] .dk-studio-layout{display:flex!important}
 #dkStudio[data-studio-section="compression"] .dk-studio-work{flex:1;min-height:0;overflow:auto}
 #dkStudio .dk-studio-compressor{display:block;width:100%;flex:1;min-height:360px;border:0;background:#111}
+
+/* Exact film selected by Go to Film; do not change card geometry. */
+#libraryCollection .library-card.dk-film-route-target{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;}

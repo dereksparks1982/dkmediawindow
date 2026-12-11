@@ -2356,20 +2356,52 @@ async function goToShow(row,season=false){
  recordNavigation();
  return homePage===null&&mode==="tv"&&selectedSeries===series&&(!season||Number(selectedSeason)===Number(targetSeason))&&!cinema?.main.classList.contains("dk-start-active");
 }
+let filmRouteTarget=null,filmRouteSerial=0,filmCollectionGrid=null;
 async function goToFilm(row){
  if(!row?.id)return false;
+ const serial=++filmRouteSerial;
  await loadCatalogue();
- const latest=catalogueItem(row.id)||catalogueItem(preferredId(row.id))||await store.item(row.id);
- if(latest?.kind!=="movie")return false;
+ if(serial!==filmRouteSerial)return false;
+ const latest=catalogueItem(preferredId(row.id))||catalogueItem(row.id)||await store.item(row.id);
+ if(latest?.kind!=="movie"||serial!==filmRouteSerial)return false;
  recordNavigation();stopCinemaPreview();
+ filmRouteTarget=null;
  for(const d of document.querySelectorAll("dialog[open]"))d.close();
  window.DKLiveTV?.close();window.DKDVR?.close();clearFeature();
  homePage=null;mode="movie";collectionBrowseId=null;collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";
  selectedSeries=null;selectedSeason=null;visibleCount=72;
- await render();
- if(homePage!==null||mode!=="movie")return false;
- await showMovieDetails(latest,false,"");recordNavigation();
- return detailMovieId===latest.id;
+ // Keep the current sort and any compatible filters; an incompatible
+ // filter must not hide the explicitly requested film.
+ if(cinema&&!matchesCinema(latest))homeFilters={...homeFilters,query:"",genre:"",year:"",rating:"",watched:""};
+ filmRouteTarget=latest.id;
+ const current=()=>serial===filmRouteSerial&&homePage===null&&mode==="movie"&&filmRouteTarget===latest.id;
+ let card=null;
+ for(let attempt=0;attempt<3&&current();attempt++){
+  await render();
+  if(!current())return false;
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  if(!current())return false;
+  card=filmCollectionGrid?.reveal(latest.id);
+  if(card?.isConnected)break;
+ }
+ if(!current())return false;
+ if(!card?.isConnected){filmRouteTarget=null;status("Could not locate the selected film in the library.",null,true);return false;}
+ recordNavigation();
+ await showMovieDetails(latest,false,"");
+ if(!current())return false;
+ const dialog=$("movieDetailsDialog");
+ if(!dialog.open||detailMovieId!==latest.id){filmRouteTarget=null;return false;}
+ // Opening or closing a native dialog may restore keyboard focus and
+ // scroll an ancestor. Reassert the exact collection card after close.
+ dialog.addEventListener("close",()=>{
+  if(serial!==filmRouteSerial||filmRouteTarget!==latest.id)return;
+  requestAnimationFrame(()=>{
+   if(!current()||dialog.open)return;
+   filmCollectionGrid?.reveal(latest.id);
+   filmRouteTarget=null;recordNavigation();
+  });
+ },{once:true});
+ return true;
 }
 window.DKGoToShow=goToShow;
 // Confirm the precise Library route before the main process reveals this view.
@@ -3219,14 +3251,14 @@ function primeMountedPosters(nodes,nearViewport){
 function virtualGrid(list,items,makeCard,artworkKey=null){
  if(!items.length){list.replaceChildren();return;}
  const epoch=renderEpoch,mounted=new Map();let frame=0,disposed=false,columns=1,pitch=0,width=0,first=-1,last=-1,resize=null,previousOffset=null,prefetchSignature="",direction=1;
- const prefetchOwner={};
+ const prefetchOwner={};let revealedId=null;
  const spacer=()=>{const el=create("div","dk-virtual-grid-spacer");el.style.gridColumn="1 / -1";el.style.pointerEvents="none";el.setAttribute("aria-hidden","true");return el;};
  const top=spacer(),bottom=spacer();
  const gap=()=>parseFloat(getComputedStyle(list).rowGap)||0;
  function mount(start,end,before,after){
   const old=mounted;for(const [i,card] of old)if(i<start||i>=end){card.remove();discardVirtualCard(card);old.delete(i);}
   const nodes=[];if(before>0){top.style.height=Math.max(0,before*pitch-gap())+"px";nodes.push(top);}
-  for(let i=start;i<end;i++){let card=old.get(i);if(!card){card=makeCard(items[i]);old.set(i,card);}nodes.push(card);}
+  for(let i=start;i<end;i++){let card=old.get(i);if(!card){card=makeCard(items[i]);old.set(i,card);}card.classList.toggle("dk-film-route-target",revealedId!==null&&items[i]?.id===revealedId);nodes.push(card);}
   if(after>0){bottom.style.height=Math.max(0,after*pitch-gap())+"px";nodes.push(bottom);}
   reconcilePosterNodes(list,nodes);first=start;last=end;cleanImageUrls();
   const rect=list.getBoundingClientRect();
@@ -3257,7 +3289,28 @@ function virtualGrid(list,items,makeCard,artworkKey=null){
  function dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule,true);window.removeEventListener("resize",schedule);resize?.disconnect();posterPrefetch.delete(prefetchOwner);mounted.clear();virtualGridDisposers.delete(dispose);}
  virtualGridDisposers.add(dispose);window.addEventListener("scroll",schedule,true);window.addEventListener("resize",schedule);
  if(typeof ResizeObserver==="function"){resize=new ResizeObserver(schedule);resize.observe(list);}
+ function reveal(id){
+  if(disposed||epoch!==renderEpoch||!list.isConnected||!list.clientWidth)return null;
+  const index=items.findIndex(item=>item?.id===id);if(index<0)return null;
+  // Measure current track sizes before jumping, including list view.
+  refresh();
+  if(!pitch||!columns)return null;
+  revealedId=id;
+  const row=Math.floor(index/columns),rows=Math.ceil(items.length/columns);
+  const before=Math.max(0,row-5),afterRow=Math.min(rows,row+6);
+  mount(before*columns,Math.min(items.length,afterRow*columns),before,rows-afterRow);
+  const card=mounted.get(index);if(!card)return null;
+  card.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+  // Update the virtual window immediately instead of waiting for the
+  // scroll event, so the information dialog opens over the real card.
+  refresh();const visible=mounted.get(index);
+  if(!visible)return null;
+  visible.classList.add("dk-film-route-target");
+  visible.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+  return visible;
+ }
  refresh();schedule();
+ return {reveal};
 }
 
 
@@ -3284,6 +3337,7 @@ async function render(){const start=performance.now();try{return await renderCat
 async function renderCatalogue(){
   const epoch=++renderEpoch;
   for(const dispose of [...virtualGridDisposers])dispose();
+  filmCollectionGrid=null;
   recordNavigation();
   if(bottomObserver)bottomObserver.disconnect();
   cardArtworkObserver?.disconnect();cardArtworkObserver=null;
@@ -3378,7 +3432,8 @@ async function renderCatalogue(){
       "Assign Movies and TV Shows folders. Automatic scanning checks those folders unless disabled.",
       "Выберите папки фильмов и сериалов, затем запустите проверку. Поиск выполняется только в выбранных папках.");
   }
-  virtualGrid(list,cards,row=>createCard(row,{series:tv&&!selectedSeries}),row=>artId(row,tv&&!selectedSeries));
+  const grid=virtualGrid(list,cards,row=>createCard(row,{series:tv&&!selectedSeries}),row=>artId(row,tv&&!selectedSeries));
+  if(!tv&&homePage===null){filmCollectionGrid=grid||null;if(filmRouteTarget)filmCollectionGrid?.reveal(filmRouteTarget);}
   const more=$("loadMoreLibrary");more.hidden=true;more.onclick=null;
   $("folderSummary").textContent=nativeBridge?
     scanFolderSummary():
