@@ -1,5 +1,5 @@
 {
-  "product": "DK Kinehall standalone Chromium",
+  "product": "DK Media Window",
   "release_ready": false,
   "release_commit": null,
   "bundled_codec_package_sha256": null,
@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Owner requires independent fresh repository launch; packed runtime currency and clean-machine acceptance not verified.",
+  "reason": "Development milestone: local ACE-Step instrumental generation verified before relocation; project-contained runtime relocation and integrity verification reported by owner. Post-relocation generation, full GitHub binary mirror and public release acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.359.0",
+  "development_version": "1.360.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

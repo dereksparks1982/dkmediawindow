@@ -50,6 +50,10 @@ User verified 873/873 tracked files at 7e39467fdc5bdc67251060ac549fc39bc719fd98 
 
 The 18 GiB locally assembled ACE-Step candidate successfully generated and decoded an offline instrumental WAV; musical quality was rejected by the user. Source integration and private installer committed in c8838217da4f09d1292ee8fba2f5569e22bc49e7. Install from the existing candidate and genuine qualification evidence, enabling only verified generation modes/formats. Local application acceptance, custom and automatic vocal generation, musical quality and multi-engine integration remain open. Public standalone distribution remains separate. Reuse downloaded files and use local builds, not repeated hosted CI builds.
 
+## 1.360.0: Integrated AI Music and project-contained runtime
+
+Consolidated development version for the builds since 1.359.0. Includes offline ACE-Step instrumental generation, simplified AI Music workspace, actual generation progress and elapsed time, recording storage, and migration of the verified AI runtime into the DK Media Window project. Owner completed a 30-second instrumental in 7m 51s before relocation and verified the relocated engine. Musical quality, vocal generation, generation after relocation, complete GitHub binary mirror and public standalone distribution remain unfinished. This is a development version, not a public release.
+
 ## 1.359.0: Native legacy game and tracker soundtracks
 
 Expanded external soundtrack decoding to 36 additional candidate extensions and 15 demuxers, with bundled FFmpeg/ffprobe inventory gating, existing duration limits and local-file protocol restrictions. Eleven legacy generated samples (ADX, ALP, APM, Argonaut ASF, RSO, SoX, Wave64, IRCAM, AST, SBC, FLV Nellymoser) plus synthetic ProTracker MOD and Sega VGM passed system FFmpeg 7.1.5 probe and stereo Opus conversion. Optional tracker, console music and Musepack support depends on installed demuxers; individual untested formats remain candidates. No new third-party dependency added, no bundled-runtime verification. Twelve newly assessed VLC inventory modules (9 partial, 3 research). No theme/layout changes.
