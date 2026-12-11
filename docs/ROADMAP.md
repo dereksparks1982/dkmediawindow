@@ -42,7 +42,11 @@ Prioritise describing a song, optional title, available generation mode, Generat
 - Preserve current Discover navigation prompts. Preview playback never starts the full movie or changes viewing/resume history. Stop preview decoding when the tile is hidden, the screen is left, or playback requires resources. Keep the Surface's limited memory in mind.
 - Implementation deferred. No preview feature claimed complete.
 
-## Current priority: private ACE-Step integration (10 December 2026)
+## Current priority: full GitHub and local runtime synchronisation (10 December 2026)
+
+User verified 873/873 tracked files at 7e39467fdc5bdc67251060ac549fc39bc719fd98 and completed an actual in-app 30-second instrumental generation (100%, 7m 51s; acceptable experimental quality, not production quality). Track source synchronisation and runtime-byte synchronisation separately. The installed private ACE-Step runtime is not yet present on GitHub. Use maintenance/sync_private_music_snapshot.py on the owner machine after the ordinary updater to mirror the existing verified engine and private readiness record to checksum-verified draft release assets. No public release, no fresh inference build and no personal project data. Full runtime mirror is pending actual authenticated upload and matching remote asset digests. Additional engines remain deferred until the missing runtime is mirrored.
+
+## Earlier: private ACE-Step integration (10 December 2026)
 
 The 18 GiB locally assembled ACE-Step candidate successfully generated and decoded an offline instrumental WAV; musical quality was rejected by the user. Source integration and private installer committed in c8838217da4f09d1292ee8fba2f5569e22bc49e7. Install from the existing candidate and genuine qualification evidence, enabling only verified generation modes/formats. Local application acceptance, custom and automatic vocal generation, musical quality and multi-engine integration remain open. Public standalone distribution remains separate. Reuse downloaded files and use local builds, not repeated hosted CI builds.
 
