@@ -9,7 +9,7 @@ const suite=function queueSuite(frames,ready){
  let events=[],fail=0;let read=frames(m=>events.push(m),()=>fail++,32);
  read('{"event":"start');read('-file"}\n{"request_id":1}\n');
  check("fragmented frame",events[0].event==="start-file");check("coalesced frame",events[1].request_id===1);
- events=[];read=('x',frames(m=>events.push(m),()=>fail++,16));read('{"a":1}\n{"a":2}\n{"a":3}\n');
+ events=[];read=frames(m=>events.push(m),()=>fail++,16);read('{"a":1}\n{"a":2}\n{"a":3}\n');
  check("aggregate chunk exceeds individual frame limit",events.length===3&&fail===0);
  read('x'.repeat(17));read('{"a":4}\n');check("oversized unterminated frame stops parser",fail===1&&events.length===3);
  events=[];read=frames(m=>events.push(m),()=>fail++,32);read('null\n[]\nbad\n{"a":1}\n');

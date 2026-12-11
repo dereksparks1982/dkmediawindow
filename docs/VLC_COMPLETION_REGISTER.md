@@ -467,4 +467,4 @@ Direct local video admission additionally recognises RealMedia/RMVB, NUT, IVF (V
 
 ### VLC-C03 native queue IPC and startup reliability (11 December 2026)
 
-Hardened native mpv queue: bounded per-frame newline parsing accepts valid fragmented and coalesced messages, stops on terminal events, ignores non-response messages, limits pending RPCs, requires selected audio and no selected video before startup, and rechecks ownership/session after unpause. Ten synthetic IPC/readiness checks passed. No physical output, actual mpv runtime, full Player regression or sample-accurate gapless closure claimed. Existing queue UI and transport commands retained.
+Hardened native mpv queue: bounded per-frame newline parsing accepts valid fragmented and coalesced messages, stops on terminal events, ignores non-response messages, limits pending RPCs, requires selected audio and no selected video before startup, and rechecks ownership/session after unpause. Eleven synthetic IPC/readiness checks passed. No physical output, actual mpv runtime, full Player regression or sample-accurate gapless closure claimed. Existing queue UI and transport commands retained.
