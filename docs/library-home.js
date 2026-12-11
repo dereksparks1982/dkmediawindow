@@ -425,6 +425,10 @@ function seriesMatchEvidence(row){
  return out;
 }
 
+function episodeProviderOptions(row){
+ const edition=seriesEdition(row),cached=seriesMetadata.get(edition.key),known=window.DKMediaMetadata.knownSeriesIdentity(edition.title,edition.year),manual=row.manualMatch?.providerIds||{},ids=cached?.providerIds||{};
+ return {year:known?.year||cached?.year||edition.year||null,imdbId:manual.Imdb||known?.imdb||ids.Imdb||"",tvmazeId:manual.Tvmaze||known?.tvmaze||ids.Tvmaze||"",evidence:seriesMatchEvidence(row)};
+}
 const formatCode=row=>Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):say("Unnumbered","Без номера");
 const sequenceMovie=row=>{
  if(row.kind!=="movie"||row.manualMatch||row.manualClassification||row.manualFields?.title)return null;
@@ -1315,7 +1319,7 @@ async function verifyEpisodeMetadata(row,isCancelled=()=>false){
    }
  }
  if(isCancelled()||current.manualFields?.title)return current;
- const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,imdbId:current.manualMatch?.providerIds?.Imdb,season:current.season,episode:current.episode,episodeTitle:current.episodeTitle});
+ const verified=await artworkFinder.verifyEpisode({series:edition.title,...episodeProviderOptions(current),season:current.season,episode:current.episode,episodeTitle:current.episodeTitle});
  if(verified?.episodeTitle&&!isCancelled()){
    await store.updateMetadata(current.id,{episodeTitle:verified.episodeTitle,episodeDetails:verified.episodeDetails,...(current.manualMatch?{manualMatch:current.manualMatch}:{})});
    return await store.item(current.id)||current;
@@ -1446,7 +1450,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   try{
     const excluded=[];
     for(let attempt=0;attempt<(row.kind==="movie"?4:series&&row.kind==="tv"?2:3)&&!isCancelled();attempt++){
-    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined,evidence:seriesMatchEvidence(row),provider:attempt===1?"TVmaze":undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
+    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined,evidence:seriesMatchEvidence(row),provider:attempt===1?"TVmaze":undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie",...(row.kind==="tv"?episodeProviderOptions(row):{})});
     if(isCancelled())return cache?.blob||null;
     if(series&&row.kind==="tv"&&result?.title)await store.saveHierarchyMetadata(id,{title:result.title,year:result.year,details:result.details,provider:result.provider,providerIds:result.providerIds});
     if(result?.provider)excluded.push(result.provider);
@@ -1719,11 +1723,30 @@ function showContextMenu(row,x,y,fromContinue=false,seriesOnly=false,fromNext=fa
 const creditRole=type=>({Actor:say("Actor","Актёр"),Director:say("Director","Режиссёр"),Writer:say("Writer","Сценарист"),Producer:say("Producer","Продюсер"),GuestStar:say("Guest star","Приглашённый актёр"),Composer:say("Composer","Композитор"),ExecutiveProducer:say("Executive producer","Исполнительный продюсер"),VoiceActor:say("Voice actor","Актёр озвучивания"),Lyricist:say("Lyricist","Автор текста"),Conductor:say("Conductor","Дирижёр"),Arranger:say("Arranger","Аранжировщик"),Sound:say("Sound","Звук"),Unknown:say("Crew","Съёмочная группа")}[type]||say("Crew","Съёмочная группа"));
 const creditParams=(row,scope)=>({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",scope});
 
+const tvmazePersonId=person=>/^tvmaze:\d{1,12}$/.test(String(person?.id||""));
 const independentPersonId=person=>/^wikidata:Q\d{1,14}$/.test(String(person?.id||""));
 async function independentCreditCall(route){
  const response=await nativeBridge.metadataRequest("dk-credits://"+route,"json");
  if(!response.ok)throw Error("Independent credits unavailable");
  return JSON.parse(response.text);
+}
+async function independentTVCredits(row){
+ const edition=seriesEdition(row),opts=episodeProviderOptions(row);
+ const identity=opts.tvmazeId?{providerIds:{Tvmaze:opts.tvmazeId}}:await artworkFinder.series(edition.title,{year:opts.year,provider:"TVmaze",evidence:opts.evidence});
+ const id=String(identity?.providerIds?.Tvmaze||"");if(!/^\d+$/.test(id))return [];
+ const out=[];
+ for(const route of ["cast","crew"]){
+  try{
+   const response=await nativeJSON("https://api.tvmaze.com/shows/"+id+"/"+route);
+   if(!response.ok)continue;
+   for(const item of await response.json()){
+    const person=item?.person;if(!person?.name||!Number.isSafeInteger(person.id))continue;
+    const type=route==="cast"?"Actor":({Director:"Director",Writer:"Writer",Producer:"Producer","Executive Producer":"ExecutiveProducer",Composer:"Composer"}[item.type]||"Unknown");
+    out.push({id:"tvmaze:"+person.id,name:person.name,type,role:route==="cast"?item.character?.name||"":item.type||"",portrait:window.DKMediaMetadata.allowedImage(person.image?.medium||person.image?.original,"TVmaze"),source:"TVmaze"});
+   }
+  }catch(_){}
+ }
+ return out;
 }
 function knownMovieCredits(row){
  const d=row.movieDetails||{},out=[];
@@ -1799,7 +1822,7 @@ async function creditImage(row,scope,person,force=false){
    return null;
   };
   let blob=null;
-  if(!independentPersonId(person))blob=await fetchPhoto("dk-jellyfin://catalog/person-image?"+new URLSearchParams({...creditParams(row,scope),person:person.id}));
+  if(!independentPersonId(person)&&!tvmazePersonId(person))blob=await fetchPhoto("dk-jellyfin://catalog/person-image?"+new URLSearchParams({...creditParams(row,scope),person:person.id}));
   if(!blob&&person.portrait)blob=await fetchPhoto(person.portrait);
   if(!blob&&independentPersonId(person)){
    if(!blob)try{
@@ -1819,6 +1842,7 @@ async function creditImage(row,scope,person,force=false){
  personPhotoPending.set(key,work);return work;
 }
 async function getPersonProfile(row,scope,person,force=false){
+ if(tvmazePersonId(person)){const response=await nativeJSON("https://api.tvmaze.com/people/"+person.id.slice(7));if(!response.ok)throw Error("Person unavailable");const p=await response.json();if(seriesKey(p.name)!==seriesKey(person.name))throw Error("Person identity mismatch");return {data:{name:p.name,born:p.birthday,died:p.deathday,locations:p.country?.name?[p.country.name]:[],filmography:[],filmographyAvailable:false,source:"TVmaze"},cached:false,stale:false};}
  if(independentPersonId(person)){const data=await independentCreditCall("person/"+person.id.slice(9));if(seriesKey(data.name)!==seriesKey(person.name))throw Error("Person identity mismatch");return {data,cached:false,stale:false};}
  let cached=null;
  try{cached=await store.personCache(person.id,"profile");}catch(_){}
@@ -2069,8 +2093,8 @@ function personCreditsPanel(dialog,row,scope,people=[]){
      let verified=credits.filter(x=>x.id);
      try{const data=await jfCall("item",{...creditParams(row,scope),force:"1"});if(Array.isArray(data.details?.people)&&data.details.people.length)verified=data.details.people;}catch(_){}
      if(closed||!panel.isConnected)return;
-     if(row.kind==="movie"){try{
-      const independent=await independentMovieCredits(row);
+     if(row.kind==="movie"||row.kind==="tv"&&scope==="series"){try{
+      const independent=row.kind==="movie"?await independentMovieCredits(row):await independentTVCredits(row);
       // Keep the primary provider identity. Attach independent credits only
       // when the same film has a unique named person on both sides.
       const byName=new Map();
@@ -2085,7 +2109,7 @@ function personCreditsPanel(dialog,row,scope,people=[]){
   more.addEventListener("click",append);
   panel.append(heading,refresh,status,grid,more);
   // Start only after the caller attaches the panel and opens its dialog.
-  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(mergeCreditNames(people,row.kind==="movie"?knownMovieCredits(row):[]));if((!credits.length||credits.some(x=>!x.id))&&nativeBridge)refresh.click();});
+  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(mergeCreditNames(people,row.kind==="movie"?knownMovieCredits(row):[]));if((!credits.length||credits.some(x=>!x.id)||row.kind==="tv"&&scope==="series")&&nativeBridge)refresh.click();});
   panel.dispose=cleanup;return panel;
 }
 
@@ -4657,8 +4681,8 @@ async function tvRecord(row,scope,force=false){
     if(navigator.onLine&&artworkFinder){
      const edition=seriesEdition(latest);
      if(scope==="series")response=await artworkFinder.series(edition.title,{year:edition.year,evidence:seriesMatchEvidence(latest),id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});
-     else if(scope==="season")response=await artworkFinder.season(edition.title,{year:edition.year,season:Number(latest.season)});
-     else{const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:Number(latest.season),episode:Number(latest.episode),imdbId:latest.manualMatch?.providerIds?.Imdb});if(verified?.episodeTitle)response={title:verified.episodeTitle,details:verified.episodeDetails};}
+     else if(scope==="season")response=await artworkFinder.season(edition.title,{...episodeProviderOptions(latest),season:Number(latest.season)});
+     else{const verified=await artworkFinder.verifyEpisode({series:edition.title,...episodeProviderOptions(latest),season:Number(latest.season),episode:Number(latest.episode)});if(verified?.episodeTitle)response={title:verified.episodeTitle,details:verified.episodeDetails};}
     }
     if(!response?.title||!response.details?.description)try{const jf=await jfCall("item",{id:row.id,path:row.nativePath,type:"Episode",scope,force:force?"1":"0"});if(jf?.title)response=jf;}catch(_){}
     if(!response?.title)return local;

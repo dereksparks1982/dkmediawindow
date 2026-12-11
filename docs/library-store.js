@@ -1195,7 +1195,7 @@ async function saveHierarchyMetadata(key,record,manual=false,unlock=false){
 // Independent bounded person cache in the existing art store. Never evict
 // movie artwork or manual metadata, and avoid catalog change broadcasts.
 const personPrefix="person-cache:";
-const personCacheId=(id,kind)=>/^(?:[a-f0-9]{32}|wikidata:Q\d{1,14})$/i.test(id)&&["profile","photo"].includes(kind)?personPrefix+kind+":"+id:null;
+const personCacheId=(id,kind)=>/^(?:[a-f0-9]{32}|wikidata:Q\d{1,14}|tvmaze:\d{1,12})$/i.test(id)&&["profile","photo"].includes(kind)?personPrefix+kind+":"+id:null;
 function personCacheEvictions(rows,maxRows=400,maxBytes=48*1024*1024){
  let bytes=0;
  const ordered=[...rows].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
