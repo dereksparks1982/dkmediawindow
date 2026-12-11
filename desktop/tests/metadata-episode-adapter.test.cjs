@@ -1,0 +1,20 @@
+'use strict';
+const suite=function episodeSuite(a,e){
+ let n=0;const check=(s,v)=>{if(!v)throw Error(s);n++;};
+ const expected={kind:"episode",ids:{imdb:"tt0285331"},season:1,episode:1,order:"aired"};
+ const video={id:"tt0285331:1:1",season:1,episode:1,title:"12:00 A.M. – 1:00 A.M.",overview:"Example",thumbnail:"https://images.metahub.space/still.jpg"};
+ const show={id:"tt0285331",type:"series",name:"24",videos:[video]};
+ const c=a.cinemaEpisode(show,expected);
+ check("Cinemeta episode ID and coordinates",c?.identity.ids.imdb==="tt0285331"&&c.values.episodeTitle===video.title);
+ check("reject other numbering",a.cinemaEpisode(show,{...expected,order:"dvd"})===null);
+ check("reject other show",a.cinemaEpisode({...show,id:"tt0000001"},expected)===null);
+ check("reject wrong video ID",a.cinemaEpisode({...show,videos:[{...video,id:"tt0285331:1:2"}]},expected)===null);
+ check("reject duplicate numbering",a.cinemaEpisode({...show,videos:[video,video]},expected)===null);
+ check("reject placeholder",a.cinemaEpisode({...show,videos:[{...video,title:"TBA"}]},expected)===null);
+ check("reject missing episode",a.cinemaEpisode(show,{...expected,episode:2})===null);
+ const t=a.tvEpisode({id:167,name:"24",externals:{imdb:"tt0285331"}},{season:1,number:1,name:video.title,runtime:42},expected);
+ const result=e.reconcile({identity:expected},[c,t]);
+ check("merge episode fields",result.values.runtime===42&&result.values.thumbnail===video.thumbnail&&result.provenance.runtime.provider==="tvmaze");
+ return n;
+};
+console.log(suite(require('../metadata/adapters.cjs'),require('../metadata/engine.cjs'))+' episode adapter checks passed');

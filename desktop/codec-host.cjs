@@ -1561,16 +1561,19 @@ function closeNativeQueue(){
  s.pending.clear();
  if(s.child&&s.child.exitCode===null&&s.child.signalCode===null)s.child.kill("SIGKILL");
 }
-function queueRPC(s,command){
+function queueDeadlineBudget(deadline,now){
+ return Math.max(0,Math.min(2500,deadline-now));
+}
+function queueRPC(s,command,timeout=2500){
  if(nativeQueue!==s||!s.socket||s.socket.destroyed)return Promise.reject(Error("Native queue closed"));
  if(s.pending.size>=64)return Promise.reject(Error("Native queue command backlog full"));
  return new Promise((resolve,reject)=>{
-  const request_id=++s.seq,timer=setTimeout(()=>{s.pending.delete(request_id);reject(Error("Native queue command timed out"));},2500);
+  const request_id=++s.seq,timer=setTimeout(()=>{s.pending.delete(request_id);reject(Error("Native queue command timed out"));},timeout);
   s.pending.set(request_id,{resolve,reject,timer});
   s.socket.write(JSON.stringify({command,request_id})+"\n",error=>{if(error){const p=s.pending.get(request_id);if(p){clearTimeout(p.timer);s.pending.delete(request_id);p.reject(error);}}});
  });
 }
-const queueGet=(s,name)=>queueRPC(s,["get_property",name]);
+const queueGet=(s,name,timeout)=>queueRPC(s,["get_property",name],timeout);
 async function nativeQueueStart(event,entries,volume,startIndex=0){
  if(nativeQueue||!onlyWindow(event)||!Array.isArray(entries)||entries.length<2||entries.length>64||!Number.isInteger(startIndex)||startIndex<0||startIndex>=entries.length||!Number.isFinite(volume)||volume<0||volume>100)throw Error("Select 2–64 local audio files");
  const mpv=digitalMpv();if(!mpv)throw Error("Bundled mpv audio runtime unavailable");
@@ -1582,7 +1585,9 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
    if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
    if(typeof entry!=="string"&&entry?.kind!=="native")throw Error("Only local audio is supported");
    const file=selectedFile(await resolveSource(entry,checkVideo)),expected=fs.statSync(file);
+   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
    const info=await probe(file);
+   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
    if(info.hasVideo!==false||info.hasAudio!==true||!Number.isFinite(info.duration)||info.duration<=0)throw Error("Every queue item must be a finite audio-only file");
    const fd=await fs.promises.open(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
    handles.push(fd);const actual=await fd.stat();
@@ -1608,11 +1613,15 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
   },fail));
   const deadline=Date.now()+8000;let count=0,tracks=null,index=-1;
   while(nativeQueue===s&&Date.now()<deadline){
-   count=await queueGet(s,"playlist-count").catch(()=>0);
-   tracks=await queueGet(s,"track-list").catch(()=>null);
-   index=await queueGet(s,"playlist-pos").catch(()=>-1);
+   const remaining=queueDeadlineBudget(deadline,Date.now());if(!remaining)break;
+   [count,tracks,index]=await Promise.all([
+    queueGet(s,"playlist-count",remaining).catch(()=>0),
+    queueGet(s,"track-list",remaining).catch(()=>null),
+    queueGet(s,"playlist-pos",remaining).catch(()=>-1)
+   ]);
    if(queueAudioReady(count,index,tracks,entries.length,startIndex))break;
-   await new Promise(resolve=>setTimeout(resolve,100));
+   const wait=Math.min(100,queueDeadlineBudget(deadline,Date.now()));
+   if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
   }
   if(nativeQueue!==s||!onlyWindow(event)||!queueAudioReady(count,index,tracks,entries.length,startIndex))throw Error("Native queue could not load");
   await queueRPC(s,["set_property","pause",false]);
@@ -1879,7 +1888,7 @@ async function probe(localPath) {
   const file=network?await require("./library-host.cjs").resolveNetworkMedia(localPath.token):dvd?discInput(dvd):selectedFile(localPath);
   const stat=network?null:dvd?verifyDVD(dvd):fs.statSync(file);
   const sequence=!network&&!dvd?sequencePlan(file):null;
-  const key=JSON.stringify([file,stat?.size,stat?.mtimeMs,dvd?.id||null]);
+  const key=JSON.stringify([file,stat?.dev,stat?.ino,stat?.size,stat?.mtimeMs,stat?.ctimeMs,dvd?.id||null]);
   const cacheable=!network&&!dvd?.drive&&!sequence;
   if(cacheable&&probeCache.has(key))return probeCache.get(key);
   const work=(async()=>{

@@ -1,0 +1,27 @@
+'use strict';
+const suite=function schedulerSuite(make){
+ let t=0;const clock=()=>t;const s=make({now:clock,capacity:5,concurrency:2});let checks=0;
+ const check=(n,v)=>{if(!v)throw Error(n);checks++;};
+ const a=s.enqueue({batch:"a",provider:"cinemeta",key:"film"}),b=s.enqueue({batch:"a",provider:"cinemeta",key:"show"}),c=s.enqueue({batch:"a",provider:"tvmaze",key:"show"});
+ check("dedup",s.enqueue({batch:"a",provider:"cinemeta",key:"film"}).id===a.id);
+ check("first claim",s.take().id===a.id);
+ check("provider fairness",s.take().id===c.id);
+ check("concurrency cap",s.take()===null);
+ check("retry",s.finish(a.id,{status:429,retryAfterMs:50000}).state==="retry");
+ check("provider backoff",s.take()===null&&s.nextWake()===50000);
+ check("permanent error",s.finish(c.id,{status:404}).state==="failed");
+ t=49999;check("no early retry",s.take()===null);t=50000;
+ check("retry after deadline",s.take().id===a.id);
+ check("cancel queued and active",s.cancel("a").join()===String(a.id)&&s.isCancelled(a.id)&&s.stats().queued===0);
+ check("cancel active holds slot",s.stats().active===1);
+ check("late result discarded",s.finish(a.id).state==="cancelled"&&s.stats().total===0);
+ check("cancelled queued unavailable",s.isCancelled(b.id)&&s.take()===null);
+ let invalid=false;try{s.enqueue({batch:"x",provider:"cadrame",key:"x"});}catch(_){invalid=true;}check("unvetted provider blocked",invalid);
+ const p=make({now:clock,capacity:1});const d=p.enqueue({batch:"x",provider:"apple",key:"x"});
+ check("bounded queue",p.enqueue({batch:"x",provider:"tvmaze",key:"x"})===null);
+ check("claim apple",p.take().id===d.id);check("network failure retry",p.finish(d.id,{networkError:true}).state==="retry");
+ t+=3150;check("second attempt",p.take().attempt===2);p.finish(d.id,{status:503});
+ t+=3150;check("third attempt",p.take().attempt===3);check("bounded retries",p.finish(d.id,{status:503}).state==="failed"&&p.stats().total===0);
+ return checks;
+};
+console.log(suite(require('../metadata/scheduler.cjs'))+' scheduler checks passed');

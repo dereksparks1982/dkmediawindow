@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Dual source batch — scheduling and playback readiness (11 December 2026)
+
+Bounded metadata scheduler and verified Cinemeta episode adapter; native mpv queue deadline, cancellation checkpoints and probe-cache identity. See respective roadmaps for synthetic evidence and remaining live integration gates.
+
 ## Dual workstream source continuation (11 December 2026)
 
 Metadata shadow adapters for existing Cinemeta/TVmaze responses and conservative cross-provider identity resolution; VLC native mpv queue IPC and startup reliability safeguards. Synthetic checks only; no runtime or parity closure. See METADATA_ENGINE_ROADMAP.md and VLC_COMPLETION_REGISTER.md.

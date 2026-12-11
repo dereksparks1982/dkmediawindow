@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Dual source batch: scheduling and playback readiness
+Metadata: bounded cancellable dispatch state machine (20 checks), Cinemeta episode adapter and TVmaze reconciliation (8 checks). Still shadow-only; actual transport cancellation and live migration pending. VLC: native queue bounded concurrent readiness requests, cancellation checkpoints and stronger probe cache identity (6 checks). No installed or full runtime verification; no new dependency, UI, package/version or local update. Next: bind scheduling to actual transport with abort propagation and benchmark; continue native playback/optical integration.
+
+
 ## 2026-12-11 — Dual workstream source continuation
 Metadata: new shadow Cinemeta/TVmaze adapters with 22 synthetic checks; explicit IDs, Unicode title/year matching, cross-ID ambiguity and episode safeguards. No live routing or new providers. VLC-C03: native mpv queue IPC frame handling, pending-command bounds and startup guards; 11 synthetic checks. Existing runtime overlay already includes codec-host.cjs. Real Node suites, live provider and mpv integration, installed acceptance and packaging pending. Next: metadata scheduling/cancellation, shadow comparison, VLC real engine integration evidence. Preserve existing programme version/layouts; no local update.
 

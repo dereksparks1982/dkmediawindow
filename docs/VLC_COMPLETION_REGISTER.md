@@ -468,3 +468,7 @@ Direct local video admission additionally recognises RealMedia/RMVB, NUT, IVF (V
 ### VLC-C03 native queue IPC and startup reliability (11 December 2026)
 
 Hardened native mpv queue: bounded per-frame newline parsing accepts valid fragmented and coalesced messages, stops on terminal events, ignores non-response messages, limits pending RPCs, requires selected audio and no selected video before startup, and rechecks ownership/session after unpause. Eleven synthetic IPC/readiness checks passed. No physical output, actual mpv runtime, full Player regression or sample-accurate gapless closure claimed. Existing queue UI and transport commands retained.
+
+### VLC-C03 native startup deadline and probe cache (11 December 2026)
+
+Read queue readiness properties concurrently within remaining startup deadline; avoid three sequential full RPC timeouts per poll. Recheck session after source resolution and probing before further work. Local probe cache keys include device, inode and ctime to avoid reuse for replaced files sharing size/mtime. Six synthetic/source checks; actual mpv/FFprobe runtime and installed integration, encoded samples and physical continuity remain unverified. No new modules marked complete.

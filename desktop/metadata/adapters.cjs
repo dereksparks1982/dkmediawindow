@@ -12,6 +12,18 @@ module.exports = (function createAdapters(engine){
   if(!raw||!["movie","series"].includes(kind)||(raw.type&&raw.type!==kind)||!/^tt\d{6,11}$/.test(raw.id||"")||(raw.imdb_id&&raw.imdb_id!==raw.id)||!titleKey(raw.name))return null;
   return {provider:"cinemeta",identity:engine.identity({kind,ids:{imdb:raw.id}}),values:{title:clean(raw.name),year:yearOf(raw.year||raw.releaseInfo||raw.released),description:clean(raw.description),genres:list(raw.genres),cast:list(raw.cast),directors:list(raw.director),poster:cimArt(raw.poster),backdrop:cimArt(raw.background),rating:clean(raw.imdbRating)}};
  }
+ function cinemaEpisode(show,expected){
+  const parent=cinema(show,"series");
+  if(!parent||!expected||expected.kind!=="episode"||expected.order!=="aired"||!Number.isSafeInteger(expected.season)||expected.season<0||!Number.isSafeInteger(expected.episode)||expected.episode<1)return null;
+  const identity=engine.identity({...parent.identity,kind:"episode",season:expected.season,episode:expected.episode,order:"aired"});
+  try{if(engine.compare(identity,expected)!=="verified")return null;}catch(_){return null;}
+  const rows=(Array.isArray(show.videos)?show.videos:[]).filter(r=>r&&Number(r.season)===expected.season&&Number(r.episode??r.number)===expected.episode);
+  if(rows.length!==1)return null;
+  const row=rows[0],title=clean(row.title||row.name);
+  if(row.id&&row.id!==parent.identity.ids.imdb+":"+expected.season+":"+expected.episode)return null;
+  if(!title||/^(?:episode\s*\d+|tba|tbd|untitled)$/i.test(title))return null;
+  return {provider:"cinemeta",identity,values:{episodeTitle:title,description:clean(row.overview||row.description),runtime:Number.isSafeInteger(row.runtime)?row.runtime:null,thumbnail:cimArt(row.thumbnail)}};
+ }
  function tvShow(raw){
   if(!raw||!Number.isSafeInteger(raw.id)||raw.id<1||!titleKey(raw.name))return null;
   const ids={tvmaze:String(raw.id)};
@@ -50,5 +62,5 @@ module.exports = (function createAdapters(engine){
   for(const o of eligible)Object.assign(ids,o.identity.ids);
   return {status:explicit?"verified-id":"exact-title-year",identity:engine.identity({...target,ids}),observations:eligible};
  }
- return {titleKey,cinema,tvShow,tvEpisode,resolve};
+ return {titleKey,cinema,cinemaEpisode,tvShow,tvEpisode,resolve};
 })(require('./engine.cjs'));

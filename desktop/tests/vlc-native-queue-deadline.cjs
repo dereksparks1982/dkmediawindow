@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'../codec-host.cjs'),'utf8');
+const start=source.indexOf('function queueDeadlineBudget('),end=source.indexOf('function queueRPC(',start);
+const budget=new Function(source.slice(start,end)+';return queueDeadlineBudget;')();
+assert.equal(budget(8000,0),2500);
+assert.equal(budget(8000,7999),1);
+assert.equal(budget(8000,8000),0);
+assert.equal(budget(8000,8100),0);
+assert.ok(source.includes('stat?.dev,stat?.ino,stat?.size,stat?.mtimeMs,stat?.ctimeMs'));
+assert.ok(source.includes('queueGet(s,"playlist-count",remaining)'));
+console.log('6 native queue deadline and probe-cache source checks passed');
