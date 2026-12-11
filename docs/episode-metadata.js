@@ -34,6 +34,29 @@
      .replace(/['’]/g,"").replace(/[^a-zA-Z0-9\u0400-\u04ff]+/g," ")
      .toLowerCase().replace(/\s+/g," ").trim().replace(/\babbot{1,2}\s+and\s+costell?o\b/g,"abbott and costello");
  }
+ function seriesTitleParts(value){
+   let title=String(value||"").trim(),year=0,end=0;
+   const suffix=/[\s._-]+[\[(]?\s*((?:18|19|20|21)\d{2})(?:\s*(?:[-–—]|to)\s*((?:18|19|20|21)\d{2}|\d{2}))?\s*[\])]?\s*$/i;
+   for(let i=0;i<3;i++){const m=suffix.exec(title);if(!m)break;const rest=title.slice(0,m.index).trim();if(!rest)break;
+     const y=Number(m[1]),last=m[2]?Number(m[2].length===2?m[1].slice(0,2)+m[2]:m[2]):y;
+     if(last>=y){year=y;end=Math.max(end,last);}title=rest;
+   }
+   return {title,year,end};
+ }
+ function seriesTitleKey(value){
+   const q=normalize(seriesTitleParts(value).title);
+   return /^a{2,}h{1,} real monsters$/.test(q)?"aaahh real monsters":q;
+ }
+ function knownSeriesIdentity(title,year){
+   const parts=seriesTitleParts(title),q=seriesTitleKey(parts.title),y=parts.year||Number(year)||0;
+   if(q==="aaahh real monsters"&&(!y||y>=1994&&y<=1997))return {title:"Aaahh!!! Real Monsters",year:1994,end:1997,tvmaze:8571,imdb:"tt0108684"};
+   if(q==="action man"&&y>=1995&&y<=1996)return {title:"Action Man",year:1995,end:1996,tvmaze:7462};
+   return null;
+ }
+ function seriesYearRank(year,start,end){
+   const y=Number(year)||0,a=Number(start)||0,b=Number(end)||a;
+   return !y?1:y===a?3:a&&y>=a&&y<=b?2:0;
+ }
  function cleanTitle(name){
    return String(name||"").replace(/[\\/]/g," ").replace(/\.(?:mp4|m4v|mov|mkv|avi|webm|ogv|ts|mts|m2ts|mpeg|mpg|m2v|mxf|vob|wmv|asf|flv|f4v|3gp|3g2|dv|divx|rm|rmvb|mpv|nut)$/i,"")
      .replace(/[\[\]()]/g," ").replace(/[._]+/g," ")
@@ -178,11 +201,11 @@
    return matches.length===1?matches[0]:null;
  }
  function findShow(info,values){
-   const norm=normalize(info.series);
-   const compact=value=>normalize(value).replace(/\s+/g,"");
+   const norm=seriesTitleKey(info.series),requested=seriesTitleParts(info.series).year||Number(info.year)||0;
+   const compact=value=>seriesTitleKey(value).replace(/\s+/g,"");
    const entries=(Array.isArray(values)?values:[]).filter(x=>x?.show&&
      typeof x.show.name==="string"&&Number.isSafeInteger(x.show.id));
-   const exact=entries.filter(x=>normalize(x.show.name)===norm);
+   const exact=entries.filter(x=>seriesTitleKey(x.show.name)===norm);
    if(["popeye the sailor","popeye"].includes(norm)&&(!info.year||Number(info.year)===1933)){
      const original=entries.find(x=>x.show.id===6496);
      if(original)return original.show;
@@ -195,10 +218,10 @@
      return norm.length>=11 && (name.endsWith(" "+norm)||norm.endsWith(" "+name));
    });
    const candidate=exact.length?exact:collapsed.length?collapsed:tail;
-   if(info.year){
-     const dated=candidate.filter(x=>String(x.show.premiered||"").slice(0,4)===String(info.year));
-     if(dated.length===1)return dated[0].show;
-     return null;
+   if(requested){
+     const ranked=(exact.length?exact:collapsed).map(x=>({show:x.show,rank:seriesYearRank(requested,String(x.show.premiered||"").slice(0,4),String(x.show.ended||"").slice(0,4))})).filter(x=>x.rank>0);
+     const best=Math.max(0,...ranked.map(x=>x.rank)),matches=ranked.filter(x=>x.rank===best);
+     return matches.length===1?matches[0].show:null;
    }
    // Owner-requested modern series default for the ambiguous exact title.
    // Respect an explicitly named year above, and never accept a fuzzy match.
@@ -400,7 +423,7 @@
    const cinemaYear=m=>Number(String(m?.year||m?.releaseInfo||m?.released||"").match(/(?:19|20)\d{2}/)?.[0])||0;
    const cinemaArt=value=>allowedImage(value,"Cinemeta")||allowedImage(value,"TMDb");
    const cinemaId=m=>/^tt\d{6,11}$/.test(m?.imdb_id||m?.id||"")?(m.imdb_id||m.id):"";
-   const cleanQuery=value=>normalize(value);
+   const cleanQuery=value=>seriesTitleKey(value);
    async function cinemaSearch(title){
      const q=cleanQuery(title);if(!q)return [];
      if(!cinemaShowSearch.has(q))cinemaShowSearch.set(q,request(CINEMETA+"/catalog/series/top/search="+encodeURIComponent(q)+".json"));
@@ -414,7 +437,7 @@
      const meta=await cinemaShowDetails.get(id);if(!meta)cinemaShowDetails.delete(id);return meta;
    }
    async function cinemaShow(info){
-     const q=normalize(info.series),year=Number(info.year)||0;
+     const parts=seriesTitleParts(info.series),known=knownSeriesIdentity(info.series,info.year),q=seriesTitleKey(known?.title||parts.title),year=known?.year||parts.year||Number(info.year)||0;
      if(!q)return null;
      const explicit=String(info.imdbId||"");
      if(/^tt\d{6,11}$/.test(explicit))return cinemaDetails(explicit);
@@ -422,11 +445,11 @@
      if(q==="dexter resurrection"&&(!year||year===2025)){
        const m=await cinemaDetails("tt33043892");if(m&&normalize(m.name)===q&&(!cinemaYear(m)||cinemaYear(m)===2025))return m;
      }
-     const results=await cinemaSearch(info.series),matches=results.filter(m=>normalize(m.name)===q&&(!year||cinemaYear(m)===year));
+     const results=await cinemaSearch(known?.title||parts.title),matches=results.filter(m=>seriesTitleKey(m.name)===q&&(!year||cinemaYear(m)===year));
      const unique=[...new Map(matches.map(m=>[cinemaId(m),m])).values()];
      if(unique.length!==1)return null;
      const m=unique[0],full=await cinemaDetails(cinemaId(m));
-     return full&&normalize(full.name)===q&&(!year||!cinemaYear(full)||cinemaYear(full)===year)?full:m;
+     return full&&seriesTitleKey(full.name)===q&&(!year||!cinemaYear(full)||cinemaYear(full)===year)?full:m;
    }
    function cinemaSeriesRecord(m){
      const id=cinemaId(m);if(!id)return null;
@@ -447,16 +470,31 @@
    async function preferredEpisode(info){return await cinemaEpisode(info)||await tvEpisode(info);}
    const seriesCache=new RecentCache(256);
    function seriesRecord(show){if(!show||!Number.isSafeInteger(show.id))return null;const art=allowedImage(show.image?.medium||show.image?.original,"TVmaze"),year=Number(String(show.premiered||"").slice(0,4))||null;return {title:show.name,year,provider:"TVmaze",providerIds:{Tvmaze:String(show.id)},seriesUrl:art,url:art,details:{description:String(show.summary||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),genres:show.genres||[],rating:show.rating?.average||null},credit:allowedCredit(show.url,"TVmaze")||"https://www.tvmaze.com"};}
-   async function searchSeries(title,year){if(!enabled()||!String(title||"").trim())return [];const direct=/^tt\d{6,11}$/i.test(String(title).trim())?await cinemaDetails(String(title).trim().toLowerCase()):null;const movies=direct?[direct]:await cinemaSearch(title);const cinema=movies.map(cinemaSeriesRecord).filter(x=>x&&(!year||x.year===Number(year)));if(cinema.length)return cinema.slice(0,20);const list=await request(TV+"/search/shows?q="+encodeURIComponent(cleanQuery(title)));return (Array.isArray(list)?list:[]).map(x=>seriesRecord(x.show)).filter(x=>x&&(!year||x.year===Number(year))).slice(0,20);}
+   async function searchSeries(title,year){
+     if(!enabled()||!String(title||"").trim())return [];
+     const parts=seriesTitleParts(title),known=knownSeriesIdentity(title,year),q=known?.title||parts.title,y=known?.year||parts.year||Number(year)||0;
+     const direct=/^tt\d{6,11}$/i.test(q)?await cinemaDetails(q.toLowerCase()):known?.imdb?await cinemaDetails(known.imdb):null;
+     const cinema=(direct?[direct]:await cinemaSearch(q)).map(cinemaSeriesRecord).filter(Boolean);
+     const directTV=known?.tvmaze?await request(TV+"/shows/"+known.tvmaze):null;
+     const list=directTV?.id===known?.tvmaze&&directTV?.id?[{show:directTV}]:await request(TV+"/search/shows?q="+encodeURIComponent(q));
+     const tv=(Array.isArray(list)?list:[]).map(x=>({record:seriesRecord(x.show),end:Number(String(x.show?.ended||"").slice(0,4))||0})).filter(x=>x.record);
+     const candidates=[...cinema.map(record=>({record,end:record.year})),...tv];
+     const exact=candidates.filter(x=>seriesTitleKey(x.record.title)===seriesTitleKey(q));
+     const ranked=(exact.length?exact:candidates).map(x=>({...x,rank:seriesYearRank(y,x.record.year,x.end)}));
+     const dated=ranked.filter(x=>x.rank>0);
+     return (dated.length?dated:ranked).sort((a,b)=>b.rank-a.rank).map(x=>x.record).slice(0,20);
+   }
    // Exact, verified identities for short/numeric titles and filename aliases.
    const knownSeries=(title,year)=>{
-     const q=normalize(title),y=Number(year)||0;
+     const identity=knownSeriesIdentity(title,year);if(identity)return identity;
+     const q=seriesTitleKey(title),y=Number(year)||0;
      if(q==="24"&&(!y||y===2001))return {tvmaze:167,imdb:"tt0285331",title:"24",year:2001};
      if(["3 wives one husband","three wives one husband"].includes(q)&&(!y||y===2017))return {tvmaze:26050,title:"Three Wives, One Husband",year:2017};
      return null;
    };
    async function series(title,{id,imdbId,year,provider}={}){
      if(!enabled()||!title)return null;
+     const parts=seriesTitleParts(title);title=parts.title;year=parts.year||year;
      const known=!id&&!imdbId?knownSeries(title,year):null;
      const key=normalize(title)+":"+(imdbId||id||year||"")+":"+(provider||"auto");
      if(seriesCache.has(key))return seriesCache.get(key);
@@ -468,7 +506,7 @@
        const direct=id||known?.tvmaze;
        if(direct&&/^\d+$/.test(String(direct))){
          const show=await request(TV+"/shows/"+direct);
-         if(show&&String(show.id)===String(direct)&&(!known||normalize(show.name)===normalize(known.title)&&Number(String(show.premiered||"").slice(0,4))===known.year))return seriesRecord(show);
+         if(show&&String(show.id)===String(direct)&&(!known||seriesTitleKey(show.name)===seriesTitleKey(known.title)&&Number(String(show.premiered||"").slice(0,4))===known.year))return seriesRecord(show);
        }
        const list=await request(TV+"/search/shows?q="+encodeURIComponent(cleanQuery(known?.title||title)));
        let show=id?(Array.isArray(list)?list:[]).find(x=>String(x.show?.id)===String(id))?.show:findShow({series:known?.title||title,year:known?.year||year},list);
@@ -478,7 +516,9 @@
      seriesCache.set(key,task);const result=await task;if(!result)seriesCache.delete(key);return result;
    }
    async function tvEpisode(info){
-     const key=normalize(info.series)+":"+(info.year||"");
+     const parts=seriesTitleParts(info.series),known=knownSeriesIdentity(info.series,info.year);
+     info={...info,series:known?.title||parts.title,year:known?.year||parts.year||info.year};
+     const key=seriesTitleKey(info.series)+":"+(info.year||"");
      if(!searchTV.has(key)){
        searchTV.set(key,request(TV+"/search/shows?q="+encodeURIComponent(["popeye the sailor","popeye"].includes(normalize(info.series))?"Popeye":info.series))
          .then(list=>findShow(info,list)));
@@ -823,8 +863,8 @@
    const raw=String(row?.series||row?.title||"").trim();
    const parts=String(row?.relative||row?.nativePath||"").split(/[\\/]/).slice(0,-1);
    const parsed=parseFilename(row?.filename||"");
-   const suffix=v=>{const m=/[\s._-]+[([]?((?:19|20)\d{2})[)\]]?$/.exec(String(v||"").trim());return m?Number(m[1]):0;};
-   const strip=v=>String(v||"").replace(/[\s._-]+[([]?(?:19|20)\d{2}[)\]]?$/,"").trim();
+   const suffix=v=>seriesTitleParts(v).year;
+   const strip=v=>seriesTitleParts(v).title;
    const title=strip(raw)||raw,base=normalize(title);
    const folder=parts.map(v=>v.replace(/[._]+/g," ")).find(v=>suffix(v)&&normalize(strip(v))===base);
    const year=Number(row?.manualFields?.year&&row?.year)||suffix(raw)||suffix(folder)||Number(parsed?.type==="episode"&&normalize(parsed.series)===base&&parsed.year)||Number(row?.year)||0;
@@ -856,5 +896,5 @@
    };
    return {resolve,alias,raw};
  }
- return {normalize,matchesSearch,folderSeriesEvidence,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
+ return {normalize,matchesSearch,seriesTitleParts,seriesTitleKey,knownSeriesIdentity,folderSeriesEvidence,seriesEdition,createSeriesResolver,classicMovieIdentity,abbottFilms:abbottFilms.map(x=>[...x]),knownSeriesEpisode,contextualEpisode,parseFilename,findExact,findShow,allowedImage,allowedCredit,applePoster,pickAppleMovie,pickCinemetaMovie,create};
 });

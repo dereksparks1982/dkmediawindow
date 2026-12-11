@@ -350,8 +350,8 @@ const say=(english,russian)=>window.DKLocale?.pair(english,russian)??(lang()==="
 const localized=(record,field,fallback="")=>record?.localizations?.[lang()]?.[field]||fallback;
 const localizedRecord=record=>({...record,title:localized(record,"title",record?.title),details:{...record?.details,description:localized(record,"description",record?.details?.description)}});
 const localizedSearch=record=>["en","ru"].map(code=>record?.localizations?.[code]?.title).filter(Boolean);
-function cleanDisplaySeriesTitle(title,year){const name=String(title||"").trim();const withoutTag=name.replace(/\s*[\[(](?:18|19|20|21)\d{2}[\])]\s*$/,"").trim();if(withoutTag!==name)return withoutTag||name;const n=Number(year);return n>=1800&&n<=2199?name.replace(new RegExp("\\s+"+n+"\\s*$"),"").trim()||name:name;}
-const displaySeriesName=row=>{const edition=seriesEdition(row),record=seriesMetadata.get(edition.key),title=localized(record,"title",edition.title);return cleanDisplaySeriesTitle(title,Number(record?.year)||edition.year);};
+function cleanDisplaySeriesTitle(title,year){return window.DKMediaMetadata.seriesTitleParts(title).title||String(title||"").trim();}
+const displaySeriesName=row=>{const edition=seriesEdition(row),record=seriesMetadata.get(edition.key),known=window.DKMediaMetadata.knownSeriesIdentity(edition.title,edition.year),title=localized(record,"title",known?.title||edition.title);return cleanDisplaySeriesTitle(title,Number(record?.year)||edition.year);};
 let libraryNoticeTimer=null,libraryNoticeFadeTimer=null;
 const scanDebugKey="dk-kinehall.scan-debug.v1";
 let scanDebug=false;try{scanDebug=localStorage.getItem(scanDebugKey)==="on";}catch(_){}
@@ -771,12 +771,14 @@ function scheduleCacheRead(){
 }
 
 function validArtworkTask(task){return task.epoch===renderEpoch&&task.box.isConnected;}
+const seriesDetailsAttempted=new Set();
+function seriesDetailsNeeded(row){const edition=seriesEdition(row),r=seriesMetadata.get(edition.key),known=window.DKMediaMetadata.knownSeriesIdentity(edition.title,edition.year);return !r?.title||!r?.details?.description||!!(known&&(r.year!==known.year||window.DKMediaMetadata.seriesTitleKey(r.title)!==window.DKMediaMetadata.seriesTitleKey(known.title)));}
 function queueCachedDetails(task){
  if(task.scene||!nativeBridge||!artworkFinder||titleAttempted.has(task.row.id)||networkTitleCount>=TITLE_LOOKUP_LIMIT)return;
  const latest=catalogueItem(task.row.id)||task.row;
- if(latest.kind==="movie"?!!latest.movieDetails:task.series||!!latest.metadataVerified)return;
+ if(task.series?(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(artId(latest,true))):latest.kind==="movie"?!!latest.movieDetails:!!latest.metadataVerified)return;
  if(cachedDetailsQueue.size>=DETAILS_QUEUE_LIMIT)return;
- cachedDetailsQueue.set(task.row.id,task);pumpCachedDetails();
+ cachedDetailsQueue.set(task.series?artId(latest,true):task.row.id,task);pumpCachedDetails();
 }
 function pumpCachedDetails(){
  if(window.DKLibraryPlaybackPriority)return;
@@ -1497,7 +1499,12 @@ function displayArtwork(view,blob,allowDetached=false){
 async function fillCachedDetails(row,series){
   if(!nativeBridge||!artworkFinder||!navigator.onLine||titleAttempted.has(row.id)||networkTitleCount>=TITLE_LOOKUP_LIMIT)return;
   const latest=catalogueItem(row.id)||row;
-  if(latest.kind==="movie"?!!latest.movieDetails:series||!!latest.metadataVerified)return;
+  if(series&&latest.kind==="tv"){
+   const id=artId(latest,true),edition=seriesEdition(latest);if(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(id))return;
+   seriesDetailsAttempted.add(id);networkTitleCount++;
+   try{const r=await artworkFinder.series(edition.title,{year:edition.year,id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});if(r?.title)await store.saveHierarchyMetadata(id,r);}catch(_){}finally{setTimeout(()=>seriesDetailsAttempted.delete(id),120000);}return;
+  }
+  if(latest.kind==="movie"?!!latest.movieDetails:!!latest.metadataVerified)return;
   titleAttempted.add(row.id);networkTitleCount++;
   try{
     if(latest.kind==="movie"){
@@ -4184,8 +4191,8 @@ async function showFixMatch(row=contextRow){
   const dialog=document.createElement("dialog");dialog.className="dk-movie-details dk-fix-match";
   const title=create("h2",null,say("Fix Match","Исправить совпадение"));
   const form=document.createElement("form"),name=document.createElement("input"),year=document.createElement("input");
-  name.type="text";name.required=true;name.maxLength=160;name.value=row.kind==="movie"?row.title:row.series;
-  year.type="number";year.min="1800";year.max="2100";year.placeholder=say("Year (optional)","Год (необязательно)");const knownYear=row.kind==="movie"?row.year:seriesEdition(row).year;if(knownYear)year.value=knownYear;
+  name.type="text";name.required=true;name.maxLength=160;name.value=row.kind==="movie"?row.title:displaySeriesName(row);
+  year.type="number";year.min="1800";year.max="2100";year.placeholder=say("Year (optional)","Год (необязательно)");const knownYear=row.kind==="movie"?row.year:cinemaYear(row);if(knownYear)year.value=knownYear;
   name.setAttribute("aria-label",say("Title","Название"));year.setAttribute("aria-label",say("Year","Год"));
   const search=create("button","btn",say("Search","Поиск"));search.type="submit";
   const jellyfinSearch=create("button","btn","Search Jellyfin");jellyfinSearch.type="submit";jellyfinSearch.hidden=row.kind!=="movie";
@@ -4205,7 +4212,22 @@ async function showFixMatch(row=contextRow){
    }
    return choices.length;
   }
-  async function directSeriesChoices(){if(row.kind!=="tv"||!artworkFinder?.searchSeries)return;const choices=await artworkFinder.searchSeries(name.value.trim(),year.value);for(const choice of choices){const b=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · "+choice.provider);b.type="button";b.onclick=async()=>{if(busy)return;setBusy(true);try{const entries=metadataMatchScope(row,await store.entries());if(!entries.length)throw Error("Series no longer indexed");for(const entry of entries)await store.updateMetadata(entry.id,{manualMatch:{providerIds:choice.providerIds,title:choice.title,year:choice.year}});await store.saveHierarchyMetadata(artId(row,true),choice,true);dialog.close();await refreshSingleMetadata(row,true);}catch(e){message.textContent="Could not save match: "+String(e.message||e);setBusy(false);}};results.append(b);}}
+  async function directSeriesChoices(){
+   const choices=await artworkFinder.searchSeries(name.value.trim(),year.value);
+   for(const choice of choices||[]){
+    const b=create("button","btn",choice.title+(choice.year?" ("+choice.year+")":"")+" · "+choice.provider);b.type="button";
+    b.onclick=async()=>{if(busy)return;setBusy(true);message.textContent="Applying local series match…";
+     try{
+      const entries=metadataMatchScope(row,await store.entries());if(!entries.length)throw Error("The series is no longer in the local library.");
+      for(const entry of entries){await store.updateMetadata(entry.id,{manualMatch:{source:choice.provider,providerIds:choice.providerIds,title:choice.title,year:choice.year}});titleAttempted.delete(entry.id);}
+      const id=artId(row,true);await store.saveHierarchyMetadata(id,choice,true);
+      artAttempted.delete(id);forgetMemoryArtwork(id);dialog.close();
+      await refreshSingleMetadata(row,true);
+     }catch(e){if(dialog.open)message.textContent="Could not save local match: "+String(e.message||e);setBusy(false);}
+    };results.append(b);
+   }
+   return choices?.length||0;
+  }
   const params={id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Series"};
   const setBusy=value=>{busy=value;search.disabled=jellyfinSearch.disabled=value;close.disabled=value;name.disabled=value;year.disabled=value;for(const button of results.querySelectorAll("button"))button.disabled=value;};
   close.addEventListener("click",()=>{if(!busy)dialog.close();});
@@ -4221,7 +4243,7 @@ async function showFixMatch(row=contextRow){
        if(directError){message.textContent=String(directError.message||directError)+" You can also try Search Jellyfin.";return;}
        message.textContent="No Cinemeta matches found. Try another title, remove the year, enter an IMDb ID, or search Jellyfin.";return;
       }
-      if(row.kind==="tv"){await directSeriesChoices();}
+      if(row.kind==="tv"){const count=await directSeriesChoices();message.textContent=count?"Select the correct series. Saves directly to your library.":"No matching series returned. Try the title without its year, or retry the online providers.";return;}
       let data={choices:[]};try{data=await jfCall("search",{...params,name:name.value.trim(),year:year.value});}catch(e){if(!results.children.length)throw e;}
       for(const choice of data.choices||[]){
         const button=create("button","btn",choice.name+(choice.year?" ("+choice.year+")":""));button.type="button";
@@ -4242,7 +4264,7 @@ async function showFixMatch(row=contextRow){
         results.append(button);
       }
       message.textContent=results.children.length?say("Select the correct match.","Выберите правильное совпадение."):say("No matches found.","Совпадений не найдено.");
-    }catch(_){message.textContent=row.kind==="movie"?"Jellyfin search is unavailable or this file is not indexed there. Use Search for an independent movie lookup.":say("Private metadata engine is not ready or the item is not indexed yet.","Служба метаданных не готова или запись ещё не проиндексирована.");}
+    }catch(_){message.textContent=row.kind==="movie"?"Jellyfin search is unavailable. Use Search for an independent movie lookup.":"Online metadata search could not complete. Retry Search."; }
     finally{setBusy(false);}
   });
 }
@@ -4602,7 +4624,7 @@ async function displayHierarchy(){
 const cinemaTitle=r=>r.kind==="tv"?displaySeriesName(r):localized(r,"title",r.title);
 const cinemaDetails=r=>r.kind==="tv"?(seriesMetadata.get(seriesIdentity(r))?.details||r.episodeDetails||{}):(r.movieDetails||{});
 const cinemaGenres=r=>Array.isArray(cinemaDetails(r).genres)?cinemaDetails(r).genres.filter(g=>typeof g==="string"&&g.trim()):[];
-const cinemaYear=r=>Number(r.kind==="tv"?(seriesEdition(r).year||seriesMetadata.get(seriesIdentity(r))?.year||r.year):r.year)||0;
+const cinemaYear=r=>Number(r.kind==="tv"?(seriesMetadata.get(seriesIdentity(r))?.year||window.DKMediaMetadata.knownSeriesIdentity(seriesEdition(r).title,seriesEdition(r).year)?.year||seriesEdition(r).year||r.year):r.year)||0;
 const cinemaRating=r=>{const v=cinemaDetails(r).rating;return /^\d+(?:\.\d+)?(?:\s*\/\s*10)?$/.test(String(v||"").trim())?parseFloat(v):0;};
 const cinemaEligible=r=>!/(?:^|[ ._-])sample(?:[ ._-]|$)/i.test(r.filename||"");
 function uniqueSeries(rows){
@@ -6719,7 +6741,7 @@ function connect(){
     // Bulk refreshes publish one coherent catalogue instead of repeatedly
     // reading and repainting individual metadata rows during the operation.
     if(maintaining&&(event.metadata||event.hierarchy)){maintenanceCatalogueDirty=true;return;}
-    if(event.hierarchy&&event.key){if(event.key.startsWith("tv-series:"))void store.hierarchyMetadata(event.key).then(v=>{const key=seriesKey(event.key.slice(10));if(v?.record)seriesMetadata.set(key,v.record);else seriesMetadata.delete(key);facetRevision++;publishViewerCatalog();}).catch(()=>{});return;}
+    if(event.hierarchy&&event.key){if(event.key.startsWith("tv-series:"))void store.hierarchyMetadata(event.key).then(v=>{const key=seriesKey(event.key.slice(10));if(v?.record)seriesMetadata.set(key,v.record);else seriesMetadata.delete(key);for(const card of document.querySelectorAll(".library-card[data-display-role=series]")){const row=catalogueItem(card.dataset.libraryId);if(!row||seriesIdentity(row)!==key)continue;const title=card.querySelector(".library-card-title");if(title){const first=title.firstChild;if(first?.nodeType===3)first.nodeValue=displaySeriesName(row);else title.prepend(document.createTextNode(displaySeriesName(row)));}paintWatchedCard(card,row,true);}facetRevision++;publishViewerCatalog();}).catch(()=>{});return;}
     if(event.metadata&&event.id&&!event.entries){
       // A verified episode name must update only its visible text, not
       // discard/rebuild the artwork for the entire library.
