@@ -1,3 +1,7 @@
+## 1.382.0: Consolidated development checkpoint
+
+Development source checkpoint covering AI music retirement, library and metadata fixes, central metadata engine scaffolding, provider scheduling, discovery and read-only comparisons, and native VLC playback improvements. See docs/DEVELOPMENT_VERSIONS.md. No new public standalone release or installed acceptance is claimed.
+
 ## 1.360.0: Lean standalone development
 
 Retire AI song generation and its dedicated dependencies. Preserve existing media playback, Studio and unrelated development fixes. Standalone release size and clean-machine acceptance remain to be verified.

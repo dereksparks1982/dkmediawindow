@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## Current development version: 1.382.0 (11 December 2026)
+
+Version reconciliation: 22 substantive development batches since 1.360.0, two follow-up corrections grouped with their originating batches. Native window title and maintenance/release-gate.json synchronised; see DEVELOPMENT_VERSIONS.md. Next substantive batch must increment the version and record its contents in the same atomic commit. Owner requests larger cohesive builds, not repeated tiny commits or artificial completion claims. Actual local installation version remains unknown. Next: bounded real library sampling/benchmark entry point, metadata persistence and substantial VLC qualification/integration.
+
 ## 2026-12-11 — Actual library record mapping and broadcast/DTS native input
 Metadata: native entry/hierarchy/art snapshot adapter and internal bounded comparison entry point (19 checks); manual locks, identities and history preserved. Native VLC preview adds 204-byte TS and DTS headers (16 checks). No live IndexedDB sampling, decoding, version/package or local update. Next: explicit read-only library benchmark and real runtime qualification.
 

@@ -1,5 +1,9 @@
 # DK Media Window — permanent development requirements
 
+## Development build size and version tracking (mandatory)
+
+Owner requests larger cohesive implementation batches where feasible. Every substantive authorised source build must advance the middle component of the development version by one (e.g. 1.382.0 to 1.383.0), update maintenance/release-gate.json development_version, desktop/library-host.cjs VERSION (native window title), and docs/DEVELOPMENT_VERSIONS.md in the same commit, with actual implementation/test scope and remaining verification. Update roadmap/continuation checkpoint. A correction belonging to the same uncompleted batch retains its number and is logged with that batch; do not count documentation-only follow-ups as separate builds. Never conflate numerical development version with commit SHA, installed version or packaged public release. Confirm version fields agree before reporting a build. Do not rename the programme or change approved UI. Keep main only; avoid full repository pulls and unsolicited packaging.
+
 ## Continue Watching and Up Next: separate functions (mandatory)
 
 This is a standing owner requirement. It supersedes earlier instructions that treated Continue Watching as a series-level recommendation or sequential episode queue. Preserve it in every build, refactor, scan, metadata refresh and playback-engine integration.

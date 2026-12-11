@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "AI song generation removed at owner direction. Standalone package size and clean-machine acceptance not yet verified.",
+  "reason": "Consolidated development version after 22 recorded source batches since 1.360.0; AI song generation remains retired. Metadata engine shadow integration, native VLC development, standalone size and clean-machine acceptance remain unverified.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.360.0",
+  "development_version": "1.382.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

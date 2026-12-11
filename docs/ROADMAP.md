@@ -1,5 +1,10 @@
 # DK Media Window development roadmap
 
+## 1.382.0: Consolidated development version (11 December 2026)
+
+Reconciles 22 source-development batches (24 commits, two grouped corrections) since 1.360.0. See [Development version register](DEVELOPMENT_VERSIONS.md) for retrospective numbering and commit provenance. The actual native window title and release-gate development_version now agree. This is a source development version, not a packaged or accepted public release.
+
+
 ## Library record mapping and broadcast/DTS native input (11 December 2026)
 
 Canonical mapping of actual stored entry/hierarchy/art shapes, internal read-only comparison; native 204-byte TS and DTS core input admission. Source/synthetic evidence only.

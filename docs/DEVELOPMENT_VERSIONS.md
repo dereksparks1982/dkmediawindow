@@ -1,0 +1,34 @@
+# DK Media Window development version register
+
+Current source development version: **1.382.0** (11 December 2026).
+Last previously stamped version: 1.360.0 (5da439cd).
+The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
+
+| Development version | Implementation commit | Same-batch correction | Work |
+|---|---|---|---|
+| 1.361.0 | `26ac8d23` | — | Retire AI music generator and its dedicated runtime; preserve unrelated fixes |
+| 1.362.0 | `f3aea34e` | — | Restore live Today weather artwork and responsive calendar layout |
+| 1.363.0 | `594d4903` | — | Give each Today tile size its own combined calendar and weather layout |
+| 1.364.0 | `03d07556` | — | Fix Windows tile sizing independent of drag placement; restore owner approved board once |
+| 1.365.0 | `08dcc19d` | — | Replace flat Today weather symbols with shaded classic weather artwork only |
+| 1.366.0 | `6fe12672` | — | Fix independent TV matching and date-range-aware automatic metadata lookup |
+| 1.367.0 | `11633f38` | — | Load and cache verified Wikidata cast portraits and independent photo fallback |
+| 1.368.0 | `603d65a0` | — | Complete cast credit merging and enrich partial provider results |
+| 1.369.0 | `411d2059` | — | Reveal exact film in virtualised Movies library before opening details |
+| 1.370.0 | `0a9416f1` | — | Repair catalogue-wide metadata matching, alternate titles, provider fallback and retry scheduling |
+| 1.371.0 | `64556a7f` | — | Repair missing-metadata journal and independent season, episode and background retrieval |
+| 1.372.0 | `f69c835a` | — | Audit metadata worker dispatch, preserve complete cached fields and resolve editions from episode evidence |
+| 1.373.0 | `eac72196` | — | Keep resolved show identity across episode and season lookups and retrieve independent TV cast portraits |
+| 1.374.0 | `176f1abf` | — | Scaffold DK Metadata Engine and document multi-provider parity roadmap |
+| 1.375.0 | `3ea1fb15` | — | Repair metadata provider transport and reject ambiguous film and artwork matches |
+| 1.376.0 | `a8e5f876` | `4871c9c4` | Add metadata shadow adapters and harden native mpv queue IPC |
+| 1.377.0 | `ac03699f` | — | Add bounded metadata scheduler and episode adapter; harden native queue readiness |
+| 1.378.0 | `96612118` | — | Add cancellable metadata transport runner and harden native LibVLC worker responses |
+| 1.379.0 | `03378b76` | — | Bind metadata runner to approved endpoints and close invalid optical sessions |
+| 1.380.0 | `c5cf17fd` | `e6976dec` | Add read-only metadata shadow comparison and native queue transition guard |
+| 1.381.0 | `9c2ccc5c` | — | Add unidentified-media discovery and native Annex B video admission |
+| 1.382.0 | `5722c3b8` | — | Map library metadata snapshots and expand native TS and DTS admission |
+
+## Future builds
+
+Increment the middle component once per substantive cohesive build, include version fields and this register in the same commit, document test evidence and blockers, then verify GitHub main. Use larger related batches where practical; never equate a source change with installed runtime acceptance.
