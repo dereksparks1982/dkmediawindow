@@ -30,7 +30,14 @@ function createClient(request){
    const data=unwrap(await request("POST","/query_result",{task_id_list:[id]}));
    if(!Array.isArray(data)||data.length!==1||data[0]?.task_id!==id)throw Error("Invalid local music job response");
    const job=data[0];
-   if(job.status===0)return {state:"running"};
+   if(job.status===0){
+    // Optional ACE-Step fractional progress. Some runtime versions expose it
+    // in the running result row instead of the outer job. No elapsed-time guesses.
+    let row=null;
+    if(typeof job.result==="string"&&job.result.length<=262144)try{const rows=JSON.parse(job.result);if(Array.isArray(rows)&&rows.length===1)row=rows[0];}catch(_){}
+    const fraction=[job.progress,row?.progress].find(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0&&x<=1);
+    return {state:"running",progress:Number.isFinite(fraction)?fraction:null};
+   }
    if(job.status===2)return {state:"failed"};
    if(job.status!==1||typeof job.result!=="string"||job.result.length>262144)throw Error("Invalid local music result");
    const rows=JSON.parse(job.result);

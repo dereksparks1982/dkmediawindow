@@ -45,7 +45,7 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
   return null;
  }
  function publicJob(j){
-  return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0}:null;
+  return j?{id:j.id,project:j.project,state:j.state,message:j.message,lyrics:j.lyrics||"",format:j.brief.format,bytes:j.bytes||0,progress:j.state==="completed"?100:j.state==="generating"&&Number.isFinite(j.progress)?Math.min(99,Math.floor(j.progress*100)):null,elapsedSeconds:Math.max(0,Math.floor(((j.finishedAt||Date.now())-j.startedAt)/1000))}:null;
  }
  async function status(owner,project){
   const ready=runtime();
@@ -63,7 +63,7 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
  function cancel(owner,project,id){
   const j=current;
   if(!j||j.owner!==owner||j.project!==project||j.id!==id||["completed","failed","cancelled"].includes(j.state))return false;
-  j.cancelled=true;j.state="cancelled";j.message="Generation cancelled.";stop(j);return true;
+  j.cancelled=true;j.state="cancelled";j.finishedAt=Date.now();j.message="Generation cancelled.";stop(j);return true;
  }
  function close(){if(current){current.cancelled=true;stop(current);}}
  function recordings(owner,project){return archive.list(owner,project);}
@@ -132,18 +132,20 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
     assertActive(j);if(j.exited)throw Error("Music engine exited before completion");
     const r=await client.poll(id);assertActive(j);
     if(r.state==="failed")throw Error("Music engine reported a failed generation");
+    if(r.state==="running")j.progress=r.progress;
     if(r.state==="completed"){
      j.state="validating";j.message="Checking generated audio.";
      const output=await checkedOutput(j,r.audioReference);assertActive(j);
      j.file=output.file;j.bytes=output.bytes;j.duration=output.duration;j.lyrics=r.lyrics;
      const provenance={schema:1,aiGenerated:true,engine:"ACE-Step 1.5",sourceCommit:PIN,brief:j.brief,lyrics:j.lyrics,generatedAt:new Date().toISOString(),durationSeconds:j.duration};
+     j.state="saving";j.message="Saving your song to the project.";
      await archive.put(j.owner,j.project,j.id,j.file,provenance,j.bytes);assertActive(j);
-     j.state="completed";j.message="Song generated and stored in this audio project.";return;
+     j.state="completed";j.finishedAt=Date.now();j.message="Song generated and stored in this audio project.";return;
     }
     await sleep(2500);
    }
    throw Error("Song generation timed out");
-  }catch(e){if(!j.cancelled){j.state="failed";j.message=String(e.message||"Music generation failed").slice(0,300)+(j.dir?" (Engine log: "+path.join(j.dir,"engine.log")+")":"");}}
+  }catch(e){if(!j.cancelled){j.state="failed";j.finishedAt=Date.now();j.message=String(e.message||"Music generation failed").slice(0,300)+(j.dir?" (Engine log: "+path.join(j.dir,"engine.log")+")":"");}}
   finally{stop(j);if(j.socketDir&&(!j.child||j.exited||j.launchFailed))await fsp.rm(j.socketDir,{recursive:true,force:true}).catch(()=>{});}
  }
  function start(owner,project,raw){
@@ -153,7 +155,7 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
   if(current?.child&&current.child.exitCode===null&&current.child.signalCode===null)throw Error("Previous music engine is shutting down");
   const brief=validate(raw);
   if(!r.modes.includes(brief.mode)||!r.formats.includes(brief.format))throw Error("This engine has not yet verified the selected generation mode or format");
-  const j={id:randomBytes(16).toString("hex"),owner,project,brief,state:"starting",message:"Starting the bundled music engine.",cancelled:false};
+  const j={id:randomBytes(16).toString("hex"),owner,project,brief,state:"starting",message:"Starting the bundled music engine.",startedAt:Date.now(),progress:null,cancelled:false};
   current=j;void run(j,r);return publicJob(j);
  }
  async function save(owner,project,id){

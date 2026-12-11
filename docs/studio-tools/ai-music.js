@@ -534,6 +534,21 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
  const controls=node("div","dk-studio-actions"),save=node("button","btn","Export song brief");
  save.type="button";save.onclick=()=>{try{onExport(validate(draft));}catch(e){status.textContent=e.message;}};
  const generate=node("button","btn dk-ai-generate","Generate song"),cancel=node("button","btn","Cancel generation"),exportAudio=node("button","btn","Save song");
+ const progressPanel=node("section","dk-ai-progress"),progressHeader=node("div","dk-ai-progress-header"),progressStage=node("strong"),progressPercent=node("strong","dk-ai-progress-percent"),progressBar=node("progress","dk-ai-progress-bar"),progressElapsed=node("p","helper");
+ progressPanel.hidden=true;progressBar.max=100;progressBar.setAttribute("aria-label","Song generation progress");
+ progressHeader.append(progressStage,progressPercent);progressPanel.append(progressHeader,progressBar,progressElapsed);
+ function showProgress(j){
+  if(!j){progressPanel.hidden=true;return;}
+  const stages={starting:"Loading AI models",submitting:"Preparing your song",generating:"Generating your song",validating:"Checking generated audio",saving:"Saving your song",completed:"Song ready",failed:"Generation failed",cancelled:"Generation cancelled"};
+  progressPanel.hidden=false;progressStage.textContent=stages[j.state]||"Working";
+  const complete=j.state==="completed",stopped=j.state==="failed"||j.state==="cancelled";
+  const numeric=complete?100:j.state==="generating"&&typeof j.progress==="number"&&Number.isFinite(j.progress)?Math.max(0,Math.min(99,Math.floor(j.progress))):null;
+  progressBar.hidden=stopped;
+  if(numeric===null){progressBar.removeAttribute("value");progressPercent.textContent=stopped?"":"Working…";}
+  else{progressBar.value=numeric;progressPercent.textContent=numeric+"%";}
+  const seconds=j.elapsedSeconds;
+  progressElapsed.textContent=Number.isFinite(seconds)&&seconds>=0?"Elapsed: "+Math.floor(seconds/60)+"m "+String(Math.floor(seconds%60)).padStart(2,"0")+"s":"";
+ }
  const result=node("pre","helper");result.hidden=true;let job=null,pending=false,disposed=false,refreshing=false,recordingRows=[],recordingsLoaded=false,seenCompleted="";
  const recordings=node("section","dk-ai-recordings"),recordingSelect=node("select","field dk-ai-recording-select"),recordingInfo=node("p","helper"),recordingLyrics=node("pre","helper"),savePrevious=node("button","btn","Export selected recording");
  const playRecording=node("button","btn","Play selected recording"),audio=node("audio","dk-studio-preview-video");
@@ -569,7 +584,7 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    if(!bridge?.studioMusicStatus)throw Error("AI Music desktop connection is missing");
    const s=await bridge.studioMusicStatus(project);
    if(disposed||!panel.isConnected)return;
-   job=s?.job||null;
+   job=s?.job||null;showProgress(job);
    if(s?.available&&s.modes?.length&&s.formats?.length){
     const nextMode=s.modes.includes(draft.mode)?draft.mode:s.modes.includes("instrumental")?"instrumental":s.modes[0];
     const nextFormat=s.formats.includes(draft.format)?draft.format:s.formats[0];
@@ -586,14 +601,14 @@ function mount(container,{initial,onChange,onExport,bridge,project}){
    status.textContent=uiError||job?.message||(!s?.available?(s?.reason||"AI Music engine unavailable."):s.busy?"Another audio project is generating a song.":!supported?"Choose a verified mode ("+(s.modes||[]).join(", ")+") and format ("+(s.formats||[]).join(", ")+").":s.privateUse?"Ready to generate locally. Instrumental quality is experimental.":"Ready to generate locally.");
    result.hidden=!job?.lyrics;result.textContent=job?.lyrics||"";
    if(!recordingsLoaded||job?.state==="completed"&&seenCompleted!==job.id){try{await loadRecordings(job?.state==="completed"&&seenCompleted!==job.id?job.id:"");if(job?.state==="completed")seenCompleted=job.id;}catch(e){recordingError="Recording library: "+String(e.message||e);}}
-  }catch(e){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;status.textContent="AI Music connection: "+String(e.message||e);}finally{refreshing=false;selectedRecording();}
+  }catch(e){generate.disabled=true;cancel.disabled=true;exportAudio.disabled=true;progressPanel.hidden=true;status.textContent="AI Music connection: "+String(e.message||e);}finally{refreshing=false;selectedRecording();}
  }
  async function action(fn){if(pending||disposed)return;pending=true;uiError="";for(const button of [generate,cancel,exportAudio,savePrevious])button.disabled=true;try{await fn();pending=false;await refresh();}catch(e){pending=false;await refresh();if(!disposed){uiError=String(e.message||e);status.textContent=uiError;}}}
- generate.onclick=()=>void action(async()=>{const brief=validate(draft);status.textContent="Starting your song…";generate.textContent="Starting…";await bridge.studioMusicStart(project,brief);});
+ generate.onclick=()=>void action(async()=>{const brief=validate(draft);status.textContent="Starting your song…";generate.textContent="Starting…";const started=await bridge.studioMusicStart(project,brief);if(!disposed&&started){job=started;showProgress(job);}});
  cancel.onclick=()=>void action(()=>bridge.studioMusicCancel(project,job.id));
  exportAudio.onclick=()=>void action(()=>bridge.studioMusicSave(project,job.id));
  savePrevious.onclick=()=>{const r=selectedRecording();if(r)void action(()=>bridge.studioMusicSave(project,r.id));};
- controls.append(generate,cancel,exportAudio);advanced.append(save);panel.append(fields,controls,status,result,advanced,recordings);container.append(panel);
+ controls.append(generate,cancel,exportAudio);advanced.append(save);panel.append(fields,controls,progressPanel,status,result,advanced,recordings);container.append(panel);
  const mix=node("details","dk-ai-advanced"),mixBody=node("div");mix.append(node("summary",null,"Record, tune vocals and mix music"),mixBody);container.append(mix);
  let hybrid=null;
  function openMix(){mix.open=true;if(!hybrid)hybrid=mountHybrid(mixBody,bridge,project);return hybrid;}
