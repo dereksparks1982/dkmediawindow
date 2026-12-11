@@ -484,3 +484,7 @@ Close continuous disc session immediately when source verification fails during 
 ### VLC-C03 native queue track-transition snapshot (11 December 2026)
 
 Verify playlist position and track lifecycle epoch across native status collection, returning an explicit transition marker when collected track-specific values are inconsistent. The existing renderer skips painting that marker without ending playback. Six synthetic predicate checks and two source-contract checks passed. Actual native transition and physical gapless continuity remain unverified.
+
+### Native H.264 and HEVC elementary file admission (11 December 2026)
+
+Explicit native local preview accepts .h264/.264/.avc and .h265/.265/.hevc via bounded Annex B parameter-set header checks and existing inherited regular-file descriptor boundary. 10 synthetic header checks passed; this is not actual LibVLC decoding, renderer acceptance or full codec certification. Existing playback defaults unchanged.

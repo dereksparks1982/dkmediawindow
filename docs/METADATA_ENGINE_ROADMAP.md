@@ -62,3 +62,7 @@ Typed Cinemeta IMDb movie/series and TVmaze series/episode keys now map to exist
 ## M6.1 explicit read-only shadow benchmark — 11 December 2026
 
 Native internal compareMetadataShadow entry point compares up to 32 supplied normalised records with existing IDs, using the approved central runner. Reports matching/conflicting/unmatched identities, candidate missing-field coverage, locked fields and differing populated values, without returning names/paths or writing library data. Per-run provider requests shared by typed key, cancellation stops remaining records. 13 synthetic checks passed. No actual dataset/provider measurement yet; no title search for records without IDs, no persistent repair, no automatic activation. Existing library records must be mapped to the canonical structure before controlled installed testing.
+
+## M2.1 unidentified-media discovery — 11 December 2026
+
+Typed Cinemeta film/series title search and TVmaze series search use existing approved native HTTP routes. Exact normalised title and year, explicit provider kind and corroborated cross-ID evidence distinguish remakes and ambiguous candidates. Bounded results, path rejection, array response validation and shadow candidate counts; no candidate IDs or metadata written. Episodes without IDs report parent-series candidates only. 16 synthetic checks passed. Existing-ID comparison remains active within explicit shadow invocation; no automatic scan or live provider test.

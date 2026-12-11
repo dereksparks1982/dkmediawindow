@@ -39,6 +39,7 @@
     "desktop/metadata/scheduler.cjs",
     "desktop/metadata/runner.cjs",
     "desktop/metadata/endpoints.cjs",
-    "desktop/metadata/shadow.cjs"
+    "desktop/metadata/shadow.cjs",
+    "desktop/metadata/discovery.cjs"
   ]
 }

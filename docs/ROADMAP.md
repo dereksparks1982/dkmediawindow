@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Unidentified-media discovery and native elementary video admission (11 December 2026)
+
+Read-only exact title/year discovery via Cinemeta and TVmaze; H.264/HEVC elementary stream admission to existing explicit native preview. No installed or live benchmark claim.
+
 ## Shadow comparison and native track-transition guard (11 December 2026)
 
 Explicit bounded read-only known-ID metadata comparison and native audio queue track-transition consistency guard. Synthetic checks only, no live benchmark or parity closure.

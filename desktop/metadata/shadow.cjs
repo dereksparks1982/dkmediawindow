@@ -1,6 +1,6 @@
 'use strict';
 // Explicit read-only benchmark; never called automatically.
-module.exports=(function shadowFactory(engine,adapters){
+module.exports=(function shadowFactory(engine,adapters,discovery){
  function valuePresent(f,v){return v!=null&&(Array.isArray(v)?v.length>0:typeof v==="string"?v.trim().length>0:typeof v==="number"?Number.isFinite(v)&&v>0:false);}
  function compareRecord(record,observations){
   const identity=engine.identity(record.identity);
@@ -22,7 +22,7 @@ module.exports=(function shadowFactory(engine,adapters){
  }
  async function run(records,{runner,signal,batch="shadow"}={}){
   if(!Array.isArray(records)||records.length>32||!runner||typeof runner.submit!=="function"||typeof runner.cancel!=="function")throw Error("Shadow benchmark requires at most 32 records and an approved runner");
-  const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,filled:0,missing:0,locked:0,disagreements:0,requests:0};
+  const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,candidate:0,ambiguous:0,filled:0,missing:0,locked:0,disagreements:0,requests:0};
   const abort=()=>runner.cancel(batch);
   signal?.addEventListener?.("abort",abort,{once:true});
   const cache=new Map();
@@ -36,6 +36,16 @@ module.exports=(function shadowFactory(engine,adapters){
    for(let i=0;i<records.length&&!signal?.aborted;i++){
     const record=records[i];let id;
     try{id=engine.identity(record.identity);}catch(_){rows.push({index:i,status:"invalid"});totals.invalid++;totals.records++;continue;}
+    if(!Object.keys(id.ids).length&&discovery){
+     const found=await discovery.discover(record,{request,signal});
+     if(signal?.aborted)break;
+     const row=compareRecord(record,[]);
+     row.status=found.status==="candidate"||found.status==="series-candidate"?"candidate":found.status==="ambiguous"?"ambiguous":"unmatched";
+     // Report only status, never adopt proposed IDs or fill fields before verification.
+     rows.push({index:i,...row,discoveryStatus:found.status});totals.records++;totals[row.status]++;
+     for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
+     continue;
+    }
     const observations=[];
     const kind=id.kind==="episode"?"series":id.kind;
     const [cinema,tv]=await Promise.all([id.ids.imdb?request("cinemeta",kind+":"+id.ids.imdb):null,kind==="series"&&id.ids.tvmaze?request("tvmaze","series:"+id.ids.tvmaze):null]);
@@ -65,4 +75,4 @@ module.exports=(function shadowFactory(engine,adapters){
   }finally{signal?.removeEventListener?.("abort",abort);}
  }
  return Object.freeze({compareRecord,run});
-})(require('./engine.cjs'),require('./adapters.cjs'));
+})(require('./engine.cjs'),require('./adapters.cjs'),require('./discovery.cjs'));

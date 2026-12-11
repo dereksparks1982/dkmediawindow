@@ -856,6 +856,18 @@ async function continuousDiscStart(event,id,rect){
 // Direct local native playback: a bounded signature check on the opened
 // regular descriptor. Reject playlists, disc images, URLs and mismatches.
 // This is a container sanity check, not a guarantee of decodability.
+function nativeAnnexB(b,hevc){
+ // Bounded header evidence: a parameter set with payload, not merely a start code.
+ const limit=Math.min(b.length,4096);
+ for(let i=0;i+5<limit;i++){
+  if(b[i]!==0||b[i+1]!==0)continue;
+  let j=b[i+2]===1?i+3:b[i+2]===0&&b[i+3]===1?i+4:-1;
+  if(j<0||j+2>=limit||(b[j]&128))continue;
+  if(hevc){const kind=(b[j]>>1)&63;if([32,33,34].includes(kind)&&(b[j+1]&7)!==0&&j+3<limit)return true;}
+  else if((b[j]&31)===7&&(b[j]&96)!==0&&j+3<limit)return true;
+ }
+ return false;
+}
 function nativeContainer(ext,b){
  const at=(i,v)=>b.length>=i+v.length&&b.subarray(i,i+v.length).equals(Buffer.from(v,"hex"));
  const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
@@ -878,11 +890,13 @@ function nativeContainer(ext,b){
   case ".fli":case ".flc":return b.length>=128&&[0xaf11,0xaf12].includes(b.readUInt16LE(4))&&b.readUInt32LE(0)>=128&&b.readUInt16LE(8)>0&&b.readUInt16LE(10)>0?"flic":null;
   case ".ogm":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg":null;
   case ".m2v":case ".mpv":return at(0,"000001b3")&&b.length>=8?"mpeg-video":null;
+  case ".h264":case ".264":case ".avc":return nativeAnnexB(b,false)?"h264-annex-b":null;
+  case ".h265":case ".265":case ".hevc":return nativeAnnexB(b,true)?"hevc-annex-b":null;
   default:return null;
  }
 }
 function openDirectVideo(file){
- if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf|rm|rmvb|nut|ivf|y4m|fli|flc|ogm|m2v|mpv)$/i.test(file))throw Error("Select a supported local video container");
+ if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf|rm|rmvb|nut|ivf|y4m|fli|flc|ogm|m2v|mpv|h264|264|avc|h265|265|hevc)$/i.test(file))throw Error("Select a supported local video container");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   const stat=fs.fstatSync(fd),header=Buffer.alloc(4096);

@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Unidentified-media discovery and native elementary video admission
+Typed title search, exact year candidate matching, ambiguity protection and read-only shadow candidate counts (16 synthetic checks). Native H.264/HEVC Annex B admission (10 checks). No auto-matching, actual network/decoder verification or package/version/local update. Next: actual library record mapping and measured shadow evaluation; native decoder qualification.
+
 ## 2026-12-11 — Shadow comparison and native track-transition guard
 Internal read-only metadata benchmark (13 synthetic checks), max 32 canonical known-ID records, no automatic scan or writes. Native mpv snapshot consistency guard and renderer transition-marker handling (8 checks). Next: map actual library records to benchmark, explicit live evaluation and discovery for missing IDs; VLC installed transition testing and optical work. No version/package/local update.
 
