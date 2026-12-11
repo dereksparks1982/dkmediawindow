@@ -52,7 +52,7 @@
  function knownSeriesIdentity(title,year){
    const parts=seriesTitleParts(title),q=seriesTitleKey(parts.title),y=parts.year||Number(year)||0;
    if(q==="poirot"&&(!y||y>=1989&&y<=2013))return {title:"Agatha Christie's Poirot",year:1989,end:2013,tvmaze:1166,imdb:"tt0094525"};
-   if((q==="avatar the last airbender"||q==="avatar")&&y>=2024&&y<=2026)return {title:"Avatar: The Last Airbender",year:2024,tvmaze:38753};
+   if((q==="avatar the last airbender"||q==="avatar")&&y>=2024&&y<=2026)return {title:"Avatar: The Last Airbender",year:2024,tvmaze:38753,imdb:"tt9018736"};
    if((q==="avatar the last airbender"||q==="avatar")&&y>=2005&&y<=2008)return {title:"Avatar: The Last Airbender",year:2005,end:2008,tvmaze:555,imdb:"tt0417299"};
    if(q==="aaahh real monsters"&&(!y||y>=1994&&y<=1997))return {title:"Aaahh!!! Real Monsters",year:1994,end:1997,tvmaze:8571,imdb:"tt0108684"};
    if(q==="action man"&&y>=1995&&y<=1996)return {title:"Action Man",year:1995,end:1996,tvmaze:7462};
@@ -445,7 +445,8 @@
    const tvAliasCache=new RecentCache(256);
    async function tvShowByTitle(info){
      const parts=seriesTitleParts(info.series),known=knownSeriesIdentity(info.series,info.year),query=known?.title||parts.title,year=known?.year||parts.year||info.year;
-     const identity={series:query,year},key=seriesTitleKey(query)+":"+String(year||"");
+     const evidence=Array.isArray(info.evidence)?info.evidence:[];
+     const identity={series:query,year},key=seriesTitleKey(query)+":"+String(year||"")+":"+JSON.stringify(evidence);
      if(tvAliasCache.has(key))return tvAliasCache.get(key);
      const task=(async()=>{
        if(known?.tvmaze){
@@ -466,7 +467,24 @@
          const akas=await request(TV+"/shows/"+item.show.id+"/akas");
          enriched.push({show:{...item.show,akas:Array.isArray(akas)?akas:[]}});
        }
-       return findShow(identity,enriched);
+       const matched=findShow(identity,enriched);if(matched)return matched;
+       if(!evidence.length)return null;
+       const possible=enriched.filter(x=>[x.show.name,...x.show.akas.map(a=>a.name)].some(n=>seriesTitleKey(n)===seriesTitleKey(query)));
+       const scored=[];
+       for(const {show} of possible){
+        const episodes=await request(TV+"/shows/"+show.id+"/episodes");
+        if(!Array.isArray(episodes))continue;
+        let hits=0,conflicts=0;
+        for(const local of evidence){
+         const row=episodes.find(e=>Number(e.season)===Number(local.season)&&Number(e.number)===Number(local.episode));
+         if(!row)continue;
+         const expected=normalize(local.title),actual=normalize(row.name);
+         if(expected&&expected===actual)hits++;else if(expected&&actual)conflicts++;
+        }
+        if(hits&&conflicts===0)scored.push({show,hits});
+       }
+       scored.sort((a,b)=>b.hits-a.hits);
+       return scored.length&&(!scored[1]||scored[0].hits>scored[1].hits)?scored[0].show:null;
      })();
      tvAliasCache.set(key,task);const match=await task;if(!match)tvAliasCache.delete(key);return match;
    }
@@ -528,13 +546,14 @@
      if(["3 wives one husband","three wives one husband"].includes(q)&&(!y||y===2017))return {tvmaze:26050,title:"Three Wives, One Husband",year:2017};
      return null;
    };
-   async function series(title,{id,imdbId,year,provider}={}){
+   async function series(title,{id,imdbId,year,provider,evidence=[]}={}){
      if(!enabled()||!title)return null;
      const parts=seriesTitleParts(title);title=parts.title;year=parts.year||year;
      const known=!id&&!imdbId?knownSeries(title,year):null;
-     const key=normalize(title)+":"+(imdbId||id||year||"")+":"+(provider||"auto");
+     const key=normalize(title)+":"+(imdbId||id||year||"")+":"+(provider||"auto")+":"+JSON.stringify(evidence);
      if(seriesCache.has(key))return seriesCache.get(key);
      const task=(async()=>{
+       if(!year&&!id&&!imdbId&&evidence.length){const identified=await tvShowByTitle({series:title,year,evidence});if(identified)return seriesRecord(identified);}
        if(provider!=="TVmaze"){
          const m=await cinemaShow({series:known?.title||title,year:known?.year||year,imdbId:imdbId||known?.imdb});
          if(m){const record=cinemaSeriesRecord(m);if(record?.seriesUrl)return record;}
@@ -544,7 +563,7 @@
          const show=await request(TV+"/shows/"+direct);
          if(show&&String(show.id)===String(direct)&&(!known||seriesTitleKey(show.name)===seriesTitleKey(known.title)&&Number(String(show.premiered||"").slice(0,4))===known.year))return seriesRecord(show);
        }
-       let show=await tvShowByTitle({series:known?.title||title,year:known?.year||year});
+       let show=await tvShowByTitle({series:known?.title||title,year:known?.year||year,evidence});
        if(id&&String(show?.id)!==String(id))return null;
        if(!show&&!id&&normalize(title)==="alf"&&!year)show=await tvShowByTitle({series:title,year:1986});
        return seriesRecord(show);
@@ -867,7 +886,7 @@
      return {kind:"movie",title:movie.name,year:Number(String(movie.year||movie.releaseInfo||movie.released||"").slice(0,4))||info.year,series:null,season:null,episode:null,episodeTitle:"",provider:"Cinemeta"};
    }
    function clear(){
-     seriesCache.clear();cinemaShowSearch.clear();cinemaShowDetails.clear();searchTV.clear();episodesTV.clear();searchTM.clear();searchApple.clear();searchCinema.clear();movieDetailCache.clear();
+     seriesCache.clear();tvAliasCache.clear();cinemaShowSearch.clear();cinemaShowDetails.clear();searchTV.clear();episodesTV.clear();searchTM.clear();searchApple.clear();searchCinema.clear();movieDetailCache.clear();
    }
    async function season(title,{year,season}={}){
      if(!enabled()||!Number.isInteger(Number(season)))return null;

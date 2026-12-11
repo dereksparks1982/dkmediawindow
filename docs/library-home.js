@@ -248,6 +248,7 @@ const MAX_LOOKUPS=2,ARTWORK_LIMIT=1200;
 let networkArtworkCount=0,artworkBudgetAt=Date.now();
 let networkTitleCount=0;
 const TITLE_LOOKUP_LIMIT=400;
+function resetMetadataBudget(){if(Date.now()-artworkBudgetAt>600000){networkArtworkCount=0;networkTitleCount=0;artworkBudgetAt=Date.now();}}
 let legacyResume={},legacyProgressById=new Map();
 try{legacyResume=JSON.parse(localStorage.getItem((window.DKProfile?.key("dkmedia.web.resume.v1")||"dkmedia.web.resume.v1"))||"{}")||{};}
 catch(_){legacyResume={};}
@@ -259,7 +260,7 @@ const nativeJSON=nativeBridge?.metadataRequest?async(url,opts)=>{
 // Network access remains behind the existing native URL allowlist, response
 // limits and rate controls. No worker receives arbitrary Electron privileges.
 function providerWorkerMain(){
- const allowed=new Set(["find","series","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"]);
+ const allowed=new Set(["find","series","season","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"]);
  const pending=new Map();let seq=0;
  const fetchJSON=(url,opts)=>new Promise((resolve,reject)=>{
   const id=++seq;pending.set(id,{resolve,reject});
@@ -274,7 +275,8 @@ function providerWorkerMain(){
    request.resolve({ok:result.ok,status:result.status,text:async()=>result.text,json:async()=>JSON.parse(result.text)});
    return;
   }
-  if(m.type!=="call"||!allowed.has(m.method)||!Array.isArray(m.args))return;
+  if(m.type!=="call")return;
+  if(!allowed.has(m.method)||!Array.isArray(m.args)){postMessage({type:"result",id:m.id,error:"Unknown metadata method"});return;}
   try{const value=await api[m.method](...m.args);postMessage({type:"result",id:m.id,value});}
   catch(error){postMessage({type:"result",id:m.id,error:String(error?.message||error)});}
  };
@@ -338,7 +340,7 @@ function createProviderFinder(){
   const w=await launch();
   if(!w)return localFinder()?.[method](...args);
   if(worker!==w)throw Error("Online metadata worker unavailable");
-  return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});try{w.postMessage({type:"call",id,method,args});}catch(error){pending.delete(id);reject(error);}});
+  return new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error("Metadata worker request timed out"));},120000);pending.set(id,{resolve:value=>{clearTimeout(timer);resolve(value);},reject:error=>{clearTimeout(timer);reject(error);}});try{w.postMessage({type:"call",id,method,args});}catch(error){pending.delete(id);clearTimeout(timer);reject(error);}});
  }
  return Object.fromEntries(names.map(method=>[method,method==="clear"?()=>{void call(method,[]).catch(()=>{});}: (...args)=>call(method,args)]));
 }
@@ -412,6 +414,17 @@ function seriesEdition(row){return seriesResolver.resolve(row);}
 function rebuildSeriesResolver(rows){seriesResolver=window.DKMediaMetadata.createSeriesResolver(rows);}
 const seriesIdentity=row=>seriesEdition(row).key;
 const seriesLabel=row=>seriesEdition(row).label;
+function seriesMatchEvidence(row){
+ const parser=window.DKMediaMetadata,rows=seriesRows(row),out=[],seen=new Set();
+ for(const item of rows){
+  const parsed=parser.contextualEpisode(item.filename,item.relative||item.nativePath||"",item.series)||parser.parseFilename(item.filename);
+  const title=String(parsed?.episodeTitle||(!item.metadataVerified?item.episodeTitle:"")||"").trim(),season=Number(item.season),episode=Number(item.episode);
+  if(!title||!Number.isInteger(season)||!Number.isInteger(episode)||episode<1||/^(?:episode|chapter|part|s\d+e)\s*\d+$/i.test(title))continue;
+  const key=season+":"+episode;if(seen.has(key))continue;seen.add(key);out.push({season,episode,title});if(out.length>=8)break;
+ }
+ return out;
+}
+
 const formatCode=row=>Number(row.episode)>0?"S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0"):say("Unnumbered","Без номера");
 const sequenceMovie=row=>{
  if(row.kind!=="movie"||row.manualMatch||row.manualClassification||row.manualFields?.title)return null;
@@ -772,8 +785,9 @@ function scheduleCacheRead(){
 
 function validArtworkTask(task){return task.epoch===renderEpoch&&task.box.isConnected;}
 const seriesDetailsAttempted=new Set();
-function seriesDetailsNeeded(row){const edition=seriesEdition(row),r=seriesMetadata.get(edition.key),known=window.DKMediaMetadata.knownSeriesIdentity(edition.title,edition.year);return !r?.title||!r?.details?.description||!!(known&&(r.year!==known.year||window.DKMediaMetadata.seriesTitleKey(r.title)!==window.DKMediaMetadata.seriesTitleKey(known.title)));}
+function seriesDetailsNeeded(row){const edition=seriesEdition(row),r=seriesMetadata.get(edition.key),known=window.DKMediaMetadata.knownSeriesIdentity(edition.title,edition.year);return !r?.title||!r?.year||!r?.details?.description||!r?.details?.genres?.length||!!(known&&(r.year!==known.year||window.DKMediaMetadata.seriesTitleKey(r.title)!==window.DKMediaMetadata.seriesTitleKey(known.title)));}
 function queueCachedDetails(task){
+ resetMetadataBudget();
  if(task.scene||!nativeBridge||!artworkFinder||titleAttempted.has(task.row.id)||networkTitleCount>=TITLE_LOOKUP_LIMIT)return;
  const latest=catalogueItem(task.row.id)||task.row;
  if(task.series?(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(artId(latest,true))):latest.kind==="movie"?!!latest.movieDetails?.description&&!!latest.movieDetails?.genres?.length:!!latest.metadataVerified&&!!(latest.episodeDescription||latest.episodeDetails?.description))return;
@@ -1375,7 +1389,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   if(!navigator.onLine&&!force)return cache?.blob||null;
   if(nativeBridge&&!force&&artAttempted.has(id))return cache?.blob||null;
   if(nativeBridge&&!force){artAttempted.add(id);setTimeout(()=>artAttempted.delete(id),120000);}
-  if(Date.now()-artworkBudgetAt>600000){networkArtworkCount=0;networkTitleCount=0;artworkBudgetAt=Date.now();}
+  resetMetadataBudget();
   // Local Jellyfin catalog is preferred when explicitly configured. Failure
   // leaves the existing provider pipeline and cached art intact.
   stage(2,"Matching title and querying providers");
@@ -1400,7 +1414,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   if(nativeBridge&&row.kind==="movie"&&(force||!row.movieDetails)&&
      artworkFinder&&navigator.onLine&&(force||networkTitleCount<TITLE_LOOKUP_LIMIT)&&
      (force||!titleAttempted.has(row.id))){
-    titleAttempted.add(row.id);
+    titleAttempted.add(row.id);setTimeout(()=>titleAttempted.delete(row.id),120000);
     networkTitleCount++;
     try{
       movieResult=await artworkFinder.find(metadataFilename(row),{details:true});
@@ -1417,7 +1431,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   if(row.kind==="tv"&&!series&&(force||!row.metadataVerified)&&
      artworkFinder?.episodeTitle&&navigator.onLine&&
      (force||networkTitleCount<TITLE_LOOKUP_LIMIT)&&(force||!titleAttempted.has(row.id))){
-    titleAttempted.add(row.id);
+    titleAttempted.add(row.id);setTimeout(()=>titleAttempted.delete(row.id),120000);
     networkTitleCount++;
     try{
       const verified=await artworkFinder.episodeTitle(metadataFilename(row));
@@ -1432,7 +1446,7 @@ async function findArtwork(row,id,series=false,force=false,isCancelled=()=>false
   try{
     const excluded=[];
     for(let attempt=0;attempt<(row.kind==="movie"?4:series&&row.kind==="tv"?2:3)&&!isCancelled();attempt++){
-    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined,provider:attempt===1?"TVmaze":undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
+    const result=series&&row.kind==="tv"?await artworkFinder.series(seriesEdition(row).title,{id:latest?.manualMatch?.providerIds?.Tvmaze,imdbId:latest?.manualMatch?.providerIds?.Imdb,year:seriesEdition(row).year||undefined,evidence:seriesMatchEvidence(row),provider:attempt===1?"TVmaze":undefined}):attempt===0&&movieResult?movieResult:await artworkFinder.find(row.kind==="movie"&&attempt>0&&row.title?String(row.title).replace(/[:]/g,"")+(row.year?" ("+row.year+")":"")+".mkv":metadataFilename(row),{excludeProviders:excluded,details:!!nativeBridge&&row.kind==="movie"});
     if(isCancelled())return cache?.blob||null;
     if(series&&row.kind==="tv"&&result?.title)await store.saveHierarchyMetadata(id,{title:result.title,year:result.year,details:result.details,provider:result.provider,providerIds:result.providerIds});
     if(result?.provider)excluded.push(result.provider);
@@ -1497,15 +1511,16 @@ function displayArtwork(view,blob,allowDetached=false){
   view.box.prepend(image);
 }
 async function fillCachedDetails(row,series){
+  resetMetadataBudget();
   if(!nativeBridge||!artworkFinder||!navigator.onLine||titleAttempted.has(row.id)||networkTitleCount>=TITLE_LOOKUP_LIMIT)return;
   const latest=catalogueItem(row.id)||row;
   if(series&&latest.kind==="tv"){
    const id=artId(latest,true),edition=seriesEdition(latest);if(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(id))return;
    seriesDetailsAttempted.add(id);networkTitleCount++;
-   try{const r=await artworkFinder.series(edition.title,{year:edition.year,id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});if(r?.title)await store.saveHierarchyMetadata(id,r);}catch(_){}finally{setTimeout(()=>seriesDetailsAttempted.delete(id),120000);}return;
+   try{const r=await artworkFinder.series(edition.title,{year:edition.year,evidence:seriesMatchEvidence(latest),id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});if(r?.title)await store.saveHierarchyMetadata(id,r);}catch(_){}finally{setTimeout(()=>seriesDetailsAttempted.delete(id),120000);}return;
   }
   if(latest.kind==="movie"?!!latest.movieDetails:!!latest.metadataVerified)return;
-  titleAttempted.add(row.id);networkTitleCount++;
+  titleAttempted.add(row.id);setTimeout(()=>titleAttempted.delete(row.id),120000);networkTitleCount++;
   try{
     if(latest.kind==="movie"){
       const result=await artworkFinder.find(metadataFilename(latest),{details:true});
@@ -3573,10 +3588,10 @@ function scanChanged(row,prior){
 }
 function scanMetadataDue({changed,complete,at,now,full=false,missingOnly=false}){
  if(full||changed)return true;
- if(!complete&&(!at||at<Date.UTC(2026,11,11,15,0)))return true;
+ if(!complete&&(!at||at<Date.UTC(2026,11,11,14,0)))return true;
  if(missingOnly&&complete)return false;
  if(!Number.isFinite(at)||at<=0)return !complete;
- return now-at>=(complete?SCAN_STALE_MS:SCAN_RETRY_MS);
+ return now-at>=(complete?SCAN_STALE_MS:2*60*60*1000);
 }
 async function planScanMetadata(rows,prior,{full=false,missingOnly=false,now=Date.now(),isCancelled=()=>false}={}){
  const tasks=[],series=new Set();
@@ -4641,7 +4656,7 @@ async function tvRecord(row,scope,force=false){
     let response=null;
     if(navigator.onLine&&artworkFinder){
      const edition=seriesEdition(latest);
-     if(scope==="series")response=await artworkFinder.series(edition.title,{year:edition.year,id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});
+     if(scope==="series")response=await artworkFinder.series(edition.title,{year:edition.year,evidence:seriesMatchEvidence(latest),id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});
      else if(scope==="season")response=await artworkFinder.season(edition.title,{year:edition.year,season:Number(latest.season)});
      else{const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:Number(latest.season),episode:Number(latest.episode),imdbId:latest.manualMatch?.providerIds?.Imdb});if(verified?.episodeTitle)response={title:verified.episodeTitle,details:verified.episodeDetails};}
     }

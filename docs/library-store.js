@@ -1040,7 +1040,8 @@ function normalizeMetadataLocks(value,keys){
  return Object.keys(result).length?result:null;
 }
 function mergeLockedDetails(previous,incoming,locks){
- const result={...previous,...incoming};
+ const result={...previous};
+ for(const [key,value] of Object.entries(incoming||{})){if(value!==null&&value!==undefined&&value!==""&&(!Array.isArray(value)||value.length))result[key]=value;}
  for(const key of editableDetailKeys)if(locks?.[key])result[key]=previous?.[key]??(editableListKeys.has(key)?[]:"");
  return result;
 }
@@ -1181,8 +1182,8 @@ async function saveHierarchyMetadata(key,record,manual=false,unlock=false){
       if(manual){
        locks=normalizeMetadataLocks(typeof manual==="object"?manual:{title:true,year:true,description:true},["title","year",...editableDetailKeys]);
        next={...record,localizations:record.localizations===undefined?old?.record?.localizations||{}:normalizeLocalizations(record.localizations),details:{...old?.record?.details,...record.details,...cleanEditableDetails(record.details)}};
-      }else if(old?.record&&locks){
-       next={...next,title:locks.title?old.record.title:record.title,year:locks.year?old.record.year:record.year,details:mergeLockedDetails(old.record.details,record.details,locks)};
+      }else if(old?.record){
+       next={...old.record,...next,title:locks?.title?old.record.title:record.title,year:locks?.year?old.record.year:record.year||old.record.year,providerIds:{...old.record.providerIds,...record.providerIds},details:mergeLockedDetails(old.record.details,record.details,locks)};
       }
       s.put({id,record:next,manual:false,manualFields:locks,updatedAt:Date.now()});saved=true;
     };
