@@ -2,6 +2,13 @@
 // Explicit read-only benchmark; never called automatically.
 module.exports=(function shadowFactory(engine,adapters,discovery){
  function valuePresent(f,v){return v!=null&&(Array.isArray(v)?v.length>0:typeof v==="string"?v.trim().length>0:typeof v==="number"?Number.isFinite(v)&&v>0:false);}
+ // Only compare fields this record kind can reasonably supply. Series fields
+ // held alongside an episode identify its parent, not episode coverage.
+ const applicable=Object.freeze({
+  movie:new Set(engine.fields.filter(f=>!["episodeTitle","thumbnail"].includes(f))),
+  series:new Set(engine.fields.filter(f=>!["episodeTitle","thumbnail","collection"].includes(f))),
+  episode:new Set(["episodeTitle","description","runtime","thumbnail"])
+ });
  function compareRecord(record,observations,sourceConflicts=[]){
   const identity=engine.identity(record.identity);
   const compatible=[],conflicts=[...sourceConflicts];
@@ -15,6 +22,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
   for(const field of engine.fields){
    const old=record.values?.[field];
    if(record.locks?.[field]){locked.push(field);continue;}
+   if(!applicable[identity.kind].has(field))continue;
    if(!valuePresent(field,old)){missing.push(field);if(valuePresent(field,proposed.values[field]))filled.push(field);}
    else if(old!=="existing-artwork"&&compatible.some(o=>valuePresent(field,o.values?.[field])&&JSON.stringify(o.values[field])!==JSON.stringify(old)))disagreements.push(field);
   }
@@ -25,11 +33,18 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
   const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,candidate:0,ambiguous:0,filled:0,missing:0,locked:0,disagreements:0,requests:0};
   const abort=()=>runner.cancel(batch);
   signal?.addEventListener?.("abort",abort,{once:true});
-  const cache=new Map();
+  const cache=new Map(),providerOutcomes={};
+  function classify(provider,result){
+   const c=providerOutcomes[provider]??={completed:0,notFound:0,unavailable:0,cancelled:0};
+   if(result?.state==="complete")c.completed++;
+   else if(result?.state==="cancelled")c.cancelled++;
+   else if(result?.status===404)c.notFound++;
+   else c.unavailable++;
+  }
   async function request(provider,key){
    if(signal?.aborted)return null;
    const k=provider+":"+key;
-   if(!cache.has(k)){totals.requests++;if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(k,runner.submit({batch,provider,key}));}
+   if(!cache.has(k)){totals.requests++;if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(k,Promise.resolve(runner.submit({batch,provider,key})).then(result=>{classify(provider,result);return result;}));}
    const r=await cache.get(k);return r?.state==="complete"?r.data:null;
   }
   try{
@@ -73,7 +88,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
     const row=compareRecord(record,observations,sourceConflicts);rows.push({index:i,...row});totals.records++;totals[row.status]++;
     for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
    }
-   return {cancelled:!!signal?.aborted,totals,rows};
+   return {cancelled:!!signal?.aborted,totals,providerOutcomes,rows};
   }finally{signal?.removeEventListener?.("abort",abort);}
  }
  return Object.freeze({compareRecord,run});

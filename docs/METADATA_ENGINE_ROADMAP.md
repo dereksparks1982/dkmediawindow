@@ -91,3 +91,11 @@ All 13 metadata test files passed. This is a correction and qualification of the
 existing comparison/cache batch, not a separate numbered build. No current scan
 routing, library data, layout, installed or public package changed. Plex parity
 and real-library accuracy are not yet measured.
+
+## 1.385.0 — Coverage and provider outcomes
+The read-only benchmark counts missing/fillable fields appropriate to the media
+kind; episode coverage no longer counts series posters and titles. Manual locks
+remain visible in the report. Aggregated per-provider outcomes distinguish a
+successful response, an explicit not-found response, a service failure and a
+cancellation. Each dispatched lookup is counted once, even when several records
+reuse its response. No record titles, IDs or URLs are added to the report.

@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.385.0 — Measurable metadata coverage
+Comparison excludes fields belonging to a different media kind and separates provider 404s, outages and cancellations from successful responses. Strict episode evidence and real Linux cache IO verified; 13 metadata test files passed. Only metadata behaviour and version bookkeeping changed. No installation, packaged release or measured Plex parity. Next: bounded public fixture runs and an authorised same-title Plex comparison.
+
 ## 1.384.0 — Metadata persistence foundation and native repeat
 Native window title and release gate stamped. Isolated canonical provider cache (16 mock checks, filesystem test pending), native repeat transactions and IPC cleanup (12 checks). No automatic cache writes, catalogue migration, installed/runtime or package verification. Next 1.385.0. AI Music remains retired from core. Owner reports retaining its ZIP and is considering a separate optional plugin; proposal only, no restoration or implementation authorised.
 

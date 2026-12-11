@@ -38,7 +38,7 @@
   "reason": "Isolated canonical persistence and native repeat transactions; installed and package acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.384.0",
+  "development_version": "1.385.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
