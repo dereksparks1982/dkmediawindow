@@ -288,7 +288,7 @@ function createProviderFinder(){
  });
  if(!nativeJSON||typeof Worker!=="function"||!window.DKMediaMetadataWorkerSource||!window.DKJellyfinArtwork?.choose){providerWorkerState=nativeJSON?"unavailable":"not-applicable";return local();}
  let fallback=null,worker=null,starting=null,seq=0;
- const pending=new Map(),names=["find","series","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"];
+ const pending=new Map(),names=["find","series","season","searchSeries","episodeTitle","verifyEpisode","classifyMedia","clear"];
  providerPendingCount=()=>pending.size;
  const localFinder=()=>fallback||(fallback=local());
  function launch(){
@@ -776,7 +776,7 @@ function seriesDetailsNeeded(row){const edition=seriesEdition(row),r=seriesMetad
 function queueCachedDetails(task){
  if(task.scene||!nativeBridge||!artworkFinder||titleAttempted.has(task.row.id)||networkTitleCount>=TITLE_LOOKUP_LIMIT)return;
  const latest=catalogueItem(task.row.id)||task.row;
- if(task.series?(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(artId(latest,true))):latest.kind==="movie"?!!latest.movieDetails:!!latest.metadataVerified)return;
+ if(task.series?(!seriesDetailsNeeded(latest)||seriesDetailsAttempted.has(artId(latest,true))):latest.kind==="movie"?!!latest.movieDetails?.description&&!!latest.movieDetails?.genres?.length:!!latest.metadataVerified&&!!(latest.episodeDescription||latest.episodeDetails?.description))return;
  if(cachedDetailsQueue.size>=DETAILS_QUEUE_LIMIT)return;
  cachedDetailsQueue.set(task.series?artId(latest,true):task.row.id,task);pumpCachedDetails();
 }
@@ -1511,8 +1511,7 @@ async function fillCachedDetails(row,series){
       const result=await artworkFinder.find(metadataFilename(latest),{details:true});
       await saveMovieResult(latest,result);
     }else if(artworkFinder.episodeTitle){
-      const title=await artworkFinder.episodeTitle(metadataFilename(latest));
-      if(title)await store.updateMetadata(latest.id,{episodeTitle:title});
+      await verifyEpisodeMetadata(latest);
     }
   }catch(_){}
 }
@@ -2096,6 +2095,8 @@ async function paintBackdrop(node,row,scope){
     try{const r=await nativeBridge.metadataRequest("dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:row.kind==="movie"?"Movie":"Episode",scope,image:"Backdrop"}),"image");
      if(r.ok&&/^image\/(jpeg|png|webp)$/.test(r.mime)){const blob=new Blob([r.bytes],{type:r.mime});await store.saveArtwork(id,blob,"Jellyfin");}}
     catch(_){}
+     if(!(await store.artwork(id))?.blob)try{const latest=await store.item(row.id)||row;let url=latest.movieDetails?.backdrop;if(row.kind==="tv"){const edition=seriesEdition(latest);const record=await artworkFinder.series(edition.title,{year:edition.year});url=record?.details?.backdrop;}else if(!url){const record=await artworkFinder.find(metadataFilename(latest),{details:true});url=record?.details?.backdrop;if(record?.title)await saveMovieResult(latest,record);}if(url){const image=await nativeBridge.metadataRequest(url,"image");if(image.ok&&/^image\/(jpeg|png|webp)$/.test(image.mime))await store.saveArtwork(id,new Blob([image.bytes],{type:image.mime}),"Independent provider backdrop");}}catch(_){}
+     if(!(await store.artwork(id))?.blob)setTimeout(()=>backdropAttempts.delete(id),120000);
    })();backdropPending.set(id,pending);await pending;backdropPending.delete(id);
   }else if(backdropPending.has(id))await backdropPending.get(id);
   art=await store.artwork(id);
@@ -4633,13 +4634,20 @@ async function tvRecord(row,scope,force=false){
   const latest=await store.item(row.id)||row;
   const key=scope==="item"?null:hierarchyKey(row,scope);
   const cached=key?await store.hierarchyMetadata(key):null;
-  if(cached?.record&&!force)return cached.record;
+  if(cached?.record&&!force&&cached.record.details?.description)return cached.record;
   const local=scope==="item"?{title:latest.episodeTitle||formatCode(latest),localizations:latest.localizations,details:{...latest.episodeDetails,description:latest.episodeDescription||latest.episodeDetails?.description||""}}:cached?.record||{title:scope==="series"?row.series:say("Season "+row.season,"Сезон "+row.season),details:{}};
   if(!nativeBridge?.metadataRequest)return local;
   try{
-    const response=await jfCall("item",{id:row.id,path:row.nativePath,type:"Episode",scope,force:force?"1":"0"});
+    let response=null;
+    if(navigator.onLine&&artworkFinder){
+     const edition=seriesEdition(latest);
+     if(scope==="series")response=await artworkFinder.series(edition.title,{year:edition.year,id:latest.manualMatch?.providerIds?.Tvmaze,imdbId:latest.manualMatch?.providerIds?.Imdb});
+     else if(scope==="season")response=await artworkFinder.season(edition.title,{year:edition.year,season:Number(latest.season)});
+     else{const verified=await artworkFinder.verifyEpisode({series:edition.title,year:edition.year,season:Number(latest.season),episode:Number(latest.episode),imdbId:latest.manualMatch?.providerIds?.Imdb});if(verified?.episodeTitle)response={title:verified.episodeTitle,details:verified.episodeDetails};}
+    }
+    if(!response?.title||!response.details?.description)try{const jf=await jfCall("item",{id:row.id,path:row.nativePath,type:"Episode",scope,force:force?"1":"0"});if(jf?.title)response=jf;}catch(_){}
     if(!response?.title)return local;
-    if(key){await store.saveHierarchyMetadata(key,response);return (await store.hierarchyMetadata(key))?.record||response;}
+    if(key){await store.saveHierarchyMetadata(key,response);if(scope==="season"&&response.url&&!(await store.artwork(key))?.blob)try{const image=await nativeBridge.metadataRequest(response.url,"image");if(image.ok&&/^image\/(jpeg|png|webp)$/.test(image.mime))await store.saveArtwork(key,new Blob([image.bytes],{type:image.mime}),response.provider||"TVmaze");}catch(_){}return (await store.hierarchyMetadata(key))?.record||response;}
     await store.updateMetadata(row.id,{episodeTitle:response.title,episodeDetails:response.details,jellyfinIdentity:response.identity});
     const saved=await store.item(row.id);
     return {...response,title:saved?.episodeTitle||response.title,localizations:saved?.localizations,details:{...response.details,...saved?.episodeDetails,description:saved?.episodeDescription??response.details?.description}};

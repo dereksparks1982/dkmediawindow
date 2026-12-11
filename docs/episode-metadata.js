@@ -314,6 +314,7 @@
      directors:detailNames(row.director||row.directors||(provider==="Apple"?row.artistName:null)),
      runtime:Number.isFinite(runtime)&&runtime>0&&runtime<1500?runtime:null,
      rating:detailText(row.imdbRating||row.contentAdvisoryRating,40),
+     backdrop:allowedImage(row.background,"Cinemeta")||allowedImage(row.background,"TMDb")||null,
      ...(detailText(row.collectionName||row.belongs_to_collection?.name,180)?{collectionName:detailText(row.collectionName||row.belongs_to_collection?.name,180)}:{})
    };
  }
@@ -868,7 +869,15 @@
    function clear(){
      seriesCache.clear();cinemaShowSearch.clear();cinemaShowDetails.clear();searchTV.clear();episodesTV.clear();searchTM.clear();searchApple.clear();searchCinema.clear();movieDetailCache.clear();
    }
-   return {find,series,searchSeries,episodeTitle,verifyEpisode,classifyMedia,clear};
+   async function season(title,{year,season}={}){
+     if(!enabled()||!Number.isInteger(Number(season)))return null;
+     const show=await tvShowByTitle({series:title,year});if(!show)return null;
+     const rows=await request(TV+"/shows/"+show.id+"/seasons");
+     const match=(Array.isArray(rows)?rows:[]).find(x=>Number(x.number)===Number(season));if(!match)return null;
+     const art=allowedImage(match.image?.original||match.image?.medium,"TVmaze");
+     return {title:match.name||"Season "+season,year:Number(String(match.premiereDate||"").slice(0,4))||null,provider:"TVmaze",providerIds:{Tvmaze:String(show.id)},url:art,details:{description:String(match.summary||"").replace(/<[^>]*>/g," ").trim(),releaseDate:match.premiereDate||""}};
+   }
+   return {find,series,season,searchSeries,episodeTitle,verifyEpisode,classifyMedia,clear};
  }
 
  // One catalogue-aware TV identity for Library, playback and metadata lookup.

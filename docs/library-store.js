@@ -1228,7 +1228,7 @@ async function savePersonCache(id,kind,name,value){
 // Store scan attempt times on the existing record, without rewriting any
 // playback or manually edited fields. Stale fingerprints cannot mark a new file.
 // One persistent manifest and a tiny cursor per operation; no schema change.
-const scanJournalKeys=new Set(["movie","tv","all","refresh","full-refresh","automatic"]);
+const scanJournalKeys=new Set(["movie","tv","all","refresh","full-refresh","automatic","repair-missing"]);
 const scanJournalKey=key=>{if(!scanJournalKeys.has(key))throw Error("Invalid scan journal key");return "dk-scan-journal:v1:"+key;};
 async function loadScanJournal(key){
  const id=scanJournalKey(key),[manifest,progress]=await readKeys("art",[id,id+":cursor"]);
