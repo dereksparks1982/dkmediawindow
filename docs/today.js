@@ -76,22 +76,84 @@ function weatherArt(code,isDay,description=""){
  else{add("circle",{cx:50,cy:39,r:23,fill:"none",stroke:"#aaa","stroke-width":2});add("path",{d:"M42 31a8 8 0 1 1 12 7c-4 3-4 5-4 8 M50 53v1",fill:"none",stroke:"#ddd","stroke-width":3,"stroke-linecap":"round"});}
  return svg;
 }
+/* Each standard Metro size has its own calendar + weather composition.
+   Read the existing grid span; never change tile geometry. */
+function tileVariant(node){
+ const span=value=>Number(String(value).match(/span\s+(\d+)/)?.[1]||0);
+ const w=span(node.style.gridColumn),h=span(node.style.gridRow);
+ if(w&&h)return w>=4&&h>=4?"large":w>=4&&h>=2?"wide":w>=2&&h>=2?"medium":"small";
+ const r=node.getBoundingClientRect();
+ return r.width>=250&&r.height>=250?"large":r.width>=240&&r.width>r.height*1.4?"wide":r.width>=105&&r.height>=105?"medium":"small";
+}
+function tileDate(m,compact=false){
+ const n=el("span","dk-today-date");
+ if(compact){n.append(el("span","dk-today-compact-date",m.now.toLocaleDateString(undefined,{month:"short",day:"numeric"})));return n;}
+ n.append(el("span","dk-today-weekday",m.now.toLocaleDateString(undefined,{weekday:"short"})),el("strong","dk-today-day",m.now.getDate()),el("span","dk-today-month",m.now.toLocaleDateString(undefined,{month:"short",year:"numeric"})),el("span","dk-today-clock",timeText(m.now)));
+ return n;
+}
+function tileWeather(m,compact=false){
+ const box=el("span","dk-today-weather"),observed=m.current||m.h;
+ box.append(weatherArt(observed?.code,observed?.isDay,m.description),el("strong","dk-today-temperature",temperature(m.temp)));
+ if(!compact){box.append(el("span","dk-today-condition",m.description));if(m.day&&m.night)box.append(el("span","dk-today-range","H "+temperature(m.day.temp)+" · L "+temperature(m.night.temp)));}
+ return box;
+}
+function tileLocation(m){
+ const n=el("span","dk-today-location",config?.name?.split(", ").slice(0,2).join(", ")||"Set weather location");
+ n.title=config?.name||"";return n;
+}
+function tileForecast(m,count){
+ const forecast=el("span","dk-today-forecast");
+ for(const p of (m.w?.daily||[]).slice(1,count+1)){
+  const item=el("span","dk-today-forecast-day"),day=new Date(p.start);
+  item.append(el("span","",localTime(day.getTime()/1000,m.w.zone,{weekday:"short"})),weatherArt(p.code,1,p.description),el("strong","",temperature(p.temp)),el("span","",temperature(p.low)));forecast.append(item);
+ }
+ if(!forecast.childNodes.length)forecast.append(el("span","","Forecast unavailable"));
+ return forecast;
+}
+function tileEvents(m,count){
+ const upcoming=el("span","dk-today-upcoming");upcoming.append(el("strong","","Upcoming"));
+ for(const e of m.upcoming.slice(0,count))upcoming.append(el("span","",e.date.slice(5)+" · "+e.name));
+ if(!m.upcoming.length)upcoming.append(el("span","","No upcoming events"));
+ return upcoming;
+}
+function tileMonth(m){
+ const n=el("span","dk-today-mini-calendar"),d=m.now,y=d.getFullYear(),month=d.getMonth();
+ n.append(el("strong","dk-today-calendar-heading",d.toLocaleDateString(undefined,{month:"long",year:"numeric"})));
+ const grid=el("span","dk-today-calendar-grid");
+ for(const day of ["S","M","T","W","T","F","S"])grid.append(el("span","dk-today-calendar-weekday",day));
+ for(let i=0;i<new Date(y,month,1).getDay();i++)grid.append(el("span",""));
+ for(let i=1;i<=new Date(y,month+1,0).getDate();i++)grid.append(el("span",i===d.getDate()?"dk-today-calendar-current":"",i));
+ n.append(grid);return n;
+}
+function smallTile(face,m){
+ face.append(tileDate(m,true),tileWeather(m,true));
+}
+function mediumTile(face,m){
+ const head=el("span","dk-today-head");head.append(tileDate(m),tileWeather(m));face.append(head,tileLocation(m));
+}
+function wideTile(face,m){
+ const main=el("span","dk-today-wide-main");
+ main.append(tileDate(m),tileWeather(m));
+ const details=el("span","dk-today-wide-details");details.append(tileLocation(m),tileForecast(m,2),tileEvents(m,1));
+ face.append(main,details);
+}
+function largeTile(face,m){
+ const head=el("span","dk-today-large-head"),date=el("span","dk-today-large-calendar");
+ date.append(tileDate(m),tileMonth(m));head.append(date,tileWeather(m));
+ face.append(head,tileLocation(m),tileForecast(m,4),tileEvents(m,3));
+}
 function paint(node,enabled){
  let face=node.querySelector(":scope > .dk-today-face");node.classList.toggle("dk-today-live",!!enabled);
  if(!enabled){face?.remove();return;}
- void refresh();void getRecordings();const m=model(),sig=JSON.stringify([dateKey(m.now),timeText(m.now),m.temp,m.description,m.current?.isDay,m.h?.isDay,m.old,m.w?.at,m.upcoming,config?.name,recordError]);
+ void refresh();void getRecordings();const m=model(),variant=tileVariant(node);
+ const sig=JSON.stringify([variant,dateKey(m.now),timeText(m.now),m.temp,m.description,m.current?.isDay,m.h?.isDay,m.old,m.w?.at,m.upcoming,config?.name,recordError]);
  if(face?.dataset.signature===sig)return;
- if(!face){face=el("span","dk-today-face");node.append(face);}face.dataset.signature=sig;face.replaceChildren();
- const date=el("span","dk-today-date"),weatherBox=el("span","dk-today-weather");
- date.append(el("span","dk-today-month",m.now.toLocaleDateString(undefined,{month:"long"})),el("span","dk-today-year",m.now.getFullYear()),el("strong","dk-today-day",m.now.getDate()),el("span","dk-today-weekday",m.now.toLocaleDateString(undefined,{weekday:"long"})),el("span","dk-today-clock",timeText(m.now)));
- const observed=m.current||m.h;
- weatherBox.append(weatherArt(observed?.code,observed?.isDay,m.description),el("strong","dk-today-temperature",temperature(m.temp)),el("span","dk-today-condition",m.description),el("span","dk-today-range",m.day&&m.night?"H "+temperature(m.day.temp)+" · L "+temperature(m.night.temp):""));
- const head=el("span","dk-today-head");head.append(date,weatherBox);face.append(head);
- const location=el("span","dk-today-location",config?.name?.split(", ").slice(0,2).join(", ")||"Weather");location.title=config?.name||"";face.append(location);
- if(m.old||(!m.current&&m.h))face.append(el("span","dk-today-freshness",m.old?"Cached weather":"Forecast"));
- if(m.w?.alerts?.length)face.append(el("span","dk-today-alert",m.w.alerts[0].name));
- const forecast=el("span","dk-today-forecast");for(const p of (m.w?.daily||[]).filter(x=>x.day).slice(0,4)){const item=el("span");item.append(el("span","",p.name),weatherArt(p.code,1,p.description),el("strong","",temperature(p.temp)));forecast.append(item);}face.append(forecast);
- const upcoming=el("span","dk-today-upcoming");for(const e of m.upcoming)upcoming.append(el("span","",e.date.slice(5)+" · "+e.name));face.append(upcoming);
+ if(!face){face=el("span","dk-today-face");node.append(face);}
+ face.dataset.signature=sig;face.dataset.variant=variant;face.replaceChildren();
+ ({small:smallTile,medium:mediumTile,wide:wideTile,large:largeTile})[variant](face,m);
+ if(variant!=="small"&&(m.old||(!m.current&&m.h)))face.append(el("span","dk-today-freshness",m.old?"Cached weather":"Forecast"));
+ if(variant!=="small"&&m.w?.alerts?.length)face.append(el("span","dk-today-alert",m.w.alerts[0].name));
+ face.title=[dateText(m.now),timeText(m.now),temperature(m.temp),m.description,config?.name,m.old?"Cached weather":"",m.w?.alerts?.[0]?.name].filter(Boolean).join(" · ");
 }
 function open(){
  if(document.getElementById("dkTodayDialog")?.open)return;

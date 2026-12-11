@@ -1,24 +1,47 @@
-/* Today live weather face only. Static glass artwork and other tiles are unchanged. */
+/* Today live face: four distinct calendar and weather compositions. */
 .dk-today-live{container-type:size}
 .dk-today-live>.dk-exp-icon,.dk-today-live>.dk-utility-tile-art,.dk-today-live>.dk-sidebar-neon-surface,.dk-today-live>.dk-sidebar-metro-glyph,.dk-today-live>.dk-metro-copy,.dk-today-live>.dk-cinema-nav-label,.dk-today-live>.dk-cinema-nav-icon{visibility:hidden!important}
 .dk-today-live::after{display:none!important}
-.dk-today-face{position:absolute;inset:0;display:flex;flex-direction:column;gap:4px;padding:clamp(5px,4cqw,14px);overflow:hidden;background:linear-gradient(145deg,#3a3a3a,#161616 45%,#080808);color:#fff;text-align:left;z-index:3;pointer-events:none;box-sizing:border-box}
-.dk-today-head{display:grid;grid-template-columns:minmax(0,0.85fr) minmax(0,1.15fr);flex:1;min-height:0;gap:5px;align-items:center}
-.dk-today-date,.dk-today-weather{display:flex;flex-direction:column;min-width:0;gap:2px;justify-content:center}
-.dk-today-weather{align-items:center;text-align:center}
-.dk-today-day,.dk-today-temperature{font-size:clamp(15px,min(20cqh,17cqw),46px);font-weight:650;line-height:1.05;white-space:nowrap}
-.dk-today-month,.dk-today-year,.dk-today-weekday,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location,.dk-today-freshness{font-size:clamp(9px,min(7cqh,6cqw),15px);line-height:1.15;color:#e3e3e3;white-space:normal;overflow-wrap:anywhere}
-.dk-today-year,.dk-today-freshness{font-size:clamp(8px,5cqw,11px)}
-.dk-today-location{flex:none;text-align:right}
-.dk-today-freshness{text-align:right}
-.dk-today-weather-art{display:block;width:min(100%,36cqw,40cqh);height:auto;max-height:40cqh;flex-shrink:0}
-.dk-today-forecast,.dk-today-upcoming{display:none;min-width:0}
-.dk-today-alert{color:#ffd17c!important;font-size:11px;overflow-wrap:anywhere}
-@container (max-width:119px){.dk-today-face{padding:4px;gap:1px;justify-content:center}.dk-today-head{display:flex;justify-content:center}.dk-today-date,.dk-today-condition,.dk-today-range,.dk-today-location,.dk-today-freshness,.dk-today-alert{display:none}.dk-today-weather-art{width:min(60cqw,55cqh);max-height:55cqh}.dk-today-temperature{font-size:clamp(12px,min(23cqh,23cqw),27px)}}
-@container (max-height:89px) and (min-width:120px){.dk-today-face{padding:4px}.dk-today-head{grid-template-columns:1fr 2fr}.dk-today-date{gap:1px}.dk-today-year,.dk-today-weekday,.dk-today-month,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location,.dk-today-freshness,.dk-today-alert{display:none}.dk-today-weather{flex-direction:row;gap:5px}.dk-today-weather-art{width:min(34cqw,75cqh);max-height:75cqh}.dk-today-day,.dk-today-temperature{font-size:clamp(10px,33cqh,30px)}}
-@container (min-width:240px) and (min-height:110px){.dk-today-head{gap:12px;grid-template-columns:0.8fr 1.2fr}.dk-today-date,.dk-today-weather{gap:4px}}
-@container (min-width:300px) and (max-height:229px){.dk-today-weather{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:8px;align-items:center;text-align:left}.dk-today-weather-art{grid-row:1/4;width:100%;max-height:75cqh}.dk-today-temperature,.dk-today-condition,.dk-today-range{grid-column:2}}
-@container (min-width:220px) and (min-height:230px){.dk-today-head{flex:0 1 auto}.dk-today-weather-art{max-height:30cqh}.dk-today-forecast{display:flex;gap:5px;justify-content:space-between;border-top:1px solid #777;padding-top:5px}.dk-today-forecast>span{display:flex;flex:1;flex-direction:column;align-items:center;min-width:0;font-size:11px;text-align:center;overflow-wrap:anywhere}.dk-today-forecast .dk-today-weather-art{width:32px;max-height:26px}.dk-today-upcoming{display:flex;flex-direction:column;gap:3px;border-top:1px solid #777;padding-top:5px;font-size:11px;overflow:hidden}.dk-today-upcoming>span{white-space:normal;overflow-wrap:anywhere}}
+.dk-today-face{position:absolute;inset:0;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(2px,2cqh,6px);padding:clamp(3px,3cqw,10px);overflow:hidden;background:linear-gradient(145deg,#3a3a3a,#161616 45%,#080808);color:#fff;text-align:left;z-index:3;pointer-events:none;font-size:clamp(8px,min(7cqh,7cqw),15px);line-height:1.12}
+.dk-today-face span,.dk-today-face strong{min-width:0;box-sizing:border-box;line-height:inherit}
+.dk-today-date,.dk-today-weather{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;text-align:center}
+.dk-today-day,.dk-today-temperature{font-weight:650;line-height:1.02!important;white-space:nowrap;font-size:clamp(12px,min(19cqh,15cqw),44px)}
+.dk-today-weather-art{display:block;width:min(100%,32cqw,34cqh);height:auto;max-height:34cqh;flex-shrink:0}
+.dk-today-month,.dk-today-weekday,.dk-today-clock,.dk-today-condition,.dk-today-range,.dk-today-location,.dk-today-freshness{color:#e5e5e5;white-space:normal;overflow-wrap:anywhere}
+.dk-today-location,.dk-today-freshness{flex:none;text-align:center;font-size:.88em}
+.dk-today-alert{color:#ffd17c!important;font-size:.85em;overflow-wrap:anywhere;flex:none}
+.dk-today-face[data-variant="small"]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1px;padding:2px;text-align:center;font-size:clamp(7px,14cqw,12px)}
+.dk-today-face[data-variant="small"] .dk-today-compact-date{white-space:nowrap;font-weight:600}
+.dk-today-face[data-variant="small"] .dk-today-weather{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:0}
+.dk-today-face[data-variant="small"] .dk-today-weather-art{width:min(58cqw,46cqh);max-height:46cqh}
+.dk-today-face[data-variant="small"] .dk-today-temperature{font-size:clamp(9px,min(20cqw,24cqh),20px)}
+.dk-today-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px;flex:1;min-height:0;align-items:center}
+.dk-today-face[data-variant="medium"] .dk-today-weather-art{width:min(100%,32cqw,31cqh);max-height:31cqh}
+.dk-today-face[data-variant="medium"] .dk-today-date{gap:3px}
+.dk-today-face[data-variant="medium"] .dk-today-month{white-space:nowrap}
+.dk-today-face[data-variant="wide"]{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:6px;font-size:clamp(8px,8cqh,14px)}
+.dk-today-wide-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:4px;min-height:0}
+.dk-today-wide-main .dk-today-day,.dk-today-wide-main .dk-today-temperature{font-size:clamp(13px,min(22cqh,10cqw),37px)}
+.dk-today-wide-main .dk-today-weather-art{width:min(100%,24cqw,36cqh);max-height:36cqh}
+.dk-today-wide-details{display:flex;flex-direction:column;gap:4px;justify-content:center;border-left:1px solid #ffffff35;padding-left:5px;min-height:0}
+.dk-today-forecast{display:flex;justify-content:space-around;gap:4px;min-width:0;text-align:center}
+.dk-today-forecast-day{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1;min-width:0;font-size:.9em}
+.dk-today-forecast .dk-today-weather-art{width:min(100%,24px);height:auto;max-height:23px}
+.dk-today-upcoming{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:.85em;text-align:left;overflow-wrap:anywhere}
+.dk-today-face[data-variant="wide"]>.dk-today-alert,.dk-today-face[data-variant="wide"]>.dk-today-freshness{grid-column:1/-1}
+.dk-today-large-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:8px;min-height:0;flex:1}
+.dk-today-large-calendar{display:flex;flex-direction:column;gap:4px;min-height:0}
+.dk-today-large-calendar .dk-today-date{display:grid;grid-template-columns:auto 1fr;gap:1px 5px;text-align:left}
+.dk-today-large-calendar .dk-today-day{grid-column:1;grid-row:1/4}
+.dk-today-large-calendar .dk-today-weekday,.dk-today-large-calendar .dk-today-month,.dk-today-large-calendar .dk-today-clock{grid-column:2}
+.dk-today-mini-calendar{display:flex;flex-direction:column;gap:2px;text-align:center;font-size:clamp(8px,3.4cqh,13px)}
+.dk-today-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;align-items:center;text-align:center}
+.dk-today-calendar-grid>span{padding:1px 0}
+.dk-today-calendar-weekday{color:#bbb}
+.dk-today-calendar-current{background:#ffffff35;border:1px solid #ddd;border-radius:2px;font-weight:700}
+.dk-today-face[data-variant="large"] .dk-today-forecast,.dk-today-face[data-variant="large"] .dk-today-upcoming{border-top:1px solid #ffffff35;padding-top:4px}
+.dk-today-face[data-variant="large"] .dk-today-weather-art{max-height:28cqh}
+.dk-today-face[data-variant="large"] .dk-today-forecast .dk-today-weather-art{width:30px;max-height:25px}
 #dkTodayDialog{width:min(1050px,94vw);max-height:90vh;padding:0;border:1px solid #777;background:#161616;color:#fff;border-radius:8px;overflow:auto}
 #dkTodayDialog::backdrop{background:#000b}
 .dk-today-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(#444,#191919);border-bottom:1px solid #777}
