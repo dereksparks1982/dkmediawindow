@@ -12,7 +12,7 @@ const validLocation=v=>v&&typeof v.name==="string"&&Number.isFinite(v.lat)&&Numb
 if(!validLocation(config)){config=null;weather=null;}if(weather?.schema!==2)weather=null;
 const temperature=n=>Number.isFinite(n)?Math.round(n)+"°F":"--";
 const locId=()=>config?config.lat+","+config.lon:"";
-const currentFields="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation",hourlyFields="temperature_2m,weather_code,precipitation_probability,wind_speed_10m",dailyFields="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
+const currentFields="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation,is_day",hourlyFields="temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day",dailyFields="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max";
 const finite=n=>typeof n==="number"&&Number.isFinite(n)?n:null;
 const condition=c=>({0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Heavy freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorm",96:"Thunderstorm with hail",99:"Thunderstorm with heavy hail"})[c]||"Conditions unavailable";
 const localTime=(t,zone,opts)=>{try{return new Intl.DateTimeFormat(undefined,{timeZone:zone,...opts}).format(new Date(t*1000));}catch(_){return new Date(t*1000).toISOString();}};
@@ -25,10 +25,10 @@ async function searchLocations(q){
 function forecastModel(r,location){
  const c=r.current,h=r.hourly,d=r.daily,zone=r.timezone;
  if(!Number.isFinite(c?.time)||!Number.isFinite(c?.temperature_2m)||!Array.isArray(h?.time)||!Array.isArray(d?.time))throw Error("Incomplete weather data");
- const hourly=h.time.map((t,i)=>({start:new Date(t*1000).toISOString(),temp:finite(h.temperature_2m?.[i]),description:condition(h.weather_code?.[i]),rain:finite(h.precipitation_probability?.[i]),wind:finite(h.wind_speed_10m?.[i])})).filter(p=>Date.parse(p.start)+3600000>Date.now()).slice(0,24);
- const daily=d.time.slice(0,7).map((t,i)=>({name:localTime(t,zone,{weekday:"short",month:"short",day:"numeric"}),temp:finite(d.temperature_2m_max?.[i]),low:finite(d.temperature_2m_min?.[i]),description:condition(d.weather_code?.[i]),rain:finite(d.precipitation_probability_max?.[i]),day:true,start:new Date(t*1000).toISOString()}));
+ const hourly=h.time.map((t,i)=>({start:new Date(t*1000).toISOString(),temp:finite(h.temperature_2m?.[i]),description:condition(h.weather_code?.[i]),code:finite(h.weather_code?.[i]),isDay:finite(h.is_day?.[i]),rain:finite(h.precipitation_probability?.[i]),wind:finite(h.wind_speed_10m?.[i])})).filter(p=>Date.parse(p.start)+3600000>Date.now()).slice(0,24);
+ const daily=d.time.slice(0,7).map((t,i)=>({name:localTime(t,zone,{weekday:"short",month:"short",day:"numeric"}),temp:finite(d.temperature_2m_max?.[i]),low:finite(d.temperature_2m_min?.[i]),description:condition(d.weather_code?.[i]),code:finite(d.weather_code?.[i]),rain:finite(d.precipitation_probability_max?.[i]),day:true,start:new Date(t*1000).toISOString()}));
  if(!hourly.length||daily.length<7)throw Error("Incomplete forecast");
- return {schema:2,location,at:Date.now(),zone,current:{temp:c.temperature_2m,description:condition(c.weather_code),at:new Date(c.time*1000).toISOString(),feels:finite(c.apparent_temperature),humidity:finite(c.relative_humidity_2m),wind:finite(c.wind_speed_10m),gust:finite(c.wind_gusts_10m),precip:finite(c.precipitation)},hourly,daily,alerts:null,alertCoverage:"unavailable"};
+ return {schema:2,location,at:Date.now(),zone,current:{temp:c.temperature_2m,description:condition(c.weather_code),code:finite(c.weather_code),isDay:finite(c.is_day),at:new Date(c.time*1000).toISOString(),feels:finite(c.apparent_temperature),humidity:finite(c.relative_humidity_2m),wind:finite(c.wind_speed_10m),gust:finite(c.wind_gusts_10m),precip:finite(c.precipitation)},hourly,daily,alerts:null,alertCoverage:"unavailable"};
 }
 async function refresh(force=false){
  if(pending)return pending;
@@ -53,18 +53,44 @@ function holidays(y){return [["01-01","New Year's Day"],["06-19","Juneteenth"],[
 function agenda(){const y=new Date().getFullYear();return [...events,...recordings,...(window.DKProduction?.calendarEvents()||[]),...holidays(y),...holidays(y+1)].filter(e=>e&&typeof e.date==="string"&&typeof e.name==="string").sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||"")));}
 function model(){const now=new Date(),w=weather?.location===locId()?weather:null,old=w&&Date.now()-w.at>1800000,h=w?.hourly?.find(p=>Date.parse(p.start)+3600000>Date.now()),current=w?.current&&Date.now()-Date.parse(w.current.at)<10800000?w.current:null,day=w?.daily?.[0],night=day?{temp:day.low}:null;
  return {now,w,old,current,h,temp:current?current.temp:h?.temp,description:current?.description||h?.description||(!config?"Set weather location":weatherError||"Waiting for forecast"),day,night,upcoming:agenda().filter(e=>e.date>=dateKey(now)).slice(0,3)};}
+
+/* Bundled condition artwork: no external images or font dependency. */
+function weatherArt(code,isDay,description=""){
+ const label=String(description).toLowerCase();
+ const kind=code===0||code===1||/^(clear|mainly clear)$/.test(label)?"clear":
+ code===2||label==="partly cloudy"?"partly":
+ code===3||label==="overcast"?"cloud":
+ code===45||code===48||/fog/.test(label)?"fog":
+ [71,73,75,77,85,86].includes(code)||/snow/.test(label)?"snow":
+ [95,96,99].includes(code)||/thunderstorm/.test(label)?"storm":
+ [51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)||/rain|drizzle|shower/.test(label)?"rain":"unknown";
+ const night=isDay===0,ns="http://www.w3.org/2000/svg";
+ const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 80");svg.setAttribute("class","dk-today-weather-art");svg.setAttribute("aria-hidden","true");
+ const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);};
+ const sun=(x,y,r)=>{add("circle",{cx:x,cy:y,r,fill:"#ffd36c"});for(let i=0;i<8;i++){const a=i*Math.PI/4;add("line",{x1:x+Math.cos(a)*(r+5),y1:y+Math.sin(a)*(r+5),x2:x+Math.cos(a)*(r+11),y2:y+Math.sin(a)*(r+11),stroke:"#ffd36c","stroke-width":3,"stroke-linecap":"round"});}};
+ const moon=(x,y)=>{add("path",{d:"M "+(x+10)+" "+(y-23)+" A 25 25 0 1 0 "+(x+23)+" "+(y+11)+" A 22 22 0 0 1 "+(x+10)+" "+(y-23),fill:"#e5eaf7"});add("path",{d:"M78 9v12m-6-6h12 M91 30v8m-4-4h8",stroke:"#e5eaf7","stroke-width":2,"stroke-linecap":"round"});};
+ const cloud=(dark=false)=>{add("path",{d:"M24 57a15 15 0 0 1-2-30 21 21 0 0 1 37-10 16 16 0 0 1 23 13 14 14 0 0 1-2 27Z",fill:dark?"#a5b1c3":"#e4ebf3"});};
+ if(kind==="clear"){if(night)moon(48,39);else if(isDay===1)sun(50,40,20);else{sun(40,35,15);add("path",{d:"M70 40a17 17 0 1 0 17 19 15 15 0 0 1-17-19",fill:"#e5eaf7"});}}
+ else if(kind==="partly"){if(night)moon(62,28);else sun(65,25,15);cloud();}
+ else if(kind!=="unknown"){cloud(kind==="storm"||kind==="rain");if(kind==="rain"||kind==="storm")for(const x of [30,50,70])add("path",{d:"M"+x+" 62l-5 11",stroke:"#75c7ff","stroke-width":4,"stroke-linecap":"round"});if(kind==="storm")add("path",{d:"M50 43 40 61h12l-4 17 19-23H54l7-12Z",fill:"#ffd36c"});if(kind==="snow")for(const x of [30,50,70])add("path",{d:"M"+(x-5)+" 68h10 M"+x+" 63v10 M"+(x-4)+" 64l8 8 M"+(x+4)+" 64l-8 8",stroke:"#eaf5ff","stroke-width":2,"stroke-linecap":"round"});if(kind==="fog")for(const y of [59,66,73])add("path",{d:"M17 "+y+"h66",stroke:"#d1d9e2","stroke-width":3,"stroke-linecap":"round"});}
+ else{add("circle",{cx:50,cy:39,r:23,fill:"none",stroke:"#aaa","stroke-width":2});add("path",{d:"M42 31a8 8 0 1 1 12 7c-4 3-4 5-4 8 M50 53v1",fill:"none",stroke:"#ddd","stroke-width":3,"stroke-linecap":"round"});}
+ return svg;
+}
 function paint(node,enabled){
  let face=node.querySelector(":scope > .dk-today-face");node.classList.toggle("dk-today-live",!!enabled);
  if(!enabled){face?.remove();return;}
- void refresh();void getRecordings();const m=model(),sig=JSON.stringify([dateKey(m.now),timeText(m.now),m.temp,m.description,m.old,m.w?.at,m.upcoming,config?.name,recordError]);
+ void refresh();void getRecordings();const m=model(),sig=JSON.stringify([dateKey(m.now),timeText(m.now),m.temp,m.description,m.current?.isDay,m.h?.isDay,m.old,m.w?.at,m.upcoming,config?.name,recordError]);
  if(face?.dataset.signature===sig)return;
  if(!face){face=el("span","dk-today-face");node.append(face);}face.dataset.signature=sig;face.replaceChildren();
  const date=el("span","dk-today-date"),weatherBox=el("span","dk-today-weather");
- date.append(el("span","dk-today-month",m.now.toLocaleDateString(undefined,{month:"long",year:"numeric"})),el("strong","dk-today-day",m.now.getDate()),el("span","dk-today-weekday",m.now.toLocaleDateString(undefined,{weekday:"long"})),el("span","dk-today-clock",timeText(m.now)));
- weatherBox.append(el("strong","dk-today-temperature",temperature(m.temp)),el("span","dk-today-condition",m.description),el("span","dk-today-range",m.day&&m.night?"H "+temperature(m.day.temp)+" · L "+temperature(m.night.temp):""),el("span","dk-today-location",[config?.name||"Weather",m.current?"Current":m.h?"Forecast":"",m.old?"Cached":""].filter(Boolean).join(" · ")));
+ date.append(el("span","dk-today-month",m.now.toLocaleDateString(undefined,{month:"long"})),el("span","dk-today-year",m.now.getFullYear()),el("strong","dk-today-day",m.now.getDate()),el("span","dk-today-weekday",m.now.toLocaleDateString(undefined,{weekday:"long"})),el("span","dk-today-clock",timeText(m.now)));
+ const observed=m.current||m.h;
+ weatherBox.append(weatherArt(observed?.code,observed?.isDay,m.description),el("strong","dk-today-temperature",temperature(m.temp)),el("span","dk-today-condition",m.description),el("span","dk-today-range",m.day&&m.night?"H "+temperature(m.day.temp)+" · L "+temperature(m.night.temp):""));
  const head=el("span","dk-today-head");head.append(date,weatherBox);face.append(head);
+ const location=el("span","dk-today-location",config?.name?.split(", ").slice(0,2).join(", ")||"Weather");location.title=config?.name||"";face.append(location);
+ if(m.old||(!m.current&&m.h))face.append(el("span","dk-today-freshness",m.old?"Cached weather":"Forecast"));
  if(m.w?.alerts?.length)face.append(el("span","dk-today-alert",m.w.alerts[0].name));
- const forecast=el("span","dk-today-forecast");for(const p of (m.w?.daily||[]).filter(x=>x.day).slice(0,4)){const item=el("span");item.append(el("span","",p.name),el("strong","",temperature(p.temp)));forecast.append(item);}face.append(forecast);
+ const forecast=el("span","dk-today-forecast");for(const p of (m.w?.daily||[]).filter(x=>x.day).slice(0,4)){const item=el("span");item.append(el("span","",p.name),weatherArt(p.code,1,p.description),el("strong","",temperature(p.temp)));forecast.append(item);}face.append(forecast);
  const upcoming=el("span","dk-today-upcoming");for(const e of m.upcoming)upcoming.append(el("span","",e.date.slice(5)+" · "+e.name));face.append(upcoming);
 }
 function open(){
