@@ -252,6 +252,22 @@
     activePreset=ownerLayoutId;layout=recovered;restoreOwnerLayout=true;
    }
   }catch(error){console.error("Windows layout recovery:",error);}
+  // One-time recovery requested by the owner after drag-induced shrinking.
+  // Keep a complete backup and all tile settings; restore only the Windows board.
+  const fixedBoardRecoveryKey=key+".restore-fixed-board-20261211-v1";
+  let fixedBoardRecovered=false;
+  try{
+   if(localStorage.getItem(fixedBoardRecoveryKey)!=="yes"){
+    localStorage.setItem(fixedBoardRecoveryKey+".backup",JSON.stringify({layout,active:activePreset,named,profiles,fit:fitOptions,spacing:spacingOptions}));
+    const previousToday=layout.groups.flatMap(g=>g.tiles).find(t=>t.id==="today");
+    const recovered=ownerScreenshotLayout(layout);
+    if(previousToday){recovered.groups.at(-1).tiles.push({...previousToday});placeTodayBelow(recovered.groups);}
+    else {recovered.groups.at(-1).tiles.push(makeTile("today"));placeTodayBelow(recovered.groups);}
+    named[ownerLayoutId]={name:"Owner-approved Windows",saved:normalize(recovered),fit:"fill",spacing:6,style:"classic"};
+    profiles[ownerLayoutId]=normalize(recovered);fitOptions[ownerLayoutId]="fill";spacingOptions[ownerLayoutId]=6;
+    layout=recovered;activePreset=ownerLayoutId;fixedBoardRecovered=true;
+   }
+  }catch(error){console.error("Fixed board recovery:",error);}
   const el=(tag,cls="",value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
   const btn=(parent,label,fn,cls="")=>{const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);parent.append(b);return b;};
   const dlg=el(mount?"section":"dialog","dk-experimental dk-menu-no-resize dk-metro"+(mount?" dk-home-tiles":""));dlg.id="dkExperimental";dlg.setAttribute("aria-label","Windows tile workspace");
@@ -315,7 +331,7 @@
  const g=layout.groups[layout.groups.length-1];g.tiles.push(makeTile("today"));return placeTodayBelow(layout.groups,priority);
 }
  function seedMissing(){for(const g of layout.groups){const packed=pack(g.tiles.map(dimensions),Math.max(6,g.columns||6),priority);for(const tile of g.tiles){const r=packed.get(tile.id);if(!Number.isFinite(tile.x)||!Number.isFinite(tile.y)){tile.x=r.x;tile.y=r.y;}}}}
-  function metrics(){if(drag?.moved)return;const canvas=workspaceBands(layout.groups),fitGroups=withoutTodayForFit(layout.groups),fitCanvas=workspaceBands(fitGroups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
+  function metrics(){if(drag?.moved)return;const reference=activePreset===ownerLayoutId?ownerScreenshotLayout({theme:"app",density:"normal",groups:[]}):presetBase(activePreset),fitGroups=withoutTodayForFit(reference.groups),fitCanvas=workspaceBands(fitGroups);gap=[3,6,10].includes(spacingOptions[activePreset])?spacingOptions[activePreset]:named[activePreset]?.spacing||6;
    const approved=(activePreset===ownerLayoutId||activePreset==="classic"||activePreset==="custom")&&fitMode()==="fill";
    const zoom=Number(getComputedStyle(document.body).getPropertyValue("--dk-library-zoom").trim())||1;
    if(approved){gap/=zoom;dlg.style.setProperty("padding-inline",32/zoom+"px","important");grid.style.paddingInline=5/zoom+"px";grid.style.rowGap=8/zoom+"px";}
@@ -324,14 +340,14 @@
    const width=Math.max(1,(grid.clientWidth||dlg.clientWidth||900)-px(style.paddingLeft)-px(style.paddingRight)-2);
    const fit=fitEnabled(),list=presetStyle(activePreset)==="list";grid.dataset.fit=String(fit);
    // A tile edit must not rescale the rest of the board. Refit only for a new viewport, layout or display setting.
-   const signature=[activePreset,fitMode(),gap,dlg.clientWidth,dlg.clientHeight,list].join(":");if(metricKey===signature)return;metricKey=signature;
-   const unit=Math.max(48,Math.floor((width-(canvas.base-1)*gap)/canvas.base));
+   const signature=[activePreset,fitMode(),gap,dlg.clientWidth,dlg.clientHeight,zoom,list].join(":");if(metricKey===signature)return;metricKey=signature;
+   const unit=Math.max(48,Math.floor((width-(fitCanvas.base-1)*gap)/fitCanvas.base));
    columnStep=unit+gap;cell=list?48:Math.max(36,Math.min(110,unit));
    if(fit){
-    const bands=fitCanvas.bands.map(band=>band.map(item=>{const g=fitGroups.find(g=>g.id===item.id),p=pack(g.tiles.map(dimensions),item.w,priority),sub=groupNodes.get(item.id),heading=sub?.previousElementSibling,hs=heading&&getComputedStyle(heading),header=heading&&!heading.hidden?Math.ceil(heading.getBoundingClientRect().height+px(hs.marginTop)+px(hs.marginBottom)):0;return {rows:Math.max(0,...[...p.values()].map(r=>r.y+r.h)),header,minHeight:95,emptyHeight:96};}));
+    const bands=fitCanvas.bands.map(band=>band.map(item=>{const g=fitGroups.find(g=>g.id===item.id),p=pack(g.tiles.map(dimensions),item.w,null),header=/^(Media Centre|Discover|Tools|Windows)$/i.test(g.name.trim())?0:32;return {rows:Math.max(0,...[...p.values()].map(r=>r.y+r.h)),header,minHeight:95,emptyHeight:96};}));
     const height=Math.max(1,(grid.clientHeight||Math.max(120,dlg.clientHeight-10))-px(style.paddingTop)-px(style.paddingBottom)-4);
-    const result=fitWorkspace(width,height,canvas.width,bands,gap,px(style.rowGap)||8,list);
-    columnStep=(fitMode()==="fill"?Math.max(36,Math.floor((width-(canvas.width-1)*gap)/canvas.width)):result.unit)+gap;cell=result.cell;
+    const result=fitWorkspace(width,height,fitCanvas.width,bands,gap,px(style.rowGap)||8,list);
+    columnStep=(fitMode()==="fill"?Math.max(36,Math.floor((width-(fitCanvas.width-1)*gap)/fitCanvas.width)):result.unit)+gap;cell=result.cell;
     if(approved){
      const rows=bands.map(band=>Math.max(0,...band.map(g=>g.rows)));
      const rowCount=rows.reduce((a,b)=>a+b,0);
@@ -343,7 +359,7 @@
    grid.style.setProperty("--tile-gap",gap+"px");grid.style.setProperty("--unit",cell+"px");grid.style.setProperty("--dk-home-column",(columnStep-gap)+"px");
   }
   function current(active=priority){const out=new Map();for(const g of layout.groups)for(const [id,r] of pack(g.tiles.map(dimensions),groupCols(g),active))out.set(id,r);return out;}
-  function reflow(active=priority){const animate=drag?.moved&&!matchMedia("(prefers-reduced-motion: reduce)").matches;const before=animate?new Map([...nodes].filter(([id])=>id!==drag.id).map(([id,n])=>[id,n.getBoundingClientRect()])):null;metrics();const canvas=workspaceBands(layout.groups);grid.style.gridTemplateColumns="repeat("+canvas.width+", var(--dk-home-column))";for(const [row,band] of canvas.bands.entries())for(const item of band){const sub=groupNodes.get(item.id);if(!sub)continue;sub.parentElement.style.gridColumn=(item.x+1)+" / span "+item.w;sub.parentElement.style.gridRow=String(row+1);sub.style.gridTemplateColumns="repeat("+item.w+", minmax(0,1fr))";sub.style.removeProperty("width");}const p=current(active);for(const [id,r] of p){const n=nodes.get(id);if(!n)continue;n.style.gridColumn=(r.x+1)+" / span "+r.w;n.style.gridRow=(r.y+1)+" / span "+r.h;n.dataset.compact=String(r.w===1||r.h===1);n.dataset.short=String(r.h<=2);n.dataset.oneRow=String(r.h===1);}if(before)for(const [id,a] of before){const n=nodes.get(id),b=n.getBoundingClientRect();if(Math.abs(a.left-b.left)+Math.abs(a.top-b.top)>1){n.getAnimations().filter(x=>x.id==="metro-move").forEach(x=>x.cancel());const animation=n.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`},{transform:"none"}],{duration:145,easing:"ease-out"});animation.id="metro-move";}}return p;}
+  function reflow(active=priority){const animate=drag?.moved&&!matchMedia("(prefers-reduced-motion: reduce)").matches;const before=animate?new Map([...nodes].filter(([id])=>id!==drag.id).map(([id,n])=>[id,n.getBoundingClientRect()])):null;metrics();const canvas=workspaceBands(layout.groups);grid.style.gridTemplateColumns="repeat("+canvas.width+", var(--dk-home-column))";for(const [row,band] of canvas.bands.entries())for(const item of band){const sub=groupNodes.get(item.id);if(!sub)continue;sub.parentElement.style.gridColumn=(item.x+1)+" / span "+item.w;sub.parentElement.style.gridRow=String(row+1);sub.style.gridTemplateColumns="repeat("+item.w+", var(--dk-home-column))";sub.style.removeProperty("width");}const p=current(active);for(const [id,r] of p){const n=nodes.get(id);if(!n)continue;n.style.gridColumn=(r.x+1)+" / span "+r.w;n.style.gridRow=(r.y+1)+" / span "+r.h;n.dataset.compact=String(r.w===1||r.h===1);n.dataset.short=String(r.h<=2);n.dataset.oneRow=String(r.h===1);}if(before)for(const [id,a] of before){const n=nodes.get(id),b=n.getBoundingClientRect();if(Math.abs(a.left-b.left)+Math.abs(a.top-b.top)>1){n.getAnimations().filter(x=>x.id==="metro-move").forEach(x=>x.cancel());const animation=n.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px)`},{transform:"none"}],{duration:145,easing:"ease-out"});animation.id="metro-move";}}return p;}
   function applyResizePlan(tile,group,plan){if(!plan)return false;const size=plan.positions.get(tile.id);if(!size)return false;tile.w=size.w;tile.h=size.h;for(const t of group.tiles){const r=plan.positions.get(t.id);if(r)Object.assign(t,{x:r.x,y:r.y});}if(plan.columns>6)group.columns=plan.columns;else delete group.columns;priority=null;return true;}
   function resizeTile(tile,w,h){if(layout.locked||tile.locked)return;const g=groupFor(tile.id),before=new Map([...nodes].map(([id,n])=>[id,n.getBoundingClientRect()])),positions=current(),plan=resizePlan(g.tiles,positions,tile.id,w,h,groupCols(g),groupLimit(g),12);if(!plan){status.textContent="Cannot resize into a locked tile or unavailable space.";return;}const old=positions.get(tile.id),next=plan.positions.get(tile.id);if(old.w===next.w&&old.h===next.h)return;snapshot();applyResizePlan(tile,g,plan);reflow();save();animateTilePositions(nodes,before);}
   function closeMenu(){menuCleanup?.();menuCleanup=null;menu?.remove();menu=null;}
@@ -481,7 +497,7 @@
    d.plan=resizePlan(d.group.tiles,d.initialPositions,d.id,size.w,size.h,d.widths.get(d.group.id),groupLimit(d.group),12);
    // The sidebar previews actual grid cells rather than a separate resize ghost.
    const sub=groupNodes.get(d.group.id),preview=d.plan?.positions||d.initialPositions;
-   sub.style.gridTemplateColumns="repeat("+(d.plan?.columns||d.widths.get(d.group.id))+", minmax(0,1fr))";
+   sub.style.gridTemplateColumns="repeat("+(d.plan?.columns||d.widths.get(d.group.id))+", var(--dk-home-column))";
    for(const t of d.group.tiles){const r=preview.get(t.id),n=nodes.get(t.id);if(r&&n){n.style.gridColumn=(r.x+1)+" / span "+r.w;n.style.gridRow=(r.y+1)+" / span "+r.h;}}
   }
   const tileEditor=window.DKMetroSidebar.createTileEditor({
@@ -552,7 +568,7 @@
   setEditing(false);const timer=setInterval(live,1000);const playerTimer=setInterval(()=>{const t=tiles().find(x=>x.id==="showPlayer");if(t)void refreshOne(t);},4000);mediaTimer=setInterval(rotate,500);
   dlg.dkDispose=()=>{if(disposed)return;if(drag)endPointer(null,true);disposed=true;for(const n of nodes.values())void window.DKMetroMediaPreview?.clear(n);stopTVPreview();document.removeEventListener("visibilitychange",tvVisibility);document.removeEventListener("pointerdown",hideOutsideControls,true);document.removeEventListener("pointermove",trackTilePointer,true);window.removeEventListener("blur",hideAllControls);clearInterval(timer);clearInterval(playerTimer);clearInterval(mediaTimer);observer.disconnect();window.removeEventListener("blur",cancelDragOnBlur);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);document.removeEventListener("keydown",keyboard);closeMenu();for(const id of urls.keys())clearArt(id);dlg.remove();onClose();};
   if(!mount)dlg.addEventListener("close",dlg.dkDispose,{once:true});
-  seedMissing();try{const pinKey=key+".today-added-v1";if(localStorage.getItem(pinKey)!=="yes"&&(tiles().some(t=>t.id==="today")||pinToday())){save();localStorage.setItem(pinKey,"yes");}const placementKey=key+".today-below-v2";if(localStorage.getItem(placementKey)!=="yes"&&tiles().some(t=>t.id==="today")){placeTodayBelow(layout.groups,priority);save();localStorage.setItem(placementKey,"yes");}}catch(_){}paint();save();if(restoreOwnerLayout){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(ownerRestoreKey,"yes");}catch(_){}}if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
+  seedMissing();try{const pinKey=key+".today-added-v1";if(localStorage.getItem(pinKey)!=="yes"&&(tiles().some(t=>t.id==="today")||pinToday())){save();localStorage.setItem(pinKey,"yes");}const placementKey=key+".today-below-v2";if(localStorage.getItem(placementKey)!=="yes"&&tiles().some(t=>t.id==="today")){placeTodayBelow(layout.groups,priority);save();localStorage.setItem(placementKey,"yes");}}catch(_){}paint();save();if(fixedBoardRecovered){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(fixedBoardRecoveryKey,"yes");}catch(_){}}if(restoreOwnerLayout){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===ownerLayoutId&&stored.profiles?.[ownerLayoutId])localStorage.setItem(ownerRestoreKey,"yes");}catch(_){}}if(restoring){try{const stored=JSON.parse(localStorage.getItem(presetKey)||"null");if(stored?.active===activePreset&&stored.profiles?.[activePreset])localStorage.setItem(restoreKey,"yes");}catch(_){}}if(!mount)dlg.showModal();rotate();const firstPlayer=tiles().find(t=>t.id==="showPlayer");if(firstPlayer)void refreshOne(firstPlayer);
  }
  return {open,defaults,ownerScreenshotLayout,activateBalancedDefault,presetLayout,presets,normalize,migrate,upgradeUtilitySizes,moveTiles,place,pack,sizes,catalog,palette,glyphs,sectionCapacity,sectionColumns,trackWidth,intervalFor,swapTilePositions,animateTilePositions,resizeMenu,resizePlan,resizeFromDrag,planTileDrop,freeBoardPlan,withoutTodayForFit,placeTodayBelow,layoutName,readNamedLayouts,workspaceBands,fitWorkspace,MAX_COLUMNS,favoriteTarget,favoriteLabel,paintTileFavorite,toggleTileFavorite};
 });
