@@ -50,3 +50,7 @@ Added `desktop/metadata/adapters.cjs`: normalises Cinemeta movie/series and TVma
 ## M1.2/M3.2 scheduler and episode aggregation — 11 December 2026
 
 Added bounded provider dispatch state machine (queue cap, per-provider pacing, one in-flight job per provider, global concurrency cap, duplicate suppression, retry backoff, maximum three attempts, cancellation and late-result discard). Active cancellation returns IDs for the future transport adapter to abort; active slots remain reserved until completion. This is not yet connected to live Stop Scan or IPC. Added Cinemeta episode adapter with verified series ID, exact aired coordinates, optional exact composite video ID, placeholder/ambiguity rejection and TVmaze field-level reconciliation. 20 scheduler and 8 episode synthetic checks passed. Actual provider access, rights, live cancellation and installed shadow benchmark pending.
+
+## M1.3 cancellable transport runner — 11 December 2026
+
+New runner wraps the scheduler with an injected approved transport, duplicate-promise sharing, per-attempt timeout signals, batch cancellation, late-result discard, bounded dispatch and teardown. Active slots stay reserved until the transport settles even after cancellation or timeout; transport must honour AbortSignal. 16 asynchronous synthetic checks with deterministic timers and mock transport passed. No live network, renderer IPC or Stop Scan integration yet. Next: bind approved existing transport endpoints and run shadow comparison, never arbitrary URL fetching.

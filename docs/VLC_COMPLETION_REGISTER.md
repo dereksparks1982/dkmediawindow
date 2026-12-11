@@ -472,3 +472,7 @@ Hardened native mpv queue: bounded per-frame newline parsing accepts valid fragm
 ### VLC-C03 native startup deadline and probe cache (11 December 2026)
 
 Read queue readiness properties concurrently within remaining startup deadline; avoid three sequential full RPC timeouts per poll. Recheck session after source resolution and probing before further work. Local probe cache keys include device, inode and ctime to avoid reuse for replaced files sharing size/mtime. Six synthetic/source checks; actual mpv/FFprobe runtime and installed integration, encoded samples and physical continuity remain unverified. No new modules marked complete.
+
+### Continuous native LibVLC worker response reliability (11 December 2026)
+
+Validate native reply envelopes, bound worker errors, distinguish recoverable reported errors from malformed responses, close the session on invalid state, detect stdout EOF/errors and stderr errors, and handle synchronous write failure. 12 synthetic envelope checks passed; live worker and installed verification pending. DVD/BD-J and Wayland native disc navigation remain open.

@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Metadata transport runner and native LibVLC reliability (11 December 2026)
+
+Cancellable injected transport runner, request timeouts and late-result discard; native worker response validation, error and EOF handling. Source-only evidence, no live routing or parity claim.
+
 ## Dual source batch — scheduling and playback readiness (11 December 2026)
 
 Bounded metadata scheduler and verified Cinemeta episode adapter; native mpv queue deadline, cancellation checkpoints and probe-cache identity. See respective roadmaps for synthetic evidence and remaining live integration gates.

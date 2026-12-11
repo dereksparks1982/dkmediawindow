@@ -795,13 +795,21 @@ function closeContinuousDisc(){
 function discRect(rect){
  return Array.isArray(rect)&&rect.length===4&&rect.every(Number.isFinite)&&rect[0]>=0&&rect[1]>=0&&rect[2]>0&&rect[3]>0&&rect[0]+rect[2]<=1.00001&&rect[1]+rect[3]<=1.00001;
 }
+function opticalReply(line){
+ let msg;try{msg=JSON.parse(line);}catch(_){throw Error("Malformed native worker reply");}
+ if(!msg||typeof msg!=="object"||Array.isArray(msg)||typeof msg.ok!=="boolean")throw Error("Invalid native worker reply");
+ if(!msg.ok){if(typeof msg.error!=="string"||!msg.error.trim())throw Error("Invalid native worker error");return {error:msg.error.slice(0,240)};}
+ if(!msg.result||typeof msg.result!=="object"||Array.isArray(msg.result))throw Error("Invalid native worker result");
+ return {result:msg.result};
+}
 function discRPC(s,cmd){
  if(continuousDisc!==s||s.pending)return Promise.reject(Error("Continuous disc session busy or closed"));
  clearTimeout(s.watchdog);
  return new Promise((resolve,reject)=>{
   s.pending={resolve,reject};
   s.timer=setTimeout(()=>{if(continuousDisc===s)closeContinuousDisc();},15000);
-  s.child.stdin.write(JSON.stringify(cmd)+"\n",error=>{if(error&&continuousDisc===s)closeContinuousDisc();});
+  try{s.child.stdin.write(JSON.stringify(cmd)+"\n",error=>{if(error&&continuousDisc===s)closeContinuousDisc();});}
+  catch(_){if(continuousDisc===s)closeContinuousDisc();}
  });
 }
 function opticalX11Ready(platform,env){
@@ -1074,7 +1082,7 @@ async function continuousSessionStart(event,source,rect,fd=null,frame=null){
  if(frame)frame.owned=true;
  continuousDisc=s;
  const fail=()=>{if(continuousDisc===s)closeContinuousDisc();};
- child.once("error",fail);child.once("exit",fail);child.stdin.on("error",fail);child.stderr.resume();
+ child.once("error",fail);child.once("exit",fail);child.stdin.on("error",fail);child.stdout.once("error",fail);child.stdout.once("end",fail);child.stderr.on("error",fail);child.stderr.resume();
  child.stdout.setEncoding("utf8");child.stdout.on("data",chunk=>{
   if(continuousDisc!==s)return;
   s.buffer+=chunk;if(s.buffer.length>65536){fail();return;}
@@ -1083,9 +1091,9 @@ async function continuousSessionStart(event,source,rect,fd=null,frame=null){
   const p=s.pending;if(!p||s.buffer.length){fail();return;}
   s.pending=null;clearTimeout(s.timer);
   try{
-   const msg=JSON.parse(line);
-   if(msg.ok!==true)throw Error(String(msg.error||"LibVLC optical runtime unavailable").slice(0,240));
-   const result=msg.result;
+   const reply=opticalReply(line);
+   if(reply.error){p.reject(Error(reply.error));s.watchdog=setTimeout(fail,6000);return;}
+   const result=reply.result;
    if(!result||typeof result.state!=="string"||typeof result.seekable!=="boolean"||!["time","duration","volume","title","chapter"].every(k=>Number.isFinite(result[k])))throw Error("Invalid optical state");
    const repeat=result.repeatRange;
    if(!repeat||![repeat.a,repeat.b].every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=86400)||repeat.b!==null&&(repeat.a===null||repeat.b-repeat.a<0.999)||typeof repeat.note!=="string"||repeat.note.length>120)throw Error("Invalid optical repeat range");
@@ -1104,7 +1112,7 @@ async function continuousSessionStart(event,source,rect,fd=null,frame=null){
    if(Object.hasOwn(result,"discStatistics")&&!opticalStatistics(result.discStatistics))throw Error("Invalid optical statistics");
    if(Object.hasOwn(result,"mediaInformation")&&!opticalMediaInformation(result.mediaInformation))throw Error("Invalid native media information");
    p.resolve(result);
-  }catch(error){p.reject(error);}
+  }catch(error){p.reject(error);fail();return;}
   s.watchdog=setTimeout(fail,6000);
  });
  try{return {id:s.id,state:await discRPC(s,{action:"start",rect})};}

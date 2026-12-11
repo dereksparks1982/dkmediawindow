@@ -33,6 +33,10 @@
     "desktop/codec-preload.cjs",
     "docs/continuous-disc-vlc.py",
     "desktop/library-indexer.cjs",
-    "docs/artwork-recovery.js"
+    "docs/artwork-recovery.js",
+    "desktop/metadata/engine.cjs",
+    "desktop/metadata/adapters.cjs",
+    "desktop/metadata/scheduler.cjs",
+    "desktop/metadata/runner.cjs"
   ]
 }
