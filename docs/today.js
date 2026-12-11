@@ -55,25 +55,83 @@ function model(){const now=new Date(),w=weather?.location===locId()?weather:null
  return {now,w,old,current,h,temp:current?current.temp:h?.temp,description:current?.description||h?.description||(!config?"Set weather location":weatherError||"Waiting for forecast"),day,night,upcoming:agenda().filter(e=>e.date>=dateKey(now)).slice(0,3)};}
 
 /* Bundled condition artwork: no external images or font dependency. */
+let weatherArtSerial=0;
 function weatherArt(code,isDay,description=""){
  const label=String(description).toLowerCase();
- const kind=code===0||code===1||/^(clear|mainly clear)$/.test(label)?"clear":
- code===2||label==="partly cloudy"?"partly":
+ const kind=code===0||/^(clear)$/.test(label)?"clear":
+ code===1||code===2||/^(mainly clear|partly cloudy)$/.test(label)?"partly":
  code===3||label==="overcast"?"cloud":
  code===45||code===48||/fog/.test(label)?"fog":
  [71,73,75,77,85,86].includes(code)||/snow/.test(label)?"snow":
  [95,96,99].includes(code)||/thunderstorm/.test(label)?"storm":
  [51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)||/rain|drizzle|shower/.test(label)?"rain":"unknown";
- const night=isDay===0,ns="http://www.w3.org/2000/svg";
- const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 80");svg.setAttribute("class","dk-today-weather-art");svg.setAttribute("aria-hidden","true");
- const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);};
- const sun=(x,y,r)=>{add("circle",{cx:x,cy:y,r,fill:"#ffd36c"});for(let i=0;i<8;i++){const a=i*Math.PI/4;add("line",{x1:x+Math.cos(a)*(r+5),y1:y+Math.sin(a)*(r+5),x2:x+Math.cos(a)*(r+11),y2:y+Math.sin(a)*(r+11),stroke:"#ffd36c","stroke-width":3,"stroke-linecap":"round"});}};
- const moon=(x,y)=>{add("path",{d:"M "+(x+10)+" "+(y-23)+" A 25 25 0 1 0 "+(x+23)+" "+(y+11)+" A 22 22 0 0 1 "+(x+10)+" "+(y-23),fill:"#e5eaf7"});add("path",{d:"M78 9v12m-6-6h12 M91 30v8m-4-4h8",stroke:"#e5eaf7","stroke-width":2,"stroke-linecap":"round"});};
- const cloud=(dark=false)=>{add("path",{d:"M24 57a15 15 0 0 1-2-30 21 21 0 0 1 37-10 16 16 0 0 1 23 13 14 14 0 0 1-2 27Z",fill:dark?"#a5b1c3":"#e4ebf3"});};
- if(kind==="clear"){if(night)moon(48,39);else if(isDay===1)sun(50,40,20);else{sun(40,35,15);add("path",{d:"M70 40a17 17 0 1 0 17 19 15 15 0 0 1-17-19",fill:"#e5eaf7"});}}
- else if(kind==="partly"){if(night)moon(62,28);else sun(65,25,15);cloud();}
- else if(kind!=="unknown"){cloud(kind==="storm"||kind==="rain");if(kind==="rain"||kind==="storm")for(const x of [30,50,70])add("path",{d:"M"+x+" 62l-5 11",stroke:"#75c7ff","stroke-width":4,"stroke-linecap":"round"});if(kind==="storm")add("path",{d:"M50 43 40 61h12l-4 17 19-23H54l7-12Z",fill:"#ffd36c"});if(kind==="snow")for(const x of [30,50,70])add("path",{d:"M"+(x-5)+" 68h10 M"+x+" 63v10 M"+(x-4)+" 64l8 8 M"+(x+4)+" 64l-8 8",stroke:"#eaf5ff","stroke-width":2,"stroke-linecap":"round"});if(kind==="fog")for(const y of [59,66,73])add("path",{d:"M17 "+y+"h66",stroke:"#d1d9e2","stroke-width":3,"stroke-linecap":"round"});}
- else{add("circle",{cx:50,cy:39,r:23,fill:"none",stroke:"#aaa","stroke-width":2});add("path",{d:"M42 31a8 8 0 1 1 12 7c-4 3-4 5-4 8 M50 53v1",fill:"none",stroke:"#ddd","stroke-width":3,"stroke-linecap":"round"});}
+ // Old cached forecasts may lack the provider's day/night flag. Estimate solar
+ // altitude only for artwork using the already configured weather location.
+ if(isDay!==0&&isDay!==1&&config){
+  const date=new Date(),rad=Math.PI/180,day=(date-Date.UTC(date.getUTCFullYear(),0,0))/86400000;
+  const dec=23.44*rad*Math.sin(2*Math.PI*(day-81)/365.2422);
+  const hour=(date.getUTCHours()+date.getUTCMinutes()/60+config.lon/15-12)*15*rad;
+  const lat=config.lat*rad;
+  isDay=Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hour)>Math.sin(-0.833*rad)?1:0;
+ }
+ const night=isDay===0,ns="http://www.w3.org/2000/svg",id="dk-wx-"+(++weatherArtSerial)+"-";
+ const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 120 94");svg.setAttribute("class","dk-today-weather-art");svg.setAttribute("aria-hidden","true");
+ const add=(parent,tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));parent.append(n);return n;};
+ const defs=add(svg,"defs",{}),url=name=>"url(#"+id+name+")";
+ const gradient=(name,tag,attrs,stops)=>{const g=add(defs,tag,{id:id+name,...attrs});for(const [offset,color,opacity=1] of stops)add(g,"stop",{offset,"stop-color":color,"stop-opacity":opacity});};
+ gradient("sun","radialGradient",{cx:"36%",cy:"30%",r:"70%"},[["0%","#fffde8"],["35%","#fff2a3"],["72%","#ffd65b"],["100%","#eaa32a"]]);
+ gradient("halo","radialGradient",{},[["0%","#fff3b4",.8],["52%","#ffd66a",.42],["100%","#ffb940",0]]);
+ gradient("moon","radialGradient",{cx:"30%",cy:"23%",r:"82%"},[["0%","#fffef8"],["60%","#e1e8ef"],["100%","#8e9faf"]]);
+ gradient("moonHalo","radialGradient",{},[["0%","#d3e7ff",.28],["65%","#b4cbed",.12],["100%","#b4cbed",0]]);
+ gradient("puff","radialGradient",{cx:"40%",cy:"23%",r:"78%"},[["0%","#ffffff"],["36%","#f4f8fa"],["66%","#c6d3dd"],["100%","#8296a8",.15]]);
+ gradient("puffDark","radialGradient",{cx:"40%",cy:"20%",r:"78%"},[["0%","#e1e7ec"],["38%","#b0bfcc"],["73%","#67798d"],["100%","#415164",.15]]);
+ gradient("base","linearGradient",{x1:"0%",y1:"0%",x2:"0%",y2:"100%"},[["0%","#f4f8fa"],["44%","#c7d3df"],["100%","#788d9f",.9]]);
+ gradient("baseDark","linearGradient",{x1:"0%",y1:"0%",x2:"0%",y2:"100%"},[["0%","#cdd6df"],["48%","#8597a9"],["100%","#455669"]]);
+ gradient("rain","linearGradient",{x1:"0%",y1:"0%",x2:"0%",y2:"100%"},[["0%","#cceaff",.25],["60%","#99d4ff"],["100%","#e4f7ff",.85]]);
+ gradient("mist","radialGradient",{},[["0%","#ecf2f6",.8],["55%","#cdd9e1",.46],["100%","#cdd9e1",0]]);
+ const soften=add(defs,"filter",{id:id+"soft",x:"-30%",y:"-30%",width:"160%",height:"160%","color-interpolation-filters":"sRGB"});add(soften,"feGaussianBlur",{stdDeviation:1.05});
+ const ellipse=(parent,cx,cy,rx,ry,fill,opacity=1)=>add(parent,"ellipse",{cx,cy,rx,ry,fill,opacity});
+ const circle=(parent,cx,cy,r,fill,opacity=1)=>add(parent,"circle",{cx,cy,r,fill,opacity});
+ const sun=(x,y,r)=>{circle(svg,x,y,r*1.65,url("halo"));circle(svg,x,y,r,url("sun"));};
+ const moon=(x,y,r)=>{
+  circle(svg,x,y,r*1.55,url("moonHalo"));
+  const mask=add(defs,"mask",{id:id+"crescent",maskUnits:"userSpaceOnUse",x:0,y:0,width:120,height:94});
+  circle(mask,x,y,r,"white");circle(mask,x+r*.47,y-r*.27,r*.89,"black");
+  const g=add(svg,"g",{mask:url("crescent")});
+  circle(g,x,y,r,url("moon"));
+  for(const [a,b,s,o] of [[-.47,-.3,.19,.19],[-.55,.12,.22,.13],[-.13,.48,.23,.19],[.05,.7,.11,.2],[-.35,-.66,.1,.15],[-.7,.38,.12,.18]])ellipse(g,x+a*r,y+b*r,s*r,s*r*.78,"#8597a8",o);
+ };
+ const cloud=(x,y,scale,dark=false)=>{
+  const g=add(svg,"g",{transform:"translate("+x+" "+y+") scale("+scale+")"});
+  const puff=url(dark?"puffDark":"puff"),base=url(dark?"baseDark":"base");
+  const soft=add(g,"g",{filter:url("soft")});
+  // Overlapping shaded volumes, irregular edges and a shaded underside;
+  // deliberately no hard outline or uniform flat cloud silhouette.
+  ellipse(soft,54,50,49,15,base,.92);
+  for(const [cx,cy,rx,ry,o] of [[22,44,20,17,.92],[36,30,22,25,1],[62,23,27,25,1],[82,36,24,22,1],[99,46,16,14,.96],[48,47,32,17,.93],[73,49,33,16,.95],[25,52,20,11,.8],[90,53,22,11,.82]])ellipse(soft,cx,cy,rx,ry,puff,o);
+  ellipse(g,43,32,16,12,puff,.55);ellipse(g,66,25,18,13,puff,.55);ellipse(g,85,41,14,11,puff,.5);
+ };
+ if(kind==="clear"){if(night)moon(59,47,35);else if(isDay===1)sun(60,47,30);else{sun(60,47,30);}}
+ else if(kind==="partly"){
+  if(night)moon(77,30,25);else sun(75,31,24);
+  cloud(1,32,.98);cloud(22,48,.72);
+ }else if(kind==="cloud"){
+  cloud(22,5,.82);cloud(0,25,1.02);
+ }else if(kind==="rain"||kind==="storm"||kind==="snow"){
+  cloud(14,0,.9,kind!=="snow");cloud(0,9,1.02,kind!=="snow");
+  if(kind==="rain"||kind==="storm"){
+   for(const [x,y,len] of [[23,64,14],[47,60,17],[74,65,14],[96,61,16],[36,80,9],[85,82,9]])add(svg,"path",{d:"M"+x+" "+y+" q-8 "+(len*.7)+" -6 "+len+" q5 2 6 -"+len,fill:url("rain")});
+   if(kind==="storm")add(svg,"path",{d:"M57 52 45 73 58 71 51 91 78 64 64 66 71 52Z",fill:"#ffdc79",stroke:"#fff0b3","stroke-width":.7});
+  }else{
+   for(const [x,y,r] of [[25,69,5],[51,79,6],[79,69,5],[99,84,4]]){const g=add(svg,"g",{transform:"translate("+x+" "+y+")",stroke:"#edf7ff","stroke-width":1.7,"stroke-linecap":"round"});for(let a=0;a<3;a++){const t=a*Math.PI/3;add(g,"line",{x1:-r*Math.cos(t),y1:-r*Math.sin(t),x2:r*Math.cos(t),y2:r*Math.sin(t)});}}
+  }
+ }else if(kind==="fog"){
+  cloud(12,1,.85);
+  for(const [x,y,w] of [[58,49,58],[65,62,50],[50,75,51],[68,84,42]])ellipse(svg,x,y,w,7,url("mist"));
+ }else{
+  // Do not present a guessed weather condition when the provider is unavailable.
+  add(svg,"text",{x:60,y:59,"text-anchor":"middle",fill:"#c0c7ce","font-size":36,"font-family":"sans-serif"}).textContent="–";
+ }
  return svg;
 }
 /* Each standard Metro size has its own calendar + weather composition.
