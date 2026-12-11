@@ -66,3 +66,7 @@ Native internal compareMetadataShadow entry point compares up to 32 supplied nor
 ## M2.1 unidentified-media discovery — 11 December 2026
 
 Typed Cinemeta film/series title search and TVmaze series search use existing approved native HTTP routes. Exact normalised title and year, explicit provider kind and corroborated cross-ID evidence distinguish remakes and ambiguous candidates. Bounded results, path rejection, array response validation and shadow candidate counts; no candidate IDs or metadata written. Episodes without IDs report parent-series candidates only. 16 synthetic checks passed. Existing-ID comparison remains active within explicit shadow invocation; no automatic scan or live provider test.
+
+## M6.2 actual library record shape mapping — 11 December 2026
+
+Read-only adapter maps current native movie/TV entry, hierarchy and artwork snapshots to canonical metadata records. Separates episode and series identifiers, excludes hidden/missing/unavailable records, retains manual locks (including empty fields), prefers explicit manual identity, rejects conflicting automatic IDs, omits paths/history, and remaps bounded benchmark results to original input indices. Internal compareLibraryMetadataShadow factory accepts these snapshots; no renderer invocation or live IndexedDB sampling yet. 19 synthetic checks passed. Existing artwork represented as presence only; no artwork download or write. Next: explicit read-only IndexedDB sampling and actual benchmark.

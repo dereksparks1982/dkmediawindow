@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Library record mapping and broadcast/DTS native input (11 December 2026)
+
+Canonical mapping of actual stored entry/hierarchy/art shapes, internal read-only comparison; native 204-byte TS and DTS core input admission. Source/synthetic evidence only.
+
 ## Unidentified-media discovery and native elementary video admission (11 December 2026)
 
 Read-only exact title/year discovery via Cinemeta and TVmaze; H.264/HEVC elementary stream admission to existing explicit native preview. No installed or live benchmark claim.

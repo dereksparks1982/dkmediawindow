@@ -868,6 +868,13 @@ function nativeAnnexB(b,hevc){
  }
  return false;
 }
+function nativeTransportPacketSize(b){
+ // Three aligned sync bytes: standard TS, M2TS with time prefix, RS-protected broadcast TS.
+ for(const [offset,stride] of [[0,188],[4,192],[0,204]]){
+  if(b.length>offset+2*stride&&[0,1,2].every(i=>b[offset+i*stride]===0x47))return stride;
+ }
+ return null;
+}
 function nativeContainer(ext,b){
  const at=(i,v)=>b.length>=i+v.length&&b.subarray(i,i+v.length).equals(Buffer.from(v,"hex"));
  const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
@@ -880,8 +887,8 @@ function nativeContainer(ext,b){
   case ".flv":return ascii(0,"FLV")&&b.length>=9&&b[3]===1&&(b[4]&1)!==0&&b.readUInt32BE(5)>=9?"flv":null;
   case ".wmv":case ".asf":return at(0,"3026b2758e66cf11a6d900aa0062ce6c")?"asf":null;
   case ".mpg":case ".mpeg":case ".vob":return at(0,"000001ba")?"mpeg-ps":null;
-  case ".ts":case ".mts":case ".m2ts":
-   return [ [0,188],[4,192] ].some(([o,s])=>b.length>o+2*s&&[0,1,2].every(i=>b[o+i*s]===0x47))?"mpeg-ts":null;
+  case ".ts":case ".mts":case ".m2ts":case ".m2t":
+   return nativeTransportPacketSize(b)?"mpeg-ts":null;
   case ".mxf":return at(0,"060e2b34020501010d010201")?"mxf":null;
   case ".rm":case ".rmvb":return ascii(0,".RMF")&&b.length>=10&&b.readUInt32BE(4)>=10?"realmedia":null;
   case ".nut":return b.length>=25&&b.subarray(0,25).equals(Buffer.from("nut/multimedia container\0","ascii"))?"nut":null;
@@ -896,7 +903,7 @@ function nativeContainer(ext,b){
  }
 }
 function openDirectVideo(file){
- if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|mxf|rm|rmvb|nut|ivf|y4m|fli|flc|ogm|m2v|mpv|h264|264|avc|h265|265|hevc)$/i.test(file))throw Error("Select a supported local video container");
+ if(typeof file!=="string"||!/\.(mkv|webm|mp4|m4v|mov|3gp|3g2|avi|divx|ogv|ogg|flv|wmv|asf|mpg|mpeg|vob|ts|mts|m2ts|m2t|mxf|rm|rmvb|nut|ivf|y4m|fli|flc|ogm|m2v|mpv|h264|264|avc|h265|265|hevc)$/i.test(file))throw Error("Select a supported local video container");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   const stat=fs.fstatSync(fd),header=Buffer.alloc(4096);
@@ -910,6 +917,13 @@ function openDirectVideo(file){
 // Audio-only direct preview never creates a drawable or a video mailbox.
 // Extension and bounded magic bytes must agree; playlists and arbitrary URLs
 // are intentionally excluded. LibVLC still performs actual format probing.
+function nativeDtsHeader(b){
+ if(b.length<12)return false;
+ const sync=[0x7f,0xfe,0x80,0x01];
+ const le=[0xfe,0x7f,0x01,0x80],be14=[0x1f,0xff,0xe8,0x00],le14=[0xff,0x1f,0x00,0xe8];
+ const starts=p=>p.every((x,i)=>b[i]===x);
+ return starts(sync)||starts(le)||starts(be14)&&(b[4]&0xf0)===0xf0||starts(le14)&&(b[5]&0xf0)===0xf0;
+}
 function nativeAudioContainer(ext,b){
  const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
  const mpeg=b.length>=4&&b[0]===0xff&&(b[1]&0xe0)===0xe0&&(b[1]&0x18)!==0x08&&(b[1]&6)!==0&&(b[2]&0xf0)!==0xf0&&(b[2]&0x0c)!==0x0c;
@@ -935,6 +949,7 @@ function nativeAudioContainer(ext,b){
   case ".voc":return b.length>=26&&b.subarray(0,20).equals(Buffer.from("Creative Voice File\x1a","ascii"))&&b.readUInt16LE(20)>=26?"voc":null;
   case ".amr":return b.length>=6&&b.subarray(0,6).equals(Buffer.from("#!AMR\n"))?"amr-nb":null;
   case ".awb":return b.length>=9&&b.subarray(0,9).equals(Buffer.from("#!AMR-WB\n"))?"amr-wb":null;
+  case ".dts":return nativeDtsHeader(b)?"dts-core":null;
   case ".ac3":case ".eac3":case ".ec3":{
    if(b.length<7||b[0]!==0x0b||b[1]!==0x77)return null;
    const bsid=b[5]>>3;
@@ -945,7 +960,7 @@ function nativeAudioContainer(ext,b){
  }
 }
 function openDirectAudio(file){
- if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3)$/i.test(file))throw Error("Select a supported local audio file");
+ if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");

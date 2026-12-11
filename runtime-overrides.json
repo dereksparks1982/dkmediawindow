@@ -40,6 +40,7 @@
     "desktop/metadata/runner.cjs",
     "desktop/metadata/endpoints.cjs",
     "desktop/metadata/shadow.cjs",
-    "desktop/metadata/discovery.cjs"
+    "desktop/metadata/discovery.cjs",
+    "desktop/metadata/library-records.cjs"
   ]
 }

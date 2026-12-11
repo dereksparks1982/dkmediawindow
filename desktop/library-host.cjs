@@ -8411,4 +8411,9 @@ async function compareMetadataShadow(records,{signal}={}){
  try{return await require('./metadata/shadow.cjs').run(records,{runner,signal});}
  finally{runner.close();}
 }
-module.exports={compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};
+async function compareLibraryMetadataShadow(items,{signal}={}){
+ const {records,indices,skipped}=require('./metadata/library-records.cjs').batch(items);
+ const report=await compareMetadataShadow(records,{signal});
+ return {...report,rows:report.rows.map(row=>({...row,index:indices[row.index]})),skipped};
+}
+module.exports={compareLibraryMetadataShadow,compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};

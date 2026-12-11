@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Actual library record mapping and broadcast/DTS native input
+Metadata: native entry/hierarchy/art snapshot adapter and internal bounded comparison entry point (19 checks); manual locks, identities and history preserved. Native VLC preview adds 204-byte TS and DTS headers (16 checks). No live IndexedDB sampling, decoding, version/package or local update. Next: explicit read-only library benchmark and real runtime qualification.
+
 ## 2026-12-11 — Unidentified-media discovery and native elementary video admission
 Typed title search, exact year candidate matching, ambiguity protection and read-only shadow candidate counts (16 synthetic checks). Native H.264/HEVC Annex B admission (10 checks). No auto-matching, actual network/decoder verification or package/version/local update. Next: actual library record mapping and measured shadow evaluation; native decoder qualification.
 

@@ -488,3 +488,7 @@ Verify playlist position and track lifecycle epoch across native status collecti
 ### Native H.264 and HEVC elementary file admission (11 December 2026)
 
 Explicit native local preview accepts .h264/.264/.avc and .h265/.265/.hevc via bounded Annex B parameter-set header checks and existing inherited regular-file descriptor boundary. 10 synthetic header checks passed; this is not actual LibVLC decoding, renderer acceptance or full codec certification. Existing playback defaults unchanged.
+
+### Native broadcast transport and DTS input admission (11 December 2026)
+
+Existing explicit LibVLC preview adds 204-byte Reed-Solomon transport packet sync recognition and .m2t alias; retains 188/192-byte modes. Adds raw .dts admission for four DTS core sync byte orders with bounded header checks. 16 synthetic header checks passed. Header recognition is not demux/decode certification; real runtime and renderer file-selection tests pending.
