@@ -6600,7 +6600,7 @@
     const refreshDevices=button("Refresh audio devices",()=>void request("devices"));
     deviceLabel.append("Audio output ",device);speedLabel.append("Speed ",speed);muteLabel.append(mute," Mute");
     const paint=r=>{
-      if(!r)return;
+      if(!r||r.transitioning===true)return;
       const i=r.index;
       showAudioInfo(r);showChapters(r);showLoop(r);paintNativeEQ(r);paintStreams(r);paintGain(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=r.audioEffect==="equalizer"||effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
       paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=(r.shuffle===true||r.orderUncertain===true)&&!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";

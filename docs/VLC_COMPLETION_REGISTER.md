@@ -483,4 +483,4 @@ Close continuous disc session immediately when source verification fails during 
 
 ### VLC-C03 native queue track-transition snapshot (11 December 2026)
 
-Verify playlist position and track lifecycle epoch across native status collection, returning no snapshot when a transition makes the collected track-specific values inconsistent. Six synthetic predicate checks passed. Renderer compatibility, actual native transition and physical gapless continuity remain unverified.
+Verify playlist position and track lifecycle epoch across native status collection, returning an explicit transition marker when collected track-specific values are inconsistent. The existing renderer skips painting that marker without ending playback. Six synthetic predicate checks and two source-contract checks passed. Actual native transition and physical gapless continuity remain unverified.

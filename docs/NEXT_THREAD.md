@@ -1,7 +1,7 @@
 # START HERE — DK Media Window continuation checkpoint
 
 ## 2026-12-11 — Shadow comparison and native track-transition guard
-Internal read-only metadata benchmark (13 synthetic checks), max 32 canonical known-ID records, no automatic scan or writes. Native mpv snapshot consistency guard (6 checks). Next: map actual library records to benchmark, explicit live evaluation and discovery for missing IDs; VLC installed transition testing and optical work. No version/package/local update.
+Internal read-only metadata benchmark (13 synthetic checks), max 32 canonical known-ID records, no automatic scan or writes. Native mpv snapshot consistency guard and renderer transition-marker handling (8 checks). Next: map actual library records to benchmark, explicit live evaluation and discovery for missing IDs; VLC installed transition testing and optical work. No version/package/local update.
 
 ## 2026-12-11 — Approved metadata endpoint binding and optical source-loss handling
 Central runner now has a native host factory restricted to typed Cinemeta/TVmaze endpoints, existing request boundary and cancellation signals (17 endpoint checks). No automatic scan or new IPC. Native optical control tears down invalid source sessions (4 checks). Existing UI/data unchanged; live provider/optical runtime, installed acceptance and packaging pending. Next: controlled shadow benchmark, Stop Scan wiring and native optical testing.

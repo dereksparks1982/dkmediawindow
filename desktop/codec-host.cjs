@@ -1825,7 +1825,7 @@ async function nativeQueueControl(event,id,action,value){
  if(s.loopTouched){const epoch=s.loopEpoch||0;const [a,b]=await Promise.all(["ab-loop-a","ab-loop-b"].map(k=>queueGet(s,k).catch(()=>null)));if((s.loopEpoch||0)===epoch){repeatRange={a:Number.isFinite(a)&&a>=0?a:null,b:Number.isFinite(b)&&b>=0?b:null};}}
  const confirmedPosition=await queueGet(s,"playlist-pos").catch(()=>null);
  if(nativeQueue!==s)return null;
- if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return null;
+ if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return {transitioning:true};
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
  return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};
