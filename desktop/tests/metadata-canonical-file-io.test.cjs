@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+(async()=>{const dir=await fs.promises.mkdtemp(path.join(os.tmpdir(),'dk-canonical-'));
+ try{const io=require('../metadata/canonical-file-io.cjs')(dir);
+ assert.equal(await io.read('primary'),null);await io.write('primary','{}');await io.write('backup','{}');assert.equal(await io.read('primary'),'{}');
+ assert.equal((await fs.promises.stat(path.join(dir,'records-v1.json'))).mode&0o777,0o600);
+ assert.ok((await fs.promises.readdir(dir)).every(n=>!n.endsWith('.tmp')));
+ await fs.promises.unlink(path.join(dir,'records-v1.json'));await fs.promises.symlink(path.join(dir,'records-v1.backup.json'),path.join(dir,'records-v1.json'));
+ await assert.rejects(io.read('primary'));console.log('Canonical filesystem checks passed');
+ }finally{await fs.promises.rm(dir,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

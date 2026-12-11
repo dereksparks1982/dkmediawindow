@@ -496,3 +496,7 @@ Existing explicit LibVLC preview adds 204-byte Reed-Solomon transport packet syn
 ### 1.383.0 native audio admission and queue source identity
 
 Add MPEG audio aliases .mp1/.mpa, Ogg Speex .spx, MPEG-4 ringtone .m4r, ADTS .adts and LOAS/LATM .loas/.latm admission to existing explicit native LibVLC preview. ADTS validates sample-rate index and frame length; LOAS checks bounded sync/length. Native gapless queue file preparation also verifies ctime to detect same-size/mtime replacement or modification. 11 synthetic header/identity checks passed; actual decoder availability, source selection, mpv and installed runtime acceptance remain pending.
+
+### 1.384.0 native repeat control reliability
+
+Read actual mpv repeat properties, clear conflicting mode before enabling, confirm native readback and attempt rollback after failure; synchronous queue IPC write failures clear pending RPC/timer. 12 synthetic checks. Actual bundled runtime and installed acceptance pending.

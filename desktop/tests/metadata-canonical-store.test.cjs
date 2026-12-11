@@ -1,0 +1,24 @@
+'use strict';
+const suite=async function storeSuite(make,e){
+ let t=1000,n=0,writes=0;const files=new Map(),io={read:async k=>files.get(k)??null,write:async(k,v)=>{writes++;files.set(k,v);}};
+ const s=make(e,{io,now:()=>t,capacity:2,limit:4096,ttl:1000}),ck=(m,v)=>{if(!v)throw Error(m);n++;};
+ const id=x=>({kind:"movie",ids:{imdb:x}}),a=id("tt0133093"),b=id("tt0381061"),c=id("tt0061452"),o=(identity,values={title:"Example"})=>({identity,provider:"cinemeta",values});
+ const rejects=async fn=>{try{await fn();return false;}catch(_){return true;}};
+ ck("empty",(await s.status()).count===0);
+ ck("store",(await s.put(a,[o(a,{title:"Matrix",runtime:136,poster:"file:///private",nativePath:"/secret"})])).status==="stored");
+ const r=await s.get(a);ck("sanitised",r.observations[0].values.runtime===136&&!r.observations[0].values.poster&&!files.get("primary").includes("/secret"));
+ ck("wrong ID",await rejects(()=>s.put(a,[o(b)])));
+ ck("disabled provider",await rejects(()=>s.put(a,[{...o(a),provider:"ofdb"}])));
+ ck("conflicting IDs",await rejects(()=>s.put(a,[o({...a,ids:{...a.ids,tmdb:"1"}}),o({...a,ids:{...a.ids,tmdb:"2"}})])));
+ ck("no IDs",await rejects(()=>s.put({kind:"movie",ids:{}},[o(a)])));
+ const w=writes;ck("cancel",(await s.put(b,[o(b)],{signal:{aborted:true}})).status==="cancelled"&&writes===w);
+ await Promise.all([s.put(b,[o(b)]),s.put(c,[o(c)])]);ck("serial bounded",(await s.status()).count===2&&await s.get(a)===null&&!!await s.get(b));
+ const backup=files.get("backup");ck("backup",JSON.parse(backup).records.length===2);
+ files.set("primary","{");ck("recover",(await s.status()).recovered&&!!await s.get(a));
+ await s.put(c,[o(c)]);ck("repair",!(await s.status()).recovered&&files.get("backup")===backup);
+ const primary=files.get("primary");files.set("primary","bad");files.set("backup","bad");ck("double corrupt",await rejects(()=>s.put(a,[o(a)]))&&files.get("primary")==="bad");
+ files.set("primary",primary);files.set("backup",backup);t+=1001;ck("expiry",await s.get(c)===null);await s.put(a,[o(a)]);ck("prune",(await s.status()).count===1);
+ ck("oversize",await rejects(()=>s.put(b,[o(b,{description:"x".repeat(5000)})]))&&!!await s.get(a));
+ return n;
+};
+suite((_,o)=>require('../metadata/canonical-store.cjs')(o),null).then(n=>console.log(n+' canonical store checks passed'),e=>{console.error(e);process.exitCode=1;});

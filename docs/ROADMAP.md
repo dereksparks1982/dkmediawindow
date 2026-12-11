@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## 1.384.0 — Canonical metadata cache and native repeat controls
+
+Isolated verified-provider persistence and recovery, native repeat readback/rollback and IPC failure cleanup. 28 synthetic checks, actual filesystem/installed verification pending. AI Music remains retired from core; owner retained its ZIP and is considering a separately distributed optional plugin (proposal only, no new implementation).
+
 ## 1.383.0 — Explicit library benchmark and native audio expansion
 
 Read-only actual library snapshot and benchmark IPC with cancellation, privacy and conflict guards; native ADTS/LOAS and audio alias admission and stronger gapless queue file validation. 21 synthetic checks; real provider/runtime and installed acceptance pending. Version stamped; no public package.

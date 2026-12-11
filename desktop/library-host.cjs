@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.383.0";
+const VERSION="1.384.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -8436,4 +8436,9 @@ async function compareLibraryMetadataShadow(items,{signal}={}){
  const report=await compareMetadataShadow(records,{signal});
  return {...report,rows:report.rows.map(row=>({...row,index:indices[row.index]})),skipped};
 }
-module.exports={compareLibraryMetadataShadow,compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};
+let canonicalMetadataStore=null;
+function getCanonicalMetadataStore(){
+ if(!canonicalMetadataStore){const io=require('./metadata/canonical-file-io.cjs')(path.join(app.getPath('userData'),'dk-metadata-canonical-v1'));canonicalMetadataStore=require('./metadata/canonical-store.cjs')({io});}
+ return canonicalMetadataStore;
+}
+module.exports={getCanonicalMetadataStore,compareLibraryMetadataShadow,compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};

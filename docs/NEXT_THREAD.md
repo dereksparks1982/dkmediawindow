@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.384.0 — Metadata persistence foundation and native repeat
+Native window title and release gate stamped. Isolated canonical provider cache (16 mock checks, filesystem test pending), native repeat transactions and IPC cleanup (12 checks). No automatic cache writes, catalogue migration, installed/runtime or package verification. Next 1.385.0. AI Music remains retired from core. Owner reports retaining its ZIP and is considering a separate optional plugin; proposal only, no restoration or implementation authorised.
+
 ## 1.383.0 — Explicit library benchmark and native audio batch
 Version stamped in native window title and release gate. Readonly actual entry/hierarchy/art projection, explicit native benchmark IPC with bounded batch and cancellation, privacy and merge conflict guards (10 synthetic checks). Native AAC ADTS/LOAS and audio aliases, queue ctime verification (11 synthetic checks). No automatic scan, layout change, actual live benchmark, installed test or public package. Next: actual owner-authorised benchmark, persistent canonical store, substantive VLC decoding/optical integration. Next version 1.384.0.
 

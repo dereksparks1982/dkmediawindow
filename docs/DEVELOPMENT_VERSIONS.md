@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.383.0** (11 December 2026).
+Current source development version: **1.384.0** (11 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -30,6 +30,8 @@ The following numbers are assigned retrospectively to actual source batches; the
 | 1.382.0 | `5722c3b8` | — | Map library metadata snapshots and expand native TS and DTS admission |
 
 | 1.383.0 | Versioned 1.383.0 implementation commit | — | Explicit live library benchmark wiring, privacy/cancellation, merge conflict protections, native AAC and audio aliases, stronger queue file identity |
+
+| 1.384.0 | Versioned 1.384.0 implementation commit | — | Isolated verified metadata persistence, backup/recovery, native repeat readback and rollback, RPC cleanup |
 
 ## Future builds
 

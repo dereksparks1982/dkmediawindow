@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Explicit read-only metadata benchmark and native audio admission/source identity development; no installed, live provider or public package acceptance.",
+  "reason": "Isolated canonical persistence and native repeat transactions; installed and package acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.383.0",
+  "development_version": "1.384.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
