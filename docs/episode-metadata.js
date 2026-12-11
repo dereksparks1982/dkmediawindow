@@ -45,10 +45,15 @@
  }
  function seriesTitleKey(value){
    const q=normalize(seriesTitleParts(value).title);
+   if(/^(?:agatha christie(?:s)? )?poirot$/.test(q))return "poirot";
+   if(/^(?:avatar )?(?:the )?last airbender$/.test(q))return "avatar the last airbender";
    return /^a{2,}h{1,} real monsters$/.test(q)?"aaahh real monsters":q;
  }
  function knownSeriesIdentity(title,year){
    const parts=seriesTitleParts(title),q=seriesTitleKey(parts.title),y=parts.year||Number(year)||0;
+   if(q==="poirot"&&(!y||y>=1989&&y<=2013))return {title:"Agatha Christie's Poirot",year:1989,end:2013,tvmaze:1166,imdb:"tt0094525"};
+   if((q==="avatar the last airbender"||q==="avatar")&&y>=2024&&y<=2026)return {title:"Avatar: The Last Airbender",year:2024,tvmaze:38753};
+   if((q==="avatar the last airbender"||q==="avatar")&&y>=2005&&y<=2008)return {title:"Avatar: The Last Airbender",year:2005,end:2008,tvmaze:555,imdb:"tt0417299"};
    if(q==="aaahh real monsters"&&(!y||y>=1994&&y<=1997))return {title:"Aaahh!!! Real Monsters",year:1994,end:1997,tvmaze:8571,imdb:"tt0108684"};
    if(q==="action man"&&y>=1995&&y<=1996)return {title:"Action Man",year:1995,end:1996,tvmaze:7462};
    return null;
@@ -205,7 +210,7 @@
    const compact=value=>seriesTitleKey(value).replace(/\s+/g,"");
    const entries=(Array.isArray(values)?values:[]).filter(x=>x?.show&&
      typeof x.show.name==="string"&&Number.isSafeInteger(x.show.id));
-   const exact=entries.filter(x=>seriesTitleKey(x.show.name)===norm);
+   const exact=entries.filter(x=>[x.show.name,...(Array.isArray(x.show.akas)?x.show.akas.map(a=>a?.name):[])].some(n=>seriesTitleKey(n)===norm));
    if(["popeye the sailor","popeye"].includes(norm)&&(!info.year||Number(info.year)===1933)){
      const original=entries.find(x=>x.show.id===6496);
      if(original)return original.show;
@@ -217,7 +222,7 @@
      const name=normalize(x.show.name);
      return norm.length>=11 && (name.endsWith(" "+norm)||norm.endsWith(" "+name));
    });
-   const candidate=exact.length?exact:collapsed.length?collapsed:tail;
+   const candidate=exact.length?exact:collapsed;
    if(requested){
      const ranked=(exact.length?exact:collapsed).map(x=>({show:x.show,rank:seriesYearRank(requested,String(x.show.premiered||"").slice(0,4),String(x.show.ended||"").slice(0,4))})).filter(x=>x.rank>0);
      const best=Math.max(0,...ranked.map(x=>x.rank)),matches=ranked.filter(x=>x.rank===best);
@@ -436,11 +441,39 @@
      if(!cinemaShowDetails.has(id))cinemaShowDetails.set(id,request(CINEMETA+"/meta/series/"+id+".json").then(b=>cinemaId(b?.meta)===id?b.meta:null));
      const meta=await cinemaShowDetails.get(id);if(!meta)cinemaShowDetails.delete(id);return meta;
    }
+   const tvAliasCache=new RecentCache(256);
+   async function tvShowByTitle(info){
+     const parts=seriesTitleParts(info.series),known=knownSeriesIdentity(info.series,info.year),query=known?.title||parts.title,year=known?.year||parts.year||info.year;
+     const identity={series:query,year},key=seriesTitleKey(query)+":"+String(year||"");
+     if(tvAliasCache.has(key))return tvAliasCache.get(key);
+     const task=(async()=>{
+       if(known?.tvmaze){
+         const direct=await request(TV+"/shows/"+known.tvmaze);
+         if(direct?.id===known.tvmaze&&seriesTitleKey(direct.name)===seriesTitleKey(query)&&Number(String(direct.premiered||"").slice(0,4))===known.year)return direct;
+       }
+       const words=normalize(query).split(" "),queries=[query,query.replace(/^(?:the|a|an)\s+/i,"")];
+       if(words.length>=3&&words[1].endsWith("s"))queries.push(words[0]+" "+words[1].slice(0,-1)+" "+words.slice(2).join(" "),words.slice(2).join(" "));
+       const entries=new Map();
+       for(const q of new Set(queries.filter(Boolean))){
+         const list=await request(TV+"/search/shows?q="+encodeURIComponent(q));
+         for(const item of Array.isArray(list)?list:[])if(Number.isSafeInteger(item?.show?.id))entries.set(item.show.id,item);
+         const match=findShow(identity,[...entries.values()]);if(match)return match;
+       }
+       const candidates=[...entries.values()].filter(x=>!year||seriesYearRank(year,String(x.show.premiered||"").slice(0,4),String(x.show.ended||"").slice(0,4))>0);
+       const enriched=[];
+       for(const item of candidates){
+         const akas=await request(TV+"/shows/"+item.show.id+"/akas");
+         enriched.push({show:{...item.show,akas:Array.isArray(akas)?akas:[]}});
+       }
+       return findShow(identity,enriched);
+     })();
+     tvAliasCache.set(key,task);const match=await task;if(!match)tvAliasCache.delete(key);return match;
+   }
    async function cinemaShow(info){
      const parts=seriesTitleParts(info.series),known=knownSeriesIdentity(info.series,info.year),q=seriesTitleKey(known?.title||parts.title),year=known?.year||parts.year||Number(info.year)||0;
      if(!q)return null;
-     const explicit=String(info.imdbId||"");
-     if(/^tt\d{6,11}$/.test(explicit))return cinemaDetails(explicit);
+     const explicit=String(info.imdbId||known?.imdb||"");
+     if(/^tt\d{6,11}$/.test(explicit)){const direct=await cinemaDetails(explicit);if(direct)return direct;if(!known||explicit!==known.imdb)return null;}
      // Verified IMDb identity for the reported punctuation-sensitive title.
      if(q==="dexter resurrection"&&(!year||year===2025)){
        const m=await cinemaDetails("tt33043892");if(m&&normalize(m.name)===q&&(!cinemaYear(m)||cinemaYear(m)===2025))return m;
@@ -475,11 +508,13 @@
      const parts=seriesTitleParts(title),known=knownSeriesIdentity(title,year),q=known?.title||parts.title,y=known?.year||parts.year||Number(year)||0;
      const direct=/^tt\d{6,11}$/i.test(q)?await cinemaDetails(q.toLowerCase()):known?.imdb?await cinemaDetails(known.imdb):null;
      const cinema=(direct?[direct]:await cinemaSearch(q)).map(cinemaSeriesRecord).filter(Boolean);
+     const alternate=await tvShowByTitle({series:q,year:y});
      const directTV=known?.tvmaze?await request(TV+"/shows/"+known.tvmaze):null;
      const list=directTV?.id===known?.tvmaze&&directTV?.id?[{show:directTV}]:await request(TV+"/search/shows?q="+encodeURIComponent(q));
-     const tv=(Array.isArray(list)?list:[]).map(x=>({record:seriesRecord(x.show),end:Number(String(x.show?.ended||"").slice(0,4))||0})).filter(x=>x.record);
+     const tvList=[...new Map([...(alternate?[{show:alternate}]:[]),...(Array.isArray(list)?list:[])].filter(x=>x?.show?.id).map(x=>[x.show.id,x])).values()];
+     const tv=tvList.map(x=>({record:seriesRecord(x.show),end:Number(String(x.show?.ended||"").slice(0,4))||0})).filter(x=>x.record);
      const candidates=[...cinema.map(record=>({record,end:record.year})),...tv];
-     const exact=candidates.filter(x=>seriesTitleKey(x.record.title)===seriesTitleKey(q));
+     const exact=candidates.filter(x=>seriesTitleKey(x.record.title)===seriesTitleKey(q)||String(x.record.providerIds?.Tvmaze)===String(alternate?.id||""));
      const ranked=(exact.length?exact:candidates).map(x=>({...x,rank:seriesYearRank(y,x.record.year,x.end)}));
      const dated=ranked.filter(x=>x.rank>0);
      return (dated.length?dated:ranked).sort((a,b)=>b.rank-a.rank).map(x=>x.record).slice(0,20);
@@ -508,9 +543,9 @@
          const show=await request(TV+"/shows/"+direct);
          if(show&&String(show.id)===String(direct)&&(!known||seriesTitleKey(show.name)===seriesTitleKey(known.title)&&Number(String(show.premiered||"").slice(0,4))===known.year))return seriesRecord(show);
        }
-       const list=await request(TV+"/search/shows?q="+encodeURIComponent(cleanQuery(known?.title||title)));
-       let show=id?(Array.isArray(list)?list:[]).find(x=>String(x.show?.id)===String(id))?.show:findShow({series:known?.title||title,year:known?.year||year},list);
-       if(!show&&!id&&normalize(title)==="alf"&&!year)show=findShow({series:title,year:1986},list);
+       let show=await tvShowByTitle({series:known?.title||title,year:known?.year||year});
+       if(id&&String(show?.id)!==String(id))return null;
+       if(!show&&!id&&normalize(title)==="alf"&&!year)show=await tvShowByTitle({series:title,year:1986});
        return seriesRecord(show);
      })();
      seriesCache.set(key,task);const result=await task;if(!result)seriesCache.delete(key);return result;
@@ -520,8 +555,7 @@
      info={...info,series:known?.title||parts.title,year:known?.year||parts.year||info.year};
      const key=seriesTitleKey(info.series)+":"+(info.year||"");
      if(!searchTV.has(key)){
-       searchTV.set(key,request(TV+"/search/shows?q="+encodeURIComponent(["popeye the sailor","popeye"].includes(normalize(info.series))?"Popeye":info.series))
-         .then(list=>findShow(info,list)));
+       searchTV.set(key,tvShowByTitle({...info,series:["popeye the sailor","popeye"].includes(normalize(info.series))?"Popeye":info.series}));
      }
      let show=await searchTV.get(key);if(!show)searchTV.delete(key);
      // A compact alternate query helps with dot-separated and unhyphenated
@@ -621,7 +655,10 @@
            const data=typeof response.json==="function"?
              await response.json():typeof response.text==="function"?
              JSON.parse(await response.text()):null;
-           return pickCinemetaMovie(info,data?.metas);
+           const direct=pickCinemetaMovie(info,data?.metas);if(direct)return direct;
+           const cleaned=normalize(info.title);if(!cleaned||cleaned===info.title)return null;
+           const alternate=await request(CINEMETA+"/catalog/movie/top/search="+encodeURIComponent(cleaned)+".json");
+           return pickCinemetaMovie(info,alternate?.metas);
          }catch(_){return null;}
          finally{if(timer)clearTimeout(timer);}
        })());
@@ -638,13 +675,13 @@
          .then(body=>body?.meta?.id===id?body.meta:null));
      }
      const meta=await movieDetailCache.get(id);
-     if(!meta)return data;
+     if(!meta){movieDetailCache.delete(id);return data;}
      const extra=movieDetails(meta,"Cinemeta");
      const merged={...data.details};
      for(const [key,value] of Object.entries(extra)){
        if(Array.isArray(value)?value.length:value)merged[key]=value;
      }
-     return {...data,details:merged,still:allowedImage(meta.poster,"Cinemeta")||data.still};
+     return {...data,details:{...merged,imdbId:id},still:allowedImage(meta.poster,"Cinemeta")||data.still};
    }
    async function appleMovie(info){
      const key=normalize(info.title)+":"+(info.year||"");
@@ -708,7 +745,8 @@
        }
        return null;
      }
-     const tv=await preferredEpisode(info);
+     const excluded=new Set(options.excludeProviders||[]);
+     const tv=excluded.has("Cinemeta")?(excluded.has("TVmaze")?null:await tvEpisode(info)):excluded.has("TVmaze")?await cinemaEpisode(info):await preferredEpisode(info);
      if(tv?.still||tv?.series&&["popeye the sailor","popeye"].includes(normalize(info.series)))return choose({...tv,type:"episode"});
      if(token()){
        const tm=await tmdbEpisode(info);
