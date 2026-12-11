@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const s=fs.readFileSync(path.join(__dirname,'../../docs/library-store.js'),'utf8');
+const project=new Function(s.slice(s.indexOf('function snapshotProject('),s.indexOf('async function metadataShadowSnapshots('))+';return snapshotProject;')();
+const suite=function benchSuite(project,engine,map,shadow){
+ let n=0;const check=(s,v)=>{if(!v)throw Error(s);n++;};
+ const row={source:"native",kind:"movie",title:"Casino Royale",year:2006,movieMetadataVerified:true,movieDetails:{imdbId:"tt0381061",description:"x".repeat(8000),genres:["Action"],backdrop:"file:///private"},nativePath:"/private",position:50,manualFields:{description:true}};
+ const item=project(row,null,{present:true,manual:true});
+ check("no file or history",!JSON.stringify(item).includes("/private")&&!Object.hasOwn(item.entry,"position"));
+ check("bounded description",item.entry.movieDetails.description.length===6000);
+ check("art presence survives projection",item.artwork.present&&item.artwork.manual);
+ const mapped=map.map(item).record;
+ check("mapping preserved",mapped.identity.ids.imdb==="tt0381061"&&mapped.locks.poster&&mapped.locks.description);
+ const t={kind:"movie",ids:{imdb:"tt0381061"}};
+ const one={provider:"cinemeta",identity:{...t,ids:{...t.ids,tmdb:"1"}},values:{description:"one",poster:"https://example.org/p.jpg"}};
+ const two={provider:"apple",identity:{...t,ids:{...t.ids,tmdb:"2"}},values:{title:"two"}};
+ check("cross ID conflict suppresses fills",!engine.reconcile({identity:t},[one,two]).values.description);
+ check("disabled candidate rejected",engine.reconcile({identity:t},[{...one,provider:"ofdb"}]).rejected[0].reason==="disabled-provider");
+ check("art marker not replaced",engine.reconcile({identity:t,values:{poster:"existing-artwork"}},[one]).values.poster==="existing-artwork");
+ check("art marker not false disagreement",!shadow.compareRecord({identity:t,values:{poster:"existing-artwork"}},[one]).disagreements.includes("poster"));
+ check("episode identity excluded from projection",!project({source:"native",kind:"tv",jellyfinIdentity:{providerIds:{Imdb:"tt0000001"}}},null,null).entry.jellyfinIdentity);
+ check("null row handled",project(null,null,null).entry===null);
+ return n;
+};
+console.log(suite(project,require('../metadata/engine.cjs'),require('../metadata/library-records.cjs'),require('../metadata/shadow.cjs'))+' benchmark and merge checks passed');

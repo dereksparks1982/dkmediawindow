@@ -16,7 +16,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
    const old=record.values?.[field];
    if(record.locks?.[field]){locked.push(field);continue;}
    if(!valuePresent(field,old)){missing.push(field);if(valuePresent(field,proposed.values[field]))filled.push(field);}
-   else if(compatible.some(o=>valuePresent(field,o.values?.[field])&&JSON.stringify(o.values[field])!==JSON.stringify(old)))disagreements.push(field);
+   else if(old!=="existing-artwork"&&compatible.some(o=>valuePresent(field,o.values?.[field])&&JSON.stringify(o.values[field])!==JSON.stringify(old)))disagreements.push(field);
   }
   return {status:conflicts.length?"conflict":compatible.length?"matched":"unmatched",missing,filled,locked,disagreements,conflicts,providers:[...new Set(compatible.map(o=>o.provider))]};
  }
@@ -29,7 +29,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
   async function request(provider,key){
    if(signal?.aborted)return null;
    const k=provider+":"+key;
-   if(!cache.has(k)){totals.requests++;cache.set(k,runner.submit({batch,provider,key}));}
+   if(!cache.has(k)){totals.requests++;if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(k,runner.submit({batch,provider,key}));}
    const r=await cache.get(k);return r?.state==="complete"?r.data:null;
   }
   try{

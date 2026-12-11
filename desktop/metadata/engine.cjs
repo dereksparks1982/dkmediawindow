@@ -69,14 +69,20 @@ module.exports = (function createEngine(){
     const candidates=[];
     for(const o of observations){
       if(!o||!own(ranks,o.provider)){rejected.push({provider:o?.provider||'unknown',reason:'unknown-provider'});continue;}
+      if(!providers.some(p=>p.id===o.provider&&['existing','partial','optional'].includes(p.status))){rejected.push({provider:o.provider,reason:'disabled-provider'});continue;}
       let match;try{match=compare(canonical,o.identity);}catch(_){match='invalid';}
       if(match!=='verified'){rejected.push({provider:o.provider,reason:match});continue;}
       candidates.push(o);
     }
+    // A shared canonical ID must not hide contradictory secondary mappings.
+    for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++)if(compare(candidates[i].identity,candidates[j].identity)==='conflict'){
+      rejected.push({provider:candidates[j].provider,reason:'cross-provider-conflict'});
+      return {identity:canonical,values,provenance,locks,rejected};
+    }
     candidates.sort((a,b)=>ranks[b.provider]-ranks[a.provider]||a.provider.localeCompare(b.provider));
     for(const o of candidates){
       for(const f of fields){
-        if(locks[f]||usable(f,values[f])||!usable(f,o.values?.[f]))continue;
+        if(locks[f]||usable(f,values[f])||(['poster','thumbnail','backdrop'].includes(f)&&values[f]==='existing-artwork')||!usable(f,o.values?.[f]))continue;
         const v=o.values[f];values[f]=Array.isArray(v)?v.slice():v;
         provenance[f]={provider:o.provider};
       }

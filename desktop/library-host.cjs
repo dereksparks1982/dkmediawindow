@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.382.0";
+const VERSION="1.383.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -3225,6 +3225,8 @@ async function identifySpeakers(event,source,audioIndex,ticket){
 let externalSelections=[],externalWork=Promise.resolve(),dvrDownloads=null;
 let installed=false,home=null,player=null,playerFile=null,playerLoading=null,activePage="library",scanActive=false;
 let scanController=null,scanPromise=null;
+let metadataShadowJob=null;
+function cancelMetadataShadow(){metadataShadowJob?.controller.abort();}
 let metadataBusy=0;
 let libraryView={mode:"movie",series:null,season:null,homePage:"start",collectionBrowseId:null,live:false,dvr:false};
 let navHistory=[],navIndex=-1,lastNavigationInput=null;
@@ -3432,6 +3434,7 @@ async function profileAction(event,action,data){
    stopMetroPreview();stopTVBackground();for(const token of metroTileGrants.keys())closeMetroTile(token);
    if(installedWindow())disposeFailedPlayer(player);
    setLibraryWatch(false);guidePlayerBounds=null;guidePlayerCompact=false;navHistory=[];navIndex=-1;lastNavigationInput=null;activePage="library";
+   cancelMetadataShadow();
    profileChooserPrevious=activeProfile;activeProfile=null;
    try{await home.loadFile(path.join(path.dirname(playerFile),"profiles.html"));}catch(error){activeProfile=profileChooserPrevious;profileChooserPrevious=null;throw error;}
    chooserOpened=true;return true;
@@ -6547,6 +6550,7 @@ function showPage(page,remember=true){
   if(!home||home.isDestroyed())return false;
   if(page==="player"&&!installedWindow())return false;
   activePage=page;guidePlayerBounds=null;setGuidePlayerCompact(false);
+  if(page==="player")cancelMetadataShadow();
   // Explicitly prioritise the Player; a covered Library is still a visible Chromium document.
   void home.webContents.executeJavaScript("window.DKSetPlaybackPriority?.("+(page==="player")+")").catch(()=>{});
   if(page!=="player"){
@@ -7929,6 +7933,20 @@ function install(originalWindow,originalPlayer){
     if(url.protocol!=="https:"||url.username||url.password||url.port||!(indexSearch||domains.some(d=>url.hostname===d||url.hostname.endsWith("."+d))))throw Error("Cinema destination rejected");
     await shell.openExternal(url.href);return true;
   });
+  ipcMain.handle("dk-library:metadata-shadow-cancel",event=>{if(!allowed(event))throw Error("Metadata comparison rejected");if(metadataShadowJob?.owner===event.sender)cancelMetadataShadow();return true;});
+  ipcMain.handle("dk-library:metadata-shadow",async(event,items)=>{
+    if(!allowed(event)||activePage!=="library"||!activeProfile||profileChanging||profileLeaving||scanActive||scanPromise||maintenanceBusy||metadataRefreshing||metadataShadowJob)throw Error("Metadata comparison unavailable while another operation is active");
+    if(!Array.isArray(items)||items.length<1||items.length>32||JSON.stringify(items).length>1024*1024)throw Error("Invalid metadata comparison batch");
+    const job={controller:new AbortController(),owner:event.sender,profile:activeProfile};
+    metadataShadowJob=job;
+    const stop=()=>job.controller.abort();
+    const timer=setTimeout(stop,120000);
+    event.sender.once("destroyed",stop);
+    try{
+      const report=await compareLibraryMetadataShadow(items,{signal:job.controller.signal});
+      return job.profile===activeProfile&&!job.controller.signal.aborted?report:{cancelled:true};
+    }finally{clearTimeout(timer);event.sender.removeListener("destroyed",stop);if(metadataShadowJob===job)metadataShadowJob=null;}
+  });
   ipcMain.handle("dk-library:metadata-request",(event,url,kind)=>{
     if(!allowed(event)&&!(onlyPlayer(event)&&kind==="json"&&(url==="dk-jellyfin://catalog/status"||/^https:\/\/(?:v3-cinemeta\.strem\.io|cinemeta-catalogs\.strem\.io|api\.tvmaze\.com)\//.test(url))))throw Error("Metadata request rejected");
     return metadataRequest(url,kind);
@@ -8127,6 +8145,7 @@ function install(originalWindow,originalPlayer){
     const sources=getLibrarySources().slice();
     const selected=kind?sources.filter(source=>source.kind===kind):sources;
     if(!selected.length)return {items:[],sources,scopeRoots:kind?[]:null,roots:[],rejected:[],errors:[],complete:true,partial:false,cancelled:false,found:0};
+    cancelMetadataShadow();
     scanController=new AbortController();
     scanPromise=(async()=>{
       const roots=[],errors=[];
@@ -8185,6 +8204,7 @@ function install(originalWindow,originalPlayer){
   ipcMain.handle("dk-library:cancel-scan",event=>{
     if(!allowed(event))throw Error("Scan cancellation rejected");
     if(scanController)scanController.abort();
+    cancelMetadataShadow();
     return true;
   });
   ipcMain.handle("dk-library:native-open",(event,id,filePath)=>{
@@ -8395,7 +8415,7 @@ function install(originalWindow,originalPlayer){
     return result;
   });
   home.on("closed",()=>{
-    castClosing=true;castRelease();cancelAtsc();closeNetwork();scanController?.abort();
+    castClosing=true;castRelease();cancelAtsc();closeNetwork();scanController?.abort();cancelMetadataShadow();
     if(installedWindow())player.webContents.close();
     player=null;home=null;
   });

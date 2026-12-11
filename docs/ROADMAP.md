@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## 1.383.0 — Explicit library benchmark and native audio expansion
+
+Read-only actual library snapshot and benchmark IPC with cancellation, privacy and conflict guards; native ADTS/LOAS and audio alias admission and stronger gapless queue file validation. 21 synthetic checks; real provider/runtime and installed acceptance pending. Version stamped; no public package.
+
 ## 1.382.0: Consolidated development version (11 December 2026)
 
 Reconciles 22 source-development batches (24 commits, two grouped corrections) since 1.360.0. See [Development version register](DEVELOPMENT_VERSIONS.md) for retrospective numbering and commit provenance. The actual native window title and release-gate development_version now agree. This is a source development version, not a packaged or accepted public release.

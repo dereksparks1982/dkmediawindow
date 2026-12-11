@@ -40,7 +40,7 @@ module.exports=(function mappingFactory(engine){
    if(!film)values.episodeTitle=text(row.episodeTitle,180);
    // Existing artwork may be local data or cached URLs. Preserve presence,
    // never send actual artwork contents or local paths to the provider.
-   if(art?.url||art?.data||art?.manual)values[film?"poster":"thumbnail"]="existing-artwork";
+   if(art?.present||art?.url||art?.data||art?.manual)values[film?"poster":"thumbnail"]="existing-artwork";
    const locks={};
    for(const field of engine.fields)if(row.manualFields?.[field]===true)locks[field]=true;
    if(!film&&row.manualFields?.title===true){delete locks.title;locks.episodeTitle=true;}

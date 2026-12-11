@@ -1295,6 +1295,34 @@ async function recordScanAttempt(snapshot,field,at){
  });
  return saved;
 }
+function snapshotProject(row,series,art){
+ const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o&&Object.hasOwn(o,k)).map(k=>[k,o[k]]));
+ const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
+ const ids=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>["imdb","tvmaze","tmdb","wikidata"].includes(k.toLowerCase())&&["string","number"].includes(typeof v)&&String(v).length<=32));
+ const locks=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>["title","year","description","genres","cast","directors","runtime","rating","poster","backdrop","thumbnail","collection","episodeTitle"].includes(k)&&v===true));
+ const details=o=>({...pick(o,["runtime"]),...Object.fromEntries(["description","rating","collectionName","imdbId"].map(k=>[k,str(o?.[k],k==="description"?6000:180)])),...Object.fromEntries(["genres","cast","directors"].map(k=>[k,Array.isArray(o?.[k])?o[k].filter(v=>typeof v==="string").slice(0,30).map(v=>str(v,180)):[]])),backdrop:typeof o?.backdrop==="string"&&o.backdrop.startsWith("https://")?str(o.backdrop,2000):""});
+ if(!row)return {entry:null};
+ const entry={...pick(row,["kind","source","year","season","episode","movieMetadataVerified","metadataVerified","userHidden","missing","unavailable","scopeExcluded","libraryExcluded","resetArchived"]),title:str(row.title,180),series:str(row.series,180),episodeTitle:str(row.episodeTitle,180),episodeDescription:str(row.episodeDescription,6000),manualFields:locks(row.manualFields)};
+ if(row.kind==="movie")entry.movieDetails=details(row.movieDetails);else entry.episodeDetails=details(row.episodeDetails);
+ if(row.manualMatch)entry.manualMatch={providerIds:ids(row.manualMatch.providerIds)};
+ if(row.kind==="movie"&&row.jellyfinIdentity)entry.jellyfinIdentity={providerIds:ids(row.jellyfinIdentity.providerIds)};
+ return {entry,series:series?.record?{record:{title:str(series.record.title,180),year:series.record.year,providerIds:ids(series.record.providerIds)},manualFields:locks(series.manualFields)}:null,artwork:art?{present:art.present===true||!!art.blob?.size||!!art.url||!!art.data,manual:art.manual===true}:null};
+}
+async function metadataShadowSnapshots(keys){
+ if(!Array.isArray(keys)||keys.length>32||keys.some(k=>!k||typeof k.id!=="string"||!/^native:[a-f0-9]{64}$/.test(k.id)||k.series!==null&&(typeof k.series!=="string"||!k.series.startsWith("tv-series:")||k.series.length>1024)))throw Error("Invalid metadata benchmark selection");
+ if(!keys.length)return [];
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(["entries","art"],"readonly"),entries=tx.objectStore("entries"),art=tx.objectStore("art"),rows=keys.map(()=>({}));
+  keys.forEach((k,i)=>{
+   const r=entries.get(k.id);r.onsuccess=()=>{rows[i].entry=r.result;};
+   const a=art.get(k.id);a.onsuccess=()=>{rows[i].art=a.result?{present:!!a.result.blob?.size||!!a.result.url||!!a.result.data,manual:a.result.manual===true}:null;};
+   if(k.series){const s=art.get("meta:"+k.series);s.onsuccess=()=>{rows[i].series=s.result;};}
+  });
+  tx.oncomplete=()=>{try{resolve(rows.map(r=>snapshotProject(r.entry,r.series,r.art)));}catch(e){reject(e);}};
+  tx.onabort=()=>reject(tx.error||Error("Metadata snapshot read failed"));
+ });
+}
 async function artworkPresenceBatch(ids){
  if(!Array.isArray(ids)||!ids.length)return [];
  const db=await open();
@@ -1340,7 +1368,7 @@ async function saveArtwork(id,blob,credit="",manual=false){
 return Object.freeze({workerProbe,forwardWorkerChange,prepareNativeCatalogue,excludedDiscovery,knownFeatureSpecial,repairCachedFeature,repairKnownEpisode,
   folders,addFolder,removeFolder,entries,item,profileEntries,profileItem,profileRow:historyView,classify,scanFolder,scanAll,
   ingestNative,restoreCachedAvailability,cachedReconnectPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
-  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,saveArtwork,removeArtwork,onChange,
+  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,saveArtwork,removeArtwork,onChange,
   MAX_FILES,MAX_VISITS
 });
 });

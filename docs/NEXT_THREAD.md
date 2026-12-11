@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.383.0 — Explicit library benchmark and native audio batch
+Version stamped in native window title and release gate. Readonly actual entry/hierarchy/art projection, explicit native benchmark IPC with bounded batch and cancellation, privacy and merge conflict guards (10 synthetic checks). Native AAC ADTS/LOAS and audio aliases, queue ctime verification (11 synthetic checks). No automatic scan, layout change, actual live benchmark, installed test or public package. Next: actual owner-authorised benchmark, persistent canonical store, substantive VLC decoding/optical integration. Next version 1.384.0.
+
 ## Current development version: 1.382.0 (11 December 2026)
 
 Version reconciliation: 22 substantive development batches since 1.360.0, two follow-up corrections grouped with their originating batches. Native window title and maintenance/release-gate.json synchronised; see DEVELOPMENT_VERSIONS.md. Next substantive batch must increment the version and record its contents in the same atomic commit. Owner requests larger cohesive builds, not repeated tiny commits or artificial completion claims. Actual local installation version remains unknown. Next: bounded real library sampling/benchmark entry point, metadata persistence and substantial VLC qualification/integration.

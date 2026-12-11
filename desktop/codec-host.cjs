@@ -924,18 +924,29 @@ function nativeDtsHeader(b){
  const starts=p=>p.every((x,i)=>b[i]===x);
  return starts(sync)||starts(le)||starts(be14)&&(b[4]&0xf0)===0xf0||starts(le14)&&(b[5]&0xf0)===0xf0;
 }
+function nativeAdts(b){
+ if(b.length<7||b[0]!==255||(b[1]&0xf6)!==0xf0||((b[2]>>2)&15)>12)return false;
+ const length=((b[3]&3)<<11)|(b[4]<<3)|(b[5]>>5),header=b[1]&1?7:9;
+ return length>=header+1&&b.length>=header;
+}
+function nativeLoas(b){
+ if(b.length<4||b[0]!==0x56||(b[1]&0xe0)!==0xe0)return false;
+ return ((b[1]&31)<<8|b[2])>0;
+}
 function nativeAudioContainer(ext,b){
  const ascii=(i,s)=>b.length>=i+s.length&&b.toString("ascii",i,i+s.length)===s;
  const mpeg=b.length>=4&&b[0]===0xff&&(b[1]&0xe0)===0xe0&&(b[1]&0x18)!==0x08&&(b[1]&6)!==0&&(b[2]&0xf0)!==0xf0&&(b[2]&0x0c)!==0x0c;
  const id3=b.length>=10&&ascii(0,"ID3")&&[2,3,4].includes(b[3])&&b.subarray(6,10).every(v=>v<128);
  switch(ext){
-  case ".mp3":case ".mp2":return mpeg||id3?"mpeg-audio":null;
+  case ".mp3":case ".mp2":case ".mp1":case ".mpa":return mpeg||id3?"mpeg-audio":null;
   case ".flac":return ascii(0,"fLaC")?"flac":null;
   case ".wav":case ".wave":return (ascii(0,"RIFF")||ascii(0,"RF64"))&&ascii(8,"WAVE")?"wave":null;
   case ".aif":case ".aiff":case ".aifc":return ascii(0,"FORM")&&(ascii(8,"AIFF")||ascii(8,"AIFC"))?"aiff":null;
-  case ".oga":case ".ogg":case ".opus":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg-audio":null;
-  case ".m4a":case ".m4b":case ".m4p":return b.length>=12&&b.readUInt32BE(0)>=8&&["ftyp","moov","mdat","free","wide"].some(x=>ascii(4,x))?"isobmff-audio":null;
-  case ".aac":return (b.length>=7&&b[0]===0xff&&(b[1]&0xf6)===0xf0)||id3?"aac":null;
+  case ".oga":case ".ogg":case ".opus":case ".spx":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg-audio":null;
+  case ".m4a":case ".m4b":case ".m4p":case ".m4r":return b.length>=12&&b.readUInt32BE(0)>=8&&["ftyp","moov","mdat","free","wide"].some(x=>ascii(4,x))?"isobmff-audio":null;
+  case ".aac":return nativeAdts(b)||id3?"aac":null;
+  case ".adts":return nativeAdts(b)?"aac":null;
+  case ".loas":case ".latm":return nativeLoas(b)?"aac-loas":null;
   case ".wma":return b.length>=16&&b.subarray(0,16).equals(Buffer.from("3026b2758e66cf11a6d900aa0062ce6c","hex"))?"asf-audio":null;
   case ".ape":return ascii(0,"MAC ")?"ape":null;
   case ".wv":return ascii(0,"wvpk")?"wavpack":null;
@@ -960,7 +971,7 @@ function nativeAudioContainer(ext,b){
  }
 }
 function openDirectAudio(file){
- if(typeof file!=="string"||!/\.(mp3|mp2|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|m4a|m4b|m4p|aac|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
+ if(typeof file!=="string"||!/\.(mp3|mp2|mp1|mpa|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|spx|m4a|m4b|m4p|m4r|aac|adts|loas|latm|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");
@@ -1615,6 +1626,9 @@ function queueRPC(s,command,timeout=2500){
  });
 }
 const queueGet=(s,name,timeout)=>queueRPC(s,["get_property",name],timeout);
+function queueFileSame(expected,actual){
+ return actual.isFile()&&actual.dev===expected.dev&&actual.ino===expected.ino&&actual.size===expected.size&&actual.mtimeMs===expected.mtimeMs&&actual.ctimeMs===expected.ctimeMs;
+}
 async function nativeQueueStart(event,entries,volume,startIndex=0){
  if(nativeQueue||!onlyWindow(event)||!Array.isArray(entries)||entries.length<2||entries.length>64||!Number.isInteger(startIndex)||startIndex<0||startIndex>=entries.length||!Number.isFinite(volume)||volume<0||volume>100)throw Error("Select 2–64 local audio files");
  const mpv=digitalMpv();if(!mpv)throw Error("Bundled mpv audio runtime unavailable");
@@ -1632,7 +1646,7 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
    if(info.hasVideo!==false||info.hasAudio!==true||!Number.isFinite(info.duration)||info.duration<=0)throw Error("Every queue item must be a finite audio-only file");
    const fd=await fs.promises.open(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
    handles.push(fd);const actual=await fd.stat();
-   if(!actual.isFile()||actual.dev!==expected.dev||actual.ino!==expected.ino||actual.size!==expected.size||actual.mtimeMs!==expected.mtimeMs)throw Error("Audio source changed during preparation");
+   if(!queueFileSame(expected,actual))throw Error("Audio source changed during preparation");
   }
   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed");
   closeContinuousDisc();closeDVDVM();closeDigital();cancelStream();

@@ -3719,6 +3719,7 @@ window.DKSetPlaybackPriority=active=>{
  const next=active===true;if(!!window.DKLibraryPlaybackPriority===next)return true;
  window.DKLibraryPlaybackPriority=next;
  if(next){
+  if(shadowBenchmark)void window.DKCancelMetadataBenchmark?.().catch(()=>{});
   stopCinemaPreview();clearTimeout(historyTimer);historyTimer=null;
   if(autoScanRunning&&scanning&&!controller?.signal.aborted){playbackScanInterrupted=true;controller?.abort();void nativeBridge?.cancelScan?.().catch(()=>{});}
  }else{
@@ -3778,6 +3779,7 @@ async function automaticLibraryTick(){
 
 async function scan(manual=false,scopeKind=null,full=false,automatic=false){
   if(profileSwitchPreparing)return;
+  if(shadowBenchmark)void window.DKCancelMetadataBenchmark?.().catch(()=>{});
   if(scopeKind!==null&&!["movie","tv"].includes(scopeKind))return;
   if(maintaining||automatic&&(window.DKLibraryPlaybackPriority||scanning||Date.now()<autoScanPausedUntil))return;
   if(scanning){
@@ -4144,6 +4146,7 @@ async function libraryMaintenance(action,selection=null,full=false){
 async function prepareProfileSwitch(){
  if(recoveringFile||maintaining&&!["refresh","repair-missing"].includes(maintenanceAction))throw Error("A file operation is finishing. Try Profiles again when it is complete.");
  profileSwitchPreparing=true;clearTimeout(autoWatchTimer);autoWatchTimer=null;
+ await window.DKCancelMetadataBenchmark?.();
  if(scanning){controller?.abort();await nativeBridge.cancelScan();}
  if(maintaining)refreshCancelled=true;
  const deadline=Date.now()+30000;
@@ -4222,6 +4225,22 @@ function metadataMatchScope(row,entries){
  const key=seriesIdentity(row);
  return entries.filter(x=>x.kind==="tv"&&!x.userHidden&&!x.scopeExcluded&&!x.resetArchived&&x.nativeRoot===row.nativeRoot&&seriesIdentity(x)===key);
 }
+// Explicit maintainer diagnostic only; no automatic fetch or new screen.
+let shadowBenchmark=null;
+window.DKCancelMetadataBenchmark=()=>{shadowBenchmark?.abort();return nativeBridge?.cancelMetadataShadow?.();};
+window.DKRunMetadataBenchmark=async({offset=0,limit=32,kind=null}={})=>{
+ if(shadowBenchmark||scanning||maintaining||profileSwitchPreparing||window.DKLibraryPlaybackPriority||!nativeBridge?.metadataShadow)throw Error("Metadata benchmark unavailable");
+ if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>32||kind!==null&&!["movie","tv"].includes(kind))throw Error("Invalid benchmark range");
+ const selected=all.filter(row=>row.source==="native"&&["movie","tv"].includes(row.kind)&&(!kind||row.kind===kind)&&!row.userHidden&&!row.missing&&!row.unavailable&&!row.scopeExcluded&&!row.libraryExcluded&&!row.resetArchived).slice(offset,offset+limit);
+ if(!selected.length)return {sampled:0,offset};
+ const ctl=new AbortController();shadowBenchmark=ctl;
+ try{
+  const snapshots=await store.metadataShadowSnapshots(selected.map(row=>({id:row.id,series:row.kind==="tv"?artId(row,true):null})));
+  if(ctl.signal.aborted||scanning||maintaining||profileSwitchPreparing||window.DKLibraryPlaybackPriority)return {cancelled:true};
+  const report=await nativeBridge.metadataShadow(snapshots);
+  return ctl.signal.aborted?{cancelled:true}:{...report,sampled:selected.length,offset};
+ }finally{if(shadowBenchmark===ctl)shadowBenchmark=null;}
+};
 function openMetadataAudit(){
  const showScope=currentShowToolScope();
  const dlg=create("dialog","dk-library-filter-dialog"),heading=create("h2",null,showScope?"Metadata manager · "+showScope.title:"Metadata manager"),controls=create("div","dk-library-filter-form"),search=create("input","select"),scope=create("select","select"),filter=create("select","select"),list=create("div","dk-library-history-list"),msg=create("p","helper"),footer=create("p","helper");

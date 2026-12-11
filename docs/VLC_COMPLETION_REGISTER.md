@@ -492,3 +492,7 @@ Explicit native local preview accepts .h264/.264/.avc and .h265/.265/.hevc via b
 ### Native broadcast transport and DTS input admission (11 December 2026)
 
 Existing explicit LibVLC preview adds 204-byte Reed-Solomon transport packet sync recognition and .m2t alias; retains 188/192-byte modes. Adds raw .dts admission for four DTS core sync byte orders with bounded header checks. 16 synthetic header checks passed. Header recognition is not demux/decode certification; real runtime and renderer file-selection tests pending.
+
+### 1.383.0 native audio admission and queue source identity
+
+Add MPEG audio aliases .mp1/.mpa, Ogg Speex .spx, MPEG-4 ringtone .m4r, ADTS .adts and LOAS/LATM .loas/.latm admission to existing explicit native LibVLC preview. ADTS validates sample-rate index and frame length; LOAS checks bounded sync/length. Native gapless queue file preparation also verifies ctime to detect same-size/mtime replacement or modification. 11 synthetic header/identity checks passed; actual decoder availability, source selection, mpv and installed runtime acceptance remain pending.
