@@ -1,0 +1,40 @@
+# DK Metadata Engine — architecture and delivery roadmap
+
+Owner-approved 11 December 2026. Target: Plex-quality identification, enrichment and artwork without Plex, registration, subscriptions, mandatory API keys or separate installation. This is a source scaffold, not an enabled replacement or parity claim.
+
+## Foundation and boundaries
+One canonical identity and field-level provenance per movie/series/episode, shared by Library, Windows, Discover, Continue Watching, Up Next, Collections, Player and Studio. File identity, metadata identity, edition and profile history are separate. Never modify source media, filenames, playback history, favourites or approved layouts as a side effect. Preserve existing metadata and manual locks, including intentionally empty fields. Metadata networking is optional for offline playback; all engine code is bundled. No first-run dependency downloads. No new credentials, no contacting Plex. Prefer existing upstream modules under ENGINE_REUSE_POLICY.md.
+
+Current source: docs/episode-metadata.js, docs/artwork-recovery.js, docs/library-store.js, docs/library-home.js, desktop/library-host.cjs, desktop/library-indexer.cjs. Existing StreamX-derived code handles credits, not the whole StreamX service. Wikidata currently supplies independent credits and portraits. Cinemeta, TVmaze, Metahub, Apple and local Jellyfin integrations already exist. TMDB remains optional legacy token access, not required or newly enabled.
+
+## Architecture
+Scanner -> parse local evidence -> candidate discovery -> identity resolution -> field reconciliation -> artwork recovery -> atomic local store -> existing consumers.
+The scaffold in desktop/metadata/engine.cjs implements a provider inventory, strict ID/episode compatibility, conservative fill-only reconciliation with provenance and manual locks, bounded capability planning and cancellation precheck. It has no network or storage side effects and is not loaded by the live application. No claim of identity verification from title alone. Episode IDs in the scaffold represent series identity plus numbering/order; adapters must map provider episode IDs separately before integration. Provider ID namespaces are scoped by media kind. Conflicting shared identifiers reject a candidate; independent IDs without a verified mapping remain unresolved. No new IDs are added during field reconciliation.
+
+## Provider register
+| Provider | Status | Work |
+|---|---|---|
+| Local/NFO/embedded | Existing routes, adapter pending | Preserve explicit IDs and manual locks; verify NFO parsing and permissions |
+| Cinemeta | Existing | Wrap existing keyless movie/series lookups, verify redirects and failures |
+| TVmaze | Existing | Wrap episode/alias/cast routes; comply with attribution and CC BY-SA terms |
+| StreamX | Partial | Reuse existing credits code; review additional modules and upstream licence |
+| Wikidata | Partial | Add identity/alias/cross-ID lookup with provenance and bounded requests |
+| Metahub, Apple | Existing | Keep artwork independent and verify rights, coverage and failures |
+| Jellyfin | Existing local integration | Use existing local routes only, preserve account-free DK operation |
+| TMDB | Existing optional token route | No mandatory key, not part of keyless default |
+| Cadrame, OFDB, Wikipedia, Commons | Candidates, disabled | Verify actual API, access, coverage, terms, data/image rights and attribution before activation |
+
+Public access is not redistribution permission. Record provider data and image licences separately from code. Verify public endpoints, terms, cache rules, attribution, rate limits and availability. Do not bulk harvest, bypass auth, or ship third-party data without rights review. Candidates can be dropped if unsuitable.
+
+## Delivery milestones
+- M0 **Scaffold (source only):** registry, pure identity/reconciliation functions, planner, synthetic tests, documentation. No live provider changes.
+- M1 **Transport and baseline:** audit bridge allowlist; TVmaze artwork recovery requests /shows/:id/episodebynumber but current native metadata filter omits it. Confirm actual callers, add narrowly validated route and tests. Audit redirects, timeouts, 429/503, error classification, retries, per-host pacing, queue fairness and cancellation. Measure current matching/artwork failures before changing defaults.
+- M2 **Identity:** robust title/year/alias/folder/embedded ID parsing; numeric titles, punctuation, editions, Unicode and episode ordering. Candidate ranking with ambiguity margins; cross-ID mappings only when corroborated; never accept unrelated title or wrong remake. Existing hardcoded fixes for Casino Royale, The Man with the Golden Gun and 24 must remain regression fixtures until generic matching proves equivalent.
+- M3 **Adapters and merge:** adapt current providers rather than rewrite; field quality and provenance, verified cross-ID enrichment, local user override priority, recoverable negative caching, candidate provider gates. No every-provider fan-out. Use existing transport boundary; no arbitrary renderer URLs.
+- M4 **Artwork and collections:** independent poster/backdrop/episode still retry; preserve chosen images, verify identity, use local video thumbnail fallback; establish collection and edition relationships with no duplication. Candidate images require allowed host, safe MIME/size and rights handling at transport/store boundary.
+- M5 **Persistence and repair:** versioned transactional migration with rollback, dry-run diagnostics, resumable incremental repair, manual Fix Match locks, cached offline metadata. Keep file IDs and profile state unchanged. Stop Scan immediately cancels scheduling, signals native work and preserves existing 15-minute automatic scan cooldown; profile switch drains writes. Never restart a stopped scan.
+- M6 **Integration:** shadow evaluation against current engine, then staged opt-in internal routing, compare actual results, switch defaults only after regression and installed acceptance. No new UI or layout required for scaffold. Existing routes remain fallback until evidence supports retirement.
+- M7 **Parity evaluation:** benchmark Plex and DK using the same legally available test media and filenames, record known expected IDs/episodes/artwork. Test historical, obscure, foreign-language, remakes, collections, outages, manual corrections and 35k-file load on low-memory hardware. Publish measured match precision, recall, artwork coverage, repair success, latency, request counts and peak memory internally. No claim of parity until measured; no arbitrary completion percentages.
+
+## Acceptance
+Run node --test or directly run node desktop/tests/metadata-engine.test.cjs (standalone assert suite). M0 tests are synthetic, not provider/network or installed acceptance. Future gates: no wrong positive matches in regression set; deterministic merging; no loss of manual fixes, playback data or library identities; no duplicate entries; no compulsory user setup; cancellation and retry correctness; no mass refresh without explicit command; measurable improvement versus existing baseline. Existing source and shipped runtime must be reconciled using the established standalone packaging process, with dependency closure, source tests and local verification. No automatic release or advertising.

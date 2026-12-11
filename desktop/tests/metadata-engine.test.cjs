@@ -1,0 +1,24 @@
+'use strict';
+const engine = require('../metadata/engine.cjs');
+const run = function runTests(e){
+  const assert=(x,m)=>{if(!x)throw Error(m);};
+  const m=(id='tt0381061')=>({kind:'movie',ids:{imdb:id}});
+  const ep=(s,n,order='aired')=>({kind:'episode',ids:{imdb:'tt0285331'},season:s,episode:n,order});
+  let count=0;const test=(name,fn)=>{fn();count++;return name;};const names=[];
+  names.push(test('same identity',()=>assert(e.compare(m(),m())==='verified','same')));
+  names.push(test('different remake',()=>assert(e.compare(m(),m('tt0061452'))==='conflict','remake')));
+  names.push(test('unknown cross-provider identity',()=>assert(e.compare(m(),{kind:'movie',ids:{wikidata:'Q1'}})==='unverified','unknown')));
+  names.push(test('shared ID with contradictory second ID',()=>assert(e.compare({...m(),ids:{imdb:'tt0381061',tmdb:'1'}},{...m(),ids:{imdb:'tt0381061',tmdb:'2'}})==='conflict','contradiction')));
+  names.push(test('episode and ordering isolation',()=>assert(e.compare(ep(1,1),ep(1,2))==='conflict'&&e.compare(ep(1,1),ep(1,1,'dvd'))==='conflict','episode')));
+  names.push(test('kind isolation',()=>assert(e.compare(m(),{kind:'series',ids:m().ids})==='conflict','kind')));
+  names.push(test('manual empty field remains locked',()=>{const r=e.reconcile({identity:m(),values:{title:'Casino Royale',poster:''},locks:{poster:true}},[{provider:'cinemeta',identity:m(),values:{poster:'https://example.org/a.jpg',title:'Wrong',description:'Test'}}]);assert(r.values.poster===''&&r.values.title==='Casino Royale'&&r.values.description==='Test','locks');}));
+  names.push(test('valid existing metadata retained',()=>{const r=e.reconcile({identity:m(),values:{year:2006}},[{provider:'cinemeta',identity:m(),values:{year:1967,description:''}}]);assert(r.values.year===2006&&!('description'in r.values),'preserve');}));
+  names.push(test('priority and provenance',()=>{const obs=[{provider:'apple',identity:m(),values:{description:'second',poster:'https://example.org/p.jpg'}},{provider:'cinemeta',identity:m(),values:{description:'first'}}];const r=e.reconcile({identity:m()},obs);assert(r.values.description==='first'&&r.provenance.description.provider==='cinemeta'&&r.provenance.poster.provider==='apple','priority');}));
+  names.push(test('conflict cannot supply fields',()=>{const r=e.reconcile({identity:m()},[{provider:'cinemeta',identity:m('tt0061452'),values:{title:'Wrong'}}]);assert(!r.values.title&&r.rejected[0].reason==='conflict','reject');}));
+  names.push(test('unavailable and candidate providers excluded',()=>assert(e.plan({needed:['identity'],available:['cadrame','ofdb','tmdb','cinemeta']}).join()==='cinemeta','gating')));
+  names.push(test('cancel and bounded scheduling',()=>assert(e.plan({needed:['identity'],available:['cinemeta'],signal:{aborted:true}}).length===0&&e.plan({needed:['identity'],available:['local','cinemeta','tvmaze'],limit:1}).length===1,'cancel')));
+  names.push(test('invalid values rejected',()=>{const r=e.reconcile({identity:m()},[{provider:'cinemeta',identity:m(),values:{year:'2006',poster:'file:///tmp/x',cast:[''],title:'24'}}]);assert(!r.values.year&&!r.values.poster&&!r.values.cast&&r.values.title==='24','validation');}));
+  return {count,names};
+};
+const result = run(engine);
+console.log(result.count+' metadata engine scaffold tests passed');

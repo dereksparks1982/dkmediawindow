@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## DK Metadata Engine — source scaffold (11 December 2026)
+
+Owner-approved independent multi-provider aggregation and identity engine; see [metadata engine roadmap](METADATA_ENGINE_ROADMAP.md). M0 pure source scaffold and synthetic regression tests; no live migration, provider activation or installed build. Preserve all existing integrations and user data. Plex parity is a measured objective, not achieved.
+
 ## Permanent product direction: one programme, simple by default (10 December 2026)
 
 **Every era. Every Format. One Player.** DK Media Window is the DK Softworks flagship: an accessible entertainment player and complete creative production environment. It must serve someone watching a DVD box set and an independent filmmaker creating a feature-length AI film.

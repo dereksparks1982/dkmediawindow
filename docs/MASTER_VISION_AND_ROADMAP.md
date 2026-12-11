@@ -1,5 +1,9 @@
 # DK Media Window — permanent master vision and delivery roadmap
 
+## Metadata workstream (11 December 2026)
+
+Owner-approved DK Metadata Engine: Plex-quality identification, metadata, artwork and repair without registration, mandatory keys or Plex. See [METADATA_ENGINE_ROADMAP.md](METADATA_ENGINE_ROADMAP.md) for staged delivery and evidence gates. Existing VLC target and public launch gates unchanged.
+
 Owner direction recorded 2026-12-08. Internal development document, not public advertising. Product: DK Media Window. Tagline: Every era. Every Format. One Player. DK Softworks (Russian identity) and Culture House Softworks (Western identity) remain one development organisation; no technical rename of repository, executable, paths or updater. Use British English, with maintained Russian localisation. This is a desktop programme, not merely a phone app.
 
 ## Non-negotiable milestones

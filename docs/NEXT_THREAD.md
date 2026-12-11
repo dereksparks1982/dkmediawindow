@@ -1,5 +1,10 @@
 # START HERE — DK Media Window continuation checkpoint
 
+
+## 2026-12-11 — DK Metadata Engine (owner-authorised scaffold)
+New independent account-free metadata aggregation workstream, [METADATA_ENGINE_ROADMAP.md](METADATA_ENGINE_ROADMAP.md). Source foundation at desktop/metadata/engine.cjs and synthetic tests at desktop/tests/metadata-engine.test.cjs; no live application migration, new dependencies or runtime packaging. Existing providers remain active. Next: transport allowlist and failure audit (TVmaze episodebynumber omission), benchmark current identity and artwork recovery, then adapters and shadow evaluation. Preserve all manual matches, profile history, layouts and Stop Scan rules. New candidate providers disabled pending access/rights/coverage checks. Continue existing VLC milestone; do not assert metadata parity or local installation.
+
+
 Read this file first in any new development thread. Do not reload the full repository, long conversation history or historical handoff. Project: dereksparks1982/dkmediawindow, main only. Use targeted source ranges and compact tool outputs; build larger related batches. Owner requests British English, no redesign of approved layouts, one updater, no release notes in public README. Programme already at functional 1.0. Complete VLC parity target 2027-01-01; no advertising before VLC parity AND considerable usable Studio suite. Canonical vision: docs/MASTER_VISION_AND_ROADMAP.md. Current audit: docs/PROJECT_AUDIT_2026-12-08.md. Permanent rules: AGENTS.md. 
 
 ## Latest continuation checkpoint — 2026-12-09 09:37

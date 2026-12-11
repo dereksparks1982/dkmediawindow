@@ -199,3 +199,7 @@ The restored 2026-12-08 04:49 screenshot is the sole factory default and the own
 
 ## Owner-approved browsing previews and release-year separation (2026-12-09)
 Movie and TV browsing cards must never autoplay trailers on hover. Use a short read-only scene preview from the actual accessible local title or an available episode of that series, with a brief hover delay, muted initially, cancel on exit/navigation, and poster fallback when unavailable. Explicit Watch Trailer actions remain separate. Preview grants must never write resume progress, watch history or completion. The local scene selection is an implementation choice, not a claim about Disney's unpublished algorithms. TV release years are separate metadata, never part of the displayed series name; preserve edition keys and provider identities internally. The approved Windows geometry is unaffected.
+
+
+## DK Metadata Engine (owner-approved 2026-12-11)
+Follow docs/METADATA_ENGINE_ROADMAP.md. One authoritative identity and field provenance, multiple vetted account-free providers, existing code reuse, manual locks, incremental repair, no profile or playback changes, no mandatory keys/accounts or separately installed engines. Do not enable new providers before access, licence and coverage review; do not claim Plex parity until measured. Preserve approved layouts and scan cancellation/cooldown. Source scaffold is not live integration or installed acceptance.
