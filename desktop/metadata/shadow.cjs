@@ -2,9 +2,9 @@
 // Explicit read-only benchmark; never called automatically.
 module.exports=(function shadowFactory(engine,adapters,discovery){
  function valuePresent(f,v){return v!=null&&(Array.isArray(v)?v.length>0:typeof v==="string"?v.trim().length>0:typeof v==="number"?Number.isFinite(v)&&v>0:false);}
- function compareRecord(record,observations){
+ function compareRecord(record,observations,sourceConflicts=[]){
   const identity=engine.identity(record.identity);
-  const compatible=[],conflicts=[];
+  const compatible=[],conflicts=[...sourceConflicts];
   for(const o of observations){if(!o)continue;let match;try{match=engine.compare(identity,o.identity);}catch(_){match="invalid";}
    if(match==="verified")compatible.push(o);else conflicts.push({provider:o.provider,reason:match});
   }
@@ -46,7 +46,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
      for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
      continue;
     }
-    const observations=[];
+    const observations=[],sourceConflicts=[];
     const kind=id.kind==="episode"?"series":id.kind;
     const [cinema,tv]=await Promise.all([id.ids.imdb?request("cinemeta",kind+":"+id.ids.imdb):null,kind==="series"&&id.ids.tvmaze?request("tvmaze","series:"+id.ids.tvmaze):null]);
     if(signal?.aborted)break;
@@ -63,12 +63,14 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
        if(engine.compare({...parent.identity,kind:"episode",season:id.season,episode:id.episode,order:id.order},id)==="conflict")observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
        else if(id.order==="aired"&&id.episode>0){
         const ep=await request("tvmaze","episode:"+id.ids.tvmaze+":"+id.season+":"+id.episode);
-        const o=adapters.tvEpisode(tv,ep,id);if(o)observations.push(o);
+        const reason=adapters.tvEpisodeConflict(tv,ep,id);
+        if(reason)sourceConflicts.push({provider:"tvmaze",reason});
+        else{const o=adapters.tvEpisode(tv,ep,id);if(o)observations.push(o);}
        }
       }else if(parent)observations.push(parent);
     }
     if(signal?.aborted)break;
-    const row=compareRecord(record,observations);rows.push({index:i,...row});totals.records++;totals[row.status]++;
+    const row=compareRecord(record,observations,sourceConflicts);rows.push({index:i,...row});totals.records++;totals[row.status]++;
     for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
    }
    return {cancelled:!!signal?.aborted,totals,rows};

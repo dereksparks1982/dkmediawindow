@@ -78,3 +78,16 @@ Maintainer-only renderer entry point `await window.DKRunMetadataBenchmark({offse
 ## 1.384.0 — M5.1 canonical provider cache
 
 Explicit internal singleton store under userData/dk-metadata-canonical-v1; schema 1, verified exact identities with episode order, sanitised Cinemeta/TVmaze observations, 128 entries, 4 Mi-character limit, 24-hour TTL, serial updates, valid previous snapshot backup and corrupt-primary recovery. Refuses overwrite if both snapshots invalid. Atomic private files, fsync and no-follow reads; 16 mock checks. Filesystem test added but not executed. No automatic persistence or provider rights activation, no catalogue/history migration. This is a bounded cache foundation, not the full unified catalogue.
+
+### 1.384.0 follow-up — Linux cache qualification and episode evidence
+
+The canonical filesystem and store checks passed on Linux using real temporary
+directories. In the read-only comparison, a TVmaze result explicitly naming a
+different series or episode is now a conflict, not an ordinary miss. It blocks
+proposed fills, including artwork, even if another provider returned a match.
+Absent data still permits a verified provider to fill gaps. Cinemeta no longer
+treats null, blank or other coerced season coordinates as season-zero specials.
+All 13 metadata test files passed. This is a correction and qualification of the
+existing comparison/cache batch, not a separate numbered build. No current scan
+routing, library data, layout, installed or public package changed. Plex parity
+and real-library accuracy are not yet measured.

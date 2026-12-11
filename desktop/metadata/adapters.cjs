@@ -3,6 +3,7 @@
 module.exports = (function createAdapters(engine){
  const titleKey=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/['’]/gu,"").replace(/&/gu," and ").replace(/[^\p{L}\p{N}\p{M}]+/gu," ").trim();
  const yearOf=v=>Number(String(v??"").match(/^(?:18|19|20|21)\d{2}(?!\d)/)?.[0])||null;
+ const coordinate=v=>Number.isSafeInteger(v)&&v>=0?v:typeof v==="string"&&/^(?:0|[1-9]\d*)$/.test(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
  const clean=v=>typeof v==="string"?v.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,20000):"";
  const list=v=>Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,500)).slice(0,500):[];
  const image=(v,hosts)=>typeof v==="string"&&v.length<=2000&&hosts.some(h=>v.startsWith("https://"+h+"/"))?v:null;
@@ -17,7 +18,7 @@ module.exports = (function createAdapters(engine){
   if(!parent||!expected||expected.kind!=="episode"||expected.order!=="aired"||!Number.isSafeInteger(expected.season)||expected.season<0||!Number.isSafeInteger(expected.episode)||expected.episode<1)return null;
   const identity=engine.identity({...parent.identity,kind:"episode",season:expected.season,episode:expected.episode,order:"aired"});
   try{if(engine.compare(identity,expected)!=="verified")return null;}catch(_){return null;}
-  const rows=(Array.isArray(show.videos)?show.videos:[]).filter(r=>r&&Number(r.season)===expected.season&&Number(r.episode??r.number)===expected.episode);
+  const rows=(Array.isArray(show.videos)?show.videos:[]).filter(r=>r&&coordinate(r.season)===expected.season&&coordinate(r.episode??r.number)===expected.episode);
   if(rows.length!==1)return null;
   const row=rows[0],title=clean(row.title||row.name);
   if(row.id&&row.id!==parent.identity.ids.imdb+":"+expected.season+":"+expected.episode)return null;
@@ -30,10 +31,17 @@ module.exports = (function createAdapters(engine){
   if(/^tt\d{6,11}$/.test(raw.externals?.imdb||""))ids.imdb=raw.externals.imdb;
   try{return {provider:"tvmaze",identity:engine.identity({kind:"series",ids}),values:{title:clean(raw.name),year:yearOf(raw.premiered),description:clean(raw.summary),genres:list(raw.genres),runtime:Number.isSafeInteger(raw.averageRuntime)?raw.averageRuntime:null,poster:tvArt(raw.image?.original)||tvArt(raw.image?.medium)}};}catch(_){return null;}
  }
+ function tvEpisodeConflict(show,raw,expected){
+  if(!raw||!expected||expected.order!=="aired")return null;
+  const parent=raw._links?.show?.href;
+  if(parent&&parent!==`https://api.tvmaze.com/shows/${show.id}`&&parent!==`https://www.tvmaze.com/shows/${show.id}`)return "episode-parent-conflict";
+  if(Number.isSafeInteger(raw.season)&&raw.season>=0&&Number.isSafeInteger(raw.number)&&raw.number>0&&(raw.season!==expected.season||raw.number!==expected.episode))return "episode-coordinate-conflict";
+  return null;
+ }
  function tvEpisode(show,raw,expected){
   const parent=tvShow(show);
   if(!parent||!raw||!expected||expected.order!=="aired"||!Number.isSafeInteger(raw.season)||!Number.isSafeInteger(raw.number)||raw.number<1||raw.season<0||raw.season!==expected.season||raw.number!==expected.episode)return null;
-  if(raw._links?.show?.href&&raw._links.show.href!==`https://api.tvmaze.com/shows/${show.id}`&&raw._links.show.href!==`https://www.tvmaze.com/shows/${show.id}`)return null;
+  if(tvEpisodeConflict(show,raw,expected))return null;
   const identity=engine.identity({...parent.identity,kind:"episode",season:raw.season,episode:raw.number,order:"aired"});
   try{if(engine.compare(identity,expected)!=="verified")return null;}catch(_){return null;}
   return {provider:"tvmaze",identity,values:{episodeTitle:clean(raw.name),description:clean(raw.summary),runtime:Number.isSafeInteger(raw.runtime)?raw.runtime:null,thumbnail:tvArt(raw.image?.original)||tvArt(raw.image?.medium)}};
@@ -62,5 +70,5 @@ module.exports = (function createAdapters(engine){
   for(const o of eligible)Object.assign(ids,o.identity.ids);
   return {status:explicit?"verified-id":"exact-title-year",identity:engine.identity({...target,ids}),observations:eligible};
  }
- return {titleKey,cinema,cinemaEpisode,tvShow,tvEpisode,resolve};
+ return {titleKey,cinema,cinemaEpisode,tvShow,tvEpisode,tvEpisodeConflict,resolve};
 })(require('./engine.cjs'));

@@ -20,6 +20,23 @@ const suite=async function suite(make,e,a){
  const ep={identity:{kind:"episode",ids:{imdb:"tt0285331",tvmaze:"167"},season:1,episode:1,order:"aired"},values:{}};
  const r=await sh.run([ep],{runner:{cancel(){},async submit(j){return {state:"complete",data:j.provider==="cinemeta"?{meta:{id:"tt0285331",name:"24",videos:[{season:1,episode:1,title:"Pilot"}]}}:j.key.startsWith("series:")?{id:167,name:"24",externals:{imdb:"tt0285331"}}:{season:1,number:1,name:"Pilot",runtime:42}};}}});
  ck("episode aggregation",r.totals.matched===1&&r.rows[0].filled.includes("episodeTitle")&&r.rows[0].filled.includes("runtime"));
+ const endpointCase=raw=>sh.run([ep],{runner:{cancel(){},async submit(j){return {state:"complete",data:j.provider==="cinemeta"?{meta:{id:"tt0285331",name:"24",videos:[{season:1,episode:1,title:"Pilot"}]}}:j.key.startsWith("series:")?{id:167,name:"24",externals:{imdb:"tt0285331"}}:raw};}}});
+ for(const [raw,reason] of [
+  [{season:1,number:2,name:"Wrong episode"},"episode-coordinate-conflict"],
+  [{season:1,number:1,name:"Wrong series",_links:{show:{href:"https://api.tvmaze.com/shows/168"}}},"episode-parent-conflict"]
+ ]){
+  const result=await endpointCase(raw);
+  ck(reason+" blocks recovery from both sources",result.totals.conflict===1&&result.totals.filled===0&&result.rows[0].conflicts.some(x=>x.provider==="tvmaze"&&x.reason===reason));
+ }
+ const missingEpisode=await endpointCase(null);
+ ck("missing provider data is not proof of conflict",missingEpisode.totals.matched===1&&missingEpisode.rows[0].filled.includes("episodeTitle"));
+ const special={...ep.identity,season:0};
+ const specialShow={id:"tt0285331",name:"24",videos:[{season:null,episode:1,title:"Not a special"}]};
+ ck("no null-season special match",a.cinemaEpisode(specialShow,special)===null);
+ for(const season of ["",false,[]," 0",0,"0"]){
+  const accepted=a.cinemaEpisode({...specialShow,videos:[{season,episode:"1",title:"Special"}]},special);
+  ck("strict season coordinate "+JSON.stringify(season),Boolean(accepted)===(season===0||season==="0"));
+ }
  const wrong=await sh.run([rec],{runner:{cancel(){},async submit(){return {state:"complete",data:{meta:{id:"tt0000001",name:"Other"}}};}}});
  ck("wrong response identity visible",wrong.totals.conflict===1&&wrong.totals.filled===0);
  return names.length;
