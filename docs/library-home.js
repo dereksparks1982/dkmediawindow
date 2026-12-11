@@ -5130,7 +5130,7 @@ function openStudio(workspace=null){
  const existing=$("dkStudio");
  if(existing?.open){if(workspace&&workspace!=="home")existing.dispatchEvent(new CustomEvent("dk-studio-workspace",{detail:initial}));return;}
  const dlg=studioDialog("dkStudio","Studio","Studio");if(!dlg)return;
- let projects=studioRead(),kind=initial,selected=null,studioView="edit",selectedClip=-1,audioTools=false;
+ let projects=studioRead(),kind=initial,selected=null,studioView="edit",selectedClip=-1;
  const previewUrls=new Map(),previewFiles=new Map(),renderLinks=new Map(),undoStacks=new Map(),redoStacks=new Map();
  let rendering=false,renderId=null,renderTimer=null,renderMessage="",renderProgress=0;
  const uid=()=>crypto.randomUUID?.()||String(Date.now())+Math.random();
@@ -5311,22 +5311,13 @@ function openStudio(workspace=null){
  function render(){
   disposeProgram();disposeProgram=()=>{};
   const switchKind=(id,project=null)=>{kind=id;selected=project;selectedClip=-1;render();};
-  // Audio opens directly into a usable project; no hidden generator behind an empty Media Pool.
-  if(kind==="audio"&&!active()){
-   const previous=projects.filter(p=>p.kind==="audio").sort((a,b)=>(b.updated||0)-(a.updated||0))[0];
-   if(previous)selected=previous.id;
-   else{const project={id:crypto.randomUUID?.()||String(Date.now())+Math.random(),kind:"audio",name:"AI Music project",notes:"",assets:[],options:{},updated:Date.now()};projects.push(project);selected=project.id;save();}
-   selectedClip=-1;
-  }
   tabs.replaceChildren();tabs.setAttribute("aria-label","Studio sections");
   const sections=[...studioTypes,["compression","Compression","Compression"],["locations","Locations & Scheduling","Locations & Scheduling"]];
   for(const t of sections){const tab=b(tabs,t[1],t[2],()=>switchKind(t[0]));tab.setAttribute("aria-pressed",String(kind===t[0]));}
   pages.replaceChildren();pages.hidden=kind!=="video";
   const compression=kind==="compression",locations=kind==="locations";
   dlg.dataset.studioSection=kind;
-  const simpleAudio=kind==="audio"&&!audioTools;
-  dlg.dataset.studioAudioView=simpleAudio?"create":"tools";
-  left.hidden=inspector.hidden=compression||locations||simpleAudio;
+  left.hidden=inspector.hidden=compression||locations;
   if(compression||locations){
    left.replaceChildren();inspector.replaceChildren();body.replaceChildren();
    if(locations){
@@ -5372,13 +5363,7 @@ function openStudio(workspace=null){
   if(kind==="restore")b(quick,"Picture settings","Настройки изображения",()=>{dlg.close();void openCinemaSettings?.("picture");});
   if(kind==="restore")b(quick,"Audio settings","Настройки звука",()=>{dlg.close();void openCinemaSettings?.("audio");});
   if(kind==="audio")b(quick,"Audio settings","Настройки звука",()=>{dlg.close();void openCinemaSettings?.("audio");});
-  if(kind==="audio"){
-   const switcher=create("div","dk-ai-workspace-switch");
-   b(switcher,audioTools?"Back to AI Music":"Projects and audio tools",audioTools?"Back to AI Music":"Projects and audio tools",()=>{audioTools=!audioTools;render();});
-   body.append(switcher);
-   if(simpleAudio)body.replaceChildren(switcher);
-  }
-  if(!simpleAudio)body.append(quick);
+  body.append(quick);
   if(kind==="disc")discImagePanel(body);
   const p=active();
   if(!p){
@@ -5386,13 +5371,6 @@ function openStudio(workspace=null){
    inspector.append(create("p","helper","Choose a project from the Media Pool."));
    return;
   }
-  if(kind==="audio"&&!window.DKAIMusic)body.append(create("p","helper","AI Music interface failed to load."));
-  if(kind==="audio"&&window.DKAIMusic){
-   let initial=null;try{initial=JSON.parse(p.options?.aiMusicBrief||"null");}catch(_){}
-   disposeProgram=window.DKAIMusic.mount(body,{initial,bridge:window.DKStudioMusicBridge||nativeBridge,project:p.id,onChange:d=>option(p,"aiMusicBrief",JSON.stringify(d)),
-    onExport:d=>studioDownload("DK-song-brief.json",JSON.stringify(d,null,2),"application/json")});
-  }
-  if(simpleAudio)return;
   if(kind==="video"){
    const monitors=create("div","dk-studio-dual-monitors"),viewer=create("section","dk-studio-viewer");
    const chosen=p.assets?.[selectedClip],src=chosen?.id&&previewUrls.get(chosen.id);

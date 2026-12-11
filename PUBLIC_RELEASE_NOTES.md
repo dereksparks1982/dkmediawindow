@@ -1,6 +1,6 @@
-## 1.360.0: Integrated AI Music and project-contained runtime
+## 1.360.0: Lean standalone development
 
-Consolidated development version for the builds since 1.359.0. Includes offline ACE-Step instrumental generation, simplified AI Music workspace, actual generation progress and elapsed time, recording storage, and migration of the verified AI runtime into the DK Media Window project. Owner completed a 30-second instrumental in 7m 51s before relocation and verified the relocated engine. Musical quality, vocal generation, generation after relocation, complete GitHub binary mirror and public standalone distribution remain unfinished. This is a development version, not a public release.
+Retire AI song generation and its dedicated dependencies. Preserve existing media playback, Studio and unrelated development fixes. Standalone release size and clean-machine acceptance remain to be verified.
 
 ## 1.359.0: Native legacy game and tracker soundtracks
 

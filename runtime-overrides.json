@@ -32,13 +32,6 @@
     "desktop/codec-host.cjs",
     "desktop/codec-preload.cjs",
     "docs/continuous-disc-vlc.py",
-    "docs/studio-tools/ai-music.js",
-    "desktop/ai-music-host.cjs",
-    "desktop/ai-music-adapter.cjs",
-    "desktop/library-indexer.cjs",
-    "desktop/ai-music-archive.cjs",
-    "docs/studio-tools/live-vocal-worklet.js",
-    "desktop/stem-separation-host.cjs",
-    "desktop/studio-music-preload.cjs"
+    "desktop/library-indexer.cjs"
   ]
 }

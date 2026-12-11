@@ -2,7 +2,7 @@
 
 ## Permanent product direction: one programme, simple by default (10 December 2026)
 
-**Every era. Every Format. One Player.** DK Media Window is the DK Softworks flagship: an accessible entertainment player and complete creative production environment. It must serve someone watching a DVD box set, a musician recording and tuning their own vocals, an AI musician producing original songs, and an independent filmmaker creating a feature-length AI film.
+**Every era. Every Format. One Player.** DK Media Window is the DK Softworks flagship: an accessible entertainment player and complete creative production environment. It must serve someone watching a DVD box set and an independent filmmaker creating a feature-length AI film.
 
 ### Interface and usability acceptance rules
 
@@ -15,24 +15,18 @@
 ### Modular installation and removal (planned)
 
 - Eventual installer with checkboxes and Minimal Player, Entertainment, Creator and Complete presets. Core player independently supports local audio/video, supported DVD/Blu-ray playback and subtitles.
-- Optional modules: Library/Discover, Live TV, Radio, DVR Centre, Media Server, Studio, AI Music and AI Film Production. Show real package sizes and required dependencies.
-- Users declining Studio/AI Music must not download its approximately 18 GiB ACE-Step payload. Add/remove optional modules later from one component manager, removing corresponding navigation and unused engines/models while retaining shared dependencies and personal data.
+- Optional modules: Library/Discover, Live TV, Radio, DVR Centre, Media Server, Studio and AI Film Production. Show real package sizes and required dependencies.
+- Optional modules must not enlarge the core player; preserve shared dependencies and personal data.
 - Every selected module is self-contained: all engines, codecs, dependencies, resources and models included. No first-run dependency downloads or separate setup. Optional modules are acquired through explicit installer/component-manager actions.
 - Local development reuses installed engines. Remove redundant build payloads only after verified independent in-app operation, preserving development evidence. Distributable packages retain required third-party notices and respect component licences.
 
 ### Flagship Studio roadmap (planned)
 
 1. Stabilise core playback and continue VLC parity, preserving minimal standalone playback.
-2. Apply simple-first interface rules across the programme, beginning with AI Music.
-3. Complete AI Music: describe a song, choose AI songwriting, sing supplied lyrics or create instrumentals, generate, audition, save and edit. A straightforward route for real musicians to record, apply natural or stylised pitch correction, harmonies, mix and master; no claim of licensed Auto-Tune implementation.
-4. Integrate complementary pinned engines (ACE-Step, HeartMuLa, DiffRhythm2, YuE, Demucs, pyloudnorm and other compatible components) into one project/production pipeline. Verify melody, rhythm, tuning, arrangement and vocals with actual listening tests; expose supported capabilities.
-5. Expand film editing, sound, grading, effects, animation, CGI, motion capture and environments.
-6. Develop end-to-end AI filmmaking: script, storyboard, scenes, shots, consistent characters/voices/environments, dialogue, scoring, editing, continuity and feature-length export. Long-term goal, not present capability.
-7. Implement dependency-aware modular distribution and removal, validating minimal and complete configurations independently.
-
-### AI Music interface acceptance
-
-Prioritise describing a song, optional title, available generation mode, Generate, listen and save. Duration, BPM, key, seed, language, format and brief export belong in advanced settings. Recording, vocal tuning and mixing remain accessible in a separate expandable workspace. Open an existing or new audio project directly; automatically select a supported default. Do not mark complete until generation and playback work within the installed programme and the user accepts musical quality.
+2. Apply simple-first interface rules across the programme, throughout.
+3. Expand film editing, sound, grading, effects, animation, CGI, motion capture and environments.
+4. Develop end-to-end AI filmmaking: script, storyboard, scenes, shots, consistent characters/voices/environments, dialogue, scoring, editing, continuity and feature-length export. Long-term goal, not present capability.
+5. Implement dependency-aware modular distribution and removal, validating minimal and complete configurations independently.
 
 ## Planned: Discover live video tiles (deferred by user, 10 December 2026)
 
@@ -42,17 +36,9 @@ Prioritise describing a song, optional title, available generation mode, Generat
 - Preserve current Discover navigation prompts. Preview playback never starts the full movie or changes viewing/resume history. Stop preview decoding when the tile is hidden, the screen is left, or playback requires resources. Keep the Surface's limited memory in mind.
 - Implementation deferred. No preview feature claimed complete.
 
-## Current priority: full GitHub and local runtime synchronisation (10 December 2026)
+## 1.360.0: Lean standalone development
 
-User verified 873/873 tracked files at 7e39467fdc5bdc67251060ac549fc39bc719fd98 and completed an actual in-app 30-second instrumental generation (100%, 7m 51s; acceptable experimental quality, not production quality). Track source synchronisation and runtime-byte synchronisation separately. The installed private ACE-Step runtime is not yet present on GitHub. The updater relocates the already verified engine into the project at ai-music-runtime/ with a sibling ai-music-private-ready.json. The host uses the native executable's DK_PROGRAMME_ROOT and does not discover engines in home-directory application data. New private installs target the same project path. The historical location is referenced only for one-time migration; preserve recordings and original build evidence. Runtime snapshot tooling now targets the project copy only. No interactive authentication. A remote binary mirror remains blocked without existing authorised upload access. No public release, no fresh inference build and no personal project data. Full runtime mirror is pending actual authenticated upload and matching remote asset digests. Additional engines remain deferred until the missing runtime is mirrored.
-
-## Earlier: private ACE-Step integration (10 December 2026)
-
-The 18 GiB locally assembled ACE-Step candidate successfully generated and decoded an offline instrumental WAV; musical quality was rejected by the user. Source integration and private installer committed in c8838217da4f09d1292ee8fba2f5569e22bc49e7. Install from the existing candidate and genuine qualification evidence, enabling only verified generation modes/formats. Local application acceptance, custom and automatic vocal generation, musical quality and multi-engine integration remain open. Public standalone distribution remains separate. Reuse downloaded files and use local builds, not repeated hosted CI builds.
-
-## 1.360.0: Integrated AI Music and project-contained runtime
-
-Consolidated development version for the builds since 1.359.0. Includes offline ACE-Step instrumental generation, simplified AI Music workspace, actual generation progress and elapsed time, recording storage, and migration of the verified AI runtime into the DK Media Window project. Owner completed a 30-second instrumental in 7m 51s before relocation and verified the relocated engine. Musical quality, vocal generation, generation after relocation, complete GitHub binary mirror and public standalone distribution remain unfinished. This is a development version, not a public release.
+Retire AI song generation and its dedicated runtime, models and hybrid creation workspace at the owner's direction. Preserve standard media playback, Studio video and audio tools, library and reconnect fixes, and the 1–2 GiB standalone package target. Actual package size and installed acceptance must be measured locally.
 
 ## 1.359.0: Native legacy game and tracker soundtracks
 

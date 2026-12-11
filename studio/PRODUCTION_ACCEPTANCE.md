@@ -5,6 +5,3 @@ Goal: become a genuinely competitive multi-disciplinary film, music, CGI, motion
 - Track verified feature coverage, regressions, crash recovery, interoperability, hardware model coverage, packaging and security. No unsupported parity or production claims.
 - Maintain provenance, upstream licenses/notices, dependency inventory/SBOM, contributor rights, original IP and third-party separation; keep company/source records suitable for independent diligence. No claim to exclusive ownership of third-party code.
 - Preserve offline access and creative ownership. A potential buyer must not be promised restrictions or rights that current licenses do not permit; evaluate user-protection commitments in any eventual deal.
-
-## AI music acceptance
-Apply [AIM-01–16](../docs/AI_MUSIC_STUDIO_ROADMAP.md) and its release-quality gates. Require actual offline song generation in the complete distributed DK Media Window application, human listening comparison, original/authorised voices, model and dependency rights review, nondestructive editing, export and project reopen. No separate user-installed engine, no revenue or copyright guarantee, no completion claim based on source scaffolding.

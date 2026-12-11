@@ -65,6 +65,3 @@ The owner rejects any distribution that depends on a pre-existing installation. 
 
 ## 2026-12-09 profile onboarding and upstream VLC direction
 See [Profile onboarding and avatar roadmap](PROFILE_ONBOARDING_ROADMAP.md) for individual black glass animal artwork, streaming-service-style optional favourite film/TV onboarding and offline profile-isolated recommendations. Preserve the approved Windows screen and existing profiles. Reuse mature upstream VLC engines where reviewed and redistributable; track stable releases and consider their changes, retain DK features that exceed upstream. Private runtime integration is incomplete, not a parity claim. See [NEXT_THREAD.md](NEXT_THREAD.md) for current blockers and commits.
-
-## AI music production and release-quality target (2026-12-10)
-See [AI Music Studio roadmap](AI_MUSIC_STUDIO_ROADMAP.md). Complete ACE-Step offline inference and bundle the entire enabled engine/model/dependency closure into DK Media Window, then qualify complementary engines, original performers, song editing, stems, mixing, mastering and album releases. One application and one Home screen (Windows live tiles); no separate Studio Home or music application. All production presets remain free. No claim of commercial clearance, platform acceptance or completed generation. Existing playback release gates remain in force.

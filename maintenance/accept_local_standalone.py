@@ -117,15 +117,6 @@ def verify(candidate):
                 print("Private LibVLC multi-format direct decode OK:", evidence, flush=True)
             except Exception as exc:
                 failures.append("Private LibVLC: "+str(exc))
-        if report.get("ai_music") or (app/"ai-music-runtime").exists():
-            try:
-                import runpy
-                verify_music=runpy.run_path(str(Path(__file__).resolve().with_name("ai_music_runtime.py")))["verify_music_runtime"]
-                if verify_music(app)!=report.get("ai_music"):
-                    raise RuntimeError("Music runtime report mismatch")
-                print("Integrated AI Music payload integrity verified",flush=True)
-            except Exception as exc:
-                failures.append("AI Music: "+str(exc))
         check("Private Python, wheels and six offline translation models",bin/"python3","-I","-c",
               """import sys,pathlib,ctranslate2,sentencepiece,sherpa_onnx,numpy
 app=pathlib.Path(sys.argv[1]).resolve()

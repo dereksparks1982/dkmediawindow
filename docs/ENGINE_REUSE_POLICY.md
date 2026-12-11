@@ -22,6 +22,3 @@ Finish VLC parity before unrelated Studio expansion. Use the restored unmodified
 ## Workflow across threads
 
 Read this policy, [current handoff](CURRENT_HANDOFF.md), README, release gate and completion register before continuing. Inspect actual main HEAD; don't assume old conversation state is current. One branch, main. Build only on explicit owner authorization; stop when instructed. Update README and roadmap before acceptance; preserve release tags and distinguish source commits from installed builds. Do not claim local updates, full verification or commercial clearance that did not occur. The existing owner-deferred installed testing policy is not a waiver of licensing or verification requirements.
-
-## Hosted build resource policy (owner reaffirmed 2026-12-10)
-Use GitHub Actions only where genuinely necessary (e.g. required external dependency acquisition, native compilation or runtime qualification not achievable in the available local environment). Normal source changes, scaffolding and local incremental updates do not justify hosted builds. Reuse existing verified artifacts and results; identify and repair concrete failures before authorising a retry. Do not initiate speculative or redundant workflows. Explicit build authorisation remains required.

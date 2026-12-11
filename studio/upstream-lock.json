@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "asOf": "2026-12-10",
+  "asOf": "2026-12-06",
   "projects": [
     {
       "name": "OpenUSD",
@@ -113,113 +113,6 @@
       "commit": "6532c21545b74e8dbc62183785d397da73e2442e",
       "role": "compiler",
       "status": "pinned_not_built"
-    },
-    {
-      "name": "ACE-Step",
-      "repo": "ACE-Music/ACE-Step-1.5",
-      "commit": "ca1e85fe9430179831e6bc6be790c332190a3866",
-      "role": "local AI songwriting, singing and instrumental production",
-      "status": "source_wheel_built_runtime_review_pending",
-      "sourceLicense": "MIT",
-      "weightsReview": "pending",
-      "path": "third_party/ACE-Step-1.5",
-      "tree": "26db7af2913e7cc4fcfab7a1e020a8e08e5185a6",
-      "sourceReview": {
-        "run": 48522509380,
-        "artifact": 16393491170
-      }
-    },
-    {
-      "name": "HeartMuLa",
-      "repo": "HeartMuLa/heartlib",
-      "commit": "4406d1edaddbc0e0adcc94c1206e49c355be6f75",
-      "tree": "c27a9666c359239db4618e4a441617303f4b5574",
-      "files": 38,
-      "sourceLicense": "Apache-2.0",
-      "role": "alternative singing and full-song composition",
-      "modelCandidates": [
-        "HeartMuLa/HeartMuLaGen",
-        "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
-        "HeartMuLa/HeartCodec-oss-20260123"
-      ],
-      "path": "third_party/HeartMuLa",
-      "status": "source_pinned_not_built",
-      "weightsReview": "pending",
-      "redistributionApproved": false
-    },
-    {
-      "name": "DiffRhythm2",
-      "repo": "ASLP-lab/DiffRhythm2",
-      "commit": "7804f821b797b4f276090e1a9dcd37e97d9915d5",
-      "tree": "9e5335d08bd00ef2acf4984087634fac1103f1ec",
-      "files": 67,
-      "sourceLicense": "Apache-2.0",
-      "role": "alternative full-song synthesis",
-      "modelCandidates": [
-        "ASLP-lab/DiffRhythm2"
-      ],
-      "path": "third_party/DiffRhythm2",
-      "status": "source_pinned_not_built",
-      "weightsReview": "pending",
-      "redistributionApproved": false
-    },
-    {
-      "name": "YuE-v1",
-      "repo": "multimodal-art-projection/YuE",
-      "commit": "6d4f0b1f8ce6a55fb2392e959394c46e07ee334d",
-      "tree": "59822e61f0eb6af0eed3de31ae45a24456f67902",
-      "files": 385,
-      "sourceLicense": "Apache-2.0",
-      "role": "long-form original songs and vocals",
-      "modelCandidates": [
-        "m-a-p/YuE-s1-7B-anneal-en-cot",
-        "m-a-p/YuE-s2-1B-general",
-        "m-a-p/xcodec_mini_infer"
-      ],
-      "path": "third_party/YuE-v1",
-      "status": "source_pinned_not_built",
-      "weightsReview": "pending",
-      "redistributionApproved": false,
-      "branch": "YuE-v1",
-      "checkoutMode": "explicit_nonrecursive_maintainer_checkout",
-      "checkoutBlocker": "Pinned upstream contains an unregistered nested gitlink at evals/pitch_range/extract_pitch_values_from_audio. Complete source staging remains blocked pending upstream nested-source resolution."
-    },
-    {
-      "name": "Demucs",
-      "repo": "facebookresearch/demucs",
-      "commit": "e976d93ecc3865e5757426930257e200846a520a",
-      "tree": "525407d55dded8d0abdb4f681c650acfd64b5a5e",
-      "files": 101,
-      "sourceLicense": "MIT",
-      "role": "estimated four-stem separation",
-      "modelCandidates": [
-        "htdemucs"
-      ],
-      "path": "third_party/Demucs",
-      "status": "source_pinned_worker_and_host_adapter_implemented_runtime_unqualified",
-      "weightsReview": "pending",
-      "redistributionApproved": false,
-      "archivedUpstream": true,
-      "modelArtifact": {
-        "filename": "955717e8-8726e21a.th",
-        "url": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th",
-        "upstreamSha256Prefix": "8726e21a",
-        "fullSha256": null
-      }
-    },
-    {
-      "name": "pyloudnorm",
-      "repo": "csteinmetz1/pyloudnorm",
-      "commit": "b8d67bfd3ce5deef872f688fcfa491a0ca69fddd",
-      "tree": "e692999b79c0998d17a4017ae79d4a06e000ebbd",
-      "files": 36,
-      "sourceLicense": "MIT",
-      "role": "ITU-R BS.1770-4 loudness measurement",
-      "modelCandidates": [],
-      "path": "third_party/pyloudnorm",
-      "status": "source_pinned_not_built",
-      "weightsReview": "not_applicable",
-      "redistributionApproved": false
     }
   ]
 }

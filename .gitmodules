@@ -10,22 +10,3 @@
 [submodule "third_party/JavascriptSubtitlesOctopus"]
 	path = third_party/JavascriptSubtitlesOctopus
 	url = https://github.com/libass/JavascriptSubtitlesOctopus.git
-[submodule "third_party/ACE-Step-1.5"]
-	path = third_party/ACE-Step-1.5
-	url = https://github.com/ACE-Music/ACE-Step-1.5.git
-
-[submodule "third_party/HeartMuLa"]
-	path = third_party/HeartMuLa
-	url = https://github.com/HeartMuLa/heartlib.git
-
-[submodule "third_party/DiffRhythm2"]
-	path = third_party/DiffRhythm2
-	url = https://github.com/ASLP-lab/DiffRhythm2.git
-
-[submodule "third_party/Demucs"]
-	path = third_party/Demucs
-	url = https://github.com/facebookresearch/demucs.git
-
-[submodule "third_party/pyloudnorm"]
-	path = third_party/pyloudnorm
-	url = https://github.com/csteinmetz1/pyloudnorm.git

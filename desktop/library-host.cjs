@@ -7004,36 +7004,6 @@ function install(originalWindow,originalPlayer){
   if(!originalWindow?.webContents||typeof originalPlayer!=="string")
     throw new Error("Existing DK Kinehall window was not provided");
   installed=true;home=originalWindow;playerFile=originalPlayer;
-  // The archived original preload contains an embedded Library bridge.
-  // Register an independent, narrowly scoped Studio frame preload instead
-  // of relying on that old concatenated source or exposing general IPC.
-  const musicContents=home.webContents,musicSession=musicContents.session;
-  const musicPreload=path.join(__dirname,"studio-music-preload.cjs");
-  let musicPreloadRegistered=false,musicPreloadRetried=false;
-  try{
-    if(!fs.statSync(musicPreload).isFile())throw Error("Studio preload file missing");
-    if(typeof musicSession.registerPreloadScript==="function"){
-      const registration=musicSession.registerPreloadScript({type:"frame",filePath:musicPreload});
-      musicContents.once("destroyed",()=>{try{musicSession.unregisterPreloadScript(registration);}catch(_){}});
-    }else{
-      const original=musicSession.getPreloads();
-      musicSession.setPreloads([...new Set([...original,musicPreload])]);
-      musicContents.once("destroyed",()=>{try{musicSession.setPreloads(musicSession.getPreloads().filter(p=>p!==musicPreload));}catch(_){}});
-    }
-    musicPreloadRegistered=true;
-    console.info("[DK Media Window] Studio Music preload registered");
-  }catch(e){console.error("[DK Media Window] Studio Music preload registration failed:",e.message);}
-  musicContents.on("did-finish-load",async()=>{
-    if(!musicPreloadRegistered||musicPreloadRetried||musicContents.isDestroyed()||!musicContents.getURL().startsWith("file:")||!musicContents.getURL().endsWith("/library.html"))return;
-    try{
-      const ready=await musicContents.executeJavaScript('typeof window.DKStudioMusicBridge?.studioMusicStatus === "function"');
-      if(!ready&&!musicContents.isDestroyed()){
-        // The first navigation may have begun before install() registered the preload.
-        musicPreloadRetried=true;
-        musicContents.reload();
-      }
-    }catch(e){console.error("[DK Media Window] Studio Music bridge check failed:",e.message);}
-  });
   // Run only our bundled calendar script. An absolute dated icon filename
   // also helps desktop shells distinguish it from a cached earlier palette.
   ipcMain.handle("dk-library:tablet-posture",event=>{if(!allowed(event)&&!onlyPlayer(event))throw Error("Posture request rejected");return tabletPosture();});
@@ -7918,61 +7888,6 @@ function install(originalWindow,originalPlayer){
   ipcMain.handle("dk-library:screen-record-sources",event=>{if(!onlyPlayer(event)||activePage!=="player")throw Error("Capture request rejected");return screenRecordSources();});
   ipcMain.handle("dk-library:screen-record-begin",(event,id,format,videoCodec,audioCodec,encoding)=>{if(!onlyPlayer(event)||activePage!=="player")throw Error("Capture request rejected");return screenRecordBegin(event,id,format,videoCodec,audioCodec,encoding);});
   ipcMain.handle("dk-library:screen-record-action",(event,action,token,chunk)=>{if(!onlyPlayer(event))throw Error("Capture request rejected");return screenRecordAction(event,action,token,chunk);});
-  const music=require("./ai-music-host.cjs").createMusicManager({
-    appRoot:app.getAppPath(),userData:app.getPath("userData"),homeDirectory:app.getPath("home"),ownerActive:owner=>activeProfile===owner&&!profileChanging&&!profileLeaving,
-    saveDialog:async(name,format)=>{const r=await dialog.showSaveDialog(home,{title:"Save AI-generated song",defaultPath:path.join(app.getPath("music"),name),filters:[{name:format.toUpperCase()+" audio",extensions:[format]}]});return r.canceled?null:r.filePath;}
-  });
-  const musicAllowed=event=>allowed(event)&&activePage==="library"&&!!activeProfile&&!profileChanging&&!profileLeaving&&event.senderFrame===event.sender.mainFrame;
-  app.once("before-quit",music.close);home.once("closed",music.close);
-
-  const hybridModule=require("./ai-music-archive.cjs"),hybrid=hybridModule.createHybridStore(app.getPath("userData")),hybridSongs=hybridModule.createArchive(app.getPath("userData"));
-  ipcMain.handle("dk-studio:hybrid-open",async(event,project)=>{
-    if(!musicAllowed(event))throw Error("Hybrid request rejected");
-    const owner=activeProfile,scope=hybridModule.scopeKey(owner,project),data=await hybrid.load(owner,project);
-    if(!musicAllowed(event)||activeProfile!==owner)throw Error("Profile changed");
-    return {...data,scope};
-  });
-  ipcMain.handle("dk-studio:hybrid-action",async(event,project,scope,action,value,extra)=>{
-    if(!musicAllowed(event))throw Error("Hybrid request rejected");
-    const owner=activeProfile;
-    if(scope!==hybridModule.scopeKey(owner,project))throw Error("Project scope changed");
-    if(action==="put")return hybrid.put(owner,project,value);
-    if(action==="get")return hybrid.get(owner,project,value);
-    if(action==="save")return hybrid.save(owner,project,value,extra);
-    if(action==="generated"){
-      const song=await hybridSongs.read(owner,project,value);
-      if(song.metadata.bytes>100*1024*1024)throw Error("Generated recording exceeds track size limit");
-      const bytes=new Uint8Array(await require("node:fs").promises.readFile(song.file));
-      if(!musicAllowed(event)||activeProfile!==owner)throw Error("Profile changed");
-      return {bytes,name:(song.metadata.brief.title||"Generated song").slice(0,200)+"."+song.metadata.brief.format};
-    }
-    throw Error("Unknown hybrid action");
-  });
-
-  ipcMain.handle("dk-studio:music-status",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.status(activeProfile,project);});
-  const stems=require("./stem-separation-host.cjs").createStemManager({appRoot:app.getAppPath(),userData:app.getPath("userData"),hybrid,ownerActive:owner=>activeProfile===owner&&!profileChanging&&!profileLeaving,generatorBusy:async()=>!!(await music.status(activeProfile,"")).busy});
-  app.once("before-quit",stems.close);home.once("closed",stems.close);
-  ipcMain.handle("dk-studio:stem-action",(event,project,scope,action,value,extra)=>{
-    if(!musicAllowed(event))throw Error("Stem request rejected");
-    const owner=activeProfile;if(scope!==hybridModule.scopeKey(owner,project))throw Error("Project scope changed");
-    if(action==="status")return stems.status(owner,project);
-    if(action==="start")return stems.start(owner,project,value,extra);
-    if(action==="cancel")return stems.cancel(owner,project,value);
-    if(action==="get")return stems.get(owner,project,value,extra);
-    throw Error("Unknown stem action");
-  });
-  ipcMain.handle("dk-studio:music-start",(event,project,brief)=>{if(!musicAllowed(event))throw Error("Music request rejected");if(stems.busy())throw Error("Stem separation is busy");return music.start(activeProfile,project,brief);});
-  ipcMain.handle("dk-studio:music-cancel",(event,project,id)=>{if(!musicAllowed(event))return false;return music.cancel(activeProfile,project,id);});
-  ipcMain.handle("dk-studio:music-save",(event,project,id)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.save(activeProfile,project,id);});
-  ipcMain.handle("dk-studio:music-recordings",(event,project)=>{if(!musicAllowed(event))throw Error("Music request rejected");return music.recordings(activeProfile,project);});
-  ipcMain.handle("dk-studio:music-preview",async(event,project,id)=>{
-    if(!musicAllowed(event))throw Error("Music request rejected");
-    const owner=activeProfile,song=await hybridSongs.read(owner,project,id);
-    if(song.metadata.bytes>32*1024*1024)throw Error("Recording is too large for inline preview; export it or add it to the mix.");
-    const bytes=new Uint8Array(await require("node:fs").promises.readFile(song.file));
-    if(!musicAllowed(event)||activeProfile!==owner)throw Error("Profile changed");
-    return {bytes,format:song.metadata.brief.format};
-  });
   app.once("before-quit",isoCancel);
   ipcMain.handle("dk-studio:iso-status",event=>{if(!allowed(event))throw Error("ISO request rejected");return isoStatus();});
   ipcMain.handle("dk-studio:iso-cancel",event=>{if(!allowed(event)||isoJob?.owner!==event.sender.id)return false;return isoCancel();});
