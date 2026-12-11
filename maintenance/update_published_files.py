@@ -102,8 +102,12 @@ def main():
                     if rel=="DK Media Window" and (root/rel).stat().st_size==592: obsolete.append(rel)
                     if rel==".hidden" and (root/rel).read_text()=="DK Kinehall\nStart DK Media Window.sh\nDK Kinehall.desktop\n": obsolete.append(rel)
             print("Changed files:",len(changed),"downloaded bytes:",sum(files[p]["size"] for p in changed),flush=True)
-            if not (changed or modes or obsolete):
-                progress(100,"Already up to date."); return
+            # The one-time engine relocation is independent of Git-tracked files.
+            xdg=Path(os.environ.get("XDG_DATA_HOME", ""))
+            music_bases=[xdg if xdg.is_absolute() else Path.home()/".local/share",Path.home()/".local/share"]
+            relocate_music=not (root/"ai-music-runtime").exists() and any((b/"dk-kinehall/private-ai-music-v1/runtime").is_dir() for b in music_bases)
+            if not (changed or modes or obsolete or relocate_music):
+                progress(100,"Already up to date (tracked files)."); return
             stop=runpy.run_path(str(candidate("maintenance/accept_local_standalone.py")))["stop"]
             progress(85,"Stopping DK Media Window and private Jellyfin")
             stop(root)
@@ -130,6 +134,9 @@ def main():
                     dst=target(rel)
                     if not dst.is_file() or dst.stat().st_size!=item["size"] or digest(dst)!=item["sha"] or stat.S_IMODE(dst.stat().st_mode)!=int(item["mode"][-3:],8):
                         raise RuntimeError("Installed file verification failed: "+rel)
+                if relocate_music:
+                    progress(96,"Relocating existing AI Music engine into project")
+                    subprocess.run([sys.executable,str(root/"maintenance/relocate_private_music.py"),str(root)],check=True)
                 print("SYNC VERIFIED:",len(files),"of",len(files),"tracked files identical to",revision,flush=True)
             except BaseException:
                 for rel,mode in reversed(oldmodes): (root/rel).chmod(mode)
@@ -147,11 +154,13 @@ def main():
             log.parent.mkdir(parents=True,exist_ok=True)
             progress(98,"Reopening DK Media Window; private Jellyfin starts with programme if enabled")
             with log.open("ab") as f:
-                process=subprocess.Popen([str(root/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=root,env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop"},stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)
+                process=subprocess.Popen([str(root/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=root,env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop","DK_PROGRAMME_ROOT":str(root)},stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)
             time.sleep(2)
             if process.poll() not in (None,0): raise RuntimeError("Files updated but launcher exited unsuccessfully; see "+str(log))
             progress(100,"Update installed; programme launch requested")
-            print("Local programme synchronised to GitHub:",revision,flush=True)
+            print("Local tracked files synchronised to GitHub:",revision,flush=True)
+            if (root/"ai-music-private-ready.json").is_file():
+                print("Private AI runtime is in the project; GitHub binary mirror is a separate verification.",flush=True)
             print("Programme launch requested; log:",log,flush=True)
 if __name__=="__main__":
     try: main()

@@ -18,9 +18,12 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
  let current=null;
  const allModes=["instrumental","custom","automatic"],allFormats=["wav","flac","mp3"];
  const bundledRoot=path.join(appRoot,"ai-music-runtime");
- // Private installations never count as a public release.
- const privateParents=[...new Set([process.env.XDG_DATA_HOME,path.join(homeDirectory,".local","share")].filter(x=>x&&path.isAbsolute(x)))].map(base=>path.join(base,"dk-kinehall","private-ai-music-v1"));
- let detectionError="No installed AI Music runtime found.";
+ // The executable sets DK_PROGRAMME_ROOT to its own directory before
+ // starting the extracted Electron runtime. Never look in XDG data for engines.
+ const programmeRoot=process.env.DK_PROGRAMME_ROOT;
+ const privateRoots=[...new Set([programmeRoot,appRoot].filter(x=>x&&path.isAbsolute(x)))];
+
+ let detectionError="No AI Music runtime inside the programme.";
  function launcherAt(root){
   const launcher=path.join(root,"bin","dk-ace-step-offline");
   if(fs.realpathSync(root)!==root||fs.realpathSync(launcher)!==launcher||!fs.statSync(launcher).isFile())throw Error("Invalid runtime location");
@@ -32,13 +35,13 @@ function createMusicManager({appRoot,userData,homeDirectory=os.homedir(),saveDia
    if(manifest.schema===2&&manifest.transport==="unix-socket-netns-v1"&&manifest.sourceCommit===PIN&&manifest.runtimeReady===true&&manifest.redistributionApproved===true&&manifest.offlineGenerationVerified===true&&manifest.platform===process.platform&&manifest.arch===process.arch)
     return {launcher:launcherAt(bundledRoot),root:bundledRoot,modes:allModes,formats:allFormats,privateUse:false};
   }catch(_){}
-  detectionError="No installed AI Music runtime found.";
-  for(const privateParent of privateParents)try{
-   const st=fs.lstatSync(privateParent),recordPath=path.join(privateParent,"PRIVATE_READY.json"),record=fs.lstatSync(recordPath);
+  detectionError="No AI Music runtime inside the programme.";
+  for(const privateParent of privateRoots)try{
+   const root=path.join(privateParent,"ai-music-runtime"),st=fs.lstatSync(root),recordPath=path.join(privateParent,"ai-music-private-ready.json"),record=fs.lstatSync(recordPath);
    if(!st.isDirectory()||!record.isFile()||st.uid!==process.getuid()||record.uid!==process.getuid()||(st.mode&0o077)||(record.mode&0o077))throw Error("Private AI Music installation permissions are invalid");
    const m=JSON.parse(fs.readFileSync(recordPath,"utf8"));
    if(m.schema!==1||m.privateUse!==true||m.sourceCommit!==PIN||m.transport!=="unix-socket-netns-v1"||m.platform!==process.platform||m.arch!==process.arch||m.offlineGenerationVerified!==true||!Array.isArray(m.modes)||!m.modes.length||m.modes.some(x=>!allModes.includes(x))||!Array.isArray(m.formats)||m.formats.length!==1||m.formats[0]!=="wav"||!/^[a-f0-9]{64}$/.test(m.inventorySha256))throw Error("Private AI Music readiness record is invalid");
-   const root=path.join(privateParent,"runtime"),launcher=launcherAt(root);
+   const launcher=launcherAt(root);
    if(createHash("sha256").update(fs.readFileSync(launcher)).digest("hex")!==m.launcherSha256)throw Error("Private AI Music launcher checksum differs");
    return {launcher,root,modes:m.modes,formats:m.formats,privateUse:true};
   }catch(e){if(e.code!=="ENOENT")detectionError=String(e.message||e).slice(0,240);}

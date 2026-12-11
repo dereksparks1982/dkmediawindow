@@ -102,14 +102,13 @@ def main():
     existing_authorisation(project)
     revision = current_head()
     verify_source(project, revision)
-    base = Path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share")))
-    parent = base / "dk-kinehall/private-ai-music-v1"
-    runtime = parent / "runtime"
+    parent = project
+    runtime = parent / "ai-music-runtime"
     if not runtime.is_dir():
         raise RuntimeError("Installed private ACE-Step runtime not found")
     if parent.resolve() != parent or runtime.resolve() != runtime:
         raise RuntimeError("Unexpected private installation path")
-    ready = parent / "PRIVATE_READY.json"
+    ready = parent / "ai-music-private-ready.json"
     if ready.is_symlink() or not ready.is_file():
         raise RuntimeError("Missing private readiness record")
     record = json.loads(ready.read_text())
@@ -138,7 +137,7 @@ def main():
         # No full intermediate tar file. Parts stay available to resume uploads.
         with tempfile.TemporaryDirectory(prefix=".packing-", dir=cache) as tmp:
             tmp = Path(tmp)
-            tar = subprocess.Popen(["tar", "--sort=name", "--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "-C", str(parent), "-cf", "-", "runtime", "PRIVATE_READY.json"], stdout=subprocess.PIPE)
+            tar = subprocess.Popen(["tar", "--sort=name", "--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "-C", str(parent), "-cf", "-", "ai-music-runtime", "ai-music-private-ready.json"], stdout=subprocess.PIPE)
             gz = subprocess.Popen(["gzip", "-n", "-1"], stdin=tar.stdout, stdout=subprocess.PIPE)
             tar.stdout.close()
             parts = []

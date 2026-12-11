@@ -43,22 +43,21 @@ def main():
             modes.add(mode)
     if not modes:
         raise RuntimeError("At least one actual generation mode must pass")
-    xdg = Path(os.environ.get("XDG_DATA_HOME", ""))
-    base = xdg if xdg.is_absolute() else Path.home()/".local/share"
-    parent = base/"dk-kinehall/private-ai-music-v1"
-    parent.parent.mkdir(parents=True, exist_ok=True)
-    if parent.parent.resolve() != parent.parent:
-        raise RuntimeError("Private installation parent must be a real directory")
+    parent = Path(__file__).resolve().parent.parent
+    destination = parent/"ai-music-runtime"
+    ready = parent/"ai-music-private-ready.json"
+    if not (parent/"BUILD_REPORT.json").is_file():
+        raise RuntimeError("Run the installer from DK Media Window's project")
     manifest = {"schema":1,"privateUse":True,"platform":"linux",
                 "arch":{"x86_64":"x64","aarch64":"arm64"}.get(platform.machine(),platform.machine()),
                 "sourceCommit":PIN,"transport":TRANSPORT,"offlineGenerationVerified":True,
                 "inventorySha256":identity,"launcherSha256":digest(source/"bin/dk-ace-step-offline"),
                 "modes":sorted(modes),"formats":["wav"]}
-    if parent.exists() or parent.is_symlink():
+    if destination.exists() or destination.is_symlink() or ready.exists() or ready.is_symlink():
         raise RuntimeError("Private install exists; review before replacing it")
-    if shutil.disk_usage(parent.parent).free < sum(p.stat().st_size for p in source.rglob("*") if p.is_file()) + 1024**3:
+    if shutil.disk_usage(parent).free < sum(p.stat().st_size for p in source.rglob("*") if p.is_file()) + 1024**3:
         raise RuntimeError("Not enough space for a verified copy")
-    with tempfile.TemporaryDirectory(prefix=".dk-private-music-",dir=parent.parent) as td:
+    with tempfile.TemporaryDirectory(prefix=".dk-private-music-",dir=parent) as td:
         stage = Path(td)/"install"
         stage.mkdir(mode=0o700)
         shutil.copytree(source, stage/"runtime", symlinks=True)
@@ -70,10 +69,16 @@ def main():
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        if parent.exists() or parent.is_symlink():
+        if destination.exists() or destination.is_symlink() or ready.exists() or ready.is_symlink():
             raise RuntimeError("Installation destination appeared")
-        stage.rename(parent)
-    print("Private AI Music installed:", parent/"runtime")
+        (stage/"runtime").chmod(0o700)
+        (stage/"runtime").rename(destination)
+        try:
+            (stage/"PRIVATE_READY.json").rename(ready)
+        except BaseException:
+            destination.rename(stage/"runtime")
+            raise
+    print("Private AI Music installed:", destination)
     print("Verified modes:", ", ".join(sorted(modes)), "| WAV")
     print("Original build retained. No public release approval declared.")
 

@@ -9,3 +9,7 @@ dist/
 *.deb
 *.zip
 .DS_Store
+
+# Private installed binary payload: mirror by verified release assets, not Git blobs.
+/ai-music-runtime/
+/ai-music-private-ready.json
