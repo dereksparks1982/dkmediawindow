@@ -1670,6 +1670,9 @@ function nativeQueueTrackDetails(tracks,metadata){
  }
  return {tracks:rows,tags};
 }
+function queueSnapshotStable(before,after,position,confirmed){
+ return before===after&&Number.isInteger(position)&&position>=0&&position===confirmed;
+}
 async function nativeQueueControl(event,id,action,value){
  const s=nativeQueue;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
@@ -1801,6 +1804,7 @@ async function nativeQueueControl(event,id,action,value){
  else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
  else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
  else if(action!=="status")throw Error("Invalid native queue control");
+ const snapshotEpoch=s.loopEpoch||0;
  const [playlistPosition,position,duration,paused,volume,muted,speed,device,replaygain,pitchCorrection]=await Promise.all(["playlist-pos","time-pos","duration","pause","volume","mute","speed","audio-device","replaygain","audio-pitch-correction"].map(k=>queueGet(s,k).catch(()=>null)));
  const order=await readOrder();
  if(["replaygain-settings","replaygain-preamp","replaygain-fallback","replaygain-clip"].includes(action)){
@@ -1819,7 +1823,9 @@ async function nativeQueueControl(event,id,action,value){
  }
  let repeatRange={a:null,b:null};
  if(s.loopTouched){const epoch=s.loopEpoch||0;const [a,b]=await Promise.all(["ab-loop-a","ab-loop-b"].map(k=>queueGet(s,k).catch(()=>null)));if((s.loopEpoch||0)===epoch){repeatRange={a:Number.isFinite(a)&&a>=0?a:null,b:Number.isFinite(b)&&b>=0?b:null};}}
+ const confirmedPosition=await queueGet(s,"playlist-pos").catch(()=>null);
  if(nativeQueue!==s)return null;
+ if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return null;
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
  return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:s.repeat||"off"};

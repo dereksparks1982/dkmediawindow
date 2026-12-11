@@ -480,3 +480,7 @@ Validate native reply envelopes, bound worker errors, distinguish recoverable re
 ### Native optical source-loss handling (11 December 2026)
 
 Close continuous disc session immediately when source verification fails during control/status, preserve original error and leave local file playback unchanged. 4 synthetic checks passed. Actual disc ejection, physical drive recovery and installed DVD/BD-J/Wayland testing remain pending; no parity closure.
+
+### VLC-C03 native queue track-transition snapshot (11 December 2026)
+
+Verify playlist position and track lifecycle epoch across native status collection, returning no snapshot when a transition makes the collected track-specific values inconsistent. Six synthetic predicate checks passed. Renderer compatibility, actual native transition and physical gapless continuity remain unverified.

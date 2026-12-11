@@ -1,0 +1,68 @@
+'use strict';
+// Explicit read-only benchmark; never called automatically.
+module.exports=(function shadowFactory(engine,adapters){
+ function valuePresent(f,v){return v!=null&&(Array.isArray(v)?v.length>0:typeof v==="string"?v.trim().length>0:typeof v==="number"?Number.isFinite(v)&&v>0:false);}
+ function compareRecord(record,observations){
+  const identity=engine.identity(record.identity);
+  const compatible=[],conflicts=[];
+  for(const o of observations){if(!o)continue;let match;try{match=engine.compare(identity,o.identity);}catch(_){match="invalid";}
+   if(match==="verified")compatible.push(o);else conflicts.push({provider:o.provider,reason:match});
+  }
+  // Reject a contradictory mapping even if another observation matches.
+  for(let i=0;i<compatible.length;i++)for(let j=i+1;j<compatible.length;j++)if(engine.compare(compatible[i].identity,compatible[j].identity)==="conflict")conflicts.push({provider:compatible[j].provider,reason:"cross-provider-conflict"});
+  const proposed=engine.reconcile(record,conflicts.length?[]:compatible);
+  const missing=[],filled=[],locked=[],disagreements=[];
+  for(const field of engine.fields){
+   const old=record.values?.[field];
+   if(record.locks?.[field]){locked.push(field);continue;}
+   if(!valuePresent(field,old)){missing.push(field);if(valuePresent(field,proposed.values[field]))filled.push(field);}
+   else if(compatible.some(o=>valuePresent(field,o.values?.[field])&&JSON.stringify(o.values[field])!==JSON.stringify(old)))disagreements.push(field);
+  }
+  return {status:conflicts.length?"conflict":compatible.length?"matched":"unmatched",missing,filled,locked,disagreements,conflicts,providers:[...new Set(compatible.map(o=>o.provider))]};
+ }
+ async function run(records,{runner,signal,batch="shadow"}={}){
+  if(!Array.isArray(records)||records.length>32||!runner||typeof runner.submit!=="function"||typeof runner.cancel!=="function")throw Error("Shadow benchmark requires at most 32 records and an approved runner");
+  const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,filled:0,missing:0,locked:0,disagreements:0,requests:0};
+  const abort=()=>runner.cancel(batch);
+  signal?.addEventListener?.("abort",abort,{once:true});
+  const cache=new Map();
+  async function request(provider,key){
+   if(signal?.aborted)return null;
+   const k=provider+":"+key;
+   if(!cache.has(k)){totals.requests++;cache.set(k,runner.submit({batch,provider,key}));}
+   const r=await cache.get(k);return r?.state==="complete"?r.data:null;
+  }
+  try{
+   for(let i=0;i<records.length&&!signal?.aborted;i++){
+    const record=records[i];let id;
+    try{id=engine.identity(record.identity);}catch(_){rows.push({index:i,status:"invalid"});totals.invalid++;totals.records++;continue;}
+    const observations=[];
+    const kind=id.kind==="episode"?"series":id.kind;
+    const [cinema,tv]=await Promise.all([id.ids.imdb?request("cinemeta",kind+":"+id.ids.imdb):null,kind==="series"&&id.ids.tvmaze?request("tvmaze","series:"+id.ids.tvmaze):null]);
+    if(signal?.aborted)break;
+    if(cinema?.meta){
+      const parent=adapters.cinema(cinema.meta,kind);
+      if(parent&&parent.identity.ids.imdb!==id.ids.imdb)observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
+      else{const o=id.kind==="episode"?adapters.cinemaEpisode(cinema.meta,id):parent;if(o)observations.push(o);}
+    }
+    if(tv){
+      const parent=adapters.tvShow(tv);
+      if(parent&&parent.identity.ids.tvmaze!==id.ids.tvmaze)observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
+      else if(parent&&id.kind==="episode"){
+       // Check the parent before using its episode rows.
+       if(engine.compare({...parent.identity,kind:"episode",season:id.season,episode:id.episode,order:id.order},id)==="conflict")observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
+       else if(id.order==="aired"&&id.episode>0){
+        const ep=await request("tvmaze","episode:"+id.ids.tvmaze+":"+id.season+":"+id.episode);
+        const o=adapters.tvEpisode(tv,ep,id);if(o)observations.push(o);
+       }
+      }else if(parent)observations.push(parent);
+    }
+    if(signal?.aborted)break;
+    const row=compareRecord(record,observations);rows.push({index:i,...row});totals.records++;totals[row.status]++;
+    for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
+   }
+   return {cancelled:!!signal?.aborted,totals,rows};
+  }finally{signal?.removeEventListener?.("abort",abort);}
+ }
+ return Object.freeze({compareRecord,run});
+})(require('./engine.cjs'),require('./adapters.cjs'));

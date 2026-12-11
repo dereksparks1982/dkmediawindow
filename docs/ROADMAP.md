@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Shadow comparison and native track-transition guard (11 December 2026)
+
+Explicit bounded read-only known-ID metadata comparison and native audio queue track-transition consistency guard. Synthetic checks only, no live benchmark or parity closure.
+
 ## Approved metadata endpoint binding and optical source-loss handling (11 December 2026)
 
 Typed endpoint transport and central internal runner factory use the existing native metadata boundary with cancellation. Native disc source-loss teardown. Source and mock checks only; no automatic activation or parity closure.

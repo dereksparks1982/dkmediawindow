@@ -38,6 +38,7 @@
     "desktop/metadata/adapters.cjs",
     "desktop/metadata/scheduler.cjs",
     "desktop/metadata/runner.cjs",
-    "desktop/metadata/endpoints.cjs"
+    "desktop/metadata/endpoints.cjs",
+    "desktop/metadata/shadow.cjs"
   ]
 }
