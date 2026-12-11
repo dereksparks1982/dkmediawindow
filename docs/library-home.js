@@ -1722,13 +1722,26 @@ function knownMovieCredits(row){
  return out;
 }
 function mergeCreditNames(verified,known){
- const out=[],keys=new Set();
- for(const person of [...(Array.isArray(verified)?verified:[]),...known]){
-  if(typeof person?.name!=="string"||!person.name.trim())continue;
-  const key=seriesKey(person.name)+":"+person.type;
-  if(keys.has(key))continue;keys.add(key);out.push(person);
+ const records=[...(Array.isArray(verified)?verified:[]),...(Array.isArray(known)?known:[])].filter(p=>typeof p?.name==="string"&&p.name.trim());
+ const groups=new Map(),byName=new Map();
+ for(const p of records.filter(p=>p.id)){
+  const name=seriesKey(p.name),key=String(p.id);
+  if(!groups.has(key)){groups.set(key,{...p,credits:[]});if(!byName.has(name))byName.set(name,new Set());byName.get(name).add(key);}
+  const g=groups.get(key);
+  if(!g.portrait&&p.portrait)g.portrait=p.portrait;
+  for(const c of p.credits?.length?p.credits:[p])if(!g.credits.some(x=>x.type===c.type&&x.role===c.role))g.credits.push({type:c.type,role:c.role||""});
  }
- return out;
+ for(const p of records.filter(p=>!p.id)){
+  const name=seriesKey(p.name),ids=byName.get(name),key=ids?.size===1?[...ids][0]:"name:"+name;
+  if(!groups.has(key))groups.set(key,{...p,credits:[]});
+  const g=groups.get(key);
+  if(!g.credits.some(x=>x.type===p.type&&(!p.role||x.role===p.role)))g.credits.push({type:p.type,role:p.role||""});
+ }
+ return [...groups.values()];
+}
+function personCreditLabel(person){
+ const credits=person.credits?.length?person.credits:[person];
+ return [...new Set(credits.map(c=>[creditRole(c.type),c.role].filter(Boolean).join(" · ")))].join(" / ");
 }
 async function independentMovieCredits(row){
  let id=String(row.manualMatch?.providerIds?.Imdb||row.movieDetails?.imdbId||row.jellyfinIdentity?.providerIds?.Imdb||row.jellyfinIdentity?.imdbId||"");
@@ -1774,8 +1787,8 @@ async function creditImage(row,scope,person,force=false){
   };
   let blob=null;
   if(!independentPersonId(person))blob=await fetchPhoto("dk-jellyfin://catalog/person-image?"+new URLSearchParams({...creditParams(row,scope),person:person.id}));
+  if(!blob&&person.portrait)blob=await fetchPhoto(person.portrait);
   if(!blob&&independentPersonId(person)){
-   blob=await fetchPhoto(person.portrait);
    if(!blob)try{
     const data=await independentCreditCall("person/"+person.id.slice(9));
     if(seriesKey(data.name)===seriesKey(person.name)&&data.portrait!==person.portrait)blob=await fetchPhoto(data.portrait);
@@ -1813,7 +1826,7 @@ async function getPersonProfile(row,scope,person,force=false){
 async function showPersonProfile(row,scope,credit){
  const {dialog,message,close}=localEditDialog(credit.name);
  const image=create("img","dk-person-photo");image.alt="";image.hidden=true;
- const role=create("p",null,[creditRole(credit.type),credit.role].filter(Boolean).join(" · "));
+ const role=create("p",null,personCreditLabel(credit));
  const facts=create("dl"),bio=create("p","dk-person-biography"),heading=create("h3",null,say("In your library","В вашей медиатеке")),titles=create("div","dk-person-titles");
  const refresh=cinemaButton("Refresh Profile","Обновить сведения",()=>void load(true));
  let objectURL=null,epoch=0;
@@ -2023,7 +2036,7 @@ function personCreditsPanel(dialog,row,scope,people=[]){
     for(const person of entries){
       const card=create("button","btn dk-person-card");card.type="button";
       const img=create("img");img.alt="";img.hidden=true;
-      card.append(img,create("strong",null,person.name),create("span",null,[creditRole(person.type),person.role].filter(Boolean).join(" · ")));
+      card.append(img,create("strong",null,person.name),create("span",null,personCreditLabel(person)));
       if(person.id){card.addEventListener("click",()=>void showPersonProfile(row,scope,person));images.push({person,img});}else{card.disabled=true;card.title=say("Name from saved metadata; person identity not yet verified.","Имя из сохранённых метаданных.");}
       grid.append(card);
     }
@@ -2043,14 +2056,23 @@ function personCreditsPanel(dialog,row,scope,people=[]){
      let verified=credits.filter(x=>x.id);
      try{const data=await jfCall("item",{...creditParams(row,scope),force:"1"});if(Array.isArray(data.details?.people)&&data.details.people.length)verified=data.details.people;}catch(_){}
      if(closed||!panel.isConnected)return;
-     if(row.kind==="movie"&&!verified.length){try{verified=await independentMovieCredits(row);}catch(_){}}
+     if(row.kind==="movie"){try{
+      const independent=await independentMovieCredits(row);
+      // Keep the primary provider identity. Attach independent credits only
+      // when the same film has a unique named person on both sides.
+      const byName=new Map();
+      for(const p of verified){const k=seriesKey(p.name);if(!byName.has(k))byName.set(k,new Set());if(p.id)byName.get(k).add(p.id);}
+      const independentIds=new Map();
+      for(const p of independent){const k=seriesKey(p.name);if(!independentIds.has(k))independentIds.set(k,new Set());independentIds.get(k).add(p.id);}
+      verified=[...verified,...independent.map(p=>{const k=seriesKey(p.name),ids=byName.get(k);return ids?.size===1&&independentIds.get(k)?.size===1?{...p,id:[...ids][0]}:p;})];
+     }catch(_){} }
      if(!closed&&panel.isConnected)show(mergeCreditNames(verified,row.kind==="movie"?knownMovieCredits(row):[]));
     }finally{refresh.disabled=false;}
   });
   more.addEventListener("click",append);
   panel.append(heading,refresh,status,grid,more);
   // Start only after the caller attaches the panel and opens its dialog.
-  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(mergeCreditNames(people,row.kind==="movie"?knownMovieCredits(row):[]));if(!credits.some(x=>x.id)&&nativeBridge)refresh.click();});
+  queueMicrotask(()=>{if(!panel.isConnected||!dialog.open)return;show(mergeCreditNames(people,row.kind==="movie"?knownMovieCredits(row):[]));if((!credits.length||credits.some(x=>!x.id))&&nativeBridge)refresh.click();});
   panel.dispose=cleanup;return panel;
 }
 
