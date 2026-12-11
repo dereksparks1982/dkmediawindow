@@ -2,6 +2,10 @@
 
 Owner-approved 11 December 2026. Target: Plex-quality identification, enrichment and artwork without Plex, registration, subscriptions, mandatory API keys or separate installation. This is a source scaffold, not an enabled replacement or parity claim.
 
+## M1.1 source checkpoint — 11 December 2026
+
+TVmaze episode-by-number route restored through a narrowly validated HTTPS allowlist (only season and episode number). Provider backoff now honours Retry-After seconds/date, 30-second minimum, 24-hour maximum; competing failures cannot shorten the cooldown. Cinemeta movie search uses the existing paced request/retry path. Movie pickers reject missing requested release years, ambiguous same-year results and invalid Cinemeta IDs; independent artwork recovery rejects incorrect TV premiere years and does not infer uniqueness from artwork availability. Runtime overlay includes the changed artwork recovery script. 32 synthetic logic checks (fixture URL in V8; real Node and installed acceptance pending). No new provider, dependency, layout or data migration. Remaining M1 work: actual provider requests, cancellation through live IPC, per-host scheduling and measured baseline; M2 generic cross-provider matching remains open.
+
 ## Foundation and boundaries
 One canonical identity and field-level provenance per movie/series/episode, shared by Library, Windows, Discover, Continue Watching, Up Next, Collections, Player and Studio. File identity, metadata identity, edition and profile history are separate. Never modify source media, filenames, playback history, favourites or approved layouts as a side effect. Preserve existing metadata and manual locks, including intentionally empty fields. Metadata networking is optional for offline playback; all engine code is bundled. No first-run dependency downloads. No new credentials, no contacting Plex. Prefer existing upstream modules under ENGINE_REUSE_POLICY.md.
 

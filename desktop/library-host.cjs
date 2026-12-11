@@ -4307,6 +4307,20 @@ function identicalCinemetaPath(a,b){
 }
 // A failed internet provider is optional, never a prerequisite for the local catalog.
 const metadataBackoff=new Map();
+// DK metadata transport: narrow, read-only episode lookup and provider backoff.
+function approvedTVmazeEpisode(url){
+  if(url.protocol!=="https:"||url.hostname!=="api.tvmaze.com"||url.username||url.password||url.port||url.hash)return false;
+  if(!/^\/shows\/[1-9]\d{0,11}\/episodebynumber$/.test(url.pathname))return false;
+  return /^\?(?:season=\d{1,4}&number=[1-9]\d{0,3}|number=[1-9]\d{0,3}&season=\d{1,4})$/.test(url.search);
+}
+function metadataRetryDelay(header,now){
+  const value=String(header??"").trim();
+  let delay=0;
+  if(/^\d+$/.test(value))delay=Number(value)*1000;
+  else if(value)delay=Date.parse(value)-now;
+  if(Number.isNaN(delay)||delay<0)delay=0;
+  return Math.max(30000,Math.min(86400000,delay));
+}
 
 /* IMDb-ID credits and person lookup adapted from StreamX API
  * https://github.com/imzyrix/streamx-api/blob/main/functions/_lib/people.js
@@ -4425,11 +4439,13 @@ async function metadataRequest(raw,kind){
     (h==="v3-cinemeta.strem.io"&&/^\/meta\/(?:movie|series)\/tt\d{6,11}\.json$/.test(url.pathname)&&!url.search)||
     (["watchhub-us.strem.io","watchhub.strem.io"].includes(h)&&!url.search&&!url.hash&&/^\/stream\/(?:movie\/tt\d{7,10}|series\/tt\d{7,10}:\d{1,3}:\d{1,4})\.json$/.test(url.pathname))||
     (h==="itunes.apple.com"&&url.pathname==="/search")||
+    approvedTVmazeEpisode(url)||
     (h==="api.tvmaze.com"&&(/^\/people\/\d{1,12}$/.test(url.pathname)||/^\/search\/shows$/.test(url.pathname)||/^\/shows\/\d+(?:\/(?:episodes|cast|crew|akas|seasons))?$/.test(url.pathname))));
   const archiveImage=u=>["https://upload.wikimedia.org/wikipedia/commons/2/29/Burlesque_on_Carmen_poster.jpg","https://artworks.thetvdb.com/banners/movies/97060/posters/97060.jpg"].includes(u.href);
   const image=kind==="image"&&(approvedCreditPortrait(url)||archiveImage(url)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(h)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(h));
   if(url.protocol!=="https:"||url.username||url.password||url.port||(!json&&!image))throw Error("Metadata provider rejected");
-  if((metadataBackoff.get(h)||0)>Date.now())return {ok:false,status:503};
+  const remainingBackoff=(metadataBackoff.get(h)||0)-Date.now();
+  if(remainingBackoff>0)return {ok:false,status:503,retryAfterMs:remainingBackoff};
   if(metadataBusy>=4)return {ok:false,status:429};
   metadataBusy++;
   try{
@@ -4444,7 +4460,16 @@ async function metadataRequest(raw,kind){
       if(!permitted||next.protocol!=="https:"||next.username||next.password||next.port)return {ok:false,status:502};
       target=next;
     }
-    if(!response.ok){if(response.status===429||response.status>=500)metadataBackoff.set(h,Date.now()+30000);return {ok:false,status:response.status};}
+    if(!response.ok){
+      let retryAfterMs=0;
+      if(response.status===429||response.status>=500){
+        const now=Date.now();
+        retryAfterMs=metadataRetryDelay(response.headers.get("retry-after"),now);
+        metadataBackoff.set(h,Math.max(metadataBackoff.get(h)||0,now+retryAfterMs));
+      }
+      await response.body?.cancel().catch(()=>{});
+      return {ok:false,status:response.status,...(retryAfterMs?{retryAfterMs}:{})};
+    }
     metadataBackoff.delete(h);
     const limit=3*1024*1024;
     const mime=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
@@ -4457,7 +4482,7 @@ async function metadataRequest(raw,kind){
       if(size>limit){await reader.cancel();return {ok:false,status:413};}chunks.push(Buffer.from(value));}
     const data=Buffer.concat(chunks);
     return kind==="json"?{ok:true,status:200,text:data.toString("utf8")}:{ok:true,status:200,mime,bytes:new Uint8Array(data)};
-  }catch(_){metadataBackoff.set(h,Date.now()+30000);return {ok:false,status:502};}
+  }catch(_){metadataBackoff.set(h,Math.max(metadataBackoff.get(h)||0,Date.now()+30000));return {ok:false,status:502};}
   finally{metadataBusy--;}
 }
 // User-initiated desktop capture. The renderer receives source IDs and

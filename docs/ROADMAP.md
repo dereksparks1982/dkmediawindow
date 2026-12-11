@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## DK Metadata Engine M1.1 — transport and identity safeguards (11 December 2026)
+
+Narrow TVmaze episode route repair, provider Retry-After handling, paced Cinemeta film search, rejection of ambiguous/wrong-year matches and artwork recovery safeguards. Source and runtime overlay changes; synthetic tests only, no installed verification or parity claim. See METADATA_ENGINE_ROADMAP.md.
+
 ## DK Metadata Engine — source scaffold (11 December 2026)
 
 Owner-approved independent multi-provider aggregation and identity engine; see [metadata engine roadmap](METADATA_ENGINE_ROADMAP.md). M0 pure source scaffold and synthetic regression tests; no live migration, provider activation or installed build. Preserve all existing integrations and user data. Plex parity is a measured objective, not achieved.

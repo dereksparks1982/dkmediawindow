@@ -68,14 +68,15 @@
       (normalize(row.show.name) === target || compact(row.show.name) === compact(target)));
     if (info.year) {
       const dated = matches.filter(r => String(r.show.premiered || '').startsWith(String(info.year)));
-      if (dated.length === 1) return dated[0].show;
+      return dated.length === 1 ? dated[0].show : null;
     }
     return matches.length === 1 ? matches[0].show : null;
   }
   function pickMovie(info, metas) {
     const matches = (Array.isArray(metas) ? metas : []).filter(row =>
-      normalize(row?.name) === normalize(info.title) && imageURL(row.poster, 'Cinemeta'));
-    const dated = info.year ? matches.filter(row => +row.year === info.year) : matches;
+      row && (!row.type || row.type === 'movie') && normalize(row.name) === normalize(info.title));
+    const yearOf = row => Number(String(row.year || row.releaseInfo || row.released || '').match(/(?:18|19|20|21)\d{2}/)?.[0]) || 0;
+    const dated = info.year ? matches.filter(row => yearOf(row) === Number(info.year)) : matches;
     // When a year was specified, never attach the artwork from a remake.
     const chosen = dated.length === 1 ? dated[0] : null;
     return chosen ? imageURL(chosen.poster, 'Cinemeta') : null;

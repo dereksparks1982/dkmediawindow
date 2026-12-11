@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Metadata M1.1 transport and matching source update
+TVmaze episode-by-number allowlist repaired; Retry-After handling, paced Cinemeta movie requests and strict year/ambiguity checks in metadata and artwork recovery. Existing routes remain active; candidate providers disabled. Targeted synthetic logic and syntax checks passed; real Node suite, live provider, installed/runtime acceptance and measured baseline pending. See METADATA_ENGINE_ROADMAP.md. Next: per-provider scheduling/cancellation and identity adapters, then shadow comparison. No layout changes or profile/history migration.
+
+
 
 ## 2026-12-11 — DK Metadata Engine (owner-authorised scaffold)
 New independent account-free metadata aggregation workstream, [METADATA_ENGINE_ROADMAP.md](METADATA_ENGINE_ROADMAP.md). Source foundation at desktop/metadata/engine.cjs and synthetic tests at desktop/tests/metadata-engine.test.cjs; no live application migration, new dependencies or runtime packaging. Existing providers remain active. Next: transport allowlist and failure audit (TVmaze episodebynumber omission), benchmark current identity and artwork recovery, then adapters and shadow evaluation. Preserve all manual matches, profile history, layouts and Stop Scan rules. New candidate providers disabled pending access/rights/coverage checks. Continue existing VLC milestone; do not assert metadata parity or local installation.

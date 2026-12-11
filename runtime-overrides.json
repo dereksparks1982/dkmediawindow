@@ -32,6 +32,7 @@
     "desktop/codec-host.cjs",
     "desktop/codec-preload.cjs",
     "docs/continuous-disc-vlc.py",
-    "desktop/library-indexer.cjs"
+    "desktop/library-indexer.cjs",
+    "docs/artwork-recovery.js"
   ]
 }

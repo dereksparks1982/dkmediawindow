@@ -323,7 +323,7 @@
    const candidates=(Array.isArray(rows)?rows:[]).filter(row=>{
      if(!row||row.kind!=="feature-movie"||
         normalize(row.trackName||"")!==title)return false;
-     return !!applePoster(row.artworkUrl100);
+     return true;
    });
    if(!candidates.length)return null;
    const year=Number(info.year)||null;
@@ -331,10 +331,9 @@
    // with the year when the filename identifies one.
    const dated=year?candidates.filter(row=>
      String(row.releaseDate||"").slice(0,4)===String(year)):[];
-   const chosen=year?(dated[0]||(
-     candidates.length===1&&!candidates[0].releaseDate?candidates[0]:null)):
-     (candidates.length===1?candidates[0]:null);
-   if(!chosen)return null;
+   const eligible=year?dated:candidates;
+   const chosen=eligible.length===1?eligible[0]:null;
+   if(!chosen||!applePoster(chosen.artworkUrl100))return null;
    return {type:"movie",still:applePoster(chosen.artworkUrl100),series:null,
      title:chosen.trackName||info.title,year:Number(String(chosen.releaseDate||"").slice(0,4))||info.year,provider:"Apple",
      details:movieDetails(chosen,"Apple"),
@@ -343,17 +342,18 @@
  function pickCinemetaMovie(info,metas){
    const title=normalize(info.title);
    const matches=(Array.isArray(metas)?metas:[]).filter(row=>
-     row&&normalize(row.name||"")===title);
+     row&&(!row.type||row.type==="movie")&&normalize(row.name||"")===title);
    const year=Number(info.year)||null;
-   const rowYear=row=>String(row.year||row.releaseInfo||row.released||"").match(/(?:18|19|20)\d{2}/)?.[0]||"";
-   const sameYear=year?matches.filter(row=>rowYear(row)===String(year)):[];
-   const chosen=year?(sameYear[0]||(
-     matches.length===1&&!rowYear(matches[0])?matches[0]:null)):(matches.length===1?matches[0]:null);
+   const rowYear=row=>String(row.year||row.releaseInfo||row.released||"").match(/(?:18|19|20|21)\d{2}/)?.[0]||"";
+   const eligible=year?matches.filter(row=>rowYear(row)===String(year)):matches;
+   // A known year must be verified; never pick the first of conflicting IDs.
+   const chosen=eligible.length===1?eligible[0]:null;
    if(!chosen)return null;
    const id=/^tt\d{6,11}$/.test(String(chosen.id||""))?chosen.id:null;
+   if(!id)return null;
    return {type:"movie",still:allowedImage(chosen.poster,"Cinemeta")||(id?"https://images.metahub.space/poster/medium/"+id+"/img":null),
      imdbId:id,details:movieDetails(chosen,"Cinemeta"),
-     series:null,title:chosen.name||info.title,year:Number(String(chosen.year||"").slice(0,4))||info.year,provider:"Cinemeta",
+     series:null,title:chosen.name||info.title,year:Number(rowYear(chosen))||null,provider:"Cinemeta",
      credit:id?"https://www.imdb.com/title/"+id+"/":null};
  }
  function create({fetchJSON=typeof fetch==="function"?fetch.bind(globalThis):null,
@@ -668,22 +668,11 @@
        const url=CINEMETA+"/catalog/movie/top/search="+
          encodeURIComponent(info.title)+".json";
        searchCinema.set(key,(async()=>{
-         if(!fetchJSON)return null;
-         const controller=typeof AbortController==="function"?new AbortController():null;
-         const timer=controller?setTimeout(()=>controller.abort(),8500):null;
-         try {
-           const response=await fetchJSON(url,{method:"GET",mode:"cors",
-             credentials:"omit",...(controller?{signal:controller.signal}:{})});
-           if(!response?.ok)return null;
-           const data=typeof response.json==="function"?
-             await response.json():typeof response.text==="function"?
-             JSON.parse(await response.text()):null;
-           const direct=pickCinemetaMovie(info,data?.metas);if(direct)return direct;
-           const cleaned=normalize(info.title);if(!cleaned||cleaned===info.title)return null;
-           const alternate=await request(CINEMETA+"/catalog/movie/top/search="+encodeURIComponent(cleaned)+".json");
-           return pickCinemetaMovie(info,alternate?.metas);
-         }catch(_){return null;}
-         finally{if(timer)clearTimeout(timer);}
+         const data=await request(url);
+         const direct=pickCinemetaMovie(info,data?.metas);if(direct)return direct;
+         const cleaned=normalize(info.title);if(!cleaned||cleaned===info.title)return null;
+         const alternate=await request(CINEMETA+"/catalog/movie/top/search="+encodeURIComponent(cleaned)+".json");
+         return pickCinemetaMovie(info,alternate?.metas);
        })());
      }
      const result=await searchCinema.get(key);
