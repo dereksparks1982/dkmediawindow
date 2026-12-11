@@ -1,0 +1,22 @@
+'use strict';
+const suite=async function endpointSuite(make){
+ let n=0,calls=[];const check=(s,v)=>{if(!v)throw Error(s);n++;};
+ let response={ok:true,status:200,text:'{"meta":{"id":"tt0133093"}}'};
+ const t=make(async(...args)=>{calls.push(args);return response;});
+ check("movie endpoint",t.endpoint("cinemeta","movie:tt0133093")==="https://v3-cinemeta.strem.io/meta/movie/tt0133093.json");
+ check("series endpoint",t.endpoint("cinemeta","series:tt0285331").endsWith("/series/tt0285331.json"));
+ check("TV show endpoint",t.endpoint("tvmaze","series:167")==="https://api.tvmaze.com/shows/167");
+ check("episode endpoint",t.endpoint("tvmaze","episode:167:0:2").endsWith("/167/episodebynumber?season=0&number=2"));
+ for(const [p,k] of [["tvmaze","episode:167:1:0"],["tvmaze","series:0"],["cinemeta","movie:tt0133093?x=1"],["cinemeta","https://example.org"],["apple","movie:tt0133093"],["tvmaze","series:167/crew"]])check("reject "+k,t.endpoint(p,k)===null);
+ const signal={aborted:false};
+ check("approved transport", (await t.transport({provider:"cinemeta",key:"movie:tt0133093",signal})).data.meta.id==="tt0133093"&&calls[0][2]===signal);
+ check("invalid key no network",(await t.transport({provider:"tvmaze",key:"evil",signal})).status===400&&calls.length===1);
+ check("pre-abort no network",(await t.transport({provider:"tvmaze",key:"series:167",signal:{aborted:true}})).status===499&&calls.length===1);
+ response={ok:false,status:429,retryAfterMs:50000};check("backoff passed through",(await t.transport({provider:"tvmaze",key:"series:167",signal})).retryAfterMs===50000);
+ response={ok:true,status:200,text:"{"};check("invalid json",(await t.transport({provider:"tvmaze",key:"series:167",signal})).status===502);
+ response={ok:true,status:200,text:"[]"};check("invalid shape",(await t.transport({provider:"tvmaze",key:"series:167",signal})).status===502);
+ const late=make(async()=>{signal.aborted=true;return {ok:true,status:200,text:"{}"};});
+ check("late abort",(await late.transport({provider:"tvmaze",key:"series:167",signal})).status===499);
+ return n;
+};
+suite(require('../metadata/endpoints.cjs')).then(n=>console.log(n+' endpoint checks passed'),e=>{console.error(e);process.exitCode=1;});

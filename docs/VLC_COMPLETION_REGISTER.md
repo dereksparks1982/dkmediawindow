@@ -476,3 +476,7 @@ Read queue readiness properties concurrently within remaining startup deadline; 
 ### Continuous native LibVLC worker response reliability (11 December 2026)
 
 Validate native reply envelopes, bound worker errors, distinguish recoverable reported errors from malformed responses, close the session on invalid state, detect stdout EOF/errors and stderr errors, and handle synchronous write failure. 12 synthetic envelope checks passed; live worker and installed verification pending. DVD/BD-J and Wayland native disc navigation remain open.
+
+### Native optical source-loss handling (11 December 2026)
+
+Close continuous disc session immediately when source verification fails during control/status, preserve original error and leave local file playback unchanged. 4 synthetic checks passed. Actual disc ejection, physical drive recovery and installed DVD/BD-J/Wayland testing remain pending; no parity closure.

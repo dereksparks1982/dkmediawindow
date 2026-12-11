@@ -4413,7 +4413,9 @@ async function independentCreditsRequest(raw,kind){
  }catch(_){return {ok:false,status:502};}finally{metadataBusy--;}
 }
 
-async function metadataRequest(raw,kind){
+// Internal engine callers may cancel the approved HTTP request. Existing IPC supplies no signal.
+async function metadataRequest(raw,kind,signal){
+  if(signal?.aborted)return {ok:false,status:499};
   if(typeof raw==="string"&&raw.startsWith("dk-credits://"))return independentCreditsRequest(raw,kind);
   if(typeof raw==="string"&&raw.length<=16000&&raw.startsWith("dk-jellyfin://")&&["json","image"].includes(kind)){
     if(metadataBusy>=4)return {ok:false,status:429};
@@ -4450,8 +4452,10 @@ async function metadataRequest(raw,kind){
   metadataBusy++;
   try{
     let target=url,response;
+    const timeout=AbortSignal.timeout(6000);
+    const requestSignal=signal?AbortSignal.any([signal,timeout]):timeout;
     for(let hop=0;hop<4;hop++){
-      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(6000),...(nws?{headers:{"User-Agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)","Accept":"application/geo+json"}}:approvedCreditPortrait(target)?{headers:{"User-Agent":"DK-Media-Window (https://github.com/dereksparks1982/dkmediawindow)","Accept":"image/jpeg,image/png,image/webp"}}:{})});
+      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:requestSignal,...(nws?{headers:{"User-Agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)","Accept":"application/geo+json"}}:approvedCreditPortrait(target)?{headers:{"User-Agent":"DK-Media-Window (https://github.com/dereksparks1982/dkmediawindow)","Accept":"image/jpeg,image/png,image/webp"}}:{})});
       if(![301,302,303,307,308].includes(response.status))break;
       const next=new URL(response.headers.get("location")||"",target);
       await response.body?.cancel();
@@ -4470,7 +4474,8 @@ async function metadataRequest(raw,kind){
       await response.body?.cancel().catch(()=>{});
       return {ok:false,status:response.status,...(retryAfterMs?{retryAfterMs}:{})};
     }
-    metadataBackoff.delete(h);
+    if(signal?.aborted){await response.body?.cancel().catch(()=>{});return {ok:false,status:499};}
+    if((metadataBackoff.get(h)||0)<=Date.now())metadataBackoff.delete(h);
     const limit=3*1024*1024;
     const mime=(response.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
     if(kind==="image"&&!/^image\/(jpeg|png|webp)$/.test(mime))return {ok:false,status:415};
@@ -4482,7 +4487,7 @@ async function metadataRequest(raw,kind){
       if(size>limit){await reader.cancel();return {ok:false,status:413};}chunks.push(Buffer.from(value));}
     const data=Buffer.concat(chunks);
     return kind==="json"?{ok:true,status:200,text:data.toString("utf8")}:{ok:true,status:200,mime,bytes:new Uint8Array(data)};
-  }catch(_){metadataBackoff.set(h,Math.max(metadataBackoff.get(h)||0,Date.now()+30000));return {ok:false,status:502};}
+  }catch(_){if(signal?.aborted)return {ok:false,status:499};metadataBackoff.set(h,Math.max(metadataBackoff.get(h)||0,Date.now()+30000));return {ok:false,status:502};}
   finally{metadataBusy--;}
 }
 // User-initiated desktop capture. The renderer receives source IDs and
@@ -8395,4 +8400,10 @@ function install(originalWindow,originalPlayer){
     player=null;home=null;
   });
 }
-module.exports={install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};
+// Internal opt-in factory for future shadow runs; no IPC registration or automatic scans.
+function createMetadataEngineRunner(options={}){
+ const make=require('./metadata/endpoints.cjs');
+ const runner=require('./metadata/runner.cjs');
+ return runner({...options,transport:make(metadataRequest).transport});
+}
+module.exports={createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};

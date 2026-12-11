@@ -1167,12 +1167,16 @@ function opticalStatistics(value){
  const counters=["read_bytes","demux_read_bytes","demux_corrupted","demux_discontinuity","decoded_video","decoded_audio","displayed_pictures","lost_pictures","played_abuffers","lost_abuffers"];
  return !!value&&counters.every(k=>value[k]===null||Number.isInteger(value[k])&&value[k]>=0&&value[k]<=2147483647)&&["input_bitrate","demux_bitrate"].every(k=>value[k]===null||Number.isFinite(value[k])&&value[k]>=0&&value[k]<=1e9);
 }
+function opticalSourceValid(source,verify,close){
+ if(source.directFile)return;
+ try{verify(source);}catch(error){close();throw error;}
+}
 async function continuousDiscControl(event,id,action,value){
  const s=continuousDisc;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id)return null;
  if(action==="close"){closeContinuousDisc();return null;}
- if(!s.source.directFile)verifyDVD(s.source);
- else if(["activate","up","down","left","right","popup","title"].includes(action))throw Error("Disc menu navigation is not available for local files");
+ opticalSourceValid(s.source,verifyDVD,closeContinuousDisc);
+ if(s.source.directFile&&["activate","up","down","left","right","popup","title"].includes(action))throw Error("Disc menu navigation is not available for local files");
  if(s.source.audioOnly&&["frame-step","video-track","subtitle-track","subtitle-delay","aspect","crop","scale","deinterlace","adjust","adjust-reset"].includes(action))throw Error("Video controls are unavailable during audio-only playback");
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
  if(action==="jump"&&[-60,-10,10,60].includes(value))return discRPC(s,{action,value});

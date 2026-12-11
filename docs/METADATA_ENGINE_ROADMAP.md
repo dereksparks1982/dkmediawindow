@@ -54,3 +54,7 @@ Added bounded provider dispatch state machine (queue cap, per-provider pacing, o
 ## M1.3 cancellable transport runner — 11 December 2026
 
 New runner wraps the scheduler with an injected approved transport, duplicate-promise sharing, per-attempt timeout signals, batch cancellation, late-result discard, bounded dispatch and teardown. Active slots stay reserved until the transport settles even after cancellation or timeout; transport must honour AbortSignal. 16 asynchronous synthetic checks with deterministic timers and mock transport passed. No live network, renderer IPC or Stop Scan integration yet. Next: bind approved existing transport endpoints and run shadow comparison, never arbitrary URL fetching.
+
+## M1.4 approved endpoint binding — 11 December 2026
+
+Typed Cinemeta IMDb movie/series and TVmaze series/episode keys now map to existing approved HTTPS endpoints. The central runner has an internal native host factory using the existing request boundary with AbortSignal propagation and a single six-second HTTP deadline across redirects and reads. User cancellation returns 499 without creating a provider cooldown; concurrent successful requests no longer clear a newer active cooldown. 17 endpoint checks passed with injected transport; no actual provider fetch or live scan/IPC activation. The factory is available for controlled shadow evaluation; existing library default remains unchanged. Next: explicit bounded shadow benchmark and Stop Scan wiring before default migration.

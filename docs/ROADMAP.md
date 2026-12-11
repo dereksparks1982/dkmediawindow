@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Approved metadata endpoint binding and optical source-loss handling (11 December 2026)
+
+Typed endpoint transport and central internal runner factory use the existing native metadata boundary with cancellation. Native disc source-loss teardown. Source and mock checks only; no automatic activation or parity closure.
+
 ## Metadata transport runner and native LibVLC reliability (11 December 2026)
 
 Cancellable injected transport runner, request timeouts and late-result discard; native worker response validation, error and EOF handling. Source-only evidence, no live routing or parity claim.

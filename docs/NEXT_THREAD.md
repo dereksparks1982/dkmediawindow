@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Approved metadata endpoint binding and optical source-loss handling
+Central runner now has a native host factory restricted to typed Cinemeta/TVmaze endpoints, existing request boundary and cancellation signals (17 endpoint checks). No automatic scan or new IPC. Native optical control tears down invalid source sessions (4 checks). Existing UI/data unchanged; live provider/optical runtime, installed acceptance and packaging pending. Next: controlled shadow benchmark, Stop Scan wiring and native optical testing.
+
 ## 2026-12-11 — Metadata transport runner and native LibVLC response reliability
 Added injectable cancellable metadata runner (16 mock asynchronous checks) and native optical/file worker reply validation and failure teardown (12 envelope checks). No live metadata transport or installed LibVLC testing; no version or package change. Next: approved endpoint binding and shadow diagnostics; native optical integration including Wayland. Existing UI and user data unchanged.
 
