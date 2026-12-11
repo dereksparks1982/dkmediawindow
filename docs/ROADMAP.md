@@ -1,5 +1,9 @@
 # DK Media Window development roadmap
 
+## Dual workstream source continuation (11 December 2026)
+
+Metadata shadow adapters for existing Cinemeta/TVmaze responses and conservative cross-provider identity resolution; VLC native mpv queue IPC and startup reliability safeguards. Synthetic checks only; no runtime or parity closure. See METADATA_ENGINE_ROADMAP.md and VLC_COMPLETION_REGISTER.md.
+
 ## DK Metadata Engine M1.1 — transport and identity safeguards (11 December 2026)
 
 Narrow TVmaze episode route repair, provider Retry-After handling, paced Cinemeta film search, rejection of ambiguous/wrong-year matches and artwork recovery safeguards. Source and runtime overlay changes; synthetic tests only, no installed verification or parity claim. See METADATA_ENGINE_ROADMAP.md.

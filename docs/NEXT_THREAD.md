@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 2026-12-11 — Dual workstream source continuation
+Metadata: new shadow Cinemeta/TVmaze adapters with 23 synthetic checks; explicit IDs, Unicode title/year matching, cross-ID ambiguity and episode safeguards. No live routing or new providers. VLC-C03: native mpv queue IPC frame handling, pending-command bounds and startup guards; 11 synthetic checks. Existing runtime overlay already includes codec-host.cjs. Real Node suites, live provider and mpv integration, installed acceptance and packaging pending. Next: metadata scheduling/cancellation, shadow comparison, VLC real engine integration evidence. Preserve existing programme version/layouts; no local update.
+
+
 ## 2026-12-11 — Metadata M1.1 transport and matching source update
 TVmaze episode-by-number allowlist repaired; Retry-After handling, paced Cinemeta movie requests and strict year/ambiguity checks in metadata and artwork recovery. Existing routes remain active; candidate providers disabled. Targeted synthetic logic and syntax checks passed; real Node suite, live provider, installed/runtime acceptance and measured baseline pending. See METADATA_ENGINE_ROADMAP.md. Next: per-provider scheduling/cancellation and identity adapters, then shadow comparison. No layout changes or profile/history migration.
 

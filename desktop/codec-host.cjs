@@ -1531,6 +1531,28 @@ async function digitalSync(id,position,paused,forced=false){
 /* Explicit audio-only queue using one upstream mpv process and one AO.
  * No renderer-supplied mpv commands, external paths or network playlists.
  */
+// Bounded newline-delimited mpv IPC; valid coalesced frames are not mistaken for a giant single frame.
+function nativeQueueFrames(onMessage,onFailure,max=262144){
+ let rest="",closed=false;
+ return data=>{
+  if(closed)return;
+  if(typeof data!=="string"){closed=true;onFailure();return;}
+  let start=0;
+  for(;;){
+   const end=data.indexOf("\n",start);
+   const part=end<0?data.slice(start):data.slice(start,end);
+   if(rest.length+part.length>max){closed=true;rest="";onFailure();return;}
+   rest+=part;
+   if(end<0)return;
+   let msg;try{msg=JSON.parse(rest);}catch(_){msg=null;}
+   rest="";start=end+1;
+   if(msg&&typeof msg==="object"&&!Array.isArray(msg)&&onMessage(msg)===false){closed=true;return;}
+  }
+ };
+}
+function queueAudioReady(count,index,tracks,size,start){
+ return count===size&&index===start&&Array.isArray(tracks)&&tracks.some(t=>t?.type==="audio"&&t.selected===true)&&!tracks.some(t=>t?.type==="video"&&t.selected===true);
+}
 let nativeQueue=null;
 function closeNativeQueue(){
  const s=nativeQueue;nativeQueue=null;if(!s)return;
@@ -1541,6 +1563,7 @@ function closeNativeQueue(){
 }
 function queueRPC(s,command){
  if(nativeQueue!==s||!s.socket||s.socket.destroyed)return Promise.reject(Error("Native queue closed"));
+ if(s.pending.size>=64)return Promise.reject(Error("Native queue command backlog full"));
  return new Promise((resolve,reject)=>{
   const request_id=++s.seq,timer=setTimeout(()=>{s.pending.delete(request_id);reject(Error("Native queue command timed out"));},2500);
   s.pending.set(request_id,{resolve,reject,timer});
@@ -1572,29 +1595,29 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
   s.socket=s.child.stdio[3];if(!s.socket)throw Error("Native queue IPC unavailable");
   const fail=()=>{if(nativeQueue===s)closeNativeQueue();};
   s.child.once("error",fail);s.child.once("exit",fail);s.socket.on("error",fail);s.socket.on("close",fail);
-  let incoming="";s.socket.setEncoding("utf8");
-  s.socket.on("data",data=>{
-   incoming+=data;if(incoming.length>262144){fail();return;}
-   let end;while((end=incoming.indexOf("\n"))>=0){
-    const line=incoming.slice(0,end);incoming=incoming.slice(end+1);
-    let msg;try{msg=JSON.parse(line);}catch(_){continue;}
-    if(msg.event==="shutdown"||msg.event==="end-file"&&msg.reason==="error"){fail();return;}
+  s.socket.setEncoding("utf8");
+  s.socket.on("data",nativeQueueFrames(msg=>{
+    if(nativeQueue!==s)return false;
+    if(msg.event==="shutdown"||msg.event==="end-file"&&msg.reason==="error"){fail();return false;}
     if(msg.event==="start-file"||msg.event==="end-file"){s.loopEpoch=(s.loopEpoch||0)+1;s.loopTouched=false;}
-    const p=s.pending.get(msg.request_id);if(!p)continue;
+    if(!Number.isSafeInteger(msg.request_id)||msg.request_id<1||typeof msg.error!=="string")return true;
+    const p=s.pending.get(msg.request_id);if(!p)return true;
     clearTimeout(p.timer);s.pending.delete(msg.request_id);
     if(msg.error==="success")p.resolve(msg.data);else p.reject(Error("Native queue property unavailable"));
-   }
-  });
+    return true;
+  },fail));
   const deadline=Date.now()+8000;let count=0,tracks=null,index=-1;
   while(nativeQueue===s&&Date.now()<deadline){
    count=await queueGet(s,"playlist-count").catch(()=>0);
    tracks=await queueGet(s,"track-list").catch(()=>null);
    index=await queueGet(s,"playlist-pos").catch(()=>-1);
-   if(index===startIndex&&count===entries.length&&Array.isArray(tracks)&&tracks.some(t=>t.type==="audio"))break;
+   if(queueAudioReady(count,index,tracks,entries.length,startIndex))break;
    await new Promise(resolve=>setTimeout(resolve,100));
   }
-  if(nativeQueue!==s||index!==startIndex||count!==entries.length||!Array.isArray(tracks)||!tracks.some(t=>t.type==="audio"))throw Error("Native queue could not load");
-  await queueRPC(s,["set_property","pause",false]);s.ready=true;s.last=Date.now();
+  if(nativeQueue!==s||!onlyWindow(event)||!queueAudioReady(count,index,tracks,entries.length,startIndex))throw Error("Native queue could not load");
+  await queueRPC(s,["set_property","pause",false]);
+  if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed during startup");
+  s.ready=true;s.last=Date.now();
   const watchdog=()=>{if(nativeQueue!==s)return;if(Date.now()-s.last>10000){closeNativeQueue();return;}s.watchdog=setTimeout(watchdog,1000);};watchdog();
   return {id:s.id,count:s.size,index:startIndex};
  }catch(error){if(nativeQueue===s)closeNativeQueue();throw error;}

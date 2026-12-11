@@ -1,0 +1,27 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const host=fs.readFileSync(path.join(__dirname,'../codec-host.cjs'),'utf8');
+const source=host.slice(host.indexOf('function nativeQueueFrames('),host.indexOf('let nativeQueue=null;'));
+const {frames,ready}=new Function(source+';return {frames:nativeQueueFrames,ready:queueAudioReady};')();
+const suite=function queueSuite(frames,ready){
+ const names=[];const check=(n,v)=>{if(!v)throw Error(n);names.push(n);};
+ let events=[],fail=0;let read=frames(m=>events.push(m),()=>fail++,32);
+ read('{"event":"start');read('-file"}\n{"request_id":1}\n');
+ check("fragmented frame",events[0].event==="start-file");check("coalesced frame",events[1].request_id===1);
+ events=[];read=('x',frames(m=>events.push(m),()=>fail++,16));read('{"a":1}\n{"a":2}\n{"a":3}\n');
+ check("aggregate chunk exceeds individual frame limit",events.length===3&&fail===0);
+ read('x'.repeat(17));read('{"a":4}\n');check("oversized unterminated frame stops parser",fail===1&&events.length===3);
+ events=[];read=frames(m=>events.push(m),()=>fail++,32);read('null\n[]\nbad\n{"a":1}\n');
+ check("malformed frames ignored",events.length===1&&events[0].a===1);
+ events=[];read=frames(m=>{events.push(m);return false;},()=>fail++,32);read('{"a":1}\n{"a":2}\n');
+ check("stop processing after terminal event",events.length===1);
+ const audio={type:"audio",selected:true},video={type:"video",selected:true};
+ check("selected audio ready",ready(3,1,[audio],3,1));
+ check("no selected audio not ready",!ready(3,1,[{type:"audio"}],3,1));
+ check("selected video rejected",!ready(3,1,[audio,video],3,1));
+ check("wrong queue index rejected",!ready(3,0,[audio],3,1));
+ check("wrong queue size rejected",!ready(2,1,[audio],3,1));
+ return names;
+};
+console.log(suite(frames,ready).length+' native queue IPC checks passed');
