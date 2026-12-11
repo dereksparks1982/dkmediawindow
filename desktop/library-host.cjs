@@ -4333,6 +4333,28 @@ const metadataBackoff=new Map();
  * SOFTWARE.
  */
 const independentCreditsCache=new Map();
+// Commons portraits must come from verified Wikidata person P18 claims.
+function creditPortraitURL(value){
+ try{
+  const u=new URL(value);
+  if(!["http:","https:"].includes(u.protocol)||u.hostname!=="commons.wikimedia.org"||u.username||u.password||u.port||u.search||u.hash||!u.pathname.startsWith("/wiki/Special:FilePath/"))return "";
+  const name=decodeURIComponent(u.pathname.slice("/wiki/Special:FilePath/".length)).replace(/ /g,"_");
+  if(!name||name.length>240||/[\/\\\x00-\x1f]/.test(name)||!/\.(?:jpe?g|png|webp)$/i.test(name))return "";
+  const hash=require("node:crypto").createHash("md5").update(name,"utf8").digest("hex"),file=encodeURIComponent(name);
+  return "https://upload.wikimedia.org/wikipedia/commons/thumb/"+hash[0]+"/"+hash.slice(0,2)+"/"+file+"/250px-"+file;
+ }catch(_){return "";}
+}
+function approvedCreditPortrait(u){
+ try{
+  if(u.protocol!=="https:"||u.hostname!=="upload.wikimedia.org"||u.username||u.password||u.port||u.search||u.hash)return false;
+  const m=/^\/wikipedia\/commons\/thumb\/([a-f0-9])\/([a-f0-9]{2})\/([^/]+)\/(?:120|250|330|500)px-([^/]+)$/.exec(u.pathname);
+  if(!m)return false;
+  const file=decodeURIComponent(m[3]),tail=decodeURIComponent(m[4]);
+  if(file!==tail||file.length>240||/[\/\\\x00-\x1f]/.test(file)||!/\.(?:jpe?g|png|webp)$/i.test(file))return false;
+  const hash=require("node:crypto").createHash("md5").update(file,"utf8").digest("hex");
+  return m[1]===hash[0]&&m[2]===hash.slice(0,2);
+ }catch(_){return false;}
+}
 async function independentCreditsRequest(raw,kind){
  const match=/^dk-credits:\/\/(movie\/(tt\d{6,11})|person\/(Q\d{1,14}))$/.exec(raw);
  if(kind!=="json"||!match)return {ok:false,status:400};
@@ -4340,8 +4362,8 @@ async function independentCreditsRequest(raw,kind){
  if(cached&&Date.now()-cached.at<7*86400000)return cached.response;
  if(metadataBusy>=4)return {ok:false,status:429};
  const query=movie?
-  'SELECT DISTINCT ?person ?personLabel ?role ?characterLabel WHERE { ?film wdt:P345 "'+movie+'" . { ?film p:P161 ?credit . ?credit ps:P161 ?person . OPTIONAL { ?credit pq:P453 ?character . } BIND("Actor" AS ?role) } UNION { ?film wdt:P57 ?person . BIND("Director" AS ?role) } UNION { ?film wdt:P58 ?person . BIND("Writer" AS ?role) } UNION { ?film wdt:P86 ?person . BIND("Composer" AS ?role) } UNION { ?film wdt:P162 ?person . BIND("Producer" AS ?role) } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 250':
-  'SELECT ?personLabel ?personDescription ?birth ?death WHERE { VALUES ?person { wd:'+qid+' } OPTIONAL { ?person wdt:P569 ?birth } OPTIONAL { ?person wdt:P570 ?death } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 1';
+  'SELECT DISTINCT ?person ?personLabel ?role ?characterLabel ?portrait WHERE { ?film wdt:P345 "'+movie+'" . { ?film p:P161 ?credit . ?credit ps:P161 ?person . OPTIONAL { ?credit pq:P453 ?character . } BIND("Actor" AS ?role) } UNION { ?film wdt:P57 ?person . BIND("Director" AS ?role) } UNION { ?film wdt:P58 ?person . BIND("Writer" AS ?role) } UNION { ?film wdt:P86 ?person . BIND("Composer" AS ?role) } UNION { ?film wdt:P162 ?person . BIND("Producer" AS ?role) } OPTIONAL { ?person wdt:P18 ?portrait } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 250':
+  'SELECT ?personLabel ?personDescription ?birth ?death ?portrait WHERE { VALUES ?person { wd:'+qid+' } OPTIONAL { ?person wdt:P569 ?birth } OPTIONAL { ?person wdt:P570 ?death } OPTIONAL { ?person wdt:P18 ?portrait } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 1';
  metadataBusy++;
  try{
   const res=await fetch("https://query.wikidata.org/sparql",{method:"POST",redirect:"error",credentials:"omit",headers:{accept:"application/sparql-results+json","content-type":"application/x-www-form-urlencoded;charset=UTF-8","user-agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)"},body:new URLSearchParams({query}).toString(),signal:AbortSignal.timeout(12000)});
@@ -4361,15 +4383,15 @@ async function independentCreditsRequest(raw,kind){
     const id=/\/((?:Q)\d{1,14})$/.exec(value(row,"person"))?.[1],name=value(row,"personLabel").trim().slice(0,180),type=value(row,"role");
     if(!id||!name||/^Q\d+$/.test(name)||!["Actor","Director","Writer","Composer","Producer"].includes(type))continue;
     const role=value(row,"characterLabel").trim().slice(0,180),key=id+":"+type;
-    const previous=people.get(key);if(previous&&role&&!/^Q\d+$/.test(role)&&!previous.role.split(" / ").includes(role)){previous.role=[previous.role,role].filter(Boolean).join(" / ").slice(0,350);continue;}
-    if(!previous)people.set(key,{id:"wikidata:"+id,name,type,role:/^Q\d+$/.test(role)?"":role,source:"Wikidata"});
+    const previous=people.get(key),portrait=creditPortraitURL(value(row,"portrait"));if(previous&&!previous.portrait&&portrait)previous.portrait=portrait;if(previous&&role&&!/^Q\d+$/.test(role)&&!previous.role.split(" / ").includes(role)){previous.role=[previous.role,role].filter(Boolean).join(" / ").slice(0,350);continue;}
+    if(!previous)people.set(key,{id:"wikidata:"+id,name,type,role:/^Q\d+$/.test(role)?"":role,portrait,source:"Wikidata"});
    }
    if(!people.size)return {ok:false,status:404};
    result={people:[...people.values()],source:"Wikidata",imdbId:movie};
   }else{
    const row=rows[0],name=value(row,"personLabel").trim().slice(0,180);
    if(!name||/^Q\d+$/.test(name))return {ok:false,status:404};
-   result={name,biography:value(row,"personDescription").slice(0,1000),born:value(row,"birth").slice(0,10),died:value(row,"death").slice(0,10),filmography:[],filmographyAvailable:false,source:"Wikidata"};
+   result={name,portrait:creditPortraitURL(value(row,"portrait")),biography:value(row,"personDescription").slice(0,1000),born:value(row,"birth").slice(0,10),died:value(row,"death").slice(0,10),filmography:[],filmographyAvailable:false,source:"Wikidata"};
   }
   const response={ok:true,status:200,text:JSON.stringify(result)};
   if(independentCreditsCache.size>=400)independentCreditsCache.delete(independentCreditsCache.keys().next().value);
@@ -4405,7 +4427,7 @@ async function metadataRequest(raw,kind){
     (h==="itunes.apple.com"&&url.pathname==="/search")||
     (h==="api.tvmaze.com"&&(/^\/search\/shows$/.test(url.pathname)||/^\/shows\/\d+(?:\/(?:episodes|cast|crew))?$/.test(url.pathname))));
   const archiveImage=u=>["https://upload.wikimedia.org/wikipedia/commons/2/29/Burlesque_on_Carmen_poster.jpg","https://artworks.thetvdb.com/banners/movies/97060/posters/97060.jpg"].includes(u.href);
-  const image=kind==="image"&&(archiveImage(url)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(h)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(h));
+  const image=kind==="image"&&(approvedCreditPortrait(url)||archiveImage(url)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(h)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(h));
   if(url.protocol!=="https:"||url.username||url.password||url.port||(!json&&!image))throw Error("Metadata provider rejected");
   if((metadataBackoff.get(h)||0)>Date.now())return {ok:false,status:503};
   if(metadataBusy>=4)return {ok:false,status:429};
@@ -4413,11 +4435,11 @@ async function metadataRequest(raw,kind){
   try{
     let target=url,response;
     for(let hop=0;hop<4;hop++){
-      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(6000),...(nws?{headers:{"User-Agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)","Accept":"application/geo+json"}}:{})});
+      response=await fetch(target,{redirect:"manual",credentials:"omit",signal:AbortSignal.timeout(6000),...(nws?{headers:{"User-Agent":"DK-Media-Window/1.292 (https://github.com/dereksparks1982/dkmediawindow)","Accept":"application/geo+json"}}:approvedCreditPortrait(target)?{headers:{"User-Agent":"DK-Media-Window (https://github.com/dereksparks1982/dkmediawindow)","Accept":"image/jpeg,image/png,image/webp"}}:{})});
       if(![301,302,303,307,308].includes(response.status))break;
       const next=new URL(response.headers.get("location")||"",target);
       await response.body?.cancel();
-      const permitted=(kind==="image"&&(archiveImage(next)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(next.hostname)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(next.hostname)))||
+      const permitted=(kind==="image"&&(approvedCreditPortrait(next)||archiveImage(next)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(next.hostname)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(next.hostname)))||
         (kind==="json"&&approvedCinemetaCatalog(target)&&approvedCinemetaCatalog(next)&&identicalCinemetaPath(target,next));
       if(!permitted||next.protocol!=="https:"||next.username||next.password||next.port)return {ok:false,status:502};
       target=next;

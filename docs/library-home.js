@@ -1747,7 +1747,7 @@ const personPhotoPending=new Map(),personProfilePending=new Map();
 const personCacheAge=7*86400000,personPhotoAge=30*86400000;
 const cachedPersonMatches=(cached,person)=>cached&&seriesKey(cached.name)===seriesKey(person.name);
 async function creditImage(row,scope,person,force=false){
- if(!person?.id||!person.name||independentPersonId(person))return null;
+ if(!person?.id||!person.name)return null;
  let cached=null;
  try{cached=await store.personCache(person.id,"photo");}catch(_){}
  if(!cachedPersonMatches(cached,person))cached=null;
@@ -1755,14 +1755,40 @@ async function creditImage(row,scope,person,force=false){
  const key=person.id+":"+seriesKey(person.name);
  if(personPhotoPending.has(key))return personPhotoPending.get(key);
  const work=(async()=>{
-  try{
-   const url="dk-jellyfin://catalog/person-image?"+new URLSearchParams({...creditParams(row,scope),person:person.id});
-   const response=await nativeBridge.metadataRequest(url,"image");
-   if(!response.ok||!/^image\/(jpeg|png|webp)$/.test(response.mime))return cached?.blob||null;
-   const blob=new Blob([response.bytes],{type:response.mime});
-   try{await store.savePersonCache(person.id,"photo",person.name,blob);}catch(_){}
-   return blob;
-  }catch(_){return cached?.blob||null;}
+  const fetchPhoto=async url=>{
+   if(!url)return null;
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const response=await nativeBridge.metadataRequest(url,"image");
+     if(response.ok&&/^image\/(jpeg|png|webp)$/.test(response.mime)){
+      const blob=new Blob([response.bytes],{type:response.mime});
+      if(!blob.size||blob.size>3*1024*1024)return null;
+      if(typeof createImageBitmap==="function"){const bitmap=await createImageBitmap(blob);bitmap.close();}
+      return blob;
+     }
+     if(response.status!==429&&response.status!==503)return null;
+    }catch(_){return null;}
+    if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1500*(attempt+1)));
+   }
+   return null;
+  };
+  let blob=null;
+  if(!independentPersonId(person))blob=await fetchPhoto("dk-jellyfin://catalog/person-image?"+new URLSearchParams({...creditParams(row,scope),person:person.id}));
+  if(!blob&&independentPersonId(person)){
+   blob=await fetchPhoto(person.portrait);
+   if(!blob)try{
+    const data=await independentCreditCall("person/"+person.id.slice(9));
+    if(seriesKey(data.name)===seriesKey(person.name)&&data.portrait!==person.portrait)blob=await fetchPhoto(data.portrait);
+   }catch(_){}
+  }
+  if(!blob&&!independentPersonId(person)&&row.kind==="movie")try{
+   const matches=(await independentMovieCredits(row)).filter(p=>seriesKey(p.name)===seriesKey(person.name));
+   const ids=[...new Set(matches.map(p=>p.id))];
+   if(ids.length===1)blob=await creditImage(row,scope,matches[0],force);
+  }catch(_){}
+  if(!blob)return cached?.blob||null;
+  try{await store.savePersonCache(person.id,"photo",person.name,blob);}catch(_){}
+  return blob;
  })().finally(()=>personPhotoPending.delete(key));
  personPhotoPending.set(key,work);return work;
 }
@@ -2004,7 +2030,7 @@ function personCreditsPanel(dialog,row,scope,people=[]){
     more.hidden=shown>=credits.length;
     let cursor=0;const load=async()=>{while(cursor<images.length){const {person,img}=images[cursor++];if(closed||!dialog.open||!panel.isConnected||epoch!==revision)return;
       try{const blob=await creditImage(row,scope,person);if(!blob||closed||!dialog.open||!panel.isConnected||epoch!==revision)continue;const u=URL.createObjectURL(blob);urls.push(u);img.src=u;img.hidden=false;}catch(_){}
-    }};void Promise.all(Array.from({length:Math.min(4,images.length)},load));
+    }};void Promise.all(Array.from({length:Math.min(2,images.length)},load));
   }
   function show(values){
     clear();credits=Array.isArray(values)?values.filter(x=>x?.name):[];
