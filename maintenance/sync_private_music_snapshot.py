@@ -3,7 +3,8 @@
 
 Never publish a public release, acquire models, build an engine or upload user
 projects, settings, generated songs, logs or credentials. GitHub CLI handles
-authentication on the owner's machine. Each asset is verified against the
+existing authentication on the owner's machine, without interactive login.
+Each asset is verified against the
 GitHub REST API's SHA-256 digest. Re-run to resume verified parts.
 """
 import hashlib
@@ -22,8 +23,44 @@ REPO = "dereksparks1982/dkmediawindow"
 API = "repos/" + REPO
 PART = 1024 * 1024 * 1024
 
+# These settings apply only to child processes, not the user's Git configuration.
+AUTH_ENV = dict(os.environ, GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0",
+                GCM_INTERACTIVE="never", GIT_ASKPASS="/bin/false", SSH_ASKPASS="/bin/false")
+
 def gh(*args):
-    return subprocess.check_output(["gh", *args], text=True)
+    return subprocess.check_output(["gh", *args], text=True, env=AUTH_ENV, stdin=subprocess.DEVNULL)
+
+def existing_authorisation(project):
+    # Use any existing CLI session or environment token first. Never initiate login.
+    def usable():
+        result = subprocess.run(["gh", "api", API], env=AUTH_ENV, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=30)
+        if result.returncode != 0:
+            return False
+        return json.loads(result.stdout).get("permissions", {}).get("push") is True
+    if usable():
+        return
+    # An existing Git credential helper may supply an already-authorised token.
+    # Never invoke an interactive prompt, print the credential, or save it elsewhere.
+    if not shutil.which("git"):
+        raise RuntimeError("No existing GitHub write authorisation available. No login requested.")
+    try:
+        result = subprocess.run(["git", "-C", str(project), "-c", "credential.interactive=never",
+                                 "credential", "fill"], input="protocol=https\nhost=github.com\npath="+REPO+".git\n\n",
+                                env=AUTH_ENV, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=15)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Existing GitHub credential lookup timed out; no login requested.") from None
+    if result.returncode == 0:
+        fields = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+        token = fields.get("password")
+        if token:
+            AUTH_ENV["GH_TOKEN"] = token
+            AUTH_ENV.pop("GITHUB_TOKEN", None)
+            if usable():
+                return
+            AUTH_ENV.pop("GH_TOKEN", None)
+    raise RuntimeError("No existing GitHub write authorisation available. No password, code or login requested. Runtime upload not performed.")
 
 def api(endpoint, *args):
     return json.loads(gh("api", endpoint, *args))
@@ -62,7 +99,7 @@ def main():
     project = Path(sys.argv[1]).resolve(strict=True)
     if not shutil.which("gh"):
         raise RuntimeError("GitHub CLI (gh) is required for the authenticated upload. No changes made.")
-    subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], check=True)
+    existing_authorisation(project)
     revision = current_head()
     verify_source(project, revision)
     base = Path(os.environ.get("XDG_DATA_HOME", str(Path.home()/".local/share")))
@@ -183,7 +220,7 @@ def main():
             # Never overwrite a different uploaded binary or silently accept a missing digest.
             raise RuntimeError("Existing asset differs or lacks GitHub digest: "+asset["name"])
         print("Uploading", index, "of", len(assets), asset["name"], flush=True)
-        subprocess.run(["gh","release","upload",tag,str(cache/asset["name"]),"--repo",REPO],check=True)
+        subprocess.run(["gh","release","upload",tag,str(cache/asset["name"]),"--repo",REPO],check=True,env=AUTH_ENV,stdin=subprocess.DEVNULL)
         if not matches(remote_assets().get(asset["name"]),asset):
             raise RuntimeError("GitHub did not verify uploaded asset: "+asset["name"])
         print("GitHub SHA-256 verified:",asset["name"],flush=True)
