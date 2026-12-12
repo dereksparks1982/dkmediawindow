@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Explicit cross-ID shadow enrichment and native large-wave admission; installed and package acceptance pending.",
+  "reason": "Bounded provider cache and atomic canonical batches; serialized queue controls; installed and package acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.386.0",
+  "development_version": "1.387.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

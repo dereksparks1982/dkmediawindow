@@ -1737,6 +1737,30 @@ async function nativeQueueControl(event,id,action,value){
  const s=nativeQueue;
  if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
  s.last=Date.now();
+ // Polls must not interleave with shuffle/repeat/seek transactions. Stop is immediate.
+ if(action==="stop"){closeNativeQueue();return null;}
+ if(action==="status"&&s.controlDepth)return {transitioning:true};
+ if(action==="status"&&s.statusPending)return s.statusPending;
+ if(s.controlDepth>=8)throw Error("Native queue control backlog full");
+ if(action!=="status")s.controlDepth=(s.controlDepth||0)+1;
+ const previous=s.controlTail||Promise.resolve();
+ const task=previous.catch(()=>{}).then(()=>{
+  if(nativeQueue!==s||!onlyWindow(event)||s.owner!==event.sender||!s.ready)return null;
+  return nativeQueueControlTransaction(event,id,action,value);
+ });
+ s.controlTail=task;
+ if(action==="status")s.statusPending=task;
+ try{return await task;}
+ finally{
+  if(action==="status"){if(s.statusPending===task)s.statusPending=null;}
+  else s.controlDepth--;
+  if(s.controlTail===task)s.controlTail=null;
+ }
+}
+async function nativeQueueControlTransaction(event,id,action,value){
+ const s=nativeQueue;
+ if(!onlyWindow(event)||!s||s.owner!==event.sender||s.id!==id||!s.ready)return null;
+ s.last=Date.now();
  // Each original entry has a unique inherited descriptor, even duplicate songs.
  // Map only our exact fd paths; do not expose paths or trust arbitrary playlist data.
  const readOrder=async()=>{

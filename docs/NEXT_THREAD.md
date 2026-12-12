@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.387.0 — Batch efficiency and audio queue transactions
+Bounded parent/leaf LRU, cache hit/eviction counters, canonical atomic batch reads/writes, serialised native queue controls with coalesced polling and immediate stop. 68 isolated JavaScript checks passed (14 batch, 9 queue, existing shadow and store); no real Node/filesystem batch, provider, installed or package acceptance. No live migration or UI change. Next: explicit fixture/live provider benchmark and installed playback verification.
+
 ## 1.386.0 — Explicit cross-ID enrichment and large-wave admission
 IMDb/TVmaze bidirectional metadata shadow lookups, strict identity and single HTTPS show redirect; no catalogue writes. RF64/Wave64 extension and signature admission on native audio preview; actual LibVLC decoding unverified. 64 simulated metadata checks passed; native Node URL and Buffer checks added but not run here. No installation or public package. Next: run native suites, bounded public fixture/provider benchmark, then verified integration and native decode acceptance.
 

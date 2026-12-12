@@ -41,18 +41,40 @@ const create=function canonical(engine,{io,now=Date.now,capacity=128,limit=41943
  let tail=Promise.resolve();
  function serial(fn){const p=tail.then(fn,fn);tail=p.catch(()=>{});return p;}
  const get=id=>serial(async()=>{const s=await load(),r=s.rows.get(keyOf(id));return !r||now()-r.savedAt>=ttl?null:{...r,recovered:s.recovered};});
- const put=(id,obs,{signal}={})=>serial(async()=>{
+ // Stage all rows and validate the complete transaction before touching disk.
+ const putMany=(entries,{signal}={})=>serial(async()=>{
   if(signal?.aborted)return {status:"cancelled"};
-  const identity=engine.identity(id),key=keyOf(identity),clean=observations(identity,obs),s=await load(),rows=s.rows,time=now();
-  for(const [k,r] of rows)if(time-r.savedAt>=ttl)rows.delete(k);
-  rows.delete(key);rows.set(key,{identity,savedAt:time,observations:clean});
+  if(!Array.isArray(entries)||entries.length<1||entries.length>Math.min(32,capacity))throw Error("Invalid canonical batch");
+  const staged=new Map(),time=now();
+  for(const entry of entries){
+   const identity=engine.identity(entry?.identity),key=keyOf(identity);
+   if(staged.has(key))throw Error("Duplicate canonical batch identity");
+   staged.set(key,{identity,savedAt:time,observations:observations(identity,entry.observations)});
+  }
+  // A batch is indivisible: never silently evict one of its own new records.
+  if(JSON.stringify({schema:1,records:[...staged.values()]}).length>limit)throw Error("Snapshot limit");
+  const s=await load(),rows=s.rows;
+  for(const [k,r] of rows)if(time-r.savedAt>=ttl||staged.has(k))rows.delete(k);
+  for(const [k,r] of staged)rows.set(k,r);
   while(rows.size>capacity)rows.delete(rows.keys().next().value);
-  let raw;for(;;){raw=JSON.stringify({schema:1,records:[...rows.values()]});if(raw.length<=limit)break;if(rows.size===1)throw Error("Snapshot limit");rows.delete(rows.keys().next().value);}
+  let raw;for(;;){
+   raw=JSON.stringify({schema:1,records:[...rows.values()]});
+   if(raw.length<=limit)break;
+   const oldest=rows.keys().next().value;
+   if(staged.has(oldest))throw Error("Snapshot limit");
+   rows.delete(oldest);
+  }
   if(signal?.aborted)return {status:"cancelled"};
   if(s.raw!==null&&!s.recovered)await io.write("backup",s.raw);
   if(signal?.aborted)return {status:"cancelled"};
   await io.write("primary",raw);return {status:"stored",count:rows.size,recovered:s.recovered};
  });
- return Object.freeze({get,put,status:()=>serial(async()=>{const s=await load();return {schema:1,count:s.rows.size,recovered:s.recovered};})});
+ const put=(identity,observations,options)=>putMany([{identity,observations}],options);
+ const getMany=ids=>serial(async()=>{
+  if(!Array.isArray(ids)||ids.length>32)throw Error("Invalid canonical read batch");
+  const keys=ids.map(keyOf),s=await load(),time=now();
+  return keys.map(key=>{const r=s.rows.get(key);return !r||time-r.savedAt>=ttl?null:{...r,recovered:s.recovered};});
+ });
+ return Object.freeze({get,getMany,put,putMany,status:()=>serial(async()=>{const s=await load();return {schema:1,count:s.rows.size,recovered:s.recovered};})});
 };
 module.exports=options=>create(engine,options);

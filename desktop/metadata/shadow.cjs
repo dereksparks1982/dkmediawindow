@@ -30,10 +30,10 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
  }
  async function run(records,{runner,signal,batch="shadow"}={}){
   if(!Array.isArray(records)||records.length>32||!runner||typeof runner.submit!=="function"||typeof runner.cancel!=="function")throw Error("Shadow benchmark requires at most 32 records and an approved runner");
-  const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,candidate:0,ambiguous:0,filled:0,missing:0,locked:0,disagreements:0,requests:0};
+  const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,candidate:0,ambiguous:0,filled:0,missing:0,locked:0,disagreements:0,requests:0,cacheHits:0,cacheEvictions:0};
   const abort=()=>runner.cancel(batch);
   signal?.addEventListener?.("abort",abort,{once:true});
-  const cache=new Map(),providerOutcomes={};
+  const parents=new Map(),leaves=new Map(),providerOutcomes={};
   function classify(provider,result){
    const c=providerOutcomes[provider]??={completed:0,notFound:0,unavailable:0,cancelled:0};
    if(result?.state==="complete")c.completed++;
@@ -44,8 +44,19 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
   async function request(provider,key){
    if(signal?.aborted)return null;
    const k=provider+":"+key;
-   if(!cache.has(k)){totals.requests++;if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(k,Promise.resolve(runner.submit({batch,provider,key})).then(result=>{classify(provider,result);return result;}));}
-   const r=await cache.get(k);return r?.state==="complete"?r.data:null;
+   // Separate shared series payloads from one-use episode/search responses.
+   // Preserve the existing eight-response bound, with true LRU within each partition.
+   const parent=key.startsWith("series:")||provider==="tvmaze"&&key.startsWith("imdb:");
+   const cache=parent?parents:leaves,limit=parent?6:2;
+   let pending=cache.get(k);
+   if(pending){totals.cacheHits++;cache.delete(k);cache.set(k,pending);}
+   else{
+    totals.requests++;
+    if(cache.size>=limit){cache.delete(cache.keys().next().value);totals.cacheEvictions++;}
+    pending=Promise.resolve().then(()=>runner.submit({batch,provider,key})).catch(()=>({state:"failed"})).then(result=>{classify(provider,result);return result;});
+    cache.set(k,pending);
+   }
+   const r=await pending;return r?.state==="complete"?r.data:null;
   }
   try{
    for(let i=0;i<records.length&&!signal?.aborted;i++){
