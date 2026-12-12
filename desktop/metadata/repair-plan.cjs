@@ -27,7 +27,7 @@ function propose(record,entry){
  }
  if(!Object.keys(patch).length)return {status:"complete"};
  const plan=Object.freeze({fields:Object.freeze(Object.keys(patch)),providers:Object.freeze([...new Set(Object.values(provenance))])});
- plans.set(plan,{signature:signature(record),patch,provenance});
+ plans.set(plan,{signature:signature(record),patch,provenance,expires:Date.now()+300000});
  return {status:"ready",plan};
 }
 async function prepare(items,{store,signal}={}){
@@ -52,7 +52,7 @@ async function prepare(items,{store,signal}={}){
 function materialize(item,plan,{signal}={}){
  if(signal?.aborted)return {status:"cancelled"};
  const staged=plans.get(plan);
- if(!staged)return {status:"invalid-plan"};
+ if(!staged||Date.now()>=staged.expires)return {status:"invalid-plan"};
  const mapped=mapping.map(item);
  if(mapped.status!=="mapped"||signature(mapped.record)!==staged.signature)return {status:"changed"};
  const patch=Object.fromEntries(Object.entries(staged.patch).map(([k,v])=>[k,copy(v)]));

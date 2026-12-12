@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.392.0 — Guarded movie catalogue transaction and queue startup identity
+Added first write-side movie metadata transaction boundary, scoped local expiring token, current row/art/source revalidation, missing-field-only detail updates and preservation of playback/profile state. Native plans expire; no native-to-renderer bridge or automatic caller yet. Artwork and episode transactions remain gated. Native queue startup checks exact inherited descriptor order, current source and transition epoch before unpausing. 14 mock transaction and 9 startup identity checks passed; real IndexedDB, live provider, native playback and installed acceptance pending. Next: connect explicit native evidence to the guarded transaction and qualify on Ubuntu.
+
 ## 1.391.0 — Repair plans and shuffle acknowledgement recovery
 Native-only exact cache repair planning and snapshot revalidation, canonical patch generation with provenance and manual locks. No catalogue mutation, layout change or default migration. Native shuffle state marked uncertain if acknowledgement/readback fails; explicit retry required, existing checkbox indicates indeterminate state. 17 repair and 19 queue assertions passed in isolated JavaScript. Actual filesystem, live providers, Node/Electron and installed playback still pending. Next: qualify real fixtures and implement guarded catalogue transaction adapter.
 

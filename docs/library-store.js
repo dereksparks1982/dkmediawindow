@@ -1323,6 +1323,80 @@ async function metadataShadowSnapshots(keys){
   tx.onabort=()=>reject(tx.error||Error("Metadata snapshot read failed"));
  });
 }
+// Explicit internal catalogue repair boundary. No automatic caller or new IPC.
+// A local, single-use capability binds a projected snapshot to the actual source.
+// Only missing movie detail fields are eligible; artwork, titles, identity and
+// playback/profile data remain on their existing paths.
+const movieRepairTokens=new WeakMap();
+const movieRepairFields=Object.freeze(["description","genres","cast","directors","runtime","rating"]);
+const movieRepairStamp=row=>JSON.stringify([row.id,row.source,row.nativePath,row.size,row.modified,row.fileNode??null,row.volumeIdentity??null,row.manualMatch??null,row.jellyfinIdentity??null,row.manualFields??null]);
+const movieRepairEligible=row=>!!row&&row.kind==="movie"&&row.source==="native"&&!row.missing&&!row.unavailable&&!excludedDiscovery(row)&&(row.movieMetadataVerified===true||!!row.manualMatch?.providerIds)&&typeof row.nativePath==="string"&&row.nativePath.length>0;
+function movieRepairPatch(row,materialized){
+ if(materialized?.status!=="ready"||!materialized.patch||!materialized.provenance)return null;
+ const details={...row.movieDetails},incoming=materialized.patch,provenance=materialized.provenance;
+ let count=0;
+ for(const k of movieRepairFields){
+  if(!Object.hasOwn(incoming,k))continue;
+  if(row.manualFields?.[k]||!["cinemeta","tvmaze"].includes(provenance[k]))return null;
+  const old=details[k],empty=old==null||typeof old==="string"&&!old.trim()||Array.isArray(old)&&old.length===0;
+  if(!empty)return null;
+  const v=incoming[k];
+  if(k==="runtime"){if(!Number.isSafeInteger(v)||v<1||v>1500)return null;}
+  else if(["genres","cast","directors"].includes(k)){
+   if(!Array.isArray(v)||!v.length||v.length>100||!v.every(x=>typeof x==="string"&&x.trim()&&x.length<=500))return null;
+  }else if(typeof v!=="string"||!v.trim()||v.length>(k==="description"?6000:180))return null;
+  details[k]=Array.isArray(v)?v.slice():v;count++;
+ }
+ return count?{...row,movieDetails:details}:null;
+}
+async function prepareCanonicalMovieSnapshot(id){
+ if(typeof id!=="string"||!/^native:[a-f0-9]{64}$/.test(id))throw Error("Invalid repair selection");
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(["entries","art"],"readonly"),entry=tx.objectStore("entries").get(id),art=tx.objectStore("art").get(id);
+  tx.oncomplete=()=>{
+   try{
+    const row=entry.result;
+    if(!movieRepairEligible(row)){resolve(null);return;}
+    const snapshot=snapshotProject(row,null,art.result);
+    const token=Object.freeze({snapshot});
+    movieRepairTokens.set(token,{id,stamp:movieRepairStamp(row),snapshot:JSON.stringify(snapshot),expires:Date.now()+300000});
+    resolve(token);
+   }catch(e){reject(e);}
+  };
+  tx.onabort=()=>reject(tx.error||Error("Repair snapshot read failed"));
+ });
+}
+async function commitCanonicalMovieRepair(token,materialized,{signal}={}){
+ const guard=movieRepairTokens.get(token);
+ if(!guard)return {status:"invalid-plan"};
+ movieRepairTokens.delete(token);
+ if(signal?.aborted)return {status:"cancelled"};
+ if(Date.now()>=guard.expires)return {status:"expired"};
+ const db=await open();let status="changed";
+ if(signal?.aborted)return {status:"cancelled"};
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(["entries","art"],"readwrite"),entries=tx.objectStore("entries"),entry=entries.get(guard.id),art=tx.objectStore("art").get(guard.id);
+  const abort=()=>{try{tx.abort();}catch(_){}};
+  signal?.addEventListener?.("abort",abort,{once:true});
+  const cleanup=()=>signal?.removeEventListener?.("abort",abort);
+  art.onsuccess=()=>{
+   try{
+    if(signal?.aborted){abort();return;}
+    if(Date.now()>=guard.expires){status="expired";return;}
+    const row=entry.result;
+    if(!movieRepairEligible(row)||movieRepairStamp(row)!==guard.stamp||JSON.stringify(snapshotProject(row,null,art.result))!==guard.snapshot)return;
+    const updated=movieRepairPatch(row,materialized);
+    if(!updated){status="no-safe-fields";return;}
+    entries.put(updated);status="stored";
+   }catch(e){abort();reject(e);}
+  };
+  tx.oncomplete=()=>{cleanup();resolve();};
+  tx.onabort=()=>{cleanup();if(signal?.aborted){status="cancelled";resolve();}else reject(tx.error||Error("Metadata repair transaction aborted"));};
+ });
+ if(status==="stored")changed({metadata:true,id:guard.id});
+ return {status};
+}
 async function artworkPresenceBatch(ids){
  if(!Array.isArray(ids)||!ids.length)return [];
  const db=await open();
@@ -1368,7 +1442,7 @@ async function saveArtwork(id,blob,credit="",manual=false){
 return Object.freeze({workerProbe,forwardWorkerChange,prepareNativeCatalogue,excludedDiscovery,knownFeatureSpecial,repairCachedFeature,repairKnownEpisode,
   folders,addFolder,removeFolder,entries,item,profileEntries,profileItem,profileRow:historyView,classify,scanFolder,scanAll,
   ingestNative,restoreCachedAvailability,cachedReconnectPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
-  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,saveArtwork,removeArtwork,onChange,
+  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,prepareCanonicalMovieSnapshot,commitCanonicalMovieRepair,saveArtwork,removeArtwork,onChange,
   MAX_FILES,MAX_VISITS
 });
 });

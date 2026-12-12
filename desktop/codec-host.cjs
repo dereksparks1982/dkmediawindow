@@ -1604,6 +1604,9 @@ function nativeQueueFrames(onMessage,onFailure,max=262144){
   }
  };
 }
+function queueStartupIdentity(playlist,current,size,start){
+ return Array.isArray(playlist)&&playlist.length===size&&playlist.every((row,i)=>row?.filename==="/proc/self/fd/"+(i+4))&&current==="/proc/self/fd/"+(start+4);
+}
 function queueAudioReady(count,index,tracks,size,start){
  return count===size&&index===start&&Array.isArray(tracks)&&tracks.some(t=>t?.type==="audio"&&t.selected===true)&&!tracks.some(t=>t?.type==="video"&&t.selected===true);
 }
@@ -1669,19 +1672,25 @@ async function nativeQueueStart(event,entries,volume,startIndex=0){
     if(msg.error==="success")p.resolve(msg.data);else p.reject(Error("Native queue property unavailable"));
     return true;
   },fail));
-  const deadline=Date.now()+8000;let count=0,tracks=null,index=-1;
+  const deadline=Date.now()+8000;let count=0,tracks=null,index=-1,identityReady=false,epochReady=-1;
   while(nativeQueue===s&&Date.now()<deadline){
    const remaining=queueDeadlineBudget(deadline,Date.now());if(!remaining)break;
-   [count,tracks,index]=await Promise.all([
+   const epoch=s.loopEpoch||0;
+   let playlist,current;
+   [count,tracks,index,playlist,current]=await Promise.all([
     queueGet(s,"playlist-count",remaining).catch(()=>0),
     queueGet(s,"track-list",remaining).catch(()=>null),
-    queueGet(s,"playlist-pos",remaining).catch(()=>-1)
+    queueGet(s,"playlist-pos",remaining).catch(()=>-1),
+    queueGet(s,"playlist",remaining).catch(()=>null),
+    queueGet(s,"path",remaining).catch(()=>null)
    ]);
-   if(queueAudioReady(count,index,tracks,entries.length,startIndex))break;
+   identityReady=queueStartupIdentity(playlist,current,entries.length,startIndex)&&(s.loopEpoch||0)===epoch;
+   epochReady=epoch;
+   if(identityReady&&queueAudioReady(count,index,tracks,entries.length,startIndex))break;
    const wait=Math.min(100,queueDeadlineBudget(deadline,Date.now()));
    if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
   }
-  if(nativeQueue!==s||!onlyWindow(event)||!queueAudioReady(count,index,tracks,entries.length,startIndex))throw Error("Native queue could not load");
+  if(nativeQueue!==s||!onlyWindow(event)||!identityReady||(s.loopEpoch||0)!==epochReady||!queueAudioReady(count,index,tracks,entries.length,startIndex))throw Error("Native queue could not load verified audio source");
   await queueRPC(s,["set_property","pause",false]);
   if(nativeQueue!==s||!onlyWindow(event))throw Error("Native queue closed during startup");
   s.ready=true;s.last=Date.now();
