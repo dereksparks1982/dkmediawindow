@@ -17,7 +17,15 @@ const finite=n=>typeof n==="number"&&Number.isFinite(n)?n:null;
 const condition=c=>({0:"Clear",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Freezing fog",51:"Light drizzle",53:"Drizzle",55:"Heavy drizzle",56:"Freezing drizzle",57:"Heavy freezing drizzle",61:"Light rain",63:"Rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Snow",75:"Heavy snow",77:"Snow grains",80:"Light showers",81:"Showers",82:"Heavy showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorm",96:"Thunderstorm with hail",99:"Thunderstorm with heavy hail"})[c]||"Conditions unavailable";
 const localTime=(t,zone,opts)=>{try{return new Intl.DateTimeFormat(undefined,{timeZone:zone,...opts}).format(new Date(t*1000));}catch(_){return new Date(t*1000).toISOString();}};
 const query=params=>Object.entries(params).map(([k,v])=>encodeURIComponent(k)+"="+encodeURIComponent(v)).join("&");
-async function request(url){const r=await window.DKLibraryBridge?.metadataRequest(url,"json");if(!r?.ok)throw Error("Weather service unavailable"+(r?.status?" ("+r.status+")":""));const data=JSON.parse(r.text);if(data?.error)throw Error("Weather provider rejected the request");return data;}
+async function request(url){
+ try{
+  const r=await window.DKLibraryBridge?.metadataRequest(url,"json");
+  if(!r?.ok)throw Error("request failed");
+  const data=JSON.parse(r.text);
+  if(!data||typeof data!=="object"||data.error)throw Error("invalid weather response");
+  return data;
+ }catch(_){throw Error("Weather unavailable");}
+}
 async function searchLocations(q){
  const r=await request("https://geocoding-api.open-meteo.com/v1/search?"+query({name:q,count:12,language:"en",format:"json"}));
  return (Array.isArray(r.results)?r.results:[]).map(p=>({name:[p.name,p.admin1,p.country].filter((v,i,a)=>v&&a.indexOf(v)===i).join(", "),lat:Number.isFinite(p.latitude)?Number(p.latitude.toFixed(4)):null,lon:Number.isFinite(p.longitude)?Number(p.longitude.toFixed(4)):null,country:String(p.country_code||""),zone:String(p.timezone||"")})).filter(p=>p.name&&validLocation(p));
@@ -41,7 +49,7 @@ async function refresh(force=false){
  else result.alertCoverage="outside US coverage";
  if(version!==generation)return;
  weather=result;weatherError="";write("weather",weather);
- }catch(e){if(version===generation){weatherError=String(e.message||e);nextWeather=Date.now()+120000;}}finally{pending=null;}})();return pending;
+ }catch(e){if(version===generation){weatherError="Weather unavailable";nextWeather=Date.now()+120000;}}finally{pending=null;}})();return pending;
 }
 async function getRecordings(force=false){
  if(recordPending||!force&&Date.now()<nextRecord||!window.DKLibraryBridge?.liveTvDVR)return;
@@ -51,8 +59,29 @@ async function getRecordings(force=false){
 }
 function holidays(y){return [["01-01","New Year's Day"],["06-19","Juneteenth"],["07-04","Independence Day"],["11-11","Veterans Day"],["12-25","Christmas Day"]].map(([d,name])=>({date:y+"-"+d,name,holiday:true}));}
 function agenda(){const y=new Date().getFullYear();return [...events,...recordings,...(window.DKProduction?.calendarEvents()||[]),...holidays(y),...holidays(y+1)].filter(e=>e&&typeof e.date==="string"&&typeof e.name==="string").sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||"").localeCompare(String(b.time||"")));}
-function model(){const now=new Date(),w=weather?.location===locId()?weather:null,old=w&&Date.now()-w.at>1800000,h=w?.hourly?.find(p=>Date.parse(p.start)+3600000>Date.now()),current=w?.current&&Date.now()-Date.parse(w.current.at)<10800000?w.current:null,day=w?.daily?.[0],night=day?{temp:day.low}:null;
- return {now,w,old,current,h,temp:current?current.temp:h?.temp,description:current?.description||h?.description||(!config?"Set weather location":weatherError||"Waiting for forecast"),day,night,upcoming:agenda().filter(e=>e.date>=dateKey(now)).slice(0,3)};}
+// Weather timestamps are forecast-location time, not the computer's timezone.
+function weatherDate(t,zone){
+ try{const parts=Object.fromEntries(new Intl.DateTimeFormat("en",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(t)).map(p=>[p.type,p.value]));return parts.year+"-"+parts.month+"-"+parts.day;}
+ catch(_){return null;}
+}
+function usableWeather(cache,location,now){
+ const minute=60000,hour=60*minute;
+ if(!cache||cache.location!==location||!Number.isFinite(cache.at)||cache.at>now||now-cache.at>=24*hour)return null;
+ const old=now-cache.at>=30*minute,today=weatherDate(now,cache.zone);
+ const hourly=Array.isArray(cache.hourly)?cache.hourly.filter(p=>{const t=Date.parse(p?.start);return Number.isFinite(t)&&t+hour>now;}):[];
+ const daily=today&&Array.isArray(cache.daily)?cache.daily.filter(p=>{const t=Date.parse(p?.start),date=Number.isFinite(t)&&weatherDate(t,cache.zone);return date&&date>=today;}):[];
+ const currentTime=Date.parse(cache.current?.at);
+ const current=Number.isFinite(currentTime)&&currentTime<=now&&now-currentTime<30*minute&&Number.isFinite(cache.current?.temp)?cache.current:null;
+ const h=hourly.find(p=>Date.parse(p.start)<=now&&Number.isFinite(p.temp))||null;
+ const day=daily.find(p=>weatherDate(Date.parse(p.start),cache.zone)===today)||null;
+ // Expired alerts must not be mistaken for active official alerts.
+ const alerts=old?null:cache.alerts;
+ return {w:{...cache,current,hourly,daily,alerts},old,current,h,day,night:day?{temp:day.low}:null};
+}
+function model(){
+ const now=new Date(),valid=usableWeather(weather,locId(),now.getTime()),{w=null,old=false,current=null,h=null,day=null,night=null}=valid||{};
+ return {now,w,old,current,h,temp:current?current.temp:h?.temp,description:current?.description||h?.description||(!config?"Set weather location":weatherError||"Waiting for forecast"),day,night,upcoming:agenda().filter(e=>e.date>=dateKey(now)).slice(0,3)};
+}
 
 /* Bundled condition artwork: no external images or font dependency. */
 let weatherArtSerial=0;
@@ -161,7 +190,7 @@ function tileLocation(m){
 }
 function tileForecast(m,count){
  const forecast=el("span","dk-today-forecast");
- for(const p of (m.w?.daily||[]).slice(1,count+1)){
+ for(const p of (m.w?.daily||[]).filter(p=>p!==m.day).slice(0,count)){
   const item=el("span","dk-today-forecast-day"),day=new Date(p.start);
   item.append(el("span","",localTime(day.getTime()/1000,m.w.zone,{weekday:"short"})),weatherArt(p.code,1,p.description),el("strong","",temperature(p.temp)),el("span","",temperature(p.low)));forecast.append(item);
  }
@@ -204,12 +233,12 @@ function paint(node,enabled){
  let face=node.querySelector(":scope > .dk-today-face");node.classList.toggle("dk-today-live",!!enabled);
  if(!enabled){face?.remove();return;}
  void refresh();void getRecordings();const m=model(),variant=tileVariant(node);
- const sig=JSON.stringify([variant,dateKey(m.now),timeText(m.now),m.temp,m.description,m.current?.isDay,m.h?.isDay,m.old,m.w?.at,m.upcoming,config?.name,recordError]);
+ const sig=JSON.stringify([variant,dateKey(m.now),timeText(m.now),m.temp,m.description,m.current?.isDay,m.h?.isDay,m.old,m.w?.at,m.day,m.w?.daily,m.w?.alerts,m.upcoming,config?.name,recordError]);
  if(face?.dataset.signature===sig)return;
  if(!face){face=el("span","dk-today-face");node.append(face);}
  face.dataset.signature=sig;face.dataset.variant=variant;face.replaceChildren();
  ({small:smallTile,medium:mediumTile,wide:wideTile,large:largeTile})[variant](face,m);
- if(variant!=="small"&&(m.old||(!m.current&&m.h)))face.append(el("span","dk-today-freshness",m.old?"Cached weather":"Forecast"));
+ if(variant!=="small"&&((m.old&&(m.current||m.h||m.day))||(!m.current&&m.h)))face.append(el("span","dk-today-freshness",m.old?"Cached weather":"Forecast"));
  if(variant!=="small"&&m.w?.alerts?.length)face.append(el("span","dk-today-alert",m.w.alerts[0].name));
  face.title=[dateText(m.now),timeText(m.now),temperature(m.temp),m.description,config?.name,m.old?"Cached weather":"",m.w?.alerts?.[0]?.name].filter(Boolean).join(" · ");
 }
@@ -244,7 +273,7 @@ function open(){
  label.placeholder="City, state or postcode";label.maxLength=120;label.minLength=2;label.required=true;label.value=config?.name||"";label.setAttribute("aria-label","City or postcode");label.autocomplete="off";
  const submit=el("button","btn","Find location");submit.type="submit";form.append(label,submit);settings.append(form,msg,results);msg.setAttribute("role","status");let searchTicket=0;
  const selectLocation=async v=>{generation++;config=v;weather=null;weatherError="";write("location",v);write("weather",null);nextWeather=0;label.value=v.name;results.replaceChildren();msg.textContent="Loading weather for "+v.name+"…";drawSummary();if(pending)await pending;await refresh(true);if(dlg.open){msg.textContent=weatherError||"Location saved.";drawSummary();}};
- form.onsubmit=async e=>{e.preventDefault();const q=label.value.trim();if(q.length<2)return;const ticket=++searchTicket;submit.disabled=true;results.replaceChildren();msg.textContent="Searching…";try{const places=await searchLocations(q);if(!dlg.open||ticket!==searchTicket)return;msg.textContent=places.length?"Choose your location:":"No matching location. Try a nearby city or different postcode.";for(const place of places)btn(results,place.name,()=>{void selectLocation(place);});}catch(err){if(dlg.open&&ticket===searchTicket)msg.textContent=String(err.message||err);}finally{if(ticket===searchTicket)submit.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();const q=label.value.trim();if(q.length<2)return;const ticket=++searchTicket;submit.disabled=true;results.replaceChildren();msg.textContent="Searching…";try{const places=await searchLocations(q);if(!dlg.open||ticket!==searchTicket)return;msg.textContent=places.length?"Choose your location:":"No matching location. Try a nearby city or different postcode.";for(const place of places)btn(results,place.name,()=>{void selectLocation(place);});}catch(err){if(dlg.open&&ticket===searchTicket)msg.textContent="Location search unavailable. Try again.";}finally{if(ticket===searchTicket)submit.disabled=false;}};
  btn(settings,"Refresh forecast",async()=>{await refresh(true);if(dlg.open)drawSummary();});drawCalendar();drawDetails();drawSummary();dlg.showModal();void refresh().then(()=>{if(dlg.open)drawSummary();});void getRecordings(true).then(()=>{if(dlg.open){drawCalendar();drawDetails();}});
  const productionChanged=()=>{if(dlg.open){drawCalendar();drawDetails();}};window.addEventListener("dk-production-changed",productionChanged);
  const timer=setInterval(()=>{drawSummary();void refresh().then(()=>{if(dlg.open)drawSummary();});},60000);dlg.addEventListener("close",()=>{clearInterval(timer);window.removeEventListener("dk-production-changed",productionChanged);dlg.remove();},{once:true});

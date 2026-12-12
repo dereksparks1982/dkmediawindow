@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.388.0";
+const VERSION="1.389.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -4444,7 +4444,7 @@ async function metadataRequest(raw,kind,signal){
   const wp=url.searchParams,weatherKeys=[...wp.keys()],exactWeatherKeys=keys=>weatherKeys.length===keys.length&&keys.every(k=>wp.getAll(k).length===1);
   const geoSearch=kind==="json"&&h==="geocoding-api.open-meteo.com"&&url.pathname==="/v1/search"&&!url.hash&&exactWeatherKeys(["name","count","language","format"])&&wp.get("name").trim().length>=2&&wp.get("name").length<=120&&wp.get("count")==="12"&&wp.get("language")==="en"&&wp.get("format")==="json";
   const coord=(key,limit)=>new RegExp("^"+nwsCoordinate+"$").test(wp.get(key)||"")&&Math.abs(Number(wp.get(key)))<=limit;
-  const globalWeather=kind==="json"&&h==="api.open-meteo.com"&&url.pathname==="/v1/forecast"&&!url.hash&&exactWeatherKeys(["latitude","longitude","current","hourly","daily","temperature_unit","wind_speed_unit","precipitation_unit","timezone","timeformat","forecast_days"])&&coord("latitude",90)&&coord("longitude",180)&&wp.get("current")==="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"&&wp.get("hourly")==="temperature_2m,weather_code,precipitation_probability,wind_speed_10m"&&wp.get("daily")==="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"&&wp.get("temperature_unit")==="fahrenheit"&&wp.get("wind_speed_unit")==="mph"&&wp.get("precipitation_unit")==="inch"&&wp.get("timezone")==="auto"&&wp.get("timeformat")==="unixtime"&&wp.get("forecast_days")==="7";
+  const globalWeather=kind==="json"&&h==="api.open-meteo.com"&&url.pathname==="/v1/forecast"&&!url.hash&&exactWeatherKeys(["latitude","longitude","current","hourly","daily","temperature_unit","wind_speed_unit","precipitation_unit","timezone","timeformat","forecast_days"])&&coord("latitude",90)&&coord("longitude",180)&&((wp.get("current")==="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation,is_day"&&wp.get("hourly")==="temperature_2m,weather_code,precipitation_probability,wind_speed_10m,is_day")||(wp.get("current")==="temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"&&wp.get("hourly")==="temperature_2m,weather_code,precipitation_probability,wind_speed_10m"))&&wp.get("daily")==="weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"&&wp.get("temperature_unit")==="fahrenheit"&&wp.get("wind_speed_unit")==="mph"&&wp.get("precipitation_unit")==="inch"&&wp.get("timezone")==="auto"&&wp.get("timeformat")==="unixtime"&&wp.get("forecast_days")==="7";
   const json=kind==="json"&&(nws||geoSearch||globalWeather||
     approvedCinemetaCatalog(url)||
     (h==="v3-cinemeta.strem.io"&&/^\/meta\/(?:movie|series)\/tt\d{6,11}\.json$/.test(url.pathname)&&!url.search)||

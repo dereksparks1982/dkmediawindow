@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.389.0 — Today weather repair
+Fixed the exact Open-Meteo renderer/native allowlist mismatch for current and hourly is_day; legacy exact requests remain accepted. No broad provider permissions. Weather tile no longer shows raw IPC exceptions, expired current/hourly temperatures, yesterday's highs or stale alerts; cached forecasts expire after 24 hours and are filtered in the forecast location's timezone. 19 isolated regression checks passed with simulated URL parsing and real Intl timezone calculations; native Node URL test pending. Existing tile geometry, icons, saved city and calendar untouched. Both changed source files already listed in runtime-overrides.json. Installed Ubuntu and live provider verification pending. Continue metadata engine and VLC parity from 1.388.0 checkpoint after weather acceptance.
+
 ## 1.388.0 — Public metadata fixtures and stale native chapter protection
 Explicit maintainer benchmark: `node maintenance/metadata_fixture_benchmark.cjs` (no library mutation); distinguishes failure and inconclusive provider results. Chapter controls require the selected track epoch, clear stale chapter and stream selections even if the same queue item is revisited, and reject changed tracks. 8 mocked benchmark checks and 15 isolated chapter assertions passed. Live provider, real Node and installed playback acceptance remain pending. No UI layout or default metadata routing change. Next: execute public fixture benchmark on authorised Ubuntu, then actual library sampling and verified migration.
 
