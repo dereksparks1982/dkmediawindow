@@ -1780,8 +1780,8 @@ async function nativeQueueControlTransaction(event,id,action,value){
  else if(action==="next"||action==="previous")await queueRPC(s,[action==="next"?"playlist-next":"playlist-prev","weak"]);
  else if(action==="select"&&Number.isInteger(value)&&value>=0&&value<s.size){
   const order=await readOrder();
-  if(!order&&(s.shuffle||s.orderUncertain))throw Error("Native shuffled queue order is unavailable");
-  const position=order?order.indexOf(value):value;
+  if(!order)throw Error("Native queue order is unavailable");
+  const position=order.indexOf(value);
   if(position<0)throw Error("Native queue entry unavailable");
   await queueRPC(s,["set_property","playlist-pos",position]);
  }
@@ -1913,7 +1913,7 @@ async function nativeQueueControlTransaction(event,id,action,value){
  if(nativeQueue!==s)return null;
  if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return {transitioning:true};
  if(order)s.orderUncertain=false;
- const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
+ const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size&&order?order[playlistPosition]:null;
  return {index,trackEpoch:snapshotEpoch,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:actualRepeat};
 }
 

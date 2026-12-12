@@ -28,7 +28,7 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
   }
   return {status:conflicts.length?"conflict":compatible.length?"matched":"unmatched",missing,filled,locked,disagreements,conflicts,providers:[...new Set(compatible.map(o=>o.provider))]};
  }
- async function run(records,{runner,signal,batch="shadow"}={}){
+ async function run(records,{runner,signal,batch="shadow"}={},capture=null){
   if(!Array.isArray(records)||records.length>32||!runner||typeof runner.submit!=="function"||typeof runner.cancel!=="function")throw Error("Shadow benchmark requires at most 32 records and an approved runner");
   const rows=[],totals={records:0,matched:0,unmatched:0,conflict:0,invalid:0,candidate:0,ambiguous:0,filled:0,missing:0,locked:0,disagreements:0,requests:0,cacheHits:0,cacheEvictions:0};
   const abort=()=>runner.cancel(batch);
@@ -105,11 +105,19 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
       }else observations.push(tvParent);
     }
     if(signal?.aborted)break;
-    const row=compareRecord(record,observations,sourceConflicts);rows.push({index:i,...row});totals.records++;totals[row.status]++;
+    const row=compareRecord(record,observations,sourceConflicts);
+    if(capture&&row.status==="matched")capture({identity:id,observations});
+    rows.push({index:i,...row});totals.records++;totals[row.status]++;
     for(const key of ["filled","missing","locked","disagreements"])totals[key]+=row[key].length;
    }
    return {cancelled:!!signal?.aborted,totals,providerOutcomes,rows};
   }finally{signal?.removeEventListener?.("abort",abort);}
  }
- return Object.freeze({compareRecord,run});
+ // Internal callers only. The normal shadow report never contains provider payloads.
+ async function collect(records,options){
+  const evidence=[];
+  const report=await run(records,options,entry=>evidence.push(entry));
+  return {report,evidence:report.cancelled?[]:evidence};
+ }
+ return Object.freeze({compareRecord,run,collect});
 })(require('./engine.cjs'),require('./adapters.cjs'),require('./discovery.cjs'));

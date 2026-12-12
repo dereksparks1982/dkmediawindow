@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.389.0";
+const VERSION="1.390.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -8447,4 +8447,13 @@ function getCanonicalMetadataStore(){
  if(!canonicalMetadataStore){const io=require('./metadata/canonical-file-io.cjs')(path.join(app.getPath('userData'),'dk-metadata-canonical-v1'));canonicalMetadataStore=require('./metadata/canonical-store.cjs')({io});}
  return canonicalMetadataStore;
 }
-module.exports={getCanonicalMetadataStore,compareLibraryMetadataShadow,compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};
+// Explicit native maintenance entry points, intentionally not exposed through renderer IPC.
+async function warmCanonicalMetadata(records,{signal}={}){
+ const runner=createMetadataEngineRunner();
+ try{return await require('./metadata/cache-bridge.cjs').warm(records,{runner,store:getCanonicalMetadataStore(),signal});}
+ finally{runner.close();}
+}
+function previewCanonicalMetadata(records,{signal}={}){
+ return require('./metadata/cache-bridge.cjs').preview(records,{store:getCanonicalMetadataStore(),signal});
+}
+module.exports={warmCanonicalMetadata,previewCanonicalMetadata,getCanonicalMetadataStore,compareLibraryMetadataShadow,compareMetadataShadow,createMetadataEngineRunner,install,startupPage,checkPlayableSource,resolveNetworkMedia,rtspOptions,mmsCandidates,selectMMS,networkTransport:token=>networkGrants.get(token)?.virtual?"virtual":networkGrants.get(token)?.rtsp?"rtsp":networkGrants.get(token)?.rtmp?(networkGrants.get(token).rtmpSecure?"rtmps":"rtmp"):networkGrants.get(token)?.srt?"srt":networkGrants.get(token)?.rist?"rist":networkGrants.get(token)?.dash?"dash":networkGrants.get(token)?.mms?"mms":networkGrants.get(token)?.transferProtocol||networkGrants.get(token)?.datagram?.protocol||"http",networkFailure:token=>networkGrants.get(token)?.failure||null};

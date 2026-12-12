@@ -6603,7 +6603,7 @@
       if(!r||r.transitioning===true)return;
       const i=r.index;
       showAudioInfo(r);showChapters(r);showLoop(r);paintNativeEQ(r);paintStreams(r);paintGain(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=r.audioEffect==="equalizer"||effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
-      paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=(r.shuffle===true||r.orderUncertain===true)&&!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
+      paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.disabled=!Array.isArray(r.order)&&!r.shuffle;track.disabled=!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
       message.textContent=Number.isInteger(i)&&i>=0&&i<rows.length?(Number.isInteger(r.playlistPosition)?r.playlistPosition+1:i+1)+" / "+rows.length+" · "+rows[i].name:"Loading next track…";
       pause.textContent=r.paused===true?"Play":"Pause";
       if(Number.isInteger(i)&&i>=0&&i<rows.length&&document.activeElement!==track)track.value=String(i);

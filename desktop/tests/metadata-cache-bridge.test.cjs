@@ -1,0 +1,38 @@
+'use strict';
+const bridge=require('../metadata/cache-bridge.cjs'),storeFactory=require('../metadata/canonical-store.cjs'),shadow=require('../metadata/shadow.cjs');
+async function suite(){
+ let n=0,writes=0;const ck=(v,m)=>{if(!v)throw Error(m);n++;};
+ const files=new Map(),store=storeFactory({io:{read:async k=>files.get(k)??null,write:async(k,v)=>{writes++;files.set(k,v);}}});
+ const movie={kind:"movie",ids:{imdb:"tt0133093"}},other={kind:"movie",ids:{imdb:"tt0381061"}};
+ const rec={identity:movie,values:{title:"Private local title"},locks:{description:true}};
+ const runner={cancel(){},async submit(j){return {state:"complete",data:{meta:{id:j.key.split(":").at(-1),name:"Public fixture",description:"Verified text",year:1999,poster:"https://images.metahub.space/a.jpg"}}};}};
+ const r=await bridge.warm([rec,rec],{runner,store});
+ ck(r.status==="stored"&&r.staged===1&&writes===1,"deduplicated atomic write");
+ ck(!files.get("primary").includes("Private local title")&&!files.get("primary").includes("locks"),"local data excluded");
+ ck(!JSON.stringify(r.report).includes("Verified text")&&!JSON.stringify(r.report).includes("tt0133093"),"public report redacted");
+ const before=JSON.stringify(rec);
+ const p=await bridge.preview([rec,{identity:other,values:{}},{identity:{kind:"movie",ids:{}},values:{}},{identity:{kind:"invalid"}}],{store});
+ ck(p.rows.map(x=>x.status).join()==="hit,miss,unidentified,invalid","offline exact identity coverage");
+ ck(p.rows[0].locked.includes("description")&&!p.rows[0].filled.includes("description")&&p.rows[0].filled.includes("poster"),"manual lock preserved");
+ ck(JSON.stringify(rec)===before&&writes===1,"preview never writes");
+ const ordinary=await shadow.run([rec],{runner});ck(!Object.hasOwn(ordinary,"evidence")&&!JSON.stringify(ordinary).includes("Verified text"),"ordinary shadow unchanged");
+ const original=files.get("primary"),w=writes;
+ const wrong={cancel(){},async submit(){return {state:"complete",data:{meta:{id:"tt0000001",name:"Wrong"}}};}};
+ ck((await bridge.warm([rec],{runner:wrong,store})).status==="conflict"&&files.get("primary")===original,"wrong identity blocks cache");
+ const outage={cancel(){},async submit(){return {state:"failed",status:503};}};
+ ck((await bridge.warm([rec],{runner:outage,store})).status==="inconclusive"&&writes===w,"outage leaves good cache");
+ const miss={cancel(){},async submit(){return {state:"failed",status:404};}};
+ ck((await bridge.warm([rec],{runner:miss,store})).status==="no-evidence"&&writes===w,"not found never negative caches");
+ ck((await bridge.warm([rec],{runner,store,signal:{aborted:true}})).status==="cancelled"&&writes===w,"pre-cancel no writes");
+ ck((await bridge.preview([rec],{store,signal:{aborted:true}})).cancelled,"preview cancellation");
+ const signal={aborted:false};const abortRunner={cancel(){},async submit(j){signal.aborted=true;return runner.submit(j);}};
+ ck((await bridge.warm([rec],{runner:abortRunner,store,signal})).status==="cancelled"&&writes===w,"mid-run abort no writes");
+ const e={identity:{kind:"episode",ids:{imdb:"tt0285331"},season:1,episode:1,order:"aired"},values:{}};
+ const epRunner={cancel(){},async submit(j){return j.provider==="tvmaze"?{state:"failed",status:404}:{state:"complete",data:{meta:{id:"tt0285331",name:"24",videos:[{season:1,episode:1,title:"Pilot"}]}}};}};
+ ck((await bridge.warm([e],{runner:epRunner,store})).status==="stored","episode evidence");
+ const orders=await bridge.preview([e,{...e,identity:{...e.identity,order:"dvd"}},{...e,identity:{...e.identity,episode:2}}],{store});
+ ck(orders.rows.map(x=>x.status).join()==="hit,miss,miss","episode coordinates and order isolated");
+ return n;
+}
+module.exports=suite;
+if(require.main===module)suite().then(n=>console.log(n+" cache bridge checks passed"),e=>{console.error(e);process.exitCode=1;});

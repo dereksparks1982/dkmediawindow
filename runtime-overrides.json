@@ -43,6 +43,7 @@
     "desktop/metadata/discovery.cjs",
     "desktop/metadata/library-records.cjs",
     "desktop/metadata/canonical-store.cjs",
-    "desktop/metadata/canonical-file-io.cjs"
+    "desktop/metadata/canonical-file-io.cjs",
+    "desktop/metadata/cache-bridge.cjs"
   ]
 }

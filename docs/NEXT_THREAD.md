@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.390.0 — Verified cache bridge and native queue identity
+Explicit native-only warm/preview bridge between shadow engine and canonical store; exact identity, deduplication, cancellation and conflict/outage safeguards, no library mutation or default routing. Native queue selection and displayed track identity now require a verified playlist descriptor order even when shuffle is off; unavailable order disables the existing selector. 15 cache and 13 queue checks passed in isolated JS mocks; live, filesystem and installed qualification pending. Weather changes preserved. Next: qualify public fixtures and cache on Ubuntu, then controlled repair planning.
+
 ## 1.389.0 — Today weather repair
 Fixed the exact Open-Meteo renderer/native allowlist mismatch for current and hourly is_day; legacy exact requests remain accepted. No broad provider permissions. Weather tile no longer shows raw IPC exceptions, expired current/hourly temperatures, yesterday's highs or stale alerts; cached forecasts expire after 24 hours and are filtered in the forecast location's timezone. 19 isolated regression checks passed with simulated URL parsing and real Intl timezone calculations; native Node URL test pending. Existing tile geometry, icons, saved city and calendar untouched. Both changed source files already listed in runtime-overrides.json. Installed Ubuntu and live provider verification pending. Continue metadata engine and VLC parity from 1.388.0 checkpoint after weather acceptance.
 
