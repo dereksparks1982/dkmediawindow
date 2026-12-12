@@ -63,26 +63,35 @@ module.exports=(function shadowFactory(engine,adapters,discovery){
     }
     const observations=[],sourceConflicts=[];
     const kind=id.kind==="episode"?"series":id.kind;
-    const [cinema,tv]=await Promise.all([id.ids.imdb?request("cinemeta",kind+":"+id.ids.imdb):null,kind==="series"&&id.ids.tvmaze?request("tvmaze","series:"+id.ids.tvmaze):null]);
+    // Link only explicit external IDs; never infer from title alone.
+    let [cinema,tv]=await Promise.all([
+      id.ids.imdb?request("cinemeta",kind+":"+id.ids.imdb):null,
+      kind==="series"?(id.ids.tvmaze?request("tvmaze","series:"+id.ids.tvmaze):id.ids.imdb?request("tvmaze","imdb:"+id.ids.imdb):null):null
+    ]);
+    if(signal?.aborted)break;
+    const tvParent=tv?adapters.tvShow(tv):null;
+    const tvMatch=tvParent?engine.compare({kind,ids:id.ids},tvParent.identity):"unverified";
+    if(tvMatch==="conflict")sourceConflicts.push({provider:"tvmaze",reason:"parent-identity-conflict"});
+    const linked=tvMatch==="verified"?engine.identity({...id,ids:{...id.ids,...tvParent.identity.ids}}):id;
+    if(!id.ids.imdb&&linked.ids.imdb&&!signal?.aborted)cinema=await request("cinemeta",kind+":"+linked.ids.imdb);
     if(signal?.aborted)break;
     if(cinema?.meta){
       const parent=adapters.cinema(cinema.meta,kind);
-      if(parent&&parent.identity.ids.imdb!==id.ids.imdb)observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
-      else{const o=id.kind==="episode"?adapters.cinemaEpisode(cinema.meta,id):parent;if(o)observations.push(o);}
+      if(parent&&parent.identity.ids.imdb!==linked.ids.imdb)sourceConflicts.push({provider:"cinemeta",reason:"parent-identity-conflict"});
+      else if(parent){
+        const o=id.kind==="episode"?adapters.cinemaEpisode(cinema.meta,linked):parent;
+        if(o)observations.push({...o,identity:engine.identity({...o.identity,ids:{...o.identity.ids,...(!id.ids.imdb&&tvMatch==="verified"&&linked.ids.tvmaze?{tvmaze:linked.ids.tvmaze}:{})}})});
+      }
     }
-    if(tv){
-      const parent=adapters.tvShow(tv);
-      if(parent&&parent.identity.ids.tvmaze!==id.ids.tvmaze)observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
-      else if(parent&&id.kind==="episode"){
-       // Check the parent before using its episode rows.
-       if(engine.compare({...parent.identity,kind:"episode",season:id.season,episode:id.episode,order:id.order},id)==="conflict")observations.push({...parent,identity:{...id,ids:parent.identity.ids}});
-       else if(id.order==="aired"&&id.episode>0){
-        const ep=await request("tvmaze","episode:"+id.ids.tvmaze+":"+id.season+":"+id.episode);
-        const reason=adapters.tvEpisodeConflict(tv,ep,id);
-        if(reason)sourceConflicts.push({provider:"tvmaze",reason});
-        else{const o=adapters.tvEpisode(tv,ep,id);if(o)observations.push(o);}
-       }
-      }else if(parent)observations.push(parent);
+    if(tvParent&&tvMatch==="verified"){
+      if(id.kind==="episode"){
+        if(id.order==="aired"&&id.episode>0){
+          const ep=await request("tvmaze","episode:"+tvParent.identity.ids.tvmaze+":"+id.season+":"+id.episode);
+          const reason=adapters.tvEpisodeConflict(tv,ep,linked);
+          if(reason)sourceConflicts.push({provider:"tvmaze",reason});
+          else{const o=adapters.tvEpisode(tv,ep,linked);if(o)observations.push(o);}
+        }
+      }else observations.push(tvParent);
     }
     if(signal?.aborted)break;
     const row=compareRecord(record,observations,sourceConflicts);rows.push({index:i,...row});totals.records++;totals[row.status]++;

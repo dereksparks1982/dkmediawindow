@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.385.0** (11 December 2026).
+Current source development version: **1.386.0** (11 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -34,6 +34,8 @@ The following numbers are assigned retrospectively to actual source batches; the
 | 1.384.0 | Versioned 1.384.0 implementation commit | — | Isolated verified metadata persistence, backup/recovery, native repeat readback and rollback, RPC cleanup |
 
 | 1.385.0 | Versioned 1.385.0 implementation commit | — | Metadata-only: coverage by media kind, separate provider outcomes, strict episode evidence, Linux cache qualification |
+
+| 1.386.0 | Versioned 1.386.0 implementation commit | — | Bidirectional explicit IMDb/TVmaze enrichment, narrow lookup redirect, RF64/Wave64 native admission; simulated metadata tests passed, native acceptance pending |
 
 ## Future builds
 

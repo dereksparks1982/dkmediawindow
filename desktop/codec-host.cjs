@@ -941,6 +941,8 @@ function nativeAudioContainer(ext,b){
   case ".mp3":case ".mp2":case ".mp1":case ".mpa":return mpeg||id3?"mpeg-audio":null;
   case ".flac":return ascii(0,"fLaC")?"flac":null;
   case ".wav":case ".wave":return (ascii(0,"RIFF")||ascii(0,"RF64"))&&ascii(8,"WAVE")?"wave":null;
+  case ".rf64":return b.length>=12&&ascii(0,"RF64")&&b.readUInt32LE(4)===0xffffffff&&ascii(8,"WAVE")?"wave":null;
+  case ".w64":return b.length>=40&&b.subarray(0,16).equals(Buffer.from("726966662e91cf11a5d628db04c10000","hex"))&&b.readBigUInt64LE(16)>=40n&&b.subarray(24,40).equals(Buffer.from("77617665f3acd3118cd100c04f8edb8a","hex"))?"wave64":null;
   case ".aif":case ".aiff":case ".aifc":return ascii(0,"FORM")&&(ascii(8,"AIFF")||ascii(8,"AIFC"))?"aiff":null;
   case ".oga":case ".ogg":case ".opus":case ".spx":return ascii(0,"OggS")&&b.length>=27&&b[4]===0?"ogg-audio":null;
   case ".m4a":case ".m4b":case ".m4p":case ".m4r":return b.length>=12&&b.readUInt32BE(0)>=8&&["ftyp","moov","mdat","free","wide"].some(x=>ascii(4,x))?"isobmff-audio":null;
@@ -971,7 +973,7 @@ function nativeAudioContainer(ext,b){
  }
 }
 function openDirectAudio(file){
- if(typeof file!=="string"||!/\.(mp3|mp2|mp1|mpa|flac|wav|wave|aif|aiff|aifc|oga|ogg|opus|spx|m4a|m4b|m4p|m4r|aac|adts|loas|latm|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
+ if(typeof file!=="string"||!/\.(mp3|mp2|mp1|mpa|flac|wav|wave|rf64|w64|aif|aiff|aifc|oga|ogg|opus|spx|m4a|m4b|m4p|m4r|aac|adts|loas|latm|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");

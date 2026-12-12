@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.386.0 — Explicit cross-ID enrichment and large-wave admission
+IMDb/TVmaze bidirectional metadata shadow lookups, strict identity and single HTTPS show redirect; no catalogue writes. RF64/Wave64 extension and signature admission on native audio preview; actual LibVLC decoding unverified. 64 simulated metadata checks passed; native Node URL and Buffer checks added but not run here. No installation or public package. Next: run native suites, bounded public fixture/provider benchmark, then verified integration and native decode acceptance.
+
 ## 1.385.0 — Measurable metadata coverage
 Comparison excludes fields belonging to a different media kind and separates provider 404s, outages and cancellations from successful responses. Strict episode evidence and real Linux cache IO verified; 13 metadata test files passed. Only metadata behaviour and version bookkeeping changed. No installation, packaged release or measured Plex parity. Next: bounded public fixture runs and an authorised same-title Plex comparison.
 

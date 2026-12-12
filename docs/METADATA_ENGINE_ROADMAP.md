@@ -99,3 +99,6 @@ remain visible in the report. Aggregated per-provider outcomes distinguish a
 successful response, an explicit not-found response, a service failure and a
 cancellation. Each dispatched lookup is counted once, even when several records
 reuse its response. No record titles, IDs or URLs are added to the report.
+
+## 1.386.0 — Cross-provider identifiers
+Read-only benchmark resolves an IMDb-only series/episode through TVmaze's documented lookup endpoint and a TVmaze-only record through its explicit IMDb external ID. Only same-host HTTPS redirects to a numeric show resource are accepted; no title-only cross-ID or automatic identity writes. Wrong IDs block fills; absent mappings do not. Existing episode ordering rules remain. 64 isolated JavaScript checks passed, including 18 new cross-ID checks. Native URL and large-wave tests added; actual Node execution, live providers, installed testing and Plex parity remain unverified. Reference: https://www.tvmaze.com/api (show lookup).

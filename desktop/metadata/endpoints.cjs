@@ -15,6 +15,7 @@ module.exports=function createEndpointTransport(request){
    return null;
   }
   if(provider==="cinemeta"&&(m=/^(movie|series):(tt\d{6,11})$/.exec(key)))return "https://v3-cinemeta.strem.io/meta/"+m[1]+"/"+m[2]+".json";
+  if(provider==="tvmaze"&&(m=/^imdb:(tt\d{6,11})$/.exec(key)))return "https://api.tvmaze.com/lookup/shows?imdb="+m[1];
   if(provider==="tvmaze"&&(m=/^series:([1-9]\d{0,11})$/.exec(key)))return "https://api.tvmaze.com/shows/"+m[1];
   if(provider==="tvmaze"&&(m=/^episode:([1-9]\d{0,11}):(\d{1,4}):([1-9]\d{0,3})$/.exec(key)))return "https://api.tvmaze.com/shows/"+m[1]+"/episodebynumber?season="+m[2]+"&number="+m[3];
   return null;

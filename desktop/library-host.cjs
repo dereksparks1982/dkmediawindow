@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.385.0";
+const VERSION="1.386.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -4311,6 +4311,12 @@ function identicalCinemetaPath(a,b){
 // A failed internet provider is optional, never a prerequisite for the local catalog.
 const metadataBackoff=new Map();
 // DK metadata transport: narrow, read-only episode lookup and provider backoff.
+function approvedTVmazeLookup(url){
+  return url.protocol==="https:"&&url.hostname==="api.tvmaze.com"&&!url.username&&!url.password&&!url.port&&!url.hash&&url.pathname==="/lookup/shows"&&/^\?imdb=tt\d{6,11}$/.test(url.search);
+}
+function approvedTVmazeLookupRedirect(from,to){
+  return approvedTVmazeLookup(from)&&to.protocol==="https:"&&to.hostname==="api.tvmaze.com"&&!to.username&&!to.password&&!to.port&&!to.hash&&!to.search&&/^\/shows\/[1-9]\d{0,11}$/.test(to.pathname);
+}
 function approvedTVmazeEpisode(url){
   if(url.protocol!=="https:"||url.hostname!=="api.tvmaze.com"||url.username||url.password||url.port||url.hash)return false;
   if(!/^\/shows\/[1-9]\d{0,11}\/episodebynumber$/.test(url.pathname))return false;
@@ -4444,7 +4450,7 @@ async function metadataRequest(raw,kind,signal){
     (h==="v3-cinemeta.strem.io"&&/^\/meta\/(?:movie|series)\/tt\d{6,11}\.json$/.test(url.pathname)&&!url.search)||
     (["watchhub-us.strem.io","watchhub.strem.io"].includes(h)&&!url.search&&!url.hash&&/^\/stream\/(?:movie\/tt\d{7,10}|series\/tt\d{7,10}:\d{1,3}:\d{1,4})\.json$/.test(url.pathname))||
     (h==="itunes.apple.com"&&url.pathname==="/search")||
-    approvedTVmazeEpisode(url)||
+    approvedTVmazeEpisode(url)||approvedTVmazeLookup(url)||
     (h==="api.tvmaze.com"&&(/^\/people\/\d{1,12}$/.test(url.pathname)||/^\/search\/shows$/.test(url.pathname)||/^\/shows\/\d+(?:\/(?:episodes|cast|crew|akas|seasons))?$/.test(url.pathname))));
   const archiveImage=u=>["https://upload.wikimedia.org/wikipedia/commons/2/29/Burlesque_on_Carmen_poster.jpg","https://artworks.thetvdb.com/banners/movies/97060/posters/97060.jpg"].includes(u.href);
   const image=kind==="image"&&(approvedCreditPortrait(url)||archiveImage(url)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(h)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(h));
@@ -4463,7 +4469,7 @@ async function metadataRequest(raw,kind,signal){
       const next=new URL(response.headers.get("location")||"",target);
       await response.body?.cancel();
       const permitted=(kind==="image"&&(approvedCreditPortrait(next)||archiveImage(next)||["images.metahub.space","static.tvmaze.com","images.tvmaze.com","image.tmdb.org"].includes(next.hostname)||/^(?:is\d+-ssl|a\d+|is\d+)\.mzstatic\.com$/.test(next.hostname)))||
-        (kind==="json"&&approvedCinemetaCatalog(target)&&approvedCinemetaCatalog(next)&&identicalCinemetaPath(target,next));
+        (kind==="json"&&((approvedCinemetaCatalog(target)&&approvedCinemetaCatalog(next)&&identicalCinemetaPath(target,next))||approvedTVmazeLookupRedirect(target,next)));
       if(!permitted||next.protocol!=="https:"||next.username||next.password||next.port)return {ok:false,status:502};
       target=next;
     }

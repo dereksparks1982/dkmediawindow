@@ -1,0 +1,15 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const h=fs.readFileSync(path.join(__dirname,'../codec-host.cjs'),'utf8');
+const start=h.indexOf('function nativeAudioContainer('),end=h.indexOf('function openDirectAudio(',start);
+const audio=new Function(h.slice(start,end)+';return nativeAudioContainer;')();
+let n=0;const ck=(v,m)=>{if(!v)throw Error(m);n++;};
+const rf=Buffer.from('52463634ffffffff57415645','hex');
+const w=Buffer.alloc(40);Buffer.from('726966662e91cf11a5d628db04c10000','hex').copy(w);w.writeBigUInt64LE(40n,16);Buffer.from('77617665f3acd3118cd100c04f8edb8a','hex').copy(w,24);
+ck(audio('.rf64',rf)==='wave','RF64');ck(!audio('.rf64',rf.subarray(0,11)),'RF64 truncation');
+const wrong=Buffer.from(rf);wrong.writeUInt32LE(0,4);ck(!audio('.rf64',wrong),'RF64 invalid size marker');
+ck(audio('.w64',w)==='wave64','Wave64');ck(!audio('.w64',w.subarray(0,39)),'Wave64 truncation');
+const bad=Buffer.from(w);bad.writeBigUInt64LE(39n,16);ck(!audio('.w64',bad),'Wave64 invalid size');
+bad.writeBigUInt64LE(40n,16);bad[24]=0;ck(!audio('.w64',bad),'Wave64 wrong GUID');
+ck(!audio('.w64',rf)&&!audio('.rf64',w),'no cross-format acceptance');
+console.log(n+' large-wave admission checks passed');

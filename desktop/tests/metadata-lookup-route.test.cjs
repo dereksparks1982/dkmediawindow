@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const h=fs.readFileSync(path.join(__dirname,'../library-host.cjs'),'utf8');
+const start=h.indexOf('function approvedTVmazeLookup('),end=h.indexOf('function approvedTVmazeEpisode(',start);
+const {lookup,redirect}=new Function(h.slice(start,end)+';return {lookup:approvedTVmazeLookup,redirect:approvedTVmazeLookupRedirect};')();
+const from=new URL('https://api.tvmaze.com/lookup/shows?imdb=tt0285331');
+let n=0;const ck=(v,m)=>{if(!v)throw Error(m);n++;};
+ck(lookup(from),'lookup allowed');
+ck(redirect(from,new URL('https://api.tvmaze.com/shows/167')),'exact same-host show redirect');
+for(const u of ['http://api.tvmaze.com/shows/167','https://evil.example/shows/167','https://api.tvmaze.com/shows/167?embed=episodes','https://api.tvmaze.com/shows/167#x','https://api.tvmaze.com/shows/167/cast','https://api.tvmaze.com/shows/0','https://user@api.tvmaze.com/shows/167'])ck(!redirect(from,new URL(u)),'reject '+u);
+for(const u of ['https://api.tvmaze.com/lookup/shows?imdb=tt0285331&x=1','https://api.tvmaze.com/lookup/shows?imdb=tt0285331&imdb=tt0000001','https://api.tvmaze.com/lookup/shows?imdb=tt0285331#x'])ck(!lookup(new URL(u)),'reject '+u);
+ck(!redirect(new URL('https://api.tvmaze.com/shows/167'),new URL('https://api.tvmaze.com/shows/168')),'no chained redirect');
+console.log(n+' lookup route checks passed');
