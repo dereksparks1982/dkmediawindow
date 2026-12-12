@@ -6567,15 +6567,15 @@
 
     const chapterPanel=document.createElement("details"),chapterSummary=document.createElement("summary"),chapterSelect=document.createElement("select"),chapterStatus=document.createElement("p");
     chapterSummary.textContent="Audio chapters";chapterSelect.setAttribute("aria-label","Audio chapter");chapterSelect.disabled=true;chapterStatus.textContent="Refresh chapters for this track.";
-    let chapterSource=null;
+    let chapterSource=null,chapterEpoch=null;
     const refreshChapters=button("Refresh chapters",()=>void request("chapters"));
-    chapterSelect.onchange=()=>{if(chapterSource!==null&&chapterSelect.value!=="")void request("chapter-select",{sourceIndex:chapterSource,chapter:Number(chapterSelect.value)});};
+    chapterSelect.onchange=()=>{if(chapterSource!==null&&chapterSelect.value!=="")void request("chapter-select",{sourceIndex:chapterSource,epoch:chapterEpoch,chapter:Number(chapterSelect.value)});};
     chapterPanel.append(chapterSummary,refreshChapters,chapterSelect,chapterStatus);
-    const clearChapters=()=>{chapterSource=null;chapterSelect.replaceChildren();chapterSelect.disabled=true;chapterStatus.textContent="Refresh chapters for this track.";};
+    const clearChapters=()=>{chapterSource=chapterEpoch=null;chapterSelect.replaceChildren();chapterSelect.disabled=true;chapterStatus.textContent="Refresh chapters for this track.";};
     const showChapters=r=>{
-      if(chapterSource!==r.index)clearChapters();
-      const info=r.chapterInfo;if(!info||info.sourceIndex!==r.index)return;
-      chapterSource=info.sourceIndex;chapterSelect.replaceChildren();
+      if(chapterSource!==r.index||chapterEpoch!==r.trackEpoch)clearChapters();
+      const info=r.chapterInfo;if(!info||info.sourceIndex!==r.index||info.epoch!==r.trackEpoch)return;
+      chapterSource=info.sourceIndex;chapterEpoch=info.epoch;chapterSelect.replaceChildren();
       const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Select chapter";chapterSelect.append(placeholder);
       for(const c of info.chapters){const option=document.createElement("option");option.value=String(c.index);option.textContent=c.title+" ("+Math.floor(c.time/60)+":"+String(Math.floor(c.time%60)).padStart(2,"0")+")";chapterSelect.append(option);}
       chapterSelect.value=info.chapters.some(c=>c.index===info.selected)?String(info.selected):"";
@@ -6588,7 +6588,7 @@
     streamSelect.onchange=()=>{if(streamSource!==null&&streamSelect.value!=="")void request("audio-stream",{sourceIndex:streamSource,epoch:streamEpoch,id:Number(streamSelect.value)});};
     streamPanel.append(streamSummary,streamRefresh,streamLabel,streamTags);
     const resetStreams=()=>{streamSource=streamEpoch=null;streamSelect.replaceChildren();streamSelect.disabled=true;streamTags.textContent="Refresh to inspect this track.";};
-    const paintStreams=r=>{if(!r||streamSource!==r.index)resetStreams();const d=r?.trackDetails;if(!d||d.sourceIndex!==r.index)return;streamSource=d.sourceIndex;streamEpoch=d.epoch;streamSelect.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Select audio stream";streamSelect.append(blank);for(const t of d.tracks){const o=document.createElement("option");o.value=String(t.id);o.textContent=[t.title||"Audio "+t.id,t.language,t.codec].filter(Boolean).join(" · ");streamSelect.append(o);}streamSelect.value=String(d.tracks.find(t=>t.selected)?.id||"");streamSelect.disabled=d.tracks.length<2;streamTags.textContent=Object.entries(d.tags).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join("\n")||"No supported embedded tags found.";};
+    const paintStreams=r=>{if(!r||streamSource!==r.index||streamEpoch!==r.trackEpoch)resetStreams();const d=r?.trackDetails;if(!d||d.sourceIndex!==r.index||d.epoch!==r.trackEpoch)return;streamSource=d.sourceIndex;streamEpoch=d.epoch;streamSelect.replaceChildren();const blank=document.createElement("option");blank.value="";blank.textContent="Select audio stream";streamSelect.append(blank);for(const t of d.tracks){const o=document.createElement("option");o.value=String(t.id);o.textContent=[t.title||"Audio "+t.id,t.language,t.codec].filter(Boolean).join(" · ");streamSelect.append(o);}streamSelect.value=String(d.tracks.find(t=>t.selected)?.id||"");streamSelect.disabled=d.tracks.length<2;streamTags.textContent=Object.entries(d.tags).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join("\n")||"No supported embedded tags found.";};
     const gainPanel=document.createElement("details"),gainSummary=document.createElement("summary"),gainNote=document.createElement("p");gainSummary.textContent="Advanced ReplayGain";gainPanel.append(gainSummary);
     const gainInputs={};for(const [key,label] of [["preamp","Preamp (dB)"],["fallback","Untagged fallback gain (dB)"]]){const i=document.createElement("input"),l=document.createElement("label");i.type="number";i.min="-12";i.max="12";i.step=".5";i.disabled=true;i.setAttribute("aria-label",label);i.onchange=()=>{if(i.value&&i.validity.valid)void request("replaygain-"+key,Number(i.value));};l.append(label+" ",i);gainPanel.append(l);gainInputs[key]=i;}
     const allowClip=document.createElement("input"),clipLabel=document.createElement("label");allowClip.type="checkbox";allowClip.disabled=true;allowClip.onchange=()=>void request("replaygain-clip",allowClip.checked);clipLabel.append(allowClip," Allow clipping");

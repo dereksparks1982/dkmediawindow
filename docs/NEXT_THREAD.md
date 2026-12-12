@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.388.0 — Public metadata fixtures and stale native chapter protection
+Explicit maintainer benchmark: `node maintenance/metadata_fixture_benchmark.cjs` (no library mutation); distinguishes failure and inconclusive provider results. Chapter controls require the selected track epoch, clear stale chapter and stream selections even if the same queue item is revisited, and reject changed tracks. 8 mocked benchmark checks and 15 isolated chapter assertions passed. Live provider, real Node and installed playback acceptance remain pending. No UI layout or default metadata routing change. Next: execute public fixture benchmark on authorised Ubuntu, then actual library sampling and verified migration.
+
 ## 1.387.0 — Batch efficiency and audio queue transactions
 Bounded parent/leaf LRU, cache hit/eviction counters, canonical atomic batch reads/writes, serialised native queue controls with coalesced polling and immediate stop. 68 isolated JavaScript checks passed (14 batch, 9 queue, existing shadow and store); no real Node/filesystem batch, provider, installed or package acceptance. No live migration or UI change. Next: explicit fixture/live provider benchmark and installed playback verification.
 

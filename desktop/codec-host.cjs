@@ -1837,10 +1837,11 @@ async function nativeQueueControlTransaction(event,id,action,value){
  }
  else if(action==="chapters"||action==="chapter-select"){
   // Revalidate the current inherited source identity, not merely a playlist position.
-  const current=await queueGet(s,"path").catch(()=>null);
+  const epoch=s.loopEpoch||0,current=await queueGet(s,"path").catch(()=>null);
   const match=typeof current==="string"?/^\/proc\/self\/fd\/(\d+)$/.exec(current):null;
   const sourceIndex=match?Number(match[1])-4:-1;
-  if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=s.size)throw Error("Current audio source unavailable");
+  const same=async()=>nativeQueue===s&&(s.loopEpoch||0)===epoch&&await queueGet(s,"path").catch(()=>null)===current&&(s.loopEpoch||0)===epoch;
+  if(!Number.isInteger(sourceIndex)||sourceIndex<0||sourceIndex>=s.size||current!=="/proc/self/fd/"+(sourceIndex+4)||!await same())throw Error("Current audio source unavailable");
   const list=await queueGet(s,"chapter-list").catch(()=>null);
   const duration=await queueGet(s,"duration").catch(()=>null);
   const chapters=[];
@@ -1850,12 +1851,13 @@ async function nativeQueueControlTransaction(event,id,action,value){
    chapters.push({index:i,time:row.time,title:title||"Chapter "+(i+1)});
   }
   if(action==="chapter-select"){
-   if(value?.sourceIndex!==sourceIndex||!Number.isInteger(value?.chapter)||!chapters.some(c=>c.index===value.chapter))throw Error("Chapter selection is no longer available");
-   if(nativeQueue!==s||await queueGet(s,"path").catch(()=>null)!==current)throw Error("Audio track changed");
+   if(value?.sourceIndex!==sourceIndex||value?.epoch!==epoch||!Number.isInteger(value?.chapter)||!chapters.some(c=>c.index===value.chapter))throw Error("Chapter selection is no longer available");
+   if(!await same())throw Error("Audio track changed");
    await queueRPC(s,["set_property","chapter",value.chapter]);
   }
   const selected=await queueGet(s,"chapter").catch(()=>null);
-  if(await queueGet(s,"path").catch(()=>null)===current)chapterInfo={sourceIndex,chapters,selected:Number.isInteger(selected)?selected:null};
+  if(await same())chapterInfo={sourceIndex,epoch,chapters,selected:Number.isInteger(selected)?selected:null};
+  else if(action==="chapter-select")throw Error("Audio track changed");
  }
  else if(action==="track-details"||action==="audio-stream"){
   const epoch=s.loopEpoch||0,current=await queueGet(s,"path").catch(()=>null);
@@ -1912,7 +1914,7 @@ async function nativeQueueControlTransaction(event,id,action,value){
  if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return {transitioning:true};
  if(order)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size?(order?order[playlistPosition]:s.shuffle||s.orderUncertain?null:playlistPosition):null;
- return {index,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:actualRepeat};
+ return {index,trackEpoch:snapshotEpoch,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:actualRepeat};
 }
 
 async function digitalAudioDiagnostics(){
