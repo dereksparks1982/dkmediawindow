@@ -1786,12 +1786,14 @@ async function nativeQueueControlTransaction(event,id,action,value){
   await queueRPC(s,["set_property","playlist-pos",position]);
  }
  else if(action==="shuffle"&&typeof value==="boolean"){
-  if(value!==!!s.shuffle){
-   if(value&&!(await readOrder()))throw Error("Native queue identities are unavailable");
-   await queueRPC(s,[value?"playlist-shuffle":"playlist-unshuffle"]);
-   s.shuffle=value;
-   if(!(await readOrder())){s.orderUncertain=true;throw Error("Native queue order could not be read");}
-   s.orderUncertain=false;
+  if(value!==!!s.shuffle||s.shuffleUncertain){
+   if(!(await readOrder()))throw Error("Native queue identities are unavailable");
+   s.shuffleUncertain=true;
+   try{
+    await queueRPC(s,[value?"playlist-shuffle":"playlist-unshuffle"]);
+    if(!(await readOrder()))throw Error("Native queue order could not be read");
+    s.shuffle=value;s.shuffleUncertain=false;s.orderUncertain=false;
+   }catch(error){s.orderUncertain=true;throw error;}
   }
  }
  else if(action==="jump"&&[-60,-10,10,60].includes(value))await queueRPC(s,["seek",value,"relative+exact"]);
@@ -1912,9 +1914,9 @@ async function nativeQueueControlTransaction(event,id,action,value){
  const confirmedPosition=await queueGet(s,"playlist-pos").catch(()=>null);
  if(nativeQueue!==s)return null;
  if(!queueSnapshotStable(snapshotEpoch,s.loopEpoch||0,playlistPosition,confirmedPosition))return {transitioning:true};
- if(order)s.orderUncertain=false;
+ if(order&&!s.shuffleUncertain)s.orderUncertain=false;
  const index=Number.isInteger(playlistPosition)&&playlistPosition>=0&&playlistPosition<s.size&&order?order[playlistPosition]:null;
- return {index,trackEpoch:snapshotEpoch,playlistPosition,order,shuffle:!!s.shuffle,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:actualRepeat};
+ return {index,trackEpoch:snapshotEpoch,playlistPosition,order,shuffle:!!s.shuffle,shuffleUncertain:!!s.shuffleUncertain,orderUncertain:!!s.orderUncertain,audioLayout:s.audioLayout||"auto-safe",audioEffect:s.audioEffect===null?null:s.audioEffect||"off",audioEqualizer:s.audioEqualizer||null,audioInfo,chapterInfo,trackDetails,replaygainSettings,repeatRange,position,duration,paused,volume,muted,speed,device,replaygain:["no","track","album"].includes(replaygain)?replaygain:null,pitchCorrection:typeof pitchCorrection==="boolean"?pitchCorrection:null,devices:action==="devices"||action==="device"?s.devices:undefined,count:s.size,repeat:actualRepeat};
 }
 
 async function digitalAudioDiagnostics(){

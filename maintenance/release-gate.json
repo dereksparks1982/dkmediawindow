@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Explicit verified canonical cache bridge and fail-closed native queue identity; installed and live acceptance pending.",
+  "reason": "Snapshot-guarded metadata repair plans and native shuffle acknowledgement recovery; live and installed acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.390.0",
+  "development_version": "1.391.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
