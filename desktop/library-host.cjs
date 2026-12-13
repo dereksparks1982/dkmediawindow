@@ -3241,6 +3241,8 @@ function recordNavigation(page){
 }
 function recordLibraryView(value){
   if(!value||!["movie","tv"].includes(value.mode))return false;
+  const leavingDiscover=libraryView.homePage==="discover"&&value.homePage!=="discover";
+  if(leavingDiscover){restoreDiscoverAudio();for(const [token,grant] of metroTileGrants)if(grant.kind==="discover")closeMetroTile(token);if(activePage==="library"&&guidePlayerCompact&&installedWindow()){guidePlayerBounds=null;player.setVisible(false);setGuidePlayerCompact(false);}}
   libraryView={mode:value.mode,series:value.mode==="tv"&&typeof value.series==="string"?value.series.slice(0,300):null,
     season:Number.isInteger(value.season)&&value.season>=0?value.season:null,
     homePage:["start","home","watch","collections","discover"].includes(value.homePage)?value.homePage:null,
@@ -6637,7 +6639,8 @@ async function openPlayerUnlocked(id,external=false,settingsOnly=false){
  contextBridge.exposeInMainWorld("DKPlayerEpisodeNavigation",Object.freeze({
   open:(id,season=false)=>typeof id==="string"&&id.length>0&&id.length<=300&&!/[\x00-\x1f]/.test(id)
    ?ipcRenderer.invoke("dk-library:show-home",(season==="film"?"film:":season==="episode"?"episode:":season===true?"season:":"show:")+id):Promise.resolve(false),
-  recoverArtwork:id=>typeof id==="string"&&id.length>0&&id.length<=300?ipcRenderer.invoke("dk-library:recover-player-artwork",id):Promise.resolve(null)
+  recoverArtwork:id=>typeof id==="string"&&id.length>0&&id.length<=300?ipcRenderer.invoke("dk-library:recover-player-artwork",id):Promise.resolve(null),
+  discover:()=>ipcRenderer.invoke("dk-library:show-home","discover")
  }));
 })();
 `;
@@ -8027,7 +8030,7 @@ function install(originalWindow,originalPlayer){
     if(!allowed(event)||activePage!=="library")return false;
     if(action==="audition"&&value!==true)return discoverAudition(false);
     if(libraryView.homePage!=="discover")return false;
-    if(action==="audition")return discoverAudition(true);
+    if(action==="audition"){if(!Array.from(metroTileGrants.values()).some(grant=>grant.kind==="discover"))return false;return discoverAudition(true);}
     if(action==="expand"){restoreDiscoverAudio();return installedWindow()&&showPage("player");}
     if(!installedWindow()||!["toggle","mute","seek","volume","status"].includes(action))return false;
     const v=action==="seek"||action==="volume"?Number(value):null;if(v!==null&&!Number.isFinite(v))return false;

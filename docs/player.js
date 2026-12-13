@@ -12057,7 +12057,7 @@
   // Shared Discover and one actual queued sequential episode. Existing EOF policy remains authoritative.
   if(window.DKLibraryBridge?.internalPages&&window.DKLocalDiscover){
     const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
-    const goDiscover=()=>window.DKLibraryBridge.showLibrary("discover");
+    const goDiscover=()=>window.DKPlayerEpisodeNavigation?.discover?.()||window.DKLibraryBridge.showLibrary("discover");
     byId("dkQueueDiscoverHeading").onclick=()=>void goDiscover();
     let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false;
     let autoFor=null,autoId="",autoItem=null,autoBusy=false,renderKey="",lastQueueKey="";
