@@ -1,3 +1,11 @@
+## 1.394.0 — Subtitle import, mixed-track conversion and VLC module triage
+
+External USF text now opens from the picker or alongside a video. Only the first group with supported text is imported. Styling, referenced images, effects and embedded USF remain open. MKV conversion copies compatible tracks and converts other supported text tracks individually to SubRip. Plain-text conversion can lose formatting. Explicit stream copy stays unchanged.
+
+The 496-ID inventory now has 227 partial, 202 research and 67 platform-specific entries, with zero verified in the ledger. Reviewed the final 190 against VideoLAN 3.0.24 modules/MODULES_LIST (same blob as the pinned baseline). Of these, 174 are research tasks grouped by subsystem, 14 are platform or processor specific and two have partial implementation. Research evidence points to review targets, not demonstrated functionality. The capability audit remains open.
+
+Node mapping checks covered 19 text codecs. System FFmpeg preserved both captions and their timing in a generated mixed MOV text/SubRip MKV. USF fixture passed under Node with a Python XML DOM adapter. Browser, installed payload and real media qualification remain pending. Next prioritize continuous disc navigation and gapless output verification.
+
 # DK Media Window development roadmap
 
 ## 1.384.0 — Canonical metadata cache and native repeat controls

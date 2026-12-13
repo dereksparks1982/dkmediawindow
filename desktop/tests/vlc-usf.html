@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>USF conversion regression</title>
+<script src="../../docs/subtitle-text.js"></script>
+<body>Pending<script>
+const parse=s=>DKSubtitleText.toWebVTT(s,"test.USF");
+const wrap=s=>"<USFSubtitles><subtitles>"+s+"</subtitles></USFSubtitles>";
+const cue=(a,b,t)=>'<subtitle start="'+a+'" '+b+'><text>'+t+'</text></subtitle>';
+const doc=wrap(cue("00:00:04",'duration="00:00:01,5"',"Last")+cue("0:00:01.12",'stop="00:00:03"',"سلام <b>A</b><br/>B &amp; &lt;i&gt;<image>skip</image>"));
+const result=parse(doc.replace("</USFSubtitles>",wrap(cue("00:00:01",'stop="00:00:02"',"other")).replace(/<\/?USFSubtitles>/g,"")+"</USFSubtitles>"));
+if(result!=="WEBVTT\n\n00:00:01.120 --> 00:00:03.000\nسلام A\nB &amp; &lt;i&gt;\n\n00:00:04.000 --> 00:00:05.500\nLast\n")throw Error(result);
+for(const invalid of ["<bad/>","<!DOCTYPE USFSubtitles>"+doc,wrap(""),doc.slice(0,-2),doc.replace("00:00:04","00:60:04"),doc.replace("00:00:03","00:00:01"),doc.replace("Last","<b>".repeat(67)+"nested"+"</b>".repeat(67))]){
+ let rejected=false;try{parse(invalid)}catch{rejected=true}if(!rejected)throw Error("Expected rejection");
+}
+document.body.textContent="PASS";
+</script>

@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.393.0";
+const VERSION="1.394.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -4799,7 +4799,7 @@ async function pickConversionSource(event){
   const token=randomBytes(24).toString("hex");conversionSource={token,owner:event.sender.id,source,size:stat.size,mtime:stat.mtimeMs,tracks};return {token,name:path.basename(source),tracks,timecodes};
  }finally{conversionPicking=false;}
 }
-const conversionTextSubs=new Set(["subrip","srt","ass","ssa","webvtt","mov_text","text","microdvd","sami","subviewer","subviewer1"]);
+const conversionTextSubs=new Set(["subrip","srt","ass","ssa","webvtt","mov_text","text","microdvd","sami","subviewer","subviewer1","ttml","realtext","mpl2","jacosub","pjs","vplayer","stl","eia_608"]);
 const conversionMkvSubs=new Set(["subrip","srt","ass","ssa","webvtt","hdmv_pgs_subtitle","dvd_subtitle","dvb_subtitle"]);
 function conversionTrackOptions(selection,profile,video,format,options,copy=false){
  const tracks=selection.tracks,find=(type,index)=>{const track=tracks.find(st=>st.type===type&&st.index===index);if(!track)throw Error("Selected track unavailable");return track;};
@@ -4814,8 +4814,13 @@ function conversionTrackOptions(selection,profile,video,format,options,copy=fals
  else if(audio!==-2||!video){const track=audio===-1?tracks.find(st=>st.type==="audio"):find("audio",audio);if(track)maps.push("-map","0:"+track.index);else if(!video)throw Error("No audio track");}
  if(video&&subs!==-2){
   const chosen=subs===-3?tracks.filter(st=>st.type==="subtitle"):[find("subtitle",subs)];
-  for(const st of chosen){if(!copy&&(format==="mkv"?!conversionMkvSubs.has(st.codec):!["mp4","mov","webm"].includes(format)||!conversionTextSubs.has(st.codec)))throw Error("Subtitle codec incompatible with output format");maps.push("-map","0:"+st.index);}
-  if(chosen.length&&!copy)extra.push("-c:s",format==="mkv"?"copy":format==="webm"?"webvtt":"mov_text");
+  for(const st of chosen){if(!copy&&(format==="mkv"?!conversionMkvSubs.has(st.codec)&&!conversionTextSubs.has(st.codec):!["mp4","mov","webm"].includes(format)||!conversionTextSubs.has(st.codec)))throw Error("Subtitle codec incompatible with output format");maps.push("-map","0:"+st.index);}
+  if(chosen.length&&!copy){
+   if(format==="mkv"&&chosen.some(st=>!conversionMkvSubs.has(st.codec))){
+    // FFmpeg subtitle output indices are relative to mapped subtitles, not input stream IDs.
+    chosen.forEach((st,i)=>extra.push("-c:s:"+i,conversionMkvSubs.has(st.codec)?"copy":"srt"));
+   }else extra.push("-c:s",format==="mkv"?"copy":format==="webm"?"webvtt":"mov_text");
+  }
  }
  const rest=[];for(let i=0;i<options.length;i++){if(options[i]==="-map"){i++;continue;}if(options[i]==="-sn")continue;rest.push(options[i]);}
  return [...maps,...rest,...extra];

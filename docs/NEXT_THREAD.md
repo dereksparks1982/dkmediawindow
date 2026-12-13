@@ -1,5 +1,13 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.394.0 — Subtitle import, mixed-track conversion and VLC module triage
+
+External USF text now opens from the picker or alongside a video. Only the first group with supported text is imported. Styling, referenced images, effects and embedded USF remain open. MKV conversion copies compatible tracks and converts other supported text tracks individually to SubRip. Plain-text conversion can lose formatting. Explicit stream copy stays unchanged.
+
+The 496-ID inventory now has 227 partial, 202 research and 67 platform-specific entries, with zero verified in the ledger. Reviewed the final 190 against VideoLAN 3.0.24 modules/MODULES_LIST (same blob as the pinned baseline). Of these, 174 are research tasks grouped by subsystem, 14 are platform or processor specific and two have partial implementation. Research evidence points to review targets, not demonstrated functionality. The capability audit remains open.
+
+Node mapping checks covered 19 text codecs. System FFmpeg preserved both captions and their timing in a generated mixed MOV text/SubRip MKV. USF fixture passed under Node with a Python XML DOM adapter. Browser, installed payload and real media qualification remain pending. Next prioritize continuous disc navigation and gapless output verification.
+
 ## 1.393.0 — Explicit movie repair route and track-bound seek
 Native evidence bridge connects verified cache/refresh to guarded movie database transactions via explicit maintainer command; default cache-only dry run, separate refresh/apply opt-ins, bounded and cancellable. No automatic migration or layout change. Native absolute audio seeks carry original track source and transition epoch; reject stale identity and beyond-duration positions. 8 bridge and 9 seek checks passed in isolated mocks. Real provider, Electron/IndexedDB and installed playback qualification pending. Next: qualify explicit movie route and extend episode/artwork adapters.
 
@@ -108,7 +116,7 @@ Read this file first in any new development thread. Do not reload the full repos
 - 2026-12-08: owner installed 875630c and approved shared sidebar editor (much better). Both live tile surfaces share automatic rotation hover freeze + 10s grace. Local verification pending for this build.
 - 2026-12-08: extracted actual sidebar direct-drag/resize pointer controller into DKMetroSidebar.createTileEditor; Home uses same controller with independent section geometry and saved layouts. Existing target stays stationary before drop; Home retains cross-section support. Source checks only; installed touch/drag/resize tests pending.
 - 2026-12-08: owner-approved Movies/TV browse toolbar: grid/list at far right of Viewing History/Watchlist/Cast & Crew/Metadata Manager/Playlists row; title count aligned with folder/scan buttons below. Shared dialog banner-close fix (7a74b53) retained. Source only; installed visual acceptance outstanding. See latest main commit.
-- VLC: 306/496 assessed (225 partial, 28 research, 53 platform-specific, 190 unassessed; 0 verified in ledger). This is assessment, not functional parity. Recent AV1/IVF, MJPEG and HLS output implemented; installed payload/receiver verification open.
+- VLC module triage complete at 1.394.0. See VLC_COMPLETION_REGISTER.md for remaining implementation and qualification.
 - Latest radio/logo and shared fallback fixes c8527ba; owner reported improvement. Keep exact Continue Watching item pinned; do not auto-rotate, and keep Up Next separate. Preserve profile-specific histories, artwork before fallback icons.
 - Next: continue larger VLC batches with real capability gates; tackle audit TILE-02 profile cache and normal-use bugs alongside. Aim 80% VLC/20% reliability work until January 1 (proposed allocation). Keep release gate truthful.
 - Update this short checkpoint after each build; do not append long logs. Report exact main commit, implementation vs verification, local update status and VLC count. No claimed local installation unless actually executed on owner machine.

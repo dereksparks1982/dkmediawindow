@@ -45,6 +45,8 @@
     "desktop/metadata/canonical-store.cjs",
     "desktop/metadata/canonical-file-io.cjs",
     "desktop/metadata/cache-bridge.cjs",
-    "desktop/metadata/repair-plan.cjs"
+    "desktop/metadata/repair-plan.cjs",
+    "desktop/subtitle-sidecar.cjs",
+    "docs/subtitle-text.js"
   ]
 }

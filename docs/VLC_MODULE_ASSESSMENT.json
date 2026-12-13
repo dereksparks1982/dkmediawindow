@@ -2498,5 +2498,1529 @@
       "desktop/tests/vlc-teletext-fastext.cjs"
     ],
     "notes": "Base-level page cache, national glyph subsets and limited X/26 Latin character overlays; other character sets, advanced enhancements and installed broadcast verification remain open. X/27/0 broadcast Fastext editorial links and page/subpage navigation are implemented in the existing partial adapter; TOP and installed broadcast verification remain open."
+  },
+  "audiotoolboxmidi": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "audiotoolboxmidi — Native Apple, Windows or Android API. Track on the corresponding target instead of requiring the API on Linux."
+  },
+  "keychain": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "keychain — Native Apple, Windows or Android API. Track on the corresponding target instead of requiring the API on Linux."
+  },
+  "dmo": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "dmo — Native Apple, Windows or Android API. Track on the corresponding target instead of requiring the API on Linux."
+  },
+  "iomx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "README.md"
+    ],
+    "notes": "iomx — Native Apple, Windows or Android API. Track on the corresponding target instead of requiring the API on Linux."
+  },
+  "chroma_yuv_neon": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "chroma_yuv_neon — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "volume_neon": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "volume_neon — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "yuv_rgb_neon": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "yuv_rgb_neon — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i420_rgb_mmx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_rgb_mmx — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i420_rgb_sse2": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_rgb_sse2 — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i420_yuy2_altivec": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_yuy2_altivec — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i420_yuy2_mmx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_yuy2_mmx — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i420_yuy2_sse2": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_yuy2_sse2 — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i422_yuy2_mmx": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i422_yuy2_mmx — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "i422_yuy2_sse2": {
+    "status": "platform-specific",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i422_yuy2_sse2 — CPU-specific acceleration. Compare output against scalar conversion on the matching instruction set and verify fallback on unsupported CPUs."
+  },
+  "chroma_omx": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "chroma_omx — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "crystalhd": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "crystalhd — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "mmal_codec": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "mmal_codec — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "mmal_deinterlace": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "mmal_deinterlace — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "mmal_vout": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "mmal_vout — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "omxil": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "omxil — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "omxil_vout": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "omxil_vout — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "qsv": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "qsv — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_adjust": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_adjust — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_avcodec": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_avcodec — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_chroma": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_chroma — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_deinterlace": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_deinterlace — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_display": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_display — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "vdpau_sharpen": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdpau_sharpen — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "glconv_vaapi_wl": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "glconv_vaapi_wl — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "glconv_vaapi_x11": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "glconv_vaapi_x11 — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "glconv_vdpau": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "glconv_vdpau — Verify hardware surface negotiation, driver fallback and output after seeking on supported hardware."
+  },
+  "egl_wl": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "egl_wl — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "egl_x11": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "egl_x11 — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "evas": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "evas — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "fb": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "fb — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "gl": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "gl — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "gles2": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "gles2 — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "glx": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "glx — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "wl_shell": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "wl_shell — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "wl_shm": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "wl_shm — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "xcb_xv": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xcb_xv — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "xdg_shell": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xdg_shell — Exercise native output through window resize, fullscreen and monitor changes with the named backend. Electron window creation alone does not establish support."
+  },
+  "dbus": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "dbus — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "dbus_screensaver": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "dbus_screensaver — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "lirc": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "lirc — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "notify": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "notify — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "xcb_apps": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xcb_apps — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "xcb_hotkeys": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xcb_hotkeys — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "xcb_screen": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xcb_screen — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "xdg_screensaver": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "xdg_screensaver — Check permission denial, session loss and recovery on both X11 and Wayland. Desktop integration must be tested outside the focused player."
+  },
+  "access_output_dummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "access_output_dummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "accesstweaks": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "accesstweaks — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "adummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "adummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "blendbench": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "blendbench — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "ddummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "ddummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "dummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "dummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "edummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "edummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "idummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "idummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "mux_dummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "mux_dummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "stream_out_dummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_dummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "tdummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "tdummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "vdummy": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdummy — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "opencv_example": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "opencv_example — Compare diagnostic or null endpoints against a finite reference stream. Check termination and resource cleanup independently of visible output."
+  },
+  "access_alsa": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "access_alsa — Check device enumeration, input selection, sample rate negotiation and hot unplug under Linux audio capture."
+  },
+  "access_jack": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "access_jack — Check device enumeration, input selection, sample rate negotiation and hot unplug under Linux audio capture."
+  },
+  "access_oss": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "access_oss — Check device enumeration, input selection, sample rate negotiation and hot unplug under Linux audio capture."
+  },
+  "pulsesrc": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "pulsesrc — Check device enumeration, input selection, sample rate negotiation and hot unplug under Linux audio capture."
+  },
+  "jack": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "jack — Test the named output system with channel changes and interrupted playback. Generic system audio does not establish backend control."
+  },
+  "oss": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "oss — Test the named output system with channel changes and interrupted playback. Generic system audio does not establish backend control."
+  },
+  "sndio": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "sndio — Test the named output system with channel changes and interrupted playback. Generic system audio does not establish backend control."
+  },
+  "access_mtp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "access_mtp — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "mtp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "mtp — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "dc1394": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "dc1394 — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "decklink": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "decklink — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "dv1394": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "dv1394 — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "linsys_hdsdi": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "linsys_hdsdi — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "linsys_sdi": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "linsys_sdi — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "udev": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "udev — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "v4l2": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "v4l2 — Require an actual source device, permission handling and disconnect/reconnect evidence for the named input or discovery interface."
+  },
+  "decklinkoutput": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "decklinkoutput — Validate frame pacing, device removal and audio sync on professional output hardware."
+  },
+  "access_imem": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "access_imem — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "amem": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "amem — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "imem": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "imem — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "shm": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "shm — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "stream_out_smem": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_smem — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "vmem": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vmem — Test ownership, timestamps and shutdown with a non-file source or sink. IPC control messages do not demonstrate buffer transfer."
+  },
+  "access_concat": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "access_concat — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "adf": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "adf — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "archive": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "archive — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "cache_block": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "cache_block — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "cache_read": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "cache_read — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "decomp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "decomp — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "inflate": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "inflate — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "noseek": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "noseek — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "prefetch": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "prefetch — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "skiptags": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "skiptags — Compare sequential reads, random seek, truncated input and bounded memory use. Require evidence at the byte-stream layer."
+  },
+  "bpg": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "bpg — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "daala": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "daala — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "dcp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "dcp — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "gstdecode": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "gstdecode — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "hds": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "hds — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "mad": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "mad — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "nsc": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "nsc — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "oggspots": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "oggspots — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "packetizer_avparser": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "packetizer_avparser — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "schroedinger": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "schroedinger — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "sid": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "sid — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "tremor": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "tremor — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "ty": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "ty — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "uleaddvaudio": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "uleaddvaudio — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "vdr": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vdr — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "xa": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "xa — Check a representative sample with packaged demuxer and decoder, verify stream identity, duration and post-seek playback."
+  },
+  "vcd": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vcd — Verify physical media title selection, track transitions, seek and ejection on supported drives."
+  },
+  "aribcam": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "aribcam — Require a broadcast fixture with service selection, signal loss and recovery. Track regional standards separately."
+  },
+  "satip": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "satip — Require a broadcast fixture with service selection, signal loss and recovery. Track regional standards separately."
+  },
+  "scte18": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "scte18 — Require a broadcast fixture with service selection, signal loss and recovery. Track regional standards separately."
+  },
+  "aribsub": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "aribsub — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "cvdsub": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "cvdsub — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "kate": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "kate — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "scte27": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "scte27 — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "svcdsub": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "svcdsub — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "textst": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "textst — Check timed cue decoding, positioning and clearing after a seek using a format-specific fixture. Generic subtitle controls are insufficient."
+  },
+  "t140": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "t140 — Test real-time text output with multilingual input and packet loss."
+  },
+  "image": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "image — Verify image input or rendering against a reference frame, including transparency and malformed file handling."
+  },
+  "sdl_image": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "sdl_image — Verify image input or rendering against a reference frame, including transparency and malformed file handling."
+  },
+  "svg": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "svg — Verify image input or rendering against a reference frame, including transparency and malformed file handling."
+  },
+  "svgdec": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "svgdec — Verify image input or rendering against a reference frame, including transparency and malformed file handling."
+  },
+  "i420_10_p010": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "i420_10_p010 — Compare colour range, alpha and bit depth against known pixel values before and after conversion."
+  },
+  "yuvp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "yuvp — Compare colour range, alpha and bit depth against known pixel values before and after conversion."
+  },
+  "float_mixer": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "float_mixer — Compare decoded channel placement, clipping and silence with known multichannel reference samples."
+  },
+  "integer_mixer": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "integer_mixer — Compare decoded channel placement, clipping and silence with known multichannel reference samples."
+  },
+  "spatialaudio": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "spatialaudio — Compare decoded channel placement, clipping and silence with known multichannel reference samples."
+  },
+  "fluidsynth": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "fluidsynth — Test a multi-track MIDI fixture with tempo changes, offline instruments and a mid-file seek."
+  },
+  "smf": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "smf — Test a multi-track MIDI fixture with tempo changes, offline instruments and a mid-file seek."
+  },
+  "fdkaac": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "fdkaac — Inspect packaged encoder availability and round-trip an exported sample. An alternate encoder does not establish this implementation."
+  },
+  "x262": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "x262 — Inspect packaged encoder availability and round-trip an exported sample. An alternate encoder does not establish this implementation."
+  },
+  "afile": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "afile — Check capture to file, byte or sample accuracy, cancellation and finalization. Conversion alone does not establish a live sink."
+  },
+  "demuxdump": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "demuxdump — Check capture to file, byte or sample accuracy, cancellation and finalization. Conversion alone does not establish a live sink."
+  },
+  "access_output_shout": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "access_output_shout — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_autodel": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_autodel — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_bridge": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_bridge — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_delay": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_delay — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_description": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_description — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_display": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_display — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_duplicate": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_duplicate — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_mosaic_bridge": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_mosaic_bridge — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "stream_out_setid": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "stream_out_setid — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "vod_rtsp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vod_rtsp — Exercise multiple consumers, timestamp continuity, late joins and independent teardown in the broadcast pipeline."
+  },
+  "gnutls": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "gnutls — Require interoperability with a real endpoint including negotiation, timeout and reconnect."
+  },
+  "netsync": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "netsync — Require interoperability with a real endpoint including negotiation, timeout and reconnect."
+  },
+  "rdp": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "rdp — Require interoperability with a real endpoint including negotiation, timeout and reconnect."
+  },
+  "rtpvideo": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "rtpvideo — Require interoperability with a real endpoint including negotiation, timeout and reconnect."
+  },
+  "vnc": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "vnc — Require interoperability with a real endpoint including negotiation, timeout and reconnect."
+  },
+  "addonsvorepository": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "addonsvorepository — Check opt-in discovery, deduplication, unreachable sources and offline startup without modifying saved libraries."
+  },
+  "avahi": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "avahi — Check opt-in discovery, deduplication, unreachable sources and offline startup without modifying saved libraries."
+  },
+  "mediadirs": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "mediadirs — Check opt-in discovery, deduplication, unreachable sources and offline startup without modifying saved libraries."
+  },
+  "podcast": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "podcast — Check opt-in discovery, deduplication, unreachable sources and offline startup without modifying saved libraries."
+  },
+  "audioscrobbler": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "audioscrobbler — Separate local identity data from external submission. Verify offline behavior and explicit opt-in before network use."
+  },
+  "fingerprinter": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "fingerprinter — Separate local identity data from external submission. Verify offline behavior and explicit opt-in before network use."
+  },
+  "stream_out_chromaprint": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "stream_out_chromaprint — Separate local identity data from external submission. Verify offline behavior and explicit opt-in before network use."
+  },
+  "file_keystore": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "file_keystore — Review credential lifetime, deletion and unavailable storage. Profile preferences alone are insufficient evidence."
+  },
+  "kwallet": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "kwallet — Review credential lifetime, deletion and unavailable storage. Profile preferences alone are insufficient evidence."
+  },
+  "memory_keystore": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "memory_keystore — Review credential lifetime, deletion and unavailable storage. Profile preferences alone are insufficient evidence."
+  },
+  "secret": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "secret — Review credential lifetime, deletion and unavailable storage. Profile preferences alone are insufficient evidence."
+  },
+  "logger": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "logger — Check log destination, sensitive path redaction and rotation behavior under playback failures."
+  },
+  "sd_journal": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "sd_journal — Check log destination, sensitive path redaction and rotation behavior under playback failures."
+  },
+  "syslog": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "syslog — Check log destination, sensitive path redaction and rotation behavior under playback failures."
+  },
+  "aa": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "aa — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "ball": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "ball — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "caca": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "caca — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "chain": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "chain — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "dynamicoverlay": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "dynamicoverlay — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "flaschen": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "flaschen — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "freeze": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "freeze — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "goom": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "goom — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "mosaic": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "mosaic — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "opencv_wrapper": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "opencv_wrapper — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "panoramix": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "panoramix — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "projectm": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "projectm — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "remoteosd": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "remoteosd — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "vsxu": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "vsxu — Compare rendering, parameter control and removal during playback against representative video or audio. Static UI effects alone are insufficient."
+  },
+  "ncurses": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "ncurses — Map the upstream interface to user actions, including keyboard operation and session exit, before deciding whether a separate frontend is necessary."
+  },
+  "oldrc": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "oldrc — Map the upstream interface to user actions, including keyboard operation and session exit, before deciding whether a separate frontend is necessary."
+  },
+  "qt": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "qt — Map the upstream interface to user actions, including keyboard operation and session exit, before deciding whether a separate frontend is necessary."
+  },
+  "skins2": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/player.js"
+    ],
+    "notes": "skins2 — Map the upstream interface to user actions, including keyboard operation and session exit, before deciding whether a separate frontend is necessary."
+  },
+  "freetype": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/subtitle-text.js"
+    ],
+    "notes": "freetype — Check font fallback, multilingual shaping and positioning against authored subtitles. Browser text rendering does not establish this renderer."
+  },
+  "taglib": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/library-host.cjs"
+    ],
+    "notes": "taglib — Round-trip tags with multiple encodings and artwork without changing unrelated metadata."
+  },
+  "xml": {
+    "status": "research",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "docs/subtitle-text.js"
+    ],
+    "notes": "xml — XML parsing exists for selected subtitle formats. Audit namespace, encoding and error handling across other XML consumers."
+  },
+  "subsusf": {
+    "status": "partial",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/tests/vlc-usf.html",
+      "docs/subtitle-text.js",
+      "desktop/subtitle-sidecar.cjs"
+    ],
+    "notes": "subsusf — Manual and adjacent USF text import, first text group only. Embedded USF, styles, effects and image cues remain open."
+  },
+  "substx3g": {
+    "status": "partial",
+    "evidence": [
+      "docs/VLC_MODULE_BASELINE.json",
+      "desktop/tests/vlc-subtitle-conversion.cjs",
+      "desktop/library-host.cjs",
+      "desktop/codec-host.cjs"
+    ],
+    "notes": "substx3g — FFmpeg mov_text playback and export routing plus MKV SubRip conversion. Rich formatting and installed runtime coverage remain open."
   }
 }

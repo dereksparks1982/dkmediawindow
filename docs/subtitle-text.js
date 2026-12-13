@@ -118,6 +118,48 @@
     return "WEBVTT\n\n"+cues.join("\n\n")+"\n";
   }
   // VLC parity: external TTML/DFXP/IMSC timed-text interchange.
+  // External Universal Subtitle Format. Import text only, never load referenced media.
+  function usfToVTT(text){
+    if(text.length>8*1024*1024||/<!DOCTYPE|<!ENTITY/i.test(text))throw Error("Unsupported USF size or declaration");
+    const xml=new DOMParser().parseFromString(text,"application/xml"),root=xml.documentElement;
+    if(root.localName!=="USFSubtitles"||xml.querySelector("parsererror"))throw Error("Malformed USF subtitles");
+    const clock=value=>{
+      const m=/^(\d{1,6}):([0-5]\d):([0-5]\d)(?:[.,](\d{1,3}))?$/.exec((value||"").trim());
+      if(!m)throw Error("Invalid USF timestamp");
+      return +m[1]*3600 + +m[2]*60 + +m[3] + Number("0."+(m[4]||0));
+    };
+    let visited=0;
+    function read(node,depth){
+      if(++visited>100000||depth>64)throw Error("USF complexity limit exceeded");
+      if(node.nodeType===3||node.nodeType===4)return node.nodeValue.replace(/\s+/g," ");
+      if(node.nodeType!==1)return "";
+      if(node.localName==="br")return "\n";
+      if(!["text","b","i","u","font","span","karaoke","k"].includes(node.localName))return "";
+      return Array.from(node.childNodes,n=>read(n,depth+1)).join("");
+    }
+    const cues=[];
+    for(const group of root.children){
+      if(group.localName!=="subtitles")continue;
+      for(const sub of group.children){
+        if(++visited>100000)throw Error("Too many USF elements");
+        if(sub.localName!=="subtitle")continue;
+        const lines=[];
+        for(const part of sub.children)if(part.localName==="text")lines.push(read(part,0));
+        const body=lines.join("\n").split("\n").map(s=>s.trim()).filter(Boolean).join("\n")
+          .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        if(!body)continue;
+        const start=clock(sub.getAttribute("start"));
+        const end=sub.hasAttribute("stop")?clock(sub.getAttribute("stop")):start+clock(sub.getAttribute("duration"));
+        if(end<=start)throw Error("Invalid USF interval");
+        cues.push({start,end,body});
+      }
+      if(cues.length)break; // Do not mix alternate language tracks.
+    }
+    if(!cues.length)throw Error("USF contains no supported text cues");
+    cues.sort((a,b)=>a.start-b.start);
+    return "WEBVTT\n\n"+cues.map(c=>stamp(c.start)+" --> "+stamp(c.end)+"\n"+c.body).join("\n\n")+"\n";
+  }
+
   function ttmlToVTT(text){
     // No HTML is rendered from source captions. Keep WebVTT output text-only.
     if(typeof text!=="string"||text.length>8*1024*1024)throw Error("TTML exceeds 8 MiB");
@@ -381,7 +423,7 @@
     return "WEBVTT\n\n"+cues.join("\n\n")+"\n";
   }
 
-  const externalExtensions=Object.freeze(["srt","vtt","ass","ssa","sub","smi","sami","mpl","mpl2","sbv","ttml","dfxp","xml","lrc","pjs","aqt","mpsub","rt","jss","vplayer","utf","webvtt","txt","psb","dks"]);
+  const externalExtensions=Object.freeze(["srt","vtt","ass","ssa","sub","smi","sami","mpl","mpl2","sbv","ttml","dfxp","xml","lrc","pjs","aqt","mpsub","rt","jss","vplayer","utf","webvtt","txt","psb","dks","usf"]);
   const supportsFilename=name=>typeof name==="string"&&externalExtensions.includes(/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase());
   function toWebVTT(input, filename, options={}) {
     const text = clean(input);
@@ -397,6 +439,7 @@
     if(/\.(ass|ssa)$/i.test(filename))return assToVTT(text);
     if(/\.sbv$/i.test(filename))return sbvToVTT(text);
     if(/\.lrc$/i.test(filename))return lrcToVTT(text);
+    if(/\.usf$/i.test(filename))return usfToVTT(text);
     if(/\.(ttml|dfxp|xml)$/i.test(filename))return ttmlToVTT(text);
     if(/\.(sub|smi|sami|mpl|mpl2)$/i.test(filename))return legacyToVTT(text,filename,options.fps);
     if (/\.(vtt|webvtt)$/i.test(filename)) {
