@@ -1896,7 +1896,13 @@ async function nativeQueueControlTransaction(event,id,action,value){
   if(!devices.some(d=>d.name===value))throw Error("Audio device is no longer available");
   await queueRPC(s,["set_property","audio-device",value]);
  }
- else if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400)await queueRPC(s,["seek",value,"absolute+exact"]);
+ else if(action==="seek"){
+  const epoch=s.loopEpoch||0,index=value?.sourceIndex,seconds=value?.seconds;
+  if(!Number.isInteger(index)||index<0||index>=s.size||value?.epoch!==epoch||!Number.isFinite(seconds)||seconds<0||seconds>86400)throw Error("Audio seek selection expired");
+  const [current,duration]=await Promise.all(["path","duration"].map(k=>queueGet(s,k).catch(()=>null)));
+  if(nativeQueue!==s||(s.loopEpoch||0)!==epoch||current!=="/proc/self/fd/"+(index+4)||!Number.isFinite(duration)||duration<=0||seconds>duration)throw Error("Audio seek selection expired");
+  await queueRPC(s,["seek",seconds,"absolute+exact"]);
+ }
  else if(action==="volume"&&Number.isFinite(value)&&value>=0&&value<=100)await queueRPC(s,["set_property","volume",value]);
  else if(action!=="status")throw Error("Invalid native queue control");
  const snapshotEpoch=s.loopEpoch||0;

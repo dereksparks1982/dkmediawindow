@@ -1,5 +1,8 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.393.0 — Explicit movie repair route and track-bound seek
+Native evidence bridge connects verified cache/refresh to guarded movie database transactions via explicit maintainer command; default cache-only dry run, separate refresh/apply opt-ins, bounded and cancellable. No automatic migration or layout change. Native absolute audio seeks carry original track source and transition epoch; reject stale identity and beyond-duration positions. 8 bridge and 9 seek checks passed in isolated mocks. Real provider, Electron/IndexedDB and installed playback qualification pending. Next: qualify explicit movie route and extend episode/artwork adapters.
+
 ## 1.392.0 — Guarded movie catalogue transaction and queue startup identity
 Added first write-side movie metadata transaction boundary, scoped local expiring token, current row/art/source revalidation, missing-field-only detail updates and preservation of playback/profile state. Native plans expire; no native-to-renderer bridge or automatic caller yet. Artwork and episode transactions remain gated. Native queue startup checks exact inherited descriptor order, current source and transition epoch before unpausing. 14 mock transaction and 9 startup identity checks passed; real IndexedDB, live provider, native playback and installed acceptance pending. Next: connect explicit native evidence to the guarded transaction and qualify on Ubuntu.
 

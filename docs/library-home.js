@@ -4241,6 +4241,39 @@ window.DKRunMetadataBenchmark=async({offset=0,limit=32,kind=null}={})=>{
   return ctl.signal.aborted?{cancelled:true}:{...report,sampled:selected.length,offset};
  }finally{if(shadowBenchmark===ctl)shadowBenchmark=null;}
 };
+// Explicit maintainer entry point, never called on launch, scan or render.
+// Default is a read-only cache preview; refresh and applying repairs are opt-in.
+window.DKRunMovieMetadataRepair=async({offset=0,limit=8,refresh=false,apply=false}={})=>{
+ if(shadowBenchmark||scanning||maintaining||profileSwitchPreparing||window.DKLibraryPlaybackPriority||!nativeBridge?.movieRepairEvidence)throw Error("Movie repair unavailable");
+ if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>8||typeof refresh!=="boolean"||typeof apply!=="boolean")throw Error("Invalid movie repair range");
+ const selected=all.filter(row=>row.source==="native"&&row.kind==="movie"&&!row.userHidden&&!row.missing&&!row.unavailable&&!row.scopeExcluded&&!row.libraryExcluded&&!row.resetArchived).slice(offset,offset+limit);
+ const ctl=new AbortController();shadowBenchmark=ctl;
+ const stopped=()=>ctl.signal.aborted||scanning||maintaining||profileSwitchPreparing||window.DKLibraryPlaybackPriority;
+ const rows=[],tokens=[],indices=[];
+ const report=(cancelled=false,warmStatus="cache-only")=>({cancelled,warmStatus,offset,sampled:selected.length,applied:rows.filter(r=>r.status==="stored").length,rows:rows.sort((a,b)=>a.index-b.index)});
+ try{
+  for(let i=0;i<selected.length;i++){
+   if(stopped())return report(true);
+   const token=await store.prepareCanonicalMovieSnapshot(selected[i].id);
+   if(token){tokens.push(token);indices.push(i);}else rows.push({index:i,status:"excluded"});
+  }
+  if(stopped())return report(true);
+  if(!tokens.length)return report();
+  const result=await nativeBridge.movieRepairEvidence(tokens.map(t=>t.snapshot),refresh);
+  if(stopped()||result.cancelled)return report(true,result.warmStatus);
+  if(!Array.isArray(result.rows)||result.rows.length!==tokens.length||new Set(result.rows.map(r=>r.index)).size!==tokens.length||result.rows.some(r=>!Number.isInteger(r.index)||r.index<0||r.index>=tokens.length))throw Error("Invalid movie repair response");
+  for(const row of result.rows){
+   if(stopped())return report(true,result.warmStatus);
+   const index=indices[row.index];
+   if(row.status!=="ready"){rows.push({index,status:row.status});continue;}
+   const fields=Object.keys(row.patch);
+   if(!apply){rows.push({index,status:"ready",fields});continue;}
+   const saved=await store.commitCanonicalMovieRepair(tokens[row.index],row,{signal:ctl.signal});
+   rows.push({index,status:saved.status,fields:saved.status==="stored"?fields:[]});
+  }
+  return report(!!stopped(),result.warmStatus);
+ }finally{if(shadowBenchmark===ctl)shadowBenchmark=null;}
+};
 function openMetadataAudit(){
  const showScope=currentShowToolScope();
  const dlg=create("dialog","dk-library-filter-dialog"),heading=create("h2",null,showScope?"Metadata manager · "+showScope.title:"Metadata manager"),controls=create("div","dk-library-filter-form"),search=create("input","select"),scope=create("select","select"),filter=create("select","select"),list=create("div","dk-library-history-list"),msg=create("p","helper"),footer=create("p","helper");

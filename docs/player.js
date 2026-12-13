@@ -6520,7 +6520,7 @@
     const dialog=document.createElement("dialog"),heading=document.createElement("h2"),message=document.createElement("p"),buttons=document.createElement("div");
     heading.textContent="Native gapless music queue";message.setAttribute("role","status");buttons.className="inline-buttons";
     const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.onclick=fn;return b;};
-    let epoch=0,id=null,rows=[],busy=false,polling=false,starting=false,timer=null,commandTail=Promise.resolve(),queued=0;
+    let epoch=0,id=null,rows=[],busy=false,polling=false,starting=false,timer=null,commandTail=Promise.resolve(),queued=0,seekIdentity=null,dragSeekIdentity=null;
     const elapsed=document.createElement("span"),seek=document.createElement("input"),vol=document.createElement("input");
     seek.type="range";seek.min="0";seek.max="1";seek.step=".1";seek.setAttribute("aria-label","Track position");
     vol.type="range";vol.min="0";vol.max="100";vol.value="70";vol.setAttribute("aria-label","Native queue volume");
@@ -6608,6 +6608,8 @@
       pause.textContent=r.paused===true?"Play":"Pause";
       if(Number.isInteger(i)&&i>=0&&i<rows.length&&document.activeElement!==track)track.value=String(i);
       if(["off","track","queue"].includes(r.repeat)&&document.activeElement!==repeat)repeat.value=r.repeat;
+      seekIdentity=Number.isInteger(i)&&Number.isInteger(r.trackEpoch)&&Number.isFinite(r.duration)&&r.duration>0?{sourceIndex:i,epoch:r.trackEpoch}:null;
+      seek.disabled=!seekIdentity;
       if(Number.isFinite(r.duration)&&r.duration>0&&Number.isFinite(r.position)){
         seek.max=String(r.duration);if(document.activeElement!==seek)seek.value=String(Math.max(0,Math.min(r.duration,r.position)));
         elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";
@@ -6623,9 +6625,9 @@
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,streamRefresh,gainRefresh,...jumpButtons])b.disabled=!id||starting;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);paintNativeEQ(null);paintStreams(null);paintGain(null);}};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,streamRefresh,gainRefresh,...jumpButtons])b.disabled=!id||starting;seek.disabled=!id||starting||!seekIdentity;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);paintNativeEQ(null);paintStreams(null);paintGain(null);}};
     const end=()=>{
-      epoch++;id=null;starting=false;busy=false;polling=false;queued=0;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
+      epoch++;id=null;starting=false;busy=false;polling=false;queued=0;seekIdentity=dragSeekIdentity=null;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});
     };
     stopNativeQueue=()=>{if(id||starting){end();if(dialog.open)dialog.close();}};
@@ -6643,7 +6645,10 @@
       commandTail=commandTail.then(run,run);return commandTail;
     };
     const pause=button("Pause",()=>void request("pause")),previous=button("Previous",()=>void request("previous")),next=button("Next",()=>void request("next")),close=button("Close / Stop",()=>{end();dialog.close();});
-    seek.onchange=()=>void request("seek",Number(seek.value));vol.onchange=()=>void request("volume",Number(vol.value));
+    seek.onpointerdown=()=>{dragSeekIdentity=seekIdentity;};
+    seek.onpointercancel=()=>{dragSeekIdentity=null;};
+    seek.onblur=()=>{dragSeekIdentity=null;};
+    seek.onchange=()=>{const target=dragSeekIdentity||seekIdentity;dragSeekIdentity=null;if(target)void request("seek",{...target,seconds:Number(seek.value)});};vol.onchange=()=>void request("volume",Number(vol.value));
     track.onchange=()=>{if(track.value!=="")void request("select",Number(track.value));};repeat.onchange=()=>void request("repeat",repeat.value);shuffle.onchange=()=>void request("shuffle",shuffle.checked);
     device.onchange=()=>void request("device",device.value);speed.onchange=()=>void request("speed",Number(speed.value));mute.onchange=()=>void request("mute",mute.checked);
     nativeGain.onchange=()=>void request("replaygain",nativeGain.value);nativePitch.onchange=()=>void request("pitch-correction",nativePitch.checked);audioLayout.onchange=()=>void request("audio-layout",audioLayout.value);audioEffect.onchange=()=>{if(audioEffect.value)void request("audio-effect",audioEffect.value);};

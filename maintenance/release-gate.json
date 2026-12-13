@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Guarded movie catalogue transaction boundary and native queue startup verification; real IndexedDB, live provider and installed acceptance pending.",
+  "reason": "Explicit guarded movie repair route and native seek identity; live provider, Electron and installed acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.392.0",
+  "development_version": "1.393.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
