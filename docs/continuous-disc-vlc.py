@@ -669,6 +669,10 @@ def main():
                     player.next_chapter()
                 elif action in ("title", "chapter"):
                     value = cmd.get("value")
+                    expected_title = cmd.get("expectedTitle")
+                    if action == "chapter" and not direct:
+                        if type(expected_title) is not int or not 0 <= expected_title < 10000 or player.get_title() != expected_title:
+                            raise RuntimeError("Disc title changed; select its chapter again")
                     count = player.get_title_count() if action == "title" else player.get_chapter_count()
                     if type(value) is not int or not 0 <= value < min(count, 10000):
                         raise RuntimeError("Requested disc title or chapter is unavailable")
@@ -677,6 +681,8 @@ def main():
                     if action == "title":
                         player.set_title(value)
                     else:
+                        if not direct and player.get_title() != expected_title:
+                            raise RuntimeError("Disc title changed; select its chapter again")
                         player.set_chapter(value)
                 elif action == "seek":
                     value = cmd.get("value")

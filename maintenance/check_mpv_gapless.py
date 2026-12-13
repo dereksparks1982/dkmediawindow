@@ -34,6 +34,11 @@ def fixtures(root):
         files.append(file)
     return files, bytes(expected)
 
+def track_lengths(decoded_samples, original_lengths=LENGTHS):
+    """Reject compensated length errors even if total sample count matches."""
+    return list(decoded_samples) == list(original_lengths)
+
+
 def compare(expected, actual):
     first = next((i for i, (a,b) in enumerate(zip(expected, actual))
                   if a != b), None)
@@ -68,9 +73,11 @@ def encoded_cases(mpv, ffmpeg, env, files, root):
     results = []
     for suffix, options in (("flac", ["-c:a", "flac"]),
                             ("mp3", ["-c:a", "libmp3lame", "-q:a", "2"]),
-                            ("opus", ["-c:a", "libopus", "-b:a", "96k"])):
+                            ("opus", ["-c:a", "libopus", "-b:a", "96k"]),
+                            ("m4a", ["-c:a", "aac", "-b:a", "128k"])):
         encoded = []
         reference = bytearray()
+        decoded_samples = []
         try:
             for i, file in enumerate(files):
                 dest = root / ("%s-%d.%s" % (suffix, i, suffix))
@@ -86,11 +93,15 @@ def encoded_cases(mpv, ffmpeg, env, files, root):
                 if len(pcm) > 16 * 1024 * 1024 or len(pcm) % 2:
                     raise ValueError("Invalid decoded PCM length")
                 reference.extend(pcm)
+                decoded_samples.append(len(pcm)//2)
                 encoded.append(dest)
             result = run(mpv, env, encoded, bytes(reference), root, "yes", suffix)
             result["codec"] = suffix
             result["original_samples"] = sum(LENGTHS)
-            result["decoder_length_matches_source"] = len(reference) == sum(LENGTHS)*2
+            result["decoded_track_samples"] = decoded_samples
+            result["expected_track_samples"] = list(LENGTHS)
+            result["decoded_boundaries"] = [sum(decoded_samples[:i]) for i in range(1, len(decoded_samples))]
+            result["decoder_length_matches_source"] = track_lengths(decoded_samples)
             results.append(result)
         except (subprocess.SubprocessError, OSError, ValueError) as error:
             results.append({"codec": suffix, "exact": False,
@@ -102,7 +113,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--mpv", required=True, type=Path)
     p.add_argument("--libdir", type=Path)
-    p.add_argument("--ffmpeg", type=Path, help="Trusted FFmpeg executable for FLAC/MP3/Opus fixtures")
+    p.add_argument("--ffmpeg", type=Path, help="Trusted FFmpeg executable for FLAC/MP3/Opus/AAC fixtures")
     args = p.parse_args()
     mpv = args.mpv.resolve(strict=True)
     if not mpv.is_file() or not os.access(mpv, os.X_OK):

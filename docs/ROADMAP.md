@@ -1,3 +1,7 @@
+## 1.396.0 — Optical chapter guard and gapless diagnostics
+
+Guard continuous optical chapter requests against title changes in renderer, host and LibVLC worker. Clear stale authored descriptions. Gapless maintainer harness now reports individual encoded track lengths and boundaries, rejects compensated length errors, and includes AAC/M4A. No new runtime dependency. Physical audio, installed optical playback and packaged verification remain open.
+
 ## 1.394.0 — Subtitle import, mixed-track conversion and VLC module triage
 
 External USF text now opens from the picker or alongside a video. Only the first group with supported text is imported. Styling, referenced images, effects and embedded USF remain open. MKV conversion copies compatible tracks and converts other supported text tracks individually to SubRip. Plain-text conversion can lose formatting. Explicit stream copy stays unchanged.

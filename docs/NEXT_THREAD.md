@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.396.0 — Optical chapter guard and gapless diagnostics
+
+Guard continuous optical chapter requests against title changes in renderer, host and LibVLC worker. Clear stale authored descriptions. Gapless maintainer harness now reports individual encoded track lengths and boundaries, rejects compensated length errors, and includes AAC/M4A. No new runtime dependency. Physical audio, installed optical playback and packaged verification remain open.
+
 ## 1.395.0 — Library search field styling
 
 Scoped CSS to the existing #dkCinemaSearch input; square corners, flat white fill, regular text and placeholder, neutral border, text cursor and visible keyboard focus. Existing dimensions, search behaviour, filter buttons and layout unchanged. Source checks only; installed visual acceptance pending. Continue the previous VLC and metadata priorities.

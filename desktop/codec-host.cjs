@@ -1234,7 +1234,8 @@ async function continuousDiscControl(event,id,action,value){
  if(action==="equalizer"&&Number.isInteger(value)&&value>=-1&&value<64)return discRPC(s,{action,value});
  if(action==="audio-devices")return discRPC(s,{action});
  if(action==="audio-device"&&opticalDeviceId(value))return discRPC(s,{action,value});
- if(["title","chapter"].includes(action)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
+ if(action==="chapter"&&!s.source.directFile&&value&&Object.keys(value).length===2&&Number.isInteger(value.title)&&value.title>=0&&value.title<10000&&Number.isInteger(value.index)&&value.index>=0&&value.index<10000)return discRPC(s,{action,value:value.index,expectedTitle:value.title});
+ if((action==="title"||action==="chapter"&&s.source.directFile)&&Number.isInteger(value)&&value>=0&&value<10000)return discRPC(s,{action,value});
  if(["audio-delay","subtitle-delay"].includes(action)&&Number.isInteger(value)&&Math.abs(value)<=60000)return discRPC(s,{action,value});
  if(action==="video-track"&&Number.isInteger(value)&&value>=0&&value<=2147483647)return discRPC(s,{action,value});
  if(["audio-track","subtitle-track"].includes(action)&&Number.isInteger(value)&&value>=-1&&value<=2147483647||action==="mute"&&typeof value==="boolean")return discRPC(s,{action,value});

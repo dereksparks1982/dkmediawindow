@@ -38,7 +38,7 @@
   "reason": "USF import, mixed subtitle conversion and module triage. Installed overlay, browser and packaged codec acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.395.0",
+  "development_version": "1.396.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
