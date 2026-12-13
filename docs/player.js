@@ -12063,7 +12063,7 @@
     const activeRow=()=>{const active=current();return active&&rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);};
     const syncSequential=()=>{
       if(autoBusy||!resolveSeries)return;
-      const active=current(),r=activeRow(),following=r?.kind==="tv"?chooseEndRecommendation(rows,r,[],x=>x.id):null;
+      const active=current();if(active&&state.stopped)return;const r=activeRow(),following=r?.kind==="tv"?chooseEndRecommendation(rows,r,[],x=>x.id):null;
       const id=following?.id||"";
       if(autoFor===active&&autoId===id){
         // A manually removed automatic entry stays removed until the next episode starts.
@@ -12162,7 +12162,7 @@
       if(loading){dirty=true;return;}loading=true;dirty=false;
       try{const catalogue=window.DKLibraryStore;rows=(await catalogue.entries()).filter(r=>!catalogue.excludedDiscovery?.(r)&&window.DKLocalDiscover.eligible(r));const resolver=window.DKMediaMetadata.createSeriesResolver(rows);resolveSeries=r=>resolver.resolve(r).key;
         pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed()});refreshPending=false;syncSequential();if(visible())render();
-      }catch(e){if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(refreshPending)void reload();}
+      }catch(e){refreshPending=false;dirty=true;if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(refreshPending)void reload();}
     };
     const visible=()=>section.getClientRects().length>0;
     const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{syncSequential();if(visible()&&resolveSeries)render();}};
