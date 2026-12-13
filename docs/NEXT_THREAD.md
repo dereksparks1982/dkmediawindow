@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.397.0 — Unified Discover and player queue
+
+Shared local pool with profile-aware TV episode resolution, seeded rotation, player Discover below the existing queue and same-show next-episode preview above Discover. Explicit queue/play/navigation actions; existing automatic continuity unchanged. 10 pure engine checks passed; Electron, artwork, layout and installed verification pending. Continue VLC and metadata priorities.
+
 ## 1.396.0 — Optical chapter guard and gapless diagnostics
 
 Guard continuous optical chapter requests against title changes in renderer, host and LibVLC worker. Clear stale authored descriptions. Gapless maintainer harness now reports individual encoded track lengths and boundaries, rejects compensated length errors, and includes AAC/M4A. No new runtime dependency. Physical audio, installed optical playback and packaged verification remain open.

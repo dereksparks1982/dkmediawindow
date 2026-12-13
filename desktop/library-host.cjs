@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.396.0";
+const VERSION="1.397.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -6633,7 +6633,7 @@ async function openPlayerUnlocked(id,external=false,settingsOnly=false){
 ;(()=>{const {contextBridge,ipcRenderer}=require("electron");
  contextBridge.exposeInMainWorld("DKPlayerEpisodeNavigation",Object.freeze({
   open:(id,season=false)=>typeof id==="string"&&id.length>0&&id.length<=300&&!/[\x00-\x1f]/.test(id)
-   ?ipcRenderer.invoke("dk-library:show-home",(season===true?"season:":"show:")+id):Promise.resolve(false)
+   ?ipcRenderer.invoke("dk-library:show-home",(season==="film"?"film:":season==="episode"?"episode:":season===true?"season:":"show:")+id):Promise.resolve(false)
  }));
 })();
 `;
@@ -8417,6 +8417,8 @@ function install(originalWindow,originalPlayer){
     // A request from the video player may focus the existing library.
     if(!onlyPlayer(event)&&!allowed(event))return false;
     if(home.isFullScreen())home.setFullScreen(false);
+    const discoverTarget=typeof category==="string"&&/^(film|episode):([^\x00-\x1f]{1,300})$/.exec(category);
+    if(discoverTarget){try{const route=await home.webContents.executeJavaScript("window.DKOpenDiscoverRoute?.("+JSON.stringify(discoverTarget[2])+","+JSON.stringify(discoverTarget[1])+") || null");if(!route||route.homePage!==null||route.mode!==(discoverTarget[1]==="film"?"movie":"tv")||!recordLibraryView(route))return false;return showPage("library");}catch(error){console.warn("[DK Media Window] Discover navigation failed:",error.message);return false;}}
     const showTarget=typeof category==="string"&&/^(show|season):([^\x00-\x1f]{1,300})$/.exec(category);
     if(showTarget){
       // Do not reveal the old Windows route while an asynchronous episode jump is pending.

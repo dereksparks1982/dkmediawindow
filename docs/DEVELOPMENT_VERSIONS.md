@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.396.0** (13 December 2026).
+Current source development version: **1.397.0** (13 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -60,3 +60,4 @@ The following numbers are assigned retrospectively to actual source batches; the
 ## Future builds
 
 Increment the middle component once per substantive cohesive build, include version fields and this register in the same commit, document test evidence and blockers, then verify GitHub main. Use larger related batches where practical; never equate a source change with installed runtime acceptance.
+| 1.397.0 | Versioned 1.397.0 implementation commit | — | Shared profile-aware local Discover, player queue actions, same-show next-episode preview; 10 engine checks; installed integration pending. |

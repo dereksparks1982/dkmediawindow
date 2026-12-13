@@ -47,6 +47,8 @@
     "desktop/metadata/cache-bridge.cjs",
     "desktop/metadata/repair-plan.cjs",
     "desktop/subtitle-sidecar.cjs",
-    "docs/subtitle-text.js"
+    "docs/subtitle-text.js",
+    "docs/local-discover.js",
+    "docs/queue-discover.css"
   ]
 }

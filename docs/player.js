@@ -12052,6 +12052,77 @@
   };
   let librarySelectionChain=Promise.resolve();
   if(window.DKLibraryBridge?.internalPages)window.DKQueueLibraryItem=id=>{const work=librarySelectionChain.catch(()=>{}).then(()=>openFromLibrary(id,true));librarySelectionChain=work;return work;};
+  // Shared Discover and a separate sequential preview; neither changes autoplay.
+  if(window.DKLibraryBridge?.internalPages&&window.DKLocalDiscover){
+    const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),next=byId("dkQueueSeriesNext"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
+    let pool=[],rows=[],resolveSeries=null,shown=12,generation=0,loading=false,urls=[],dirty=true;
+    const revoke=()=>{for(const url of urls)URL.revokeObjectURL(url);urls=[];};
+    const action=(row,mode)=>{
+      const task=librarySelectionChain.catch(()=>{}).then(async()=>{
+        if(mode==="play"){await openFromLibrary(row.id);return;}
+        if(["show","season","film","episode"].includes(mode)){
+          if(!await window.DKPlayerEpisodeNavigation?.open(row.id,mode==="season"?true:mode==="show"?false:mode))throw Error("Could not open selected library item");return;
+        }
+        const result=await openFromLibrary(row.id,true);
+        const i=existingLibraryIndex(row),item=state.queue[i],active=current();
+        if(!item)throw Error("Queue insertion failed");
+        if(item===active){status("Already playing.");return;}
+        if(mode==="append"){if(result?.state==="already"){status("Already in your queue.");return;}const last=state.queue.at(-1);if(last!==item)moveQueueItem(item,last,true);}
+        else if(active)moveQueueItem(item,active,true);
+        else if(state.queue[0]!==item)moveQueueItem(item,state.queue[0],false);
+        status("Added to "+(mode==="append"?"queue":"play next")+".");
+      });
+      librarySelectionChain=task;return task.catch(e=>status(String(e.message||e),false,true));
+    };
+    const makeCard=(row,ticket)=>{
+      const card=document.createElement("article");card.className="dk-queue-discover-card";
+      const face=document.createElement("div");face.className="dk-queue-discover-art";
+      const image=document.createElement("img");image.alt="";image.hidden=true;face.append(image);
+      const copy=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");copy.className="dk-queue-discover-copy";
+      name.textContent=row.kind==="tv"?row.series||row.title:row.title||row.filename;
+      const code="S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0");
+      meta.textContent=(row.kind==="tv"?[code,row.episodeTitle,row.completed?"Rewatch":Number(row.position)>0?"Resume":""]:[row.year,"Movie"]).concat(Number(row.duration)>0?Math.round(Number(row.duration)/60)+" min":[]).filter(Boolean).join(" · ");
+      copy.append(name,meta);
+      const add=document.createElement("button");add.type="button";add.className="dk-queue-discover-add";add.textContent="+";add.title="Add to Queue";add.setAttribute("aria-label","Add "+name.textContent+" to Queue");
+      add.onclick=async()=>{add.disabled=true;await action(row,"append");if(add.isConnected)add.disabled=false;};
+      const details=document.createElement("details"),summary=document.createElement("summary");summary.textContent="⋯";summary.title="More actions";details.append(summary);
+      for(const [label,mode] of [["Play Now","play"],["Play Next","next"],["Add to Queue","append"],...(row.kind==="tv"?[["Go to Show","show"],["Go to Season","season"],["Go to Episode","episode"]]:[["Go to Film","film"]])]){
+        const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{details.open=false;void action(row,mode);};details.append(button);
+      }
+      card.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();details.open=!details.open;};
+      card.append(face,copy,add,details);
+      void (async()=>{const series=row.kind==="tv"?"tv-series:"+resolveSeries(row):null;for(const key of [row.id,series&&"backdrop:"+series,"backdrop:"+row.id,series].filter(Boolean)){try{const blob=(await window.DKLibraryStore.artwork(key))?.blob;if(ticket!==generation||!card.isConnected)return;if(blob?.size){const url=URL.createObjectURL(blob);urls.push(url);image.src=url;image.hidden=false;return;}}catch(_){}}})();
+      return card;
+    };
+    const render=()=>{
+      const ticket=++generation;revoke();list.replaceChildren();next.replaceChildren();
+      const active=current(),r=active&&rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);
+      const following=resolveSeries&&window.DKLocalDiscover.next(rows,r,resolveSeries);
+      next.hidden=!following;
+      if(following){const heading=document.createElement("h3");heading.textContent="Next episode";next.append(heading,makeCard(following,ticket));}
+      const activeSeries=r?.kind==="tv"&&resolveSeries?resolveSeries(r):null;
+      const available=pool.filter(x=>existingLibraryIndex(x.row)<0&&x.row.id!==following?.id&&!(activeSeries&&x.row.kind==="tv"&&resolveSeries(x.row)===activeSeries));
+      for(const {row} of available.slice(0,shown))list.append(makeCard(row,ticket));
+      if(!list.children.length)list.textContent="No additional local suggestions.";
+      more.hidden=available.length<=shown;
+    };
+    const reload=async(reset=false)=>{
+      if(loading){dirty=true;return;}loading=true;dirty=false;
+      try{const catalogue=window.DKLibraryStore;rows=(await catalogue.entries()).filter(r=>!catalogue.excludedDiscovery?.(r)&&window.DKLocalDiscover.eligible(r));const resolver=window.DKMediaMetadata.createSeriesResolver(rows);resolveSeries=r=>resolver.resolve(r).key;
+        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed(reset)});render();
+      }catch(e){list.textContent="Discover unavailable. Refresh to retry.";console.warn("[DK Discover]",e);}finally{loading=false;}
+    };
+    const visible=()=>section.getClientRects().length>0;
+    const update=()=>{if(visible()){if(dirty||!resolveSeries)void reload();else render();}};
+    refresh.onclick=()=>{shown=12;void reload(true);};more.onclick=()=>{shown+=12;render();};
+    new MutationObserver(update).observe(queueView,{childList:true});
+    new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:["class"]});
+    window.addEventListener("storage",()=>{dirty=true;if(visible())void reload();});
+    window.DKLibraryBridge?.onScanState?.(scanning=>{if(!scanning){dirty=true;if(visible())void reload();}});
+    window.addEventListener("focus",()=>{dirty=true;update();});
+    window.addEventListener("pagehide",revoke,{once:true});
+    update();
+  }
   let metroFrameCache=null,metroFrameCanvas=null;
   // Read-only, on-demand snapshot from the existing player. No second decoder.
   if(window.DKLibraryBridge?.internalPages){
