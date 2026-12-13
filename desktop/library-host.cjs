@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.397.0";
+const VERSION="1.398.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -6633,7 +6633,8 @@ async function openPlayerUnlocked(id,external=false,settingsOnly=false){
 ;(()=>{const {contextBridge,ipcRenderer}=require("electron");
  contextBridge.exposeInMainWorld("DKPlayerEpisodeNavigation",Object.freeze({
   open:(id,season=false)=>typeof id==="string"&&id.length>0&&id.length<=300&&!/[\x00-\x1f]/.test(id)
-   ?ipcRenderer.invoke("dk-library:show-home",(season==="film"?"film:":season==="episode"?"episode:":season===true?"season:":"show:")+id):Promise.resolve(false)
+   ?ipcRenderer.invoke("dk-library:show-home",(season==="film"?"film:":season==="episode"?"episode:":season===true?"season:":"show:")+id):Promise.resolve(false),
+  recoverArtwork:id=>typeof id==="string"&&id.length>0&&id.length<=300?ipcRenderer.invoke("dk-library:recover-player-artwork",id):Promise.resolve(null)
  }));
 })();
 `;
@@ -8411,6 +8412,10 @@ function install(originalWindow,originalPlayer){
     const result=showPage("library");
     if(result)home.webContents.send("dk-library:open-tuned-guide",{kind:target.kind,value:target.value,name:target.name||"",radio,preserveRadio:radio&&preserveRadio===true});
     return result;
+  });
+  ipcMain.handle("dk-library:recover-player-artwork",async(event,id)=>{
+    if(!onlyPlayer(event)||!home||home.isDestroyed()||typeof id!=="string"||!id||id.length>300)return null;
+    try{const key=await home.webContents.executeJavaScript("window.DKRecoverPlayerArtwork?.("+JSON.stringify(id)+") || null");return typeof key==="string"&&key.length<=500?key:null;}catch(_){return null;}
   });
   ipcMain.handle("dk-library:show-home",async(event,category)=>{
     if(!home||home.isDestroyed())return false;

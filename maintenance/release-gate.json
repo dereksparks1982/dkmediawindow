@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "1.397.0 correction: same-size white queue cards, automatic sequential queue entry and stable Discover artwork; installed verification pending.",
+  "reason": "Active candy-red queue card, paused/fullscreen auto-hide and shared Library artwork resolver; installed verification pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.397.0",
+  "development_version": "1.398.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

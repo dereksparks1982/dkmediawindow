@@ -2444,6 +2444,31 @@ async function goToFilm(row){
 }
 window.DKGoToShow=goToShow;
 // Confirm the precise Library route before the main process reveals this view.
+// Read-only caller selects an existing catalogue identity; use the same Library
+// artwork pipeline and cache. Two requests at most, with deduplication and backpressure.
+const playerArtworkJobs=new Map(),playerArtworkWaiting=[];let playerArtworkActive=0;
+function pumpPlayerArtwork(){
+ while(playerArtworkActive<2&&playerArtworkWaiting.length){
+  const job=playerArtworkWaiting.shift();playerArtworkActive++;
+  void job.run().then(job.resolve,()=>job.resolve(null)).finally(()=>{playerArtworkActive--;playerArtworkJobs.delete(job.id);pumpPlayerArtwork();});
+ }
+}
+window.DKRecoverPlayerArtwork=id=>{
+ if(typeof id!=="string"||!id||id.length>300||playerArtworkWaiting.length>=24)return Promise.resolve(null);
+ if(playerArtworkJobs.has(id))return playerArtworkJobs.get(id);
+ const promise=new Promise(resolve=>playerArtworkWaiting.push({id,resolve,run:async()=>{
+  await loadCatalogue();const row=catalogueItem(id)||await store.item(id);
+  if(!row||!visibleLibraryItem(row)||store.excludedDiscovery?.(row)||!["movie","tv"].includes(row.kind))return null;
+  const series=row.kind==="tv",key=artId(row,series),cache=await store.artwork(key);
+  if(cache?.blob)return key;
+  if(scanning||maintaining)return null;
+  const blob=await findArtwork(row,key,series,false);
+  if(blob?.size&&(await store.artwork(key))?.blob)return key;
+  // A matching item-specific cached still remains a valid fallback.
+  return (await store.artwork(row.id))?.blob?row.id:null;
+ }}));
+ playerArtworkJobs.set(id,promise);pumpPlayerArtwork();return promise;
+};
 window.DKOpenDiscoverRoute=async(id,kind)=>{
  await loadCatalogue();const row=catalogueItem(id)||await store.item(id);if(!row||!visibleLibraryItem(row))return null;
  if(kind==="film"){if(row.kind!=="movie"||!await goToFilm(row))return null;}
@@ -5033,7 +5058,7 @@ async function paintDiscoverLocal(hero,row){
  const imdb=row.manualMatch?.providerIds?.Imdb||row.jellyfinIdentity?.providerIds?.Imdb;if(/^tt\d+$/.test(imdb||""))urls.push("https://images.metahub.space/background/medium/"+imdb+"/img");
  const remote=await discoverNetworkImage(key,urls);if(!valid())return;
  if(remote){applyDiscoverArt(hero,view,remote);return;}
- if(!view.url){const poster=await findArtwork(row,posterKey);if(valid()&&poster&&await decodedDiscoverImage(poster)&&valid())applyDiscoverArt(hero,view,poster);}
+ if(!view.url){const poster=await findArtwork(row,posterKey,row.kind==="tv");if(valid()&&poster&&await decodedDiscoverImage(poster)&&valid())applyDiscoverArt(hero,view,poster);}
  }catch(_){}finally{view.loading=false;}
 }
 function localDiscoverPool(){return window.DKLocalDiscover.build(all,{seriesKey:seriesIdentity,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:currentProgress,accept:visibleLibraryItem,seed:window.DKLocalDiscover.seed()});}
@@ -6111,6 +6136,7 @@ async function resolveMetroMedia(id,exclude=[],previous,direction=1){
    const response=await nativeBridge.metadataRequest("dk-jellyfin://catalog/item?"+new URLSearchParams({id:r.id,path:r.nativePath,type:isTV?"Episode":"Movie",scope:isTV?"series":"item",image:"Backdrop"}),"image");
    if(response.ok&&/^image\/(jpeg|png|webp)$/.test(response.mime)){const blob=new Blob([response.bytes],{type:response.mime});if(await window.DKLiveTileEngine.usableArtwork(blob)){await store.saveArtwork(backdropKey(r,isTV?"series":"item"),blob,"Jellyfin");art={blob};}}
   }catch(_){}}
+  if(!art?.blob&&id==="discover"&&!scanning&&!maintaining&&i===0){try{const blob=await findArtwork(r,artId(r,isTV),isTV);if(blob?.size&&await window.DKLiveTileEngine.usableArtwork(blob))art={blob};}catch(_){}}
   const result={key:key(r),selection:{local:r,name:isTV?cinemaTitle(r)+(r.episodeTitle?" · "+r.episodeTitle:""):cinemaTitle(r),year:cinemaYear(r)||"",genres:cinemaGenres(r),description:localized(r,"description",d.description)||"",kind:isTV?"series":"movie",imdbId:r.manualMatch?.providerIds?.Imdb||r.jellyfinIdentity?.providerIds?.Imdb||""},blob:art?.blob||null};if(art?.blob||id==="resume"||id==="next"||id==="discover")return result;if(!movieFallback)movieFallback=result;
  }
  return movieFallback;

@@ -113,7 +113,7 @@ function showImage(box,art,requestedGeneration,source="provider"){
     if(!box.isConnected||requestedGeneration!==generation)return;
     // The best verified image wins. Never let a late local frame replace
     // a real movie poster or episode still.
-    if(box.dataset.artworkStatus==="folder-loaded"&&source!=="folder"){
+    if(box.dataset.artworkStatus==="shared-loaded"||box.dataset.artworkStatus==="folder-loaded"&&source!=="folder"){
       image.remove();return;
     }
     if(source==="local"&&["loaded","folder-loaded"].includes(box.dataset.artworkStatus)){
@@ -256,7 +256,7 @@ function lookup(li,box,name,parsed,epoch){
       showImage(box,art,epoch);
     }else{
       const willRetry=!retried.has(name);
-      if(box.dataset.artworkStatus!=="local-preview")
+      if(!["local-preview","shared-loaded"].includes(box.dataset.artworkStatus))
         status(box,willRetry?
           locale(parsed.type==="movie"?
             "No movie poster found yet; retrying":"No episode artwork found yet; retrying",
@@ -289,6 +289,16 @@ function scan(){
     if(li.dataset.queueKind!=="file"||li.dataset.queueAudio==="1")continue;
     resetBox(box);
     const name=originalFilename(li);
+    const id=li.dkQueueItem?.libraryId||li.dkQueueItem?.file?.nativeId;
+    if(id&&window.DKSharedQueueArtwork&&window.DKLibraryStore){
+      void (async()=>{try{
+       const row=await window.DKLibraryStore.item(id);if(!row||!li.isConnected)return;
+       const result=await window.DKSharedQueueArtwork.get(row);if(!result?.blob||!li.isConnected)return;
+       const url=URL.createObjectURL(result.blob),image=document.createElement("img");image.className="queue-artwork-image";image.alt="";image.hidden=true;
+       image.onload=()=>{URL.revokeObjectURL(url);if(!li.isConnected)return;for(const old of box.querySelectorAll(".queue-artwork-image"))if(old!==image)old.remove();image.hidden=false;box.classList.add("has-art");const fallback=box.querySelector(".queue-artwork-fallback");if(fallback)fallback.hidden=true;status(box,"Library artwork","shared-loaded");};
+       image.onerror=()=>{URL.revokeObjectURL(url);image.remove();};box.append(image);image.src=url;
+      }catch(_){}})();
+    }
     if(!name||name.length>220)continue;
     const parsed=window.DKMediaMetadata.parseFilename(name);
     if(!parsed){
@@ -316,7 +326,7 @@ function scan(){
     else if(item&&localThumbnails) {
       // Defer 1.5 seconds so a fast provider poster avoids video decoding.
       setTimeout(()=>{
-        if(!li.isConnected||box.dataset.artworkStatus==="loaded")return;
+        if(!li.isConnected||["loaded","shared-loaded"].includes(box.dataset.artworkStatus))return;
         localThumbnails.request(item);
       },1500);
     }

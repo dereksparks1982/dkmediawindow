@@ -49,6 +49,8 @@
     "desktop/subtitle-sidecar.cjs",
     "docs/subtitle-text.js",
     "docs/local-discover.js",
-    "docs/queue-discover.css"
+    "docs/queue-discover.css",
+    "docs/shared-queue-artwork.js",
+    "docs/metadata-ui.js"
   ]
 }

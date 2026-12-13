@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.398.0 — Queue highlight, auto-hide and shared artwork
+
+Candy-red glass only on the current queue card; white text and Now Playing indicator. Paused video hides after 3 seconds, playing defaults to 6; hidden fullscreen queue/menu flags no longer block the timer. Player Discover and real queue can request the existing Library artwork pipeline with bounded, deduplicated requests and shared cached blobs. Windows Discover also uses the same Library fallback. Local poster/verified provider lookup stays under existing rules; no new dependency. Automatic next-episode resolution retries on real playback events. Source checks only; installed timing, card styling, artwork and next-episode acceptance pending.
+
 ## 1.397.0 — Unified Discover and player queue
 
 Shared local pool with profile-aware TV episode resolution and seeded rotation. Owner rejected the first compact cards. Same-version correction uses existing white queue classes, actual next-episode queue insertion without interrupting current playback, stable keyed Discover cards, portrait cache/Primary fallback, and no body-class-triggered artwork redraw. Existing EOF countdown/confirmation remains authoritative. Original 10 pure engine checks passed; correction source checks only; Electron layout, real artwork and installed verification pending. Continue VLC and metadata priorities.

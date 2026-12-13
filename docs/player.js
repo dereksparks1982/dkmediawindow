@@ -2029,6 +2029,7 @@
       title.textContent = item.programme?programmeTitle(item.programme):displayName;
       if(isEpisode&&!item.programme&&window.DKLibraryBridge?.showLibrary){title.title="Go to Show";title.style.cursor="pointer";title.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();void goToEpisodeShow(item,false);});}
       labels.append(title);
+      if(index===state.current){const indicator=document.createElement("span");indicator.className="dk-queue-now-playing";indicator.textContent="Now Playing";labels.append(indicator);}
       if(item.programme){const station=document.createElement("span");station.className="item-meta";station.textContent=item.name+" · Live";labels.append(station);}
       if (isEpisode&&!item.programme) {
         const source = document.createElement("span");
@@ -6315,6 +6316,7 @@
   let controlPointer=null,keyboardControlFocus=false;
   const cinematicKey="dk-media-window.cinematic-hide.v3";
   const cinematicDefaults={enabled:true,delay:6};
+  const cinematicDelay=()=>media.paused?3000:cinematic.delay*1000;
   const normalizeCinematic=raw=>{const p=raw&&typeof raw==="object"?raw:{};const seconds=(n,fallback)=>Number.isFinite(n)?Math.min(60,Math.max(1,Math.round(n))):fallback;return {enabled:p.enabled!==false,delay:seconds(p.delay,6)};};
   const previousCinematic=read("dk-media-window.cinematic-hide.v2",null)||read("dk-media-window.cinematic-hide.v1",{})||{};
   let cinematic=normalizeCinematic(read(cinematicKey,{enabled:previousCinematic.enabled!==false,delay:previousCinematic.delay===3?6:previousCinematic.delay}));
@@ -6322,7 +6324,7 @@
   const idleEligible=()=>Boolean(cinematic.enabled&&current()&&!current().audio&&!isLiveRadio(current())&&!state.stopped&&!media.ended&&!screen.classList.contains("empty"));
   const idleBlocked=()=>menuOpen||settingsDetails?.open||!infoPanel.hidden||
     (!standaloneChapters&&!chapterPicker.hidden)||controlPointer!==null||
-    Boolean(document.querySelector("dialog[open]"))||document.body.classList.contains("dk-metro-more-open")||document.body.classList.contains("dk-metro-queue-open")||
+    Boolean(document.querySelector("dialog[open]"))||(!(document.fullscreenElement===screen||screen.classList.contains("desktop-fullscreen"))&&(document.body.classList.contains("dk-metro-more-open")||document.body.classList.contains("dk-metro-queue-open")))||
     (keyboardControlFocus&&document.activeElement?.matches("button,summary,input,select,textarea,a[href]"));
   const clearCinemaTimers=()=>{clearTimeout(hideControlsTimer);clearTimeout(cursorIdleTimer);clearTimeout(cinemaMenuTimer);};
   const restoreCinemaLayers=()=>{screen.classList.remove("ui-hidden","cursor-hidden");document.body.classList.remove("dk-cinematic-cursor-hidden","dk-cinematic-menus-hidden");};
@@ -6333,7 +6335,7 @@
     if(standaloneChapters){
       clearCinemaTimers();restoreCinemaLayers();
       if(!idleEligible()||idleBlocked())return;
-      hideControlsTimer=setTimeout(cinemaStage,cinematic.delay*1000);
+      hideControlsTimer=setTimeout(cinemaStage,cinematicDelay());
       return;
     }
     // Retain the hosted edition's original playback-only policy.
@@ -6396,7 +6398,7 @@
     const title=document.createElement("strong");title.textContent="Cinematic Auto-Hide";section.append(title);
     const enabledLabel=document.createElement("label"),enabledInput=document.createElement("input");enabledInput.type="checkbox";enabledInput.id="cinematicAutoHideEnabled";enabledLabel.append(enabledInput,document.createTextNode(" Enable cinematic auto-hide"));section.append(enabledLabel);
     const fields=[];
-    for(const [id,label,key] of [["cinematicIdleDelay","Hide after inactivity","delay"]]){
+    for(const [id,label,key] of [["cinematicIdleDelay","Hide while playing after inactivity","delay"]]){
       const caption=document.createElement("label"),choice=document.createElement("select");caption.htmlFor=id;caption.textContent=label;choice.id=id;
       for(let n=1;n<=60;n++){const option=document.createElement("option");option.value=String(n);option.textContent=n+" second"+(n===1?"":"s");choice.append(option);}
       fields.push({key,choice});section.append(caption,choice);
@@ -6405,7 +6407,7 @@
     function syncCinematicSettings(){enabledInput.checked=cinematic.enabled;for(const {key,choice} of fields)choice.value=String(cinematic[key]);}
     enabledInput.addEventListener("change",()=>{cinematic.enabled=enabledInput.checked;write(cinematicKey,cinematic);revealControls();});
     const reset=document.createElement("button");reset.type="button";reset.className="btn small";reset.textContent="Restore 6-second default";reset.addEventListener("click",()=>{cinematic={...cinematicDefaults};write(cinematicKey,cinematic);syncCinematicSettings();revealControls();});section.append(reset);
-    const note=document.createElement("p");note.className="helper";note.textContent="While playing video, hide cursor, seek bar, controls and menus together. While paused, hide the cursor, seek bar and all playback buttons, but keep the main app bars visible. Mouse movement or a key restores everything. Radio, audio-only media and open menus stay visible.";section.append(note);
+    const note=document.createElement("p");note.className="helper";note.textContent="While playing video, hide cursor, seek bar, controls and menus together after the configured delay (default 6 seconds). While paused, hide the cursor, seek bar and all playback buttons after 3 seconds, but keep the main app bars visible. Mouse movement or a key restores everything. Radio, audio-only media and open menus stay visible.";section.append(note);
     byId("playerSettingsPanel").append(section);syncCinematicSettings();
     const releaseControl=event=>{
       if(controlPointer!==event.pointerId)return;
@@ -12058,9 +12060,9 @@
     let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false;
     let autoFor=null,autoId="",autoItem=null,autoBusy=false,renderKey="",lastQueueKey="";
     const cards=new Map();
-    const dispose=entry=>{entry.card.remove();if(entry.url)URL.revokeObjectURL(entry.url);};
+    const dispose=entry=>{clearTimeout(entry.retry);entry.card.remove();if(entry.url)URL.revokeObjectURL(entry.url);};
     const revoke=()=>{for(const entry of cards.values())dispose(entry);cards.clear();};
-    const activeRow=()=>{const active=current();return active&&rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);};
+    const activeRow=()=>{const active=current();if(!active)return null;const exact=rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);if(exact)return exact;const matches=rows.filter(r=>existingLibraryIndex(r)===state.current);return matches.length===1?matches[0]:null;};
     const syncSequential=()=>{
       if(autoBusy||!resolveSeries)return;
       const active=current();if(active&&state.stopped)return;const r=activeRow(),following=r?.kind==="tv"?chooseEndRecommendation(rows,r,[],x=>x.id):null;
@@ -12085,12 +12087,12 @@
           if(inserted&&item&&item!==current())removeItem(state.queue.indexOf(item));
           autoFor=null;autoId="";return;
         }
-        if(!item||item===active)return;
+        if(!item||item===active){autoFor=null;autoId="";return;}
         if(inserted||old===item)autoItem=item;
         if(index!==state.current+1)moveQueueItem(item,active,true);
       });
       librarySelectionChain=task;
-      void task.catch(e=>console.warn("[DK Next episode]",e)).finally(()=>{autoBusy=false;if(current()!==autoFor)syncSequential();if(visible())render();});
+      void task.catch(e=>{autoFor=null;autoId="";console.warn("[DK Next episode]",e);}).finally(()=>{autoBusy=false;if(current()!==active)syncSequential();if(visible())render();});
     };
     const action=(row,mode)=>{
       const task=librarySelectionChain.catch(()=>{}).then(async()=>{
@@ -12131,16 +12133,21 @@
       }
       card.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();details.open=!details.open;};
       card.append(grip,play,add,details);
-      const entry={card,url:null};cards.set(row.id,entry);
-      void (async()=>{
-        const catalog=window.DKLibraryStore,series=row.kind==="tv"?"tv-series:"+resolveSeries(row):null;
+      const entry={card,url:null,retry:null};cards.set(row.id,entry);
+      const loadArt=async(retry=false)=>{
         const live=()=>cards.get(row.id)===entry;
-        const show=async blob=>{if(!blob?.size||!live())return false;const url=URL.createObjectURL(blob);try{const test=new Image();test.src=url;await test.decode();if(!live()){URL.revokeObjectURL(url);return false;}entry.url=url;image.src=url;image.hidden=false;fallback.hidden=true;face.classList.add("has-art");return true;}catch(_){URL.revokeObjectURL(url);return false;}};
-        // Match the existing queue: use portrait series/movie artwork before stills.
-        for(const key of [series,row.id,series&&"backdrop:"+series,"backdrop:"+row.id].filter(Boolean)){try{const blob=(await catalog.artwork(key))?.blob;if(!live()||await show(blob))return;}catch(_){}}
-        if(!live()||!row.nativePath||!window.DKLibraryBridge?.metadataRequest)return;
-        try{const response=await window.DKLibraryBridge.metadataRequest("dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:row.kind==="tv"?"Episode":"Movie",scope:series?"series":"item",image:"Primary"}),"image");if(!live()||!response?.ok||!/^image\/(jpeg|png|webp)$/.test(response.mime))return;const blob=new Blob([response.bytes],{type:response.mime});if(await show(blob))await catalog.saveArtwork(series||row.id,blob,"Jellyfin");}catch(_){}
-      })();
+        if(!live()||entry.url)return;
+        const series=row.kind==="tv"?"tv-series:"+resolveSeries(row):null;
+        try{const result=await window.DKSharedQueueArtwork.get(row,{seriesKey:series});
+          if(!live())return;
+          if(result?.blob){
+            const url=URL.createObjectURL(result.blob);
+            try{const test=new Image();test.src=url;await test.decode();if(!live()){URL.revokeObjectURL(url);return;}entry.url=url;image.src=url;image.hidden=false;fallback.hidden=true;face.classList.add("has-art");return;}catch(_){URL.revokeObjectURL(url);}
+          }
+        }catch(_){}
+        if(!retry&&live())entry.retry=setTimeout(()=>{if(live()&&visible())void loadArt(true);},125000);
+      };
+      void loadArt();
       return entry;
     };
     const render=()=>{
@@ -12166,6 +12173,7 @@
     };
     const visible=()=>section.getClientRects().length>0;
     const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{syncSequential();if(visible()&&resolveSeries)render();}};
+    for(const event of ["loadedmetadata","playing"])media.addEventListener(event,update);
     refresh.onclick=()=>{shown=12;void reload(true);};more.onclick=()=>{shown+=12;render();};
     new MutationObserver(()=>{const key=JSON.stringify([state.current,...state.queue.map(queueIdentity)]);if(key===lastQueueKey)return;lastQueueKey=key;update();}).observe(queueView,{childList:true});
     byId("dkMetroQueue")?.addEventListener("click",()=>queueMicrotask(update));
