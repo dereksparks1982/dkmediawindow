@@ -56,3 +56,40 @@ html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not
 dialog:not(#dkExperimental){background-color:var(--dk-flat-surface)!important;border-color:var(--dk-flat-line)!important;box-shadow:none!important;}
 body:has(#profiles) :is(button,input:not([type=color])){background-image:none!important;box-shadow:none!important;border-radius:6px!important;}
 @media (pointer:coarse){#dkCinemaFilters .dk-flat-library-tabs button{min-height:44px;}}
+
+/* v1.401.0: shared components across the complete existing app shell.
+   First-declared layer wins important conflicts with legacy glass layers.
+   Leave media artwork, timeline tracks, status accents and hit geometry alone. */
+@layer dk-flat-priority {
+ html body :is(.header-tools,.dk-metro-player-actions,.empty-actions,.sidebar-actions,.playback-settings-panel,.dk-player-personal-menu,.dk-studio-header,.dk-discover-tools,.dk-library-browse-links,.dk-flat-folder-actions) :is(button,a.btn,summary.btn):not(:is(.dk-favorite-star,.dk-queue-favorite,.dk-colour-preset,.dk-colour-swatch,.item-play,.dk-library-open-card,.remove,.queue-grip,.dk-metro-tile,.dk-chapter-marker,[aria-pressed="true"],[hidden],#recordVideo,.dk-scan-running)){
+  background:#292929!important;border:1px solid #484848!important;border-image:none!important;border-radius:6px!important;clip-path:none!important;box-shadow:none!important;text-shadow:none!important;color:#f5f5f5!important;
+ }
+ html body :is(.header-tools,.dk-metro-player-actions,.playback-settings-panel,.dk-player-personal-menu,.dk-discover-tools,.dk-library-browse-links) :is(button,a.btn,summary.btn):not(:disabled):hover{border-color:#b6b6b6!important;}
+ html body :is(.playback-settings-panel,.dk-player-personal-menu,dialog:not(#dkExperimental)){background:#202020!important;border-color:#484848!important;box-shadow:none!important;}
+ html body :is(.dk-dialog-banner,.dk-unified-titlebar,.dk-discover-details-head){background:#292929!important;border-color:#484848!important;box-shadow:none!important;text-shadow:none!important;}
+ html body :is(.playback-settings-panel,dialog,#page-player,#liveTvPanel) select{background:#292929!important;color:#f5f5f5!important;border:1px solid #484848!important;border-radius:6px!important;box-shadow:none!important;}
+ html body #screenControls :is(button.icon-btn,summary.icon-btn):not(:is(#recordVideo,#mute,.dk-chapter-marker,[aria-pressed="true"])){background:#292929!important;border:1px solid #484848!important;border-image:none!important;border-radius:6px!important;box-shadow:none!important;clip-path:none!important;}
+ html body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{background:#e5e5e5!important;border:1px solid #777!important;box-shadow:none!important;}
+ html body #screenControls :is(#seek,#volume)::-moz-range-thumb{background:#e5e5e5!important;border:1px solid #777!important;box-shadow:none!important;}
+ html body #screenControls #mute.is-muted{color:#ff5555!important;}
+ html body #dkCinemaFilters #dkCinemaSearch{background:#fff!important;color:#171717!important;border:1px solid #aaa!important;border-radius:0!important;box-shadow:none!important;}
+ html body #dkCinemaFilters .dk-flat-library-tabs button[aria-selected="true"]{background:#eee!important;color:#151515!important;border-color:#eee!important;}
+ html body #dkCinemaFilters .dk-flat-library-tabs button:not([aria-selected="true"]){background:#292929!important;color:#eee!important;border-color:#484848!important;}
+ html body :is(.dk-dvr-inspector,.dk-dvr-inspector-head,.dk-dvr-inspector-tabs,.dk-dvr-table th){background:#292929!important;border-color:#484848!important;color:#eee!important;}
+ html body .dk-dvr-row:nth-child(odd){background:#202020!important;}
+ html body .dk-dvr-row:nth-child(even){background:#282828!important;}
+ html body .dk-dvr-row:hover,html body .dk-dvr-row[aria-selected="true"]{background:#404040!important;}
+ html body .dk-dvr-button:not([aria-selected="true"]):not([aria-pressed="true"]):not(:disabled){background:#292929!important;border-color:#484848!important;color:#eee!important;box-shadow:none!important;border-radius:6px!important;}
+ html body :is(.dk-discover-result,.dk-radio-poster-face,.dk-radio-poster-menu){background-color:#202020!important;border-color:#484848!important;box-shadow:none!important;}
+ html body .dk-discover-tools input{background:#fff!important;color:#171717!important;border:1px solid #aaa!important;border-radius:0!important;box-shadow:none!important;}
+ html body:has(#profiles) button:not(:is(.profile-enter,.avatar-choice)){background:#292929!important;border-color:#484848!important;color:#eee!important;box-shadow:none!important;}
+}
+.dk-flat-folder-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+#dkCinemaFilters .dk-flat-library-tabs button{min-height:36px;}
+.dk-unified-library #dkCinemaCollection .library-card-detail{color:#b6b6b6;}
+.dk-unified-library #dkCinemaCollection .library-card-title{overflow-wrap:anywhere;}
+.dk-unified-library #dkCinemaCollection .library-card{background:#202020;border-color:#484848;box-shadow:none;}
+html body .dk-cinema #dkCinemaCollection[hidden],html body .dk-cinema #dkCinemaShelves[hidden],html body .dk-cinema #dkDiscoverSection[hidden],html body .dk-cinema #continueSection[hidden],html body .dk-cinema #libraryUpNextSection[hidden]{display:none!important;}
+/* Do not hide the server status when replacing its glass illustration. */
+html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
+@media(pointer:coarse){#dkCinemaFilters .dk-flat-library-tabs button{min-height:44px;}}

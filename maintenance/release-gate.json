@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Flat UI foundation and Library-internal navigation; source review only, runtime and visual acceptance pending.",
+  "reason": "Unified virtualised title grid, all-library scans, flat component migration across app; six isolated catalogue checks; Electron visual and runtime acceptance pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.400.0",
+  "development_version": "1.401.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

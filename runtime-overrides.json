@@ -55,6 +55,7 @@
     "docs/discover-page.js",
     "docs/discover-page.css",
     "docs/flat-ui.css",
-    "docs/profiles.html"
+    "docs/profiles.html",
+    "docs/unified-library.js"
   ]
 }
