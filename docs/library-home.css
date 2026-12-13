@@ -2126,3 +2126,27 @@ html.dk-standalone main.dk-studio-active>#dkStudio[open].dk-studio-dialog.dk-stu
 
 /* Exact film selected by Go to Film; do not change card geometry. */
 #libraryCollection .library-card.dk-film-route-target{outline:2px solid rgba(255,255,255,.9);outline-offset:-2px;}
+
+/* Library search is a text-entry field, not a themed button. */
+html.dk-standalone body #dkCinemaFilters > input#dkCinemaSearch[type="search"] {
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 0 !important;
+  font-weight: 400 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  cursor: text !important;
+  background: #fff !important;
+  color: #111 !important;
+  border: 1px solid #aaa !important;
+  caret-color: #111 !important;
+}
+html.dk-standalone body #dkCinemaFilters > input#dkCinemaSearch[type="search"]::placeholder {
+  font-weight: 400 !important;
+  color: #666 !important;
+  opacity: 1;
+}
+html.dk-standalone body #dkCinemaFilters > input#dkCinemaSearch[type="search"]:focus-visible {
+  outline: 2px solid #a7a7a7 !important;
+  outline-offset: 1px;
+}

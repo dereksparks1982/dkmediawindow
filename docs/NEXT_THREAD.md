@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.395.0 — Library search field styling
+
+Scoped CSS to the existing #dkCinemaSearch input; square corners, flat white fill, regular text and placeholder, neutral border, text cursor and visible keyboard focus. Existing dimensions, search behaviour, filter buttons and layout unchanged. Source checks only; installed visual acceptance pending. Continue the previous VLC and metadata priorities.
+
 ## 1.394.0 — Subtitle import, mixed-track conversion and VLC module triage
 
 External USF text now opens from the picker or alongside a video. Only the first group with supported text is imported. Styling, referenced images, effects and embedded USF remain open. MKV conversion copies compatible tracks and converts other supported text tracks individually to SubRip. Plain-text conversion can lose formatting. Explicit stream copy stays unchanged.

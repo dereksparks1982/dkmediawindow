@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.394.0** (12 December 2026).
+Current source development version: **1.395.0** (13 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -52,6 +52,8 @@ The following numbers are assigned retrospectively to actual source batches; the
 | 1.393.0 | Versioned 1.393.0 implementation commit | — | Explicit native movie repair evidence and guarded local apply workflow, track-bound native audio seeks; 17 isolated checks passed |
 
 | 1.394.0 | Versioned 1.394.0 implementation commit | — | USF sidecars, per-track MKV conversion, VLC inventory triage. Node, XML adapter and FFmpeg fixtures passed. Installed verification pending. |
+
+| 1.395.0 | Versioned 1.395.0 implementation commit | — | Square, flat Library search field with regular-weight text and visible keyboard focus; source checks only, installed visual acceptance pending. |
 
 ## Future builds
 
