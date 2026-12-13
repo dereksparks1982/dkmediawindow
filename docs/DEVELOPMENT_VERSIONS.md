@@ -60,4 +60,4 @@ The following numbers are assigned retrospectively to actual source batches; the
 ## Future builds
 
 Increment the middle component once per substantive cohesive build, include version fields and this register in the same commit, document test evidence and blockers, then verify GitHub main. Use larger related batches where practical; never equate a source change with installed runtime acceptance.
-| 1.397.0 | Versioned 1.397.0 implementation commit | — | Shared profile-aware local Discover, player queue actions, same-show next-episode preview; 10 engine checks; installed integration pending. |
+| 1.397.0 | `f54a6c8d` | White queue card correction | Shared profile-aware local Discover, actual same-show next episode in queue, stable portrait cards and artwork; original 10 engine checks, correction source checks; installed integration pending. |

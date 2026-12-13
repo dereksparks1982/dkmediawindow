@@ -1,1 +1,18 @@
-#dkQueueDiscover,#dkQueueSeriesNext{padding:8px;border-top:1px solid #7776;color:#fff;min-width:0;flex-shrink:0}#dkQueueDiscover header{display:flex;align-items:center;justify-content:space-between;gap:6px}#dkQueueDiscover h3,#dkQueueSeriesNext h3{font:600 1rem system-ui;margin:4px 0 8px;color:inherit}#dkQueueDiscoverList{display:grid;gap:6px}.dk-queue-discover-card{display:grid;grid-template-columns:minmax(56px,36%) minmax(0,1fr) 28px;gap:5px;align-items:center;border-bottom:1px solid #7774;padding:6px 0}.dk-queue-discover-art{aspect-ratio:16/9;background:#111;overflow:hidden}.dk-queue-discover-art img{width:100%;height:100%;object-fit:contain}.dk-queue-discover-copy{display:grid;gap:3px;overflow-wrap:anywhere;font-size:.85rem}.dk-queue-discover-copy small{color:#ddd;font-size:.72rem}.dk-queue-discover-add{font-size:20px;min-width:28px;min-height:30px}.dk-queue-discover-card details{grid-column:2/-1}.dk-queue-discover-card summary{cursor:pointer;text-align:right}.dk-queue-discover-card details button{display:block;width:100%;text-align:left;padding:6px}.main-grid>aside.panel:has(#dkQueueDiscover){overflow-y:auto;min-height:0}.main-grid>aside.panel:has(#dkQueueDiscover)>.queue{flex-shrink:0;max-height:40vh;overflow:auto}#dkQueueDiscoverMore{width:100%;margin-top:8px}#dkQueueDiscover [hidden],#dkQueueSeriesNext[hidden]{display:none!important}
+/* Reuse the same list, li, artwork, text and control geometry as the real queue. */
+#dkQueueDiscover{padding:8px 0 0;border-top:1px solid #7776;color:#fff;min-width:0;flex-shrink:0}
+#dkQueueDiscover header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px}
+#dkQueueDiscover h3{font:600 1rem system-ui;margin:4px 0 8px;color:inherit}
+#dkQueueDiscoverList.queue{max-height:none!important;height:auto!important;overflow:visible!important;flex:0 0 auto}
+#dkQueueDiscoverList .dk-discover-grip-space{visibility:hidden;pointer-events:none}
+#dkQueueDiscoverList .dk-queue-discover-card{position:relative}
+html.dk-standalone body #page-player #dkQueueDiscoverList .dk-queue-discover-add{color:#17243b!important;font-weight:900}
+#dkQueueDiscoverList .dk-queue-discover-menu{position:absolute;right:9px;bottom:8px;z-index:6;color:#17243b}
+#dkQueueDiscoverList .dk-queue-discover-menu>summary{cursor:pointer;list-style:none;font-weight:900;padding:4px;line-height:1}
+#dkQueueDiscoverList .dk-queue-discover-menu>summary::-webkit-details-marker{display:none}
+#dkQueueDiscoverList .dk-queue-discover-commands{position:absolute;right:0;bottom:100%;width:150px;background:#fff;color:#17243b;border:1px solid #aaa;box-shadow:0 4px 12px #0005;padding:3px;z-index:10}
+html.dk-standalone body #page-player #dkQueueDiscoverList .dk-queue-discover-commands>button{display:block;width:100%;text-align:left;padding:6px;color:#17243b!important;background:#fff!important;border:0!important;box-shadow:none!important;text-shadow:none!important}
+#dkQueueDiscoverList .queue-artwork-image{object-fit:contain!important}
+.main-grid>aside.panel:has(#dkQueueDiscover){overflow-y:auto;min-height:0}
+.main-grid>aside.panel:has(#dkQueueDiscover)>#queue{flex-shrink:0;max-height:44vh;overflow:auto}
+#dkQueueDiscoverMore{width:100%;margin-top:8px}
+#dkQueueDiscover [hidden]{display:none!important}

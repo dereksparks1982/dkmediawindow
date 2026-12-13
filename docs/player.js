@@ -2992,7 +2992,7 @@
     else renderQueue();
     // An explicit Library Play is not a queue-only action. Do not cover
     // a real playback error with a misleading "Added to queue" notice.
-    if(mode!=="play-now")status("Added " + accepted.length + (accepted.length === 1 ? " file" : " files") + " to the queue.", true);
+    if(mode!=="play-now"&&!artData?.silentQueue)status("Added " + accepted.length + (accepted.length === 1 ? " file" : " files") + " to the queue.", true);
   };
 
   // Folder selection is permission-scoped. Chromium and standalone Kinehall
@@ -10543,7 +10543,7 @@
       Math.abs(Number(key.slice(prefix.length))-Number(row.modified))<=1&&Number.isFinite(Number(value))&&Number(value)>0);
     return matches.length===1?Number(matches[0][1]):0;
   };
-  const openFromLibrary = async (selectionId=null,queueOnly=false,episodeContinuation=false) => {
+  const openFromLibrary = async (selectionId=null,queueOnly=false,episodeContinuation=false,silentQueue=false) => {
     if(!queueOnly&&!episodeContinuation)episodeFlow?.reset();
     const params=new URLSearchParams(window.location.search);
     const external=params.get("externalItem");
@@ -10603,7 +10603,7 @@
 
       addFiles([selected.file],[selected.handle],queueOnly?"queue":"play-now",{
         libraryId:id,libraryPosition:savedPosition,libraryDuration:row.duration||0,libraryHistoryReset:!!(row.completed||row.watchResetAt),
-        episodeTitle:row.episodeTitle||"",metadataFilename,libraryEpisode,
+        episodeTitle:row.episodeTitle||"",metadataFilename,libraryEpisode,silentQueue,
         nativeSrc:selected.src||null
       });
       if(queueOnly){if(existingLibraryIndex(row)<0)throw Error("Queue insertion failed");return {state:"added"};}
@@ -12052,11 +12052,46 @@
   };
   let librarySelectionChain=Promise.resolve();
   if(window.DKLibraryBridge?.internalPages)window.DKQueueLibraryItem=id=>{const work=librarySelectionChain.catch(()=>{}).then(()=>openFromLibrary(id,true));librarySelectionChain=work;return work;};
-  // Shared Discover and a separate sequential preview; neither changes autoplay.
+  // Shared Discover and one actual queued sequential episode. Existing EOF policy remains authoritative.
   if(window.DKLibraryBridge?.internalPages&&window.DKLocalDiscover){
-    const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),next=byId("dkQueueSeriesNext"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
-    let pool=[],rows=[],resolveSeries=null,shown=12,generation=0,loading=false,urls=[],dirty=true;
-    const revoke=()=>{for(const url of urls)URL.revokeObjectURL(url);urls=[];};
+    const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
+    let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false;
+    let autoFor=null,autoId="",autoItem=null,autoBusy=false,renderKey="",lastQueueKey="";
+    const cards=new Map();
+    const dispose=entry=>{entry.card.remove();if(entry.url)URL.revokeObjectURL(entry.url);};
+    const revoke=()=>{for(const entry of cards.values())dispose(entry);cards.clear();};
+    const activeRow=()=>{const active=current();return active&&rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);};
+    const syncSequential=()=>{
+      if(autoBusy||!resolveSeries)return;
+      const active=current(),r=activeRow(),following=r?.kind==="tv"?chooseEndRecommendation(rows,r,[],x=>x.id):null;
+      const id=following?.id||"";
+      if(autoFor===active&&autoId===id){
+        // A manually removed automatic entry stays removed until the next episode starts.
+        if(!following)return;
+        const index=existingLibraryIndex(following),item=state.queue[index];
+        if(item&&item!==active&&index!==state.current+1)moveQueueItem(item,active,true);
+        return;
+      }
+      autoFor=active;autoId=id;autoBusy=true;
+      const task=librarySelectionChain.catch(()=>{}).then(async()=>{
+        if(current()!==active){autoFor=null;autoId="";return;}
+        const old=autoItem;autoItem=null;
+        if(old&&old!==active&&state.queue.includes(old)&&old.libraryId!==id&&state.queue.indexOf(old)>state.current)removeItem(state.queue.indexOf(old));
+        if(!following||!active||state.stopped)return;
+        let index=existingLibraryIndex(following),inserted=false;
+        if(index<0){const result=await openFromLibrary(id,true,false,true);inserted=result?.state==="added";index=existingLibraryIndex(following);}
+        const item=state.queue[index];
+        if(current()!==active){
+          if(inserted&&item&&item!==current())removeItem(state.queue.indexOf(item));
+          autoFor=null;autoId="";return;
+        }
+        if(!item||item===active)return;
+        if(inserted||old===item)autoItem=item;
+        if(index!==state.current+1)moveQueueItem(item,active,true);
+      });
+      librarySelectionChain=task;
+      void task.catch(e=>console.warn("[DK Next episode]",e)).finally(()=>{autoBusy=false;if(current()!==autoFor)syncSequential();if(visible())render();});
+    };
     const action=(row,mode)=>{
       const task=librarySelectionChain.catch(()=>{}).then(async()=>{
         if(mode==="play"){await openFromLibrary(row.id);return;}
@@ -12074,51 +12109,68 @@
       });
       librarySelectionChain=task;return task.catch(e=>status(String(e.message||e),false,true));
     };
-    const makeCard=(row,ticket)=>{
-      const card=document.createElement("article");card.className="dk-queue-discover-card";
-      const face=document.createElement("div");face.className="dk-queue-discover-art";
-      const image=document.createElement("img");image.alt="";image.hidden=true;face.append(image);
-      const copy=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");copy.className="dk-queue-discover-copy";
+    const makeCard=row=>{
+      const card=document.createElement("li");card.className="dk-queue-discover-card";card.dataset.queueKind="file";card.dataset.queueAudio="0";card.dataset.artworkType=row.kind==="tv"?"episode":"movie";if(row.kind==="tv")card.dataset.queueEpisode="1";
+      const grip=document.createElement("span");grip.className="queue-grip dk-discover-grip-space";grip.setAttribute("aria-hidden","true");
+      const play=document.createElement("div");play.className="item-play";play.tabIndex=0;play.setAttribute("role","button");play.title="Play now";
+      const face=document.createElement("button");face.type="button";face.className="queue-artwork";face.setAttribute("aria-label","Play "+(row.series||row.title||row.filename));
+      const fallback=document.createElement("span");fallback.className="queue-artwork-fallback";fallback.textContent="▶";face.append(fallback);
+      const image=document.createElement("img");image.alt="";image.className="queue-artwork-image";image.hidden=true;face.append(image);
+      const copy=document.createElement("span"),name=document.createElement("span"),meta=document.createElement("span");copy.className="queue-item-labels";name.className="item-title";meta.className="item-meta";
       name.textContent=row.kind==="tv"?row.series||row.title:row.title||row.filename;
-      const code="S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0");
-      meta.textContent=(row.kind==="tv"?[code,row.episodeTitle,row.completed?"Rewatch":Number(row.position)>0?"Resume":""]:[row.year,"Movie"]).concat(Number(row.duration)>0?Math.round(Number(row.duration)/60)+" min":[]).filter(Boolean).join(" · ");
-      copy.append(name,meta);
-      const add=document.createElement("button");add.type="button";add.className="dk-queue-discover-add";add.textContent="+";add.title="Add to Queue";add.setAttribute("aria-label","Add "+name.textContent+" to Queue");
+      if(row.kind==="tv"){meta.textContent="S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0");const ep=document.createElement("span");ep.className="item-episode-name";ep.textContent=row.episodeTitle?" · "+row.episodeTitle:"";meta.append(ep);}
+      else if(row.year)name.textContent+=" ("+row.year+")";
+      copy.append(name);if(row.kind==="tv")copy.append(meta);
+      play.append(face,copy);play.onclick=()=>void action(row,"play");play.onkeydown=e=>{if(e.target===play&&(e.key==="Enter"||e.key===" ")){e.preventDefault();void action(row,"play");}};
+      const add=document.createElement("button");add.type="button";add.className="icon-btn remove dk-queue-discover-add";add.textContent="+";add.title="Add to Queue";add.setAttribute("aria-label","Add "+name.textContent+" to Queue");
       add.onclick=async()=>{add.disabled=true;await action(row,"append");if(add.isConnected)add.disabled=false;};
-      const details=document.createElement("details"),summary=document.createElement("summary");summary.textContent="⋯";summary.title="More actions";details.append(summary);
+      const details=document.createElement("details");details.className="dk-queue-discover-menu";const summary=document.createElement("summary");summary.textContent="⋯";summary.title="More actions";summary.setAttribute("aria-label","More actions for "+name.textContent);details.append(summary);
+      const commands=document.createElement("div");commands.className="dk-queue-discover-commands";details.append(commands);
       for(const [label,mode] of [["Play Now","play"],["Play Next","next"],["Add to Queue","append"],...(row.kind==="tv"?[["Go to Show","show"],["Go to Season","season"],["Go to Episode","episode"]]:[["Go to Film","film"]])]){
-        const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{details.open=false;void action(row,mode);};details.append(button);
+        const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{details.open=false;void action(row,mode);};commands.append(button);
       }
       card.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();details.open=!details.open;};
-      card.append(face,copy,add,details);
-      void (async()=>{const series=row.kind==="tv"?"tv-series:"+resolveSeries(row):null;for(const key of [row.id,series&&"backdrop:"+series,"backdrop:"+row.id,series].filter(Boolean)){try{const blob=(await window.DKLibraryStore.artwork(key))?.blob;if(ticket!==generation||!card.isConnected)return;if(blob?.size){const url=URL.createObjectURL(blob);urls.push(url);image.src=url;image.hidden=false;return;}}catch(_){}}})();
-      return card;
+      card.append(grip,play,add,details);
+      const entry={card,url:null};cards.set(row.id,entry);
+      void (async()=>{
+        const catalog=window.DKLibraryStore,series=row.kind==="tv"?"tv-series:"+resolveSeries(row):null;
+        const live=()=>cards.get(row.id)===entry;
+        const show=async blob=>{if(!blob?.size||!live())return false;const url=URL.createObjectURL(blob);try{const test=new Image();test.src=url;await test.decode();if(!live()){URL.revokeObjectURL(url);return false;}entry.url=url;image.src=url;image.hidden=false;fallback.hidden=true;face.classList.add("has-art");return true;}catch(_){URL.revokeObjectURL(url);return false;}};
+        // Match the existing queue: use portrait series/movie artwork before stills.
+        for(const key of [series,row.id,series&&"backdrop:"+series,"backdrop:"+row.id].filter(Boolean)){try{const blob=(await catalog.artwork(key))?.blob;if(!live()||await show(blob))return;}catch(_){}}
+        if(!live()||!row.nativePath||!window.DKLibraryBridge?.metadataRequest)return;
+        try{const response=await window.DKLibraryBridge.metadataRequest("dk-jellyfin://catalog/item?"+new URLSearchParams({id:row.id,path:row.nativePath,type:row.kind==="tv"?"Episode":"Movie",scope:series?"series":"item",image:"Primary"}),"image");if(!live()||!response?.ok||!/^image\/(jpeg|png|webp)$/.test(response.mime))return;const blob=new Blob([response.bytes],{type:response.mime});if(await show(blob))await catalog.saveArtwork(series||row.id,blob,"Jellyfin");}catch(_){}
+      })();
+      return entry;
     };
     const render=()=>{
-      const ticket=++generation;revoke();list.replaceChildren();next.replaceChildren();
-      const active=current(),r=active&&rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);
-      const following=resolveSeries&&window.DKLocalDiscover.next(rows,r,resolveSeries);
-      next.hidden=!following;
-      if(following){const heading=document.createElement("h3");heading.textContent="Next episode";next.append(heading,makeCard(following,ticket));}
-      const activeSeries=r?.kind==="tv"&&resolveSeries?resolveSeries(r):null;
-      const available=pool.filter(x=>existingLibraryIndex(x.row)<0&&x.row.id!==following?.id&&!(activeSeries&&x.row.kind==="tv"&&resolveSeries(x.row)===activeSeries));
-      for(const {row} of available.slice(0,shown))list.append(makeCard(row,ticket));
-      if(!list.children.length)list.textContent="No additional local suggestions.";
+      const r=activeRow(),activeSeries=r?.kind==="tv"&&resolveSeries?resolveSeries(r):null;
+      const available=pool.filter(x=>existingLibraryIndex(x.row)<0&&!(activeSeries&&x.row.kind==="tv"&&resolveSeries(x.row)===activeSeries));
+      const wanted=available.slice(0,shown).map(x=>x.row),key=JSON.stringify(wanted.map(r=>r.id));
       more.hidden=available.length<=shown;
+      if(key===renderKey)return;
+      renderKey=key;
+      const keep=new Set(wanted.map(r=>r.id));
+      for(const [id,entry] of cards)if(!keep.has(id)){cards.delete(id);dispose(entry);}
+      if(!wanted.length){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="No additional local suggestions.";list.append(li);return;}
+      list.querySelector(".queue-empty")?.remove();
+      // Move only out-of-order nodes, never replace an unchanged card or its image.
+      for(let i=0;i<wanted.length;i++){const row=wanted[i],entry=cards.get(row.id)||makeCard(row);if(list.children[i]!==entry.card)list.insertBefore(entry.card,list.children[i]||null);}
     };
     const reload=async(reset=false)=>{
+      if(reset){window.DKLocalDiscover.seed(true);refreshPending=true;}
       if(loading){dirty=true;return;}loading=true;dirty=false;
       try{const catalogue=window.DKLibraryStore;rows=(await catalogue.entries()).filter(r=>!catalogue.excludedDiscovery?.(r)&&window.DKLocalDiscover.eligible(r));const resolver=window.DKMediaMetadata.createSeriesResolver(rows);resolveSeries=r=>resolver.resolve(r).key;
-        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed(reset)});render();
-      }catch(e){list.textContent="Discover unavailable. Refresh to retry.";console.warn("[DK Discover]",e);}finally{loading=false;}
+        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed()});refreshPending=false;syncSequential();if(visible())render();
+      }catch(e){if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(refreshPending)void reload();}
     };
     const visible=()=>section.getClientRects().length>0;
-    const update=()=>{if(visible()){if(dirty||!resolveSeries)void reload();else render();}};
+    const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{syncSequential();if(visible()&&resolveSeries)render();}};
     refresh.onclick=()=>{shown=12;void reload(true);};more.onclick=()=>{shown+=12;render();};
-    new MutationObserver(update).observe(queueView,{childList:true});
-    new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:["class"]});
-    window.addEventListener("storage",()=>{dirty=true;if(visible())void reload();});
-    window.DKLibraryBridge?.onScanState?.(scanning=>{if(!scanning){dirty=true;if(visible())void reload();}});
+    new MutationObserver(()=>{const key=JSON.stringify([state.current,...state.queue.map(queueIdentity)]);if(key===lastQueueKey)return;lastQueueKey=key;update();}).observe(queueView,{childList:true});
+    byId("dkMetroQueue")?.addEventListener("click",()=>queueMicrotask(update));
+    window.addEventListener("storage",e=>{if(e.key?.includes("discover.seed")||e.key?.includes("resume")){dirty=true;update();}});
+    window.DKLibraryBridge?.onScanState?.(scanning=>{if(!scanning){dirty=true;update();}});
     window.addEventListener("focus",()=>{dirty=true;update();});
     window.addEventListener("pagehide",revoke,{once:true});
     update();

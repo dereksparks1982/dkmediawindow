@@ -2,7 +2,7 @@
 
 ## 1.397.0 — Unified Discover and player queue
 
-Shared local pool with profile-aware TV episode resolution, seeded rotation, player Discover below the existing queue and same-show next-episode preview above Discover. Explicit queue/play/navigation actions; existing automatic continuity unchanged. 10 pure engine checks passed; Electron, artwork, layout and installed verification pending. Continue VLC and metadata priorities.
+Shared local pool with profile-aware TV episode resolution and seeded rotation. Owner rejected the first compact cards. Same-version correction uses existing white queue classes, actual next-episode queue insertion without interrupting current playback, stable keyed Discover cards, portrait cache/Primary fallback, and no body-class-triggered artwork redraw. Existing EOF countdown/confirmation remains authoritative. Original 10 pure engine checks passed; correction source checks only; Electron layout, real artwork and installed verification pending. Continue VLC and metadata priorities.
 
 ## 1.396.0 — Optical chapter guard and gapless diagnostics
 
