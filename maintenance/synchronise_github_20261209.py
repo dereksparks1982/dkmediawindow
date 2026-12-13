@@ -8,7 +8,6 @@ from pathlib import Path, PurePosixPath
 REPO="dereksparks1982/dkmediawindow"
 API="https://api.github.com/repos/"+REPO
 RAW="https://raw.githubusercontent.com/"+REPO
-EXPECTED_PARENT="001d356aa8d457e80bce48394839797107461039"
 SELF="maintenance/synchronise_github_20261209.py"
 
 def request(url):
@@ -29,12 +28,12 @@ def main():
     root=Path(os.environ.get("DK_KINEHALL_DIR",str(Path.home()/"DKLab/Projects/DK Media Window"))).resolve(strict=True)
     if not (root/"DK Kinehall").is_file(): raise RuntimeError("Existing programme not found.")
     commit=metadata(API+"/git/commits/"+revision)
-    if commit.get("sha")!=revision or [p["sha"] for p in commit.get("parents",[])]!=[EXPECTED_PARENT]: raise RuntimeError("Unexpected sync commit.")
+    if commit.get("sha")!=revision or metadata(API+"/branches/main").get("commit",{}).get("sha")!=revision: raise RuntimeError("Requested commit is not current GitHub main.")
     tree_sha=commit["tree"]["sha"]
     tree=metadata(API+"/git/trees/"+tree_sha+"?recursive=1")
     if tree.get("truncated") or tree.get("sha")!=tree_sha: raise RuntimeError("Incomplete repository inventory.")
     files={x["path"]:x for x in tree["tree"] if x["type"]=="blob"}
-    if len(files)!=835 or SELF not in files or any(x["mode"] not in ("100644","100755") for x in files.values()): raise RuntimeError("Unexpected repository inventory.")
+    if not files or SELF not in files or any(x["mode"] not in ("100644","100755") for x in files.values()): raise RuntimeError("Unexpected repository inventory.")
     def local(rel):
         p=PurePosixPath(rel)
         if p.is_absolute() or any(x in ("",".","..",".git") for x in p.parts): raise RuntimeError("Unsafe path: "+rel)

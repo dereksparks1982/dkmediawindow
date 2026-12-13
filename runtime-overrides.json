@@ -53,6 +53,8 @@
     "docs/shared-queue-artwork.js",
     "docs/metadata-ui.js",
     "docs/discover-page.js",
-    "docs/discover-page.css"
+    "docs/discover-page.css",
+    "docs/flat-ui.css",
+    "docs/profiles.html"
   ]
 }

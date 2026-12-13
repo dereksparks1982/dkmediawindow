@@ -1,0 +1,58 @@
+/* DK Media Window 1.400.0: flat, restrained, content-first foundation.
+   Loaded after legacy styles. No geometry changes to the saved Windows board. */
+:root {
+  --dk-flat-bg:#151515;
+  --dk-flat-surface:#202020;
+  --dk-flat-control:#292929;
+  --dk-flat-line:#484848;
+  --dk-flat-text:#f5f5f5;
+  --dk-flat-muted:#b6b6b6;
+}
+body {background:var(--dk-flat-bg)!important;color:var(--dk-flat-text);}
+:where(.library-shell,.shell) :is(.btn,button.dk-library-view-choice,select.select) {
+  background-image:none!important;box-shadow:none!important;
+  border-radius:6px!important;
+}
+:where(.library-shell,.shell) :is(.btn:not(.primary),select.select) {
+  background-color:var(--dk-flat-control)!important;
+  border-color:var(--dk-flat-line)!important;color:var(--dk-flat-text)!important;
+}
+:where(.library-shell,.shell) :is(.btn,button.dk-library-view-choice,select.select):focus-visible,
+.dk-flat-library-tabs button:focus-visible {outline:2px solid #fff!important;outline-offset:2px;}
+#dkCinemaFilters #dkCinemaSearch {
+  flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box;
+  background:#fff!important;color:#171717!important;border:1px solid #b6b6b6!important;
+  border-radius:0!important;box-shadow:none!important;font-weight:400!important;
+}
+#dkCinemaFilters #dkCinemaSearch::placeholder{color:#595959!important;opacity:1;}
+#dkCinemaFilters .dk-flat-library-tabs:not([hidden]) {
+  display:flex!important;flex:1 0 100%;flex-wrap:wrap;gap:6px;
+  align-items:center;margin:0 0 4px;padding:0;min-width:0;
+}
+#dkCinemaFilters .dk-flat-library-tabs[hidden]{display:none!important;}
+#dkCinemaFilters .dk-flat-library-tabs button {
+  min-height:34px;padding:6px 12px;background:#252525!important;background-image:none!important;
+  color:#eee!important;border:1px solid #505050!important;border-radius:6px!important;
+  box-shadow:none!important;white-space:nowrap;font-weight:550;
+}
+#dkCinemaFilters .dk-flat-library-tabs button[aria-selected="true"] {
+  background:#ededed!important;color:#161616!important;border-color:#ededed!important;
+}
+#dkCinemaFilters .dk-flat-library-tabs button:hover:not([aria-selected="true"]){background:#393939!important;}
+#dkCinemaFilters select {border-radius:6px!important;box-shadow:none!important;}
+.library-shell .dk-library-browse-actions{border-color:var(--dk-flat-line)!important;}
+/* Replace static glass illustrations with the existing vector glyphs.
+   Live media, video, profile avatars, favourites and server status stay intact. */
+html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-neon-surface{display:none!important;}
+html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-metro-glyph{display:block!important;opacity:1!important;visibility:visible!important;}
+html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-sidebar-live-face){background:var(--dk-sidebar-tile-color,#262626)!important;box-shadow:none!important;}
+html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
+html body #dkExperimental.dk-metro button.dk-metro-tile:not(.dk-metro-art):not(.dk-metro-tv-preview):not(:has(.dk-profile-tile-avatar)){background:var(--dk-flat-control)!important;box-shadow:none!important;}
+html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-utility-tile-art{display:none!important;}
+html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-exp-icon{opacity:1!important;visibility:visible!important;}
+html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)::after{display:none!important;}
+/* Dialog surfaces only; retain video overlays, destructive actions, playback
+   progress, status colours and the current queue's candy-red treatment. */
+dialog:not(#dkExperimental){background-color:var(--dk-flat-surface)!important;border-color:var(--dk-flat-line)!important;box-shadow:none!important;}
+body:has(#profiles) :is(button,input:not([type=color])){background-image:none!important;box-shadow:none!important;border-radius:6px!important;}
+@media (pointer:coarse){#dkCinemaFilters .dk-flat-library-tabs button{min-height:44px;}}

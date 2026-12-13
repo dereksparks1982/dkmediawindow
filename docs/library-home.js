@@ -5859,7 +5859,7 @@ function setupCinema(){
   try{const face=await metroMedia(id);if(face?.selection)openLiveTileMedia(face.selection,id);else status(id==="next"?"No upcoming episodes or films.":"No discovery suggestions available.",null,false);}
   catch(_){status("Could not open the selected tile.",null,true);}
  };
- for(const [id,icon,en,ru] of [["tabMovies","▣","Movies","Фильмы"],["tabTV","▤","TV Shows","Сериалы"],["libraryLiveTV","▦","Live TV","Прямой эфир"],["libraryRadio","♫","Radio","Radio"]]){const b=adopt($(id),icon,en,ru);if(b)nav.append(b);}
+ for(const [id,icon,en,ru] of [["libraryLiveTV","▦","Live TV","Прямой эфир"],["libraryRadio","♫","Radio","Radio"]]){const b=adopt($(id),icon,en,ru);if(b)nav.append(b);}
  nav.append(navButton("dkNavWatch","☆","Favourites","Список просмотра",()=>navigateCinema("watch")),navButton("dkNavCollections","▥","Collections","Коллекции",()=>navigateCinema("collections")),
   navButton("dkNavRecordings","▣","DVR Centre","DVR Centre",()=>{
    homePage=null;
@@ -5893,6 +5893,13 @@ function setupCinema(){
  }
  window.DKMetroSidebar?.attach({shell,side,nav,bottom,pack:window.DKExperimental?.pack,getMedia:metroMedia,openMedia:openLiveTileMedia,openLibrary:()=>navigateCinema("home")});
  tabs.hidden=true;
+ tabs.classList.add("dk-flat-library-tabs");
+ const allMedia=cinemaButton("All Media","Все медиа",()=>navigateCinema("home"));
+ const collectionsTab=cinemaButton("Collections","Коллекции",()=>navigateCinema("collections"));
+ const favouritesTab=cinemaButton("Favourites","Избранное",()=>navigateCinema("watch"));
+ const watchlistTab=cinemaButton("Watchlist","Список просмотра",openWatchLater);
+ for(const b of [allMedia,collectionsTab,favouritesTab]){b.setAttribute("role","tab");b.setAttribute("aria-selected","false");}
+ tabs.prepend(allMedia);tabs.append(collectionsTab,favouritesTab,watchlistTab);
  // No application-wide footer; the workspace uses the full height.
  for(const id of ["addLibraryFolder","scanLibrary","libraryEmptyTrash","libraryRefreshMetadata"])$(id)?.classList.add("dk-management-only");
  const heading=create("h1","dk-cinema-heading");
@@ -5958,7 +5965,7 @@ function setupCinema(){
   if(homePage==="home"&&event.target===hero&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openDiscoverDetails();}
  });
  hero.tabIndex=0;hero.title="Click for watch options; use the top-right menu for suggestion preferences";
- const filters=create("div","dk-cinema-filters"),input=create("input","select");filters.id="dkCinemaFilters";input.id="dkCinemaSearch";input.type="search";filters.append(input);
+ const filters=create("div","dk-cinema-filters"),input=create("input","select");filters.id="dkCinemaFilters";input.id="dkCinemaSearch";input.type="search";filters.append(input,tabs);
  let searchTimer=null;input.addEventListener("input",()=>{homeFilters.query=input.value;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{visibleCount=72;void render();},180);});
  const controls={};for(const key of ["genre","year","rating","watched","sort"]){const s=create("select","select");s.addEventListener("change",()=>{homeFilters[key]=s.value;visibleCount=72;void render();});controls[key]=s;filters.append(s);}
  const reset=cinemaButton("Clear Filters","Сбросить фильтры",()=>{if(!homePage&&mode==="tv"&&!selectedSeries)tvSmartFilter=normalizeTVSmart();homeFilters={query:"",genre:"",year:"",rating:"",watched:"",sort:"title"};collectionFilter={kind:"",value:"",query:"",saved:false};watchedFilter="";input.value="";visibleCount=72;void render();});filters.append(reset);
@@ -6010,7 +6017,7 @@ function setupCinema(){
  }
  main.prepend($("libraryStatus"));$("libraryStatus").after(discoverSection);discoverSection.append(discoverHeading,hero);discoverSection.after(filters);$("libraryUpNextSection").after(shelves);
  const collection=$("libraryCollection").closest(".library-section");collection.id="dkCinemaCollection";
- cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,viewSwitches,syncViewSwitches,collectionView,browseActions,browseLinks,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
+ cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,tabs,allMedia,collectionsTab,favouritesTab,viewSwitches,syncViewSwitches,collectionView,browseActions,browseLinks,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
  window.addEventListener("dk-live-route-change",()=>{if(cinema)syncCinema();});
  $("languageSelect").addEventListener("change",()=>queueMicrotask(()=>{clearFeature();void render();}));
 }
@@ -6151,6 +6158,9 @@ function syncCinema(){
  if(start&&!$("dkExperimental")&&window.DKExperimental)window.DKExperimental.open({mount:n.main,launch:id=>id==="dkNavProfiles"?void openProfileChooser():id==="dkNavStudio"?openStudio():id==="dkNavLibrary"?navigateCinema("home"):$(id)?.click(),getLive:()=>({dkSidebarServer:jfLast?.state||"Unknown"}),getMedia:metroMedia,openMedia:openLiveTileMedia,mediaAction:metroMediaAction});
  if(!start)$("dkExperimental")?.dkDispose?.();
  const discovering=homePage==="discover"&&!live&&!studioOpen;
+ n.tabs.hidden=start||live||studioOpen||discovering;
+ const selectedTab=home?n.allMedia:watch?n.favouritesTab:collections?n.collectionsTab:mode==="tv"?$("tabTV"):$("tabMovies");
+ for(const b of n.tabs.querySelectorAll("[role=tab]"))b.setAttribute("aria-selected",String(b===selectedTab));
  if(discovering){if(!discoverPage&&window.DKDiscoverPage){discoverPage=window.DKDiscoverPage.mount({mount:n.main,bridge:nativeBridge,store,getPool:localDiscoverPool,seriesKey:seriesIdentity,progress:currentProgress,play:openVideo,details:row=>showMovieDetails(row,false),focusId:discoverPageFocus});discoverPageFocus=null;}else discoverPage?.refresh(false);}
  else if(discoverPage){discoverPage.dispose();discoverPage=null;}
  n.main.classList.toggle("dk-discover-page-active",discovering);
@@ -6183,7 +6193,7 @@ function syncCinema(){
  $("libraryUpNextSection").hidden=!home||live;
  if(home&&!live)applyHomeShelfFolds();
  if(!home||live){if(featureTimer||externalBusy||externalShowing)clearFeature();}
- n.heading.textContent=studioOpen?"DVR Centre":recordings?say("DVR Centre","DVR Centre"):live?(window.DKLiveTV?.isRadio?.()?"Radio":say("Live TV","Прямой эфир")):discovering?"Discover":home?"Library":watch?say("Favourites","Список просмотра"):collections?say("Collections","Коллекции"):mode==="tv"?say("TV Shows","Сериалы"):collectionFilter.kind==="collection"?say("Collections","Коллекции"):say("Movies","Фильмы");
+ n.heading.textContent=studioOpen?"DVR Centre":recordings?say("DVR Centre","DVR Centre"):live?(window.DKLiveTV?.isRadio?.()?"Radio":say("Live TV","Прямой эфир")):discovering?"Discover":home?"Library":watch?say("Favourites","Список просмотра"):collections?say("Library","Library"):say("Library","Library");
  // Count available library titles, not individual TV episodes. Preserve
  // source records and use the existing series grouping; never mutate data.
  n.titleCount.hidden=home||watch||collections||live||studioOpen||discovering;
@@ -6195,7 +6205,7 @@ function syncCinema(){
  const settingsOpen=Boolean(document.getElementById("dkInlineLibrarySettings")?.open);
  const skinsOpen=Boolean(document.getElementById("dkStudioSkins")?.open);
  const addonsOpen=Boolean(document.querySelector("dialog.dk-foreign-addons-dialog[open]"));
- const selected=settingsOpen?"librarySettings":addonsOpen?"dkNavAddons":skinsOpen?"dkNavSkins":studioOpen?"dkNavStudio":recordings?"dkNavRecordings":live?(window.DKLiveTV?.isRadio?.()?"libraryRadio":"libraryLiveTV"):start?"dkNavHome":discovering?"discover":home?"dkNavLibrary":watch?"dkNavWatch":collections?"dkNavCollections":mode==="tv"?"tabTV":collectionFilter.kind==="collection"?"dkNavCollections":"tabMovies";
+ const selected=settingsOpen?"librarySettings":addonsOpen?"dkNavAddons":skinsOpen?"dkNavSkins":studioOpen?"dkNavStudio":recordings?"dkNavRecordings":live?(window.DKLiveTV?.isRadio?.()?"libraryRadio":"libraryLiveTV"):start?"dkNavHome":discovering?"discover":home?"dkNavLibrary":watch?"dkNavLibrary":collections?"dkNavLibrary":"dkNavLibrary";
  for(const b of n.side.querySelectorAll(".dk-cinema-nav-button")){const label=say(b.dataset.en,b.dataset.ru);const span=b.querySelector(".dk-cinema-nav-label");if(span)span.textContent=label;b.title=label;b.setAttribute("aria-label",label);if(b.id===selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");if(b.hasAttribute("aria-selected"))b.setAttribute("aria-selected",String(b.id===selected));}
  const shortcut=$("dkSidebarServer");if(shortcut){shortcut.querySelector(".dk-cinema-nav-label").textContent=say("Server","Сервер");if(jfLast)paintJellyfinState(jfLast);else shortcut.setAttribute("aria-label",say("Server Settings","Настройки сервера"));}
  n.collapse.setAttribute("aria-label",say("Toggle sidebar","Свернуть или развернуть меню"));
