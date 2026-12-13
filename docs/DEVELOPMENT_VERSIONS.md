@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.398.0** (13 December 2026).
+Current source development version: **1.399.0** (13 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -62,3 +62,4 @@ The following numbers are assigned retrospectively to actual source batches; the
 Increment the middle component once per substantive cohesive build, include version fields and this register in the same commit, document test evidence and blockers, then verify GitHub main. Use larger related batches where practical; never equate a source change with installed runtime acceptance.
 | 1.397.0 | `f54a6c8d` | White queue card correction | Shared profile-aware local Discover, actual same-show next episode in queue, stable portrait cards and artwork; original 10 engine checks, correction source checks; installed integration pending. |
 | 1.398.0 | Versioned 1.398.0 implementation commit | — | Candy-red current queue card; paused 3-second and fullscreen auto-hide correction; shared bounded Library artwork bridge and cache; next-episode identity retry. Installed qualification pending. |
+| 1.399.0 | Versioned implementation | — | Dedicated Discover with existing mini-player, hover preview and audio audition, Windows/sidebar/queue routes. Installed verification pending. |

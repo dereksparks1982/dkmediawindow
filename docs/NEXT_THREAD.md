@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.399.0 — Dedicated Discover
+
+Windows tile and sidebar, clickable queue heading and suggestion context menu open shared Discover page. Reuses native Player view, one local low-resolution hover preview, explicit audio audition mutes main WebContents without pausing and restores audio. Existing library pool and cache. Source syntax and route checks only; native rendering, audio handoff, preview lifetime and installed acceptance pending. Local update on hold.
+
 ## 1.398.0 — Queue highlight, auto-hide and shared artwork
 
 Candy-red glass only on the current queue card; white text and Now Playing indicator. Paused video hides after 3 seconds, playing defaults to 6; hidden fullscreen queue/menu flags no longer block the timer. Player Discover and real queue can request the existing Library artwork pipeline with bounded, deduplicated requests and shared cached blobs. Windows Discover also uses the same Library fallback. Local poster/verified provider lookup stays under existing rules; no new dependency. Automatic next-episode resolution retries on real playback events. Source checks only; installed timing, card styling, artwork and next-episode acceptance pending.

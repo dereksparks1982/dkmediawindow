@@ -12057,6 +12057,8 @@
   // Shared Discover and one actual queued sequential episode. Existing EOF policy remains authoritative.
   if(window.DKLibraryBridge?.internalPages&&window.DKLocalDiscover){
     const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
+    const goDiscover=()=>window.DKLibraryBridge.showLibrary("discover");
+    byId("dkQueueDiscoverHeading").onclick=()=>void goDiscover();
     let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false;
     let autoFor=null,autoId="",autoItem=null,autoBusy=false,renderKey="",lastQueueKey="";
     const cards=new Map();
@@ -12131,6 +12133,7 @@
       for(const [label,mode] of [["Play Now","play"],["Play Next","next"],["Add to Queue","append"],...(row.kind==="tv"?[["Go to Show","show"],["Go to Season","season"],["Go to Episode","episode"]]:[["Go to Film","film"]])]){
         const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{details.open=false;void action(row,mode);};commands.append(button);
       }
+      const discoverLink=document.createElement("button");discoverLink.type="button";discoverLink.textContent="Go to Discover";discoverLink.onclick=()=>{details.open=false;void goDiscover();};commands.append(discoverLink);
       card.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();details.open=!details.open;};
       card.append(grip,play,add,details);
       const entry={card,url:null,retry:null};cards.set(row.id,entry);
@@ -12200,6 +12203,14 @@
       }
       const art=!statusOnly&&typeof item.channelArtwork==="string"&&item.channelArtwork.length<=400000?item.channelArtwork:"";
       return {id:String(id).slice(0,500),key:String(item.key||item.networkToken||id||name).slice(0,700),name:String(name||"Player").slice(0,250),source:String(byId("nowSource")?.textContent||"").slice(0,250),radio,music:radio?p?.music||null:null,audio:!!item.audio,onDemand:canOnDemand(item),liveChannel:item.liveChannel===true,networkToken:item.tvOriginal?.token||item.networkToken||"",channelName:item.name||"",radioStationId:item.radioStationId||"",playing:!media.paused&&media.readyState>=2&&!item.streamBuffering,paused:media.paused,volume:volumePercent,muted:userMuted,volumeMax:volumeLimit,radioPosition:radio?String(byId("currentTime").textContent||""):null,radioDuration:radio?String(byId("duration").textContent||""):null,radioProgress:radio?Number(byId("seek").value)/1000:null,radioFinite:radio?Boolean(item.tvReplay||item.networkTransport==="virtual"&&!p?.internet&&!p?.hardware&&Number(p?.end)>Number(p?.start)):false,art,frame};
+    };
+    window.DKDiscoverMainControl=(action,value)=>{
+      const item=current();if(!item||state.stopped)return false;
+      if(action==="status")return {name:byId("nowTitle").textContent,paused:media.paused,muted:userMuted,volume:volumePercent,position:playbackSeconds(),duration:playbackDuration()};
+      if(action==="toggle")togglePlayback();else if(action==="mute"){userMuted=!userMuted;applyVolume();}
+      else if(action==="volume")setVolume(value);
+      else if(action==="seek"){const length=playbackDuration();if(!Number.isFinite(length)||length<=0)return false;setPlaybackPosition(Math.max(0,Math.min(length,value)));}
+      else return false;return true;
     };
     window.DKMetroRadioVolume=(station,level)=>{
       const item=current();if(!isLiveRadio(item)||state.stopped||item.radioStationId!==station||!Number.isInteger(level)||level<0||level>volumeLimit)return false;

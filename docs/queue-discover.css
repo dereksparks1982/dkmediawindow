@@ -32,3 +32,5 @@ html.dk-standalone body #page-player #queue>li.current:not(.queue-empty)>.item-p
 html.dk-standalone body #page-player #queue>li.current:not(.queue-empty)>:is(.remove,.queue-grip){color:white!important}
 html.dk-standalone body #page-player #queue>li.current .dk-queue-favorite:not([aria-pressed="true"]){color:white!important}
 #queue .dk-queue-now-playing{display:block;flex-basis:100%;font-size:.72rem;font-weight:750;line-height:1.25;letter-spacing:.02em}
+
+#dkQueueDiscoverHeading{cursor:pointer!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;padding:0!important;font:inherit!important;text-shadow:none!important}#dkQueueDiscoverHeading:hover{text-decoration:underline}#dkQueueDiscoverHeading:focus-visible{outline:2px solid #fff!important}

@@ -51,6 +51,8 @@
     "docs/local-discover.js",
     "docs/queue-discover.css",
     "docs/shared-queue-artwork.js",
-    "docs/metadata-ui.js"
+    "docs/metadata-ui.js",
+    "docs/discover-page.js",
+    "docs/discover-page.css"
   ]
 }
