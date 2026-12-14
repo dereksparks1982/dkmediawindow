@@ -62,6 +62,7 @@
     "docs/playback-buffer-ring.js",
     "docs/codec-playback.js",
     "docs/radio-connection.js",
-    "docs/live-tv.js"
+    "docs/live-tv.js",
+    "docs/favourite-scope.js"
   ]
 }

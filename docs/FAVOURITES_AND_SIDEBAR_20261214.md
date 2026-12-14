@@ -1,0 +1,7 @@
+# Favourites and sidebar correction (v1.407.0)
+
+Radio Favourites must not be expanded to All Stations by locating the active station. Only IDs saved in the profile are included, with deduplication and existing off-air handling. Recents and previous/next navigation respect the favourites scope. Library favourite radio cards open the scoped guide rather than taking the user to the full Player. TV saved rows exclude radio; movie, series and episode favourite selectors were reviewed and already use the existing profile-scoped store, no migration required. Unresolved saved radio IDs remain visible as unavailable in the Library Favourites shelf; the guide only lists available directory records. No saved ID deleted or rewritten.
+
+Restore original sidebar art once loaded. Keep vector glyph fallback when no artwork is loaded and preserve live media faces and layout. The flat UI does not intentionally hide sidebar art anymore. Home styling unchanged.
+
+The current radio badge reports actual player connection state, not a short earlier probe. No repeat tune while already reconnecting, and attempted radio selections are not recorded as recently played until the player reports playing. The user clarified v1.406.0 was not installed; its recovery changes are included in this batch. Actual Russian endpoint and real audio continuity remain unverified. Eight isolated favourites checks passed; runtime visual, radio and navigation verification pending.

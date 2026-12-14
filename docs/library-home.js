@@ -6451,7 +6451,7 @@ function paintFavoriteStationRows(list,rows,radio){
  const visible=rows.filter(r=>!query||matchesSearch(r.name,query));
  if(!visible.length){list.append(create("p","helper",query?"No matching stations.":radio?"No saved radio stations.":"No saved TV channels."));return;}
  for(const row of visible){
-  const card=create("div","dk-favourite-station"),play=cinemaButton(row.name,row.name,()=>{if(radio)void window.DKLiveTV?.tuneMetroRadio(row.selection);else void window.DKLiveTV?.tuneMetroTV(row.target);});
+  const card=create("div","dk-favourite-station"),play=cinemaButton(row.name,row.name,()=>{if(radio)void window.DKLiveTV?.playFavouriteRadio(row.selection);else void window.DKLiveTV?.tuneMetroTV(row.target);});
   play.disabled=row.offAir||!(radio?row.selection:row.target);play.title=play.disabled?"Station currently unavailable":"Play "+row.name;
   card.append(play);if(row.detail||play.disabled)card.append(create("p","helper",[row.detail,play.disabled?"Unavailable":""].filter(Boolean).join(" · ")));list.append(card);
  }

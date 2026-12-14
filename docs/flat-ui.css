@@ -41,10 +41,8 @@ body {background:var(--dk-flat-bg)!important;color:var(--dk-flat-text);}
 #dkCinemaFilters .dk-flat-library-tabs button:hover:not([aria-selected="true"]){background:#393939!important;}
 #dkCinemaFilters select {border-radius:6px!important;box-shadow:none!important;}
 .library-shell .dk-library-browse-actions{border-color:var(--dk-flat-line)!important;}
-/* Replace static glass illustrations with the existing vector glyphs.
-   Live media, video, profile avatars, favourites and server status stay intact. */
-html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-neon-surface{display:none!important;}
-html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-metro-glyph{display:block!important;opacity:1!important;visibility:visible!important;}
+/* Retain the loaded sidebar illustrations and native fallback glyphs.
+   The flat home surface and other control styling stay intact. */
 html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-sidebar-live-face){background:var(--dk-sidebar-tile-color,#262626)!important;box-shadow:none!important;}
 html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
 html body #dkExperimental.dk-metro button.dk-metro-tile:not(.dk-metro-art):not(.dk-metro-tv-preview):not(:has(.dk-profile-tile-avatar)){background:var(--dk-flat-control)!important;box-shadow:none!important;}
@@ -128,8 +126,6 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
  html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-utility-tile-art{display:none!important;}
  html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-exp-icon{opacity:1!important;visibility:visible!important;}
  html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)::after{display:none!important;}
- html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-neon-surface{display:none!important;}
- html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-metro-glyph{display:block!important;opacity:1!important;visibility:visible!important;}
  html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-sidebar-live-face){background:var(--dk-sidebar-tile-color,#292929)!important;box-shadow:none!important;}
  html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
 }
@@ -159,3 +155,11 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
 #dkPlaybackBufferRing.dk-buffer-unknown svg{animation:dk-buffer-turn .9s linear infinite;}
 @keyframes dk-buffer-turn{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @media(prefers-reduced-motion:reduce){#dkPlaybackBufferRing.dk-buffer-unknown svg{animation:none;}#dkPlaybackBufferRing .dk-buffer-progress{transition:none;}}
+
+/* v1.407.0: sidebar art is authoritative when loaded; fallback remains on error. */
+@layer dk-flat-priority {
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready>.dk-sidebar-neon-surface:not([hidden]){display:block!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:has(>.dk-sidebar-neon-surface:not([hidden]))>.dk-sidebar-metro-glyph{display:none!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:has(.dk-sidebar-live-art,.dk-sidebar-live-video)>.dk-sidebar-neon-surface{visibility:hidden!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-sidebar-neon-ready):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video))>.dk-sidebar-metro-glyph{display:block!important;opacity:1!important;visibility:visible!important;}
+}
