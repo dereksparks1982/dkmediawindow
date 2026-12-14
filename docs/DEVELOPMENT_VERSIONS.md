@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.420.0** (14 December 2026).
+Current source development version: **1.421.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -105,3 +105,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.419.0 | Owner-authorized implementation | — | Seek and volume tracks 11px to 12px only; recenter existing desktop/touch thumbs without resizing or recolouring; stylesheet cache version updated. Source scope checks; installed visual acceptance pending. |
 
 | 1.420.0 | Owner-authorized correction | — | Restore additional playback controls below main buttons in the same transparent overlay, remove detached dark popup; retain single-row primary controls, 12px tracks, all existing actions and thumb dimensions. Source scope checks; installed visual acceptance pending. |
+
+| 1.421.0 | Owner-authorized housekeeping | — | Index legacy resume history once per catalogue pass; remove temporary queue-match arrays without changing identity precedence; retain refresh requests during Discover loads; serialize history refreshes; coalesce passive sidebar redraw and skip unchanged tile text. No layout or playback-control changes. Source syntax and isolated equivalence checks; installed responsiveness pending. |

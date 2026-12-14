@@ -10644,18 +10644,20 @@
   // Match durable identity first. A file opened by the OS can already have
   // a native file ID/path even if the library ID was not set at that time.
   function existingLibraryIndex(row){
-    const matches=state.queue.map((item,index)=>({item,index})).filter(({item})=>
-      item.kind==="file"&&(!item.file?.nativePath||item.file.nativePath===row.nativePath)&&(item.libraryId===row.id||item.file?.nativeId===row.id||
-        (row.nativePath&&item.file?.nativePath===row.nativePath)));
-    if(matches.length){
-      return matches.find(entry=>entry.index===state.current)?.index??matches[0].index;
-    }
-    // Only reuse an unambiguous manually opened file with no known
-    // conflicting library identity or native path.
+    let first=-1,fallback=-1,fallbackCount=0;
     const key="file:"+row.filename+":"+row.size+":"+row.modified;
-    const candidates=state.queue.map((item,index)=>({item,index})).filter(({item})=>
-      item.kind==="file"&&item.key===key&&!item.libraryId&&!item.file?.nativeId&&!item.file?.nativePath);
-    return candidates.length===1?candidates[0].index:-1;
+    for(let index=0;index<state.queue.length;index++){
+      const item=state.queue[index];if(item.kind!=="file")continue;
+      if((!item.file?.nativePath||item.file.nativePath===row.nativePath)&&(item.libraryId===row.id||item.file?.nativeId===row.id||
+        (row.nativePath&&item.file?.nativePath===row.nativePath))){
+        if(index===state.current)return index;
+        if(first<0)first=index;
+      }
+      // Only reuse an unambiguous manually opened file with no known
+      // conflicting library identity or native path.
+      if(item.key===key&&!item.libraryId&&!item.file?.nativeId&&!item.file?.nativePath){fallback=index;fallbackCount++;}
+    }
+    return first>=0?first:fallbackCount===1?fallback:-1;
   }
   function libraryResumePosition(row,legacy){
   if(row.completed)return 0;
@@ -10664,13 +10666,31 @@
   if(row.watchResetAt||Number.isFinite(row.watchedSeconds)&&row.watchedSeconds>0)return 0;
   return Number.isFinite(legacy)&&legacy>0?legacy:0;
 }
-  const legacyLibraryResume=row=>{
-    const values=read(store.resume,{});
-    const prefix="file:"+row.filename+":"+row.size+":";
-    const matches=Object.entries(values).filter(([key,value])=>key.startsWith(prefix)&&
-      Math.abs(Number(key.slice(prefix.length))-Number(row.modified))<=1&&Number.isFinite(Number(value))&&Number(value)>0);
-    return matches.length===1?Number(matches[0][1]):0;
-  };
+  // One snapshot per synchronous catalogue pass, rather than parsing and
+  // searching the entire persisted history separately for every episode.
+  function legacyLibraryResumeLookup(values){
+    const byPrefix=new Map();
+    for(const [key,value] of Object.entries(values)){
+      if(!key.startsWith("file:"))continue;
+      const end=key.lastIndexOf(":")+1,modified=Number(key.slice(end)),position=Number(value);
+      if(!Number.isFinite(modified)||!Number.isFinite(position)||position<=0)continue;
+      const prefix=key.slice(0,end);if(!byPrefix.has(prefix))byPrefix.set(prefix,[]);
+      byPrefix.get(prefix).push([modified,position]);
+    }
+    return row=>{
+      const prefix="file:"+row.filename+":"+row.size+":";
+      let count=0,result=0;
+      for(const [modified,position] of byPrefix.get(prefix)||[]){
+        if(Math.abs(modified-Number(row.modified))<=1){count++;result=position;if(count>1)return 0;}
+      }
+      return count===1?result:0;
+    };
+  }
+  const legacyLibraryResume=row=>legacyLibraryResumeLookup(read(store.resume,{}))(row);
+  function catalogueProgressLookup(){
+    let legacy;
+    return row=>libraryResumePosition(row,(legacy??=legacyLibraryResumeLookup(read(store.resume,{})))(row));
+  }
   const openFromLibrary = async (selectionId=null,queueOnly=false,episodeContinuation=false,silentQueue=false) => {
     if(!queueOnly&&!episodeContinuation)episodeFlow?.reset();
     const params=new URLSearchParams(window.location.search);
@@ -12185,7 +12205,7 @@
     const section=byId("dkQueueDiscover"),list=byId("dkQueueDiscoverList"),refresh=byId("dkQueueDiscoverRefresh"),more=byId("dkQueueDiscoverMore");
     const goDiscover=()=>window.DKPlayerEpisodeNavigation?.discover?.()||window.DKLibraryBridge.showLibrary("discover");
     byId("dkQueueDiscoverHeading").onclick=()=>void goDiscover();
-    let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false;
+    let pool=[],rows=[],resolveSeries=null,shown=12,loading=false,dirty=true,refreshPending=false,reloadQueued=false;
     let autoFor=null,autoId="",autoItem=null,autoBusy=false,renderKey="",lastQueueKey="";
     const cards=new Map();
     const dispose=entry=>{clearTimeout(entry.retry);entry.card.remove();if(entry.url)URL.revokeObjectURL(entry.url);};
@@ -12244,7 +12264,7 @@
       });
     };
     renderSeriesQueue=()=>{
-      const active=current(),row=activeRow(),ordered=resolveSeries&&row?.kind==="tv"&&!state.stopped?window.DKLocalDiscover.seriesQueue(rows,row,resolveSeries,r=>libraryResumePosition(r,legacyLibraryResume(r))):[];
+      const active=current(),row=activeRow(),ordered=resolveSeries&&row?.kind==="tv"&&!state.stopped?window.DKLocalDiscover.seriesQueue(rows,row,resolveSeries,catalogueProgressLookup()):[];
       const key=ordered.length?resolveSeries(row):null;
       const real=new Map(Array.from(queueView.children).filter(node=>node.dkQueueItem).map(node=>[node.dkQueueItem,node]));
       if(!key){
@@ -12380,10 +12400,10 @@
     };
     const reload=async(reset=false)=>{
       if(reset){window.DKLocalDiscover.seed(true);refreshPending=true;}
-      if(loading){dirty=true;return;}loading=true;dirty=false;
+      if(loading){dirty=true;reloadQueued=true;return;}loading=true;dirty=false;reloadQueued=false;
       try{const catalogue=window.DKLibraryStore;rows=(await catalogue.entries()).filter(r=>!catalogue.excludedDiscovery?.(r)&&window.DKLocalDiscover.eligible(r));const resolver=window.DKMediaMetadata.createSeriesResolver(rows);resolveSeries=r=>resolver.resolve(r).key;
-        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed()});refreshPending=false;renderSeriesQueue();syncSequential();if(visible())render();
-      }catch(e){refreshPending=false;dirty=true;if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(refreshPending)void reload();}
+        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:catalogueProgressLookup(),seed:window.DKLocalDiscover.seed()});refreshPending=false;renderSeriesQueue();syncSequential();if(visible())render();
+      }catch(e){refreshPending=false;dirty=true;if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(reloadQueued||refreshPending)void reload();}
     };
     const visible=()=>section.getClientRects().length>0;
     const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{renderSeriesQueue();syncSequential();if(visible()&&resolveSeries)render();}};

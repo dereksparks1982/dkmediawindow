@@ -2920,21 +2920,21 @@ function paintContinueWatching(){
   revealNewestContinue(list,previousFirst);
   paintLibraryUpNext();pumpArtwork();
 }
-const historyDirtyIds=new Set();let historyFull=false,lastHistoryFull=0;
+const historyDirtyIds=new Set();let historyFull=false,lastHistoryFull=0,historyRunning=false;
 function scheduleHistoryRefresh(id=null,ids=null,force=false){
  if(id)historyDirtyIds.add(id);if(Array.isArray(ids))for(const key of ids)historyDirtyIds.add(key);
  if(!id&&!ids&&(force||Date.now()-lastHistoryFull>60000))historyFull=true;
  if(!historyFull&&!historyDirtyIds.size)return;
- if(historyTimer||window.DKLibraryPlaybackPriority)return;
+ if(historyTimer||historyRunning||window.DKLibraryPlaybackPriority)return;
  historyTimer=setTimeout(async()=>{
-  historyTimer=null;if(window.DKLibraryPlaybackPriority)return;const revision=++historyRevision,full=historyFull,keys=[...historyDirtyIds];historyFull=false;historyDirtyIds.clear();
+  historyTimer=null;if(window.DKLibraryPlaybackPriority)return;historyRunning=true;const revision=++historyRevision,full=historyFull,keys=[...historyDirtyIds];historyFull=false;historyDirtyIds.clear();
   try{
    if(full){lastHistoryFull=Date.now();const rows=(await store.entries()).filter(row=>!nativeBridge||!store.excludedDiscovery?.(row));if(revision!==historyRevision){historyFull=true;return;}const latest=new Map(rows.map(row=>[row.id,row]));all=all.map(row=>latest.get(row.id)||row);const known=new Set(all.map(row=>row.id));for(const row of rows)if(!known.has(row.id)&&needsContinue(row))all.push(row);if(nativeBridge)legacyProgressById=recoverLegacyProgress(all);}
    else{for(let i=0;i<keys.length;i+=64){const rows=await Promise.all(keys.slice(i,i+64).map(key=>store.item(key)));for(const row of rows)if(row)updateCatalogueRow(row);if(i)await uiYield();}}
    try{legacyResume=JSON.parse(localStorage.getItem((window.DKProfile?.key("dkmedia.web.resume.v1")||"dkmedia.web.resume.v1"))||"{}")||{};}catch(_){legacyResume={};}
    metroPools=null;window.dispatchEvent(new Event("dk-library-history-changed"));
    if(!document.hidden&&!cinema?.main.classList.contains("dk-live-active")&&!cinema?.main.classList.contains("dk-dvr-active")){paintContinueWatching();refreshWatchedCards();}
-  }catch(_){}finally{if(historyFull||historyDirtyIds.size)scheduleHistoryRefresh();}
+  }catch(_){}finally{historyRunning=false;if(historyFull||historyDirtyIds.size)scheduleHistoryRefresh();}
  },250);
 }
 const editionNames={director:["Director's cut","Режиссёрская версия"],extended:["Extended edition","Расширенная версия"],theatrical:["Theatrical cut","Прокатная версия"],unrated:["Unrated cut","Версия без рейтинга"],special:["Special edition","Специальная версия"],standard:["Standard edition","Обычная версия"],uncut:["Uncut","Uncut"],final:["Final cut","Final cut"],alternate:["Alternate cut","Alternate cut"],restored:["Restored / remastered","Restored / remastered"],colour:["Colourised","Colourised"],blackwhite:["Black and white","Black and white"],imax:["IMAX","IMAX"],"3d":["3D","3D"],fanedit:["Fan edit","Fan edit"],collector:["Collector’s edition","Collector’s edition"]};

@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.421.0 — Housekeeping and responsiveness
+
+Owner reports sluggish buttons; no features or layout changes authorized. Index legacy resume history once per Discover/series pass; preserve durable/current and unambiguous legacy queue-match rules while removing allocations; retain queued Discover refreshes; serialize history refreshes; coalesce observer-driven sidebar layout passes and skip unchanged static tile text. Source syntax and isolated equivalence checks; real Electron responsiveness not measured. Keep approved 1.420.0 layout and 12px sliders, no local update. Continue maintenance only on explicit direction.
+
 ## 1.420.0 — Restore additional buttons beneath primary controls
 
 Owner rejected the detached black popup introduced in 1.418.0. Restore in-flow second grid row within the shared transparent overlay, below the main buttons, hidden when More is closed. Single-row primary layout and owner-approved 1.419.0 12px tracks, thumbs and all playback actions unchanged. Source scope checked; installed visual acceptance pending. No local update. Continue VLC and metadata priorities.
