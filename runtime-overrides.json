@@ -63,6 +63,8 @@
     "docs/codec-playback.js",
     "docs/radio-connection.js",
     "docs/live-tv.js",
-    "docs/favourite-scope.js"
+    "docs/favourite-scope.js",
+    "docs/compact-player-controls.css",
+    "docs/compact-player-controls.js"
   ]
 }
