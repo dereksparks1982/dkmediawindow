@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register the approved Black Glass window for the existing Chromium player.
+"""Register the approved flat three-pane window for the existing Chromium player.
 
 Creates a Linux application launcher; never replaces or rebuilds the ELF.
 """
@@ -13,7 +13,7 @@ from desktop_identity import APP_ID, DESKTOP_ID
 
 # New identity bypasses GNOME's cached black-corner icon.
 OLD_DESKTOP_IDS = ("dk-kinehall-metro-gold.desktop", "dk-kinehall.desktop", "dk-kinehall-approved.desktop", "dk-kinehall-faceted.desktop")
-APP_ICON_NAME = "dk-media-window-smoked-glass-v1"
+APP_ICON_NAME = "dk-media-window-flat-threepane-v1"
 
 def optional(*args):
     try:
@@ -53,7 +53,7 @@ def write_launcher(target, content):
     finally:
         temporary.unlink(missing_ok=True)
 
-def pin_to_dock():
+def pin_to_dock(add_missing=True):
     current = optional("gsettings", "get", "org.gnome.shell", "favorite-apps")
     if not current or current.returncode:
         print("GNOME dock preferences unavailable; launcher is registered.")
@@ -66,7 +66,7 @@ def pin_to_dock():
         print("GNOME favorites not modified because format is unknown.")
         return False
     # Migrate the old dock favorite in place, preserving the user's order.
-    # Changing the desktop ID forces GNOME to resolve the Black Glass window icon
+    # Changing the desktop ID forces GNOME to resolve the flat three-pane window icon
     # instead of recycling the old opaque icon texture from its cache.
     revised = []
     for entry in favorites:
@@ -74,10 +74,10 @@ def pin_to_dock():
         if entry == DESKTOP_ID and entry in revised:
             continue
         revised.append(entry)
-    if DESKTOP_ID not in revised:
+    if add_missing and DESKTOP_ID not in revised:
         revised.append(DESKTOP_ID)
     if revised == favorites:
-        print("DK Media Window already pinned using the Black Glass window icon.")
+        print("DK Media Window already pinned using the flat three-pane window icon.")
         return True
     updated = optional("gsettings", "set", "org.gnome.shell", "favorite-apps", repr(revised))
     if updated and updated.returncode == 0:
@@ -87,7 +87,7 @@ def pin_to_dock():
         print("Launcher registered; GNOME dock does not allow automatic pinning.")
         return False
 
-def install(app_dir):
+def install(app_dir, add_missing=True):
     app_dir = app_dir.expanduser().resolve()
     binary = app_dir / "DK Kinehall"
     icons = app_dir / "docs" / "icons"
@@ -111,7 +111,7 @@ def install(app_dir):
     write_launcher(project_launcher, content)
     write_launcher(menu_launcher, content)
     # Migrate favourites before removing the obsolete desktop entries.
-    migrated = pin_to_dock()
+    migrated = pin_to_dock(add_missing)
     for old_id in OLD_DESKTOP_IDS if migrated else ():
         old_launcher = menu_launcher.with_name(old_id)
         if old_launcher.exists():
@@ -128,6 +128,6 @@ def install(app_dir):
     print("Project launcher:", project_launcher)
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: install_linux_icon.py PATH_TO_EXISTING_PLAYER")
-    install(Path(sys.argv[1]))
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--refresh"):
+        raise SystemExit("Usage: install_linux_icon.py PATH_TO_EXISTING_PLAYER [--refresh]")
+    install(Path(sys.argv[1]), add_missing=len(sys.argv) == 2)

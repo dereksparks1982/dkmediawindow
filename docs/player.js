@@ -3379,7 +3379,7 @@
   if(window.DKLibraryBridge?.nativeLibrary&&window.DKLibraryBridge?.showLibrary){
     const button=byId("returnToLibrary");
     button.classList.remove("ghost");button.classList.add("primary","dk-window-nav");
-    button.innerHTML='<svg class="dk-metro-top-icon" width="16" height="16" viewBox="0 0 1248 1248" aria-hidden="true" focusable="false"><path fill="#fff" fill-rule="evenodd" d="M177 387 563 313 563 606 177 606Z M606 306 1073 213 1073 606 606 606Z M177 643 563 643 563 973 177 903Z M606 643 1073 643 1073 1058 606 980Z M738 695 962 819 738 940Z"/></svg><span>Windows</span>';button.title="Windows";button.setAttribute("aria-label","Windows");
+    button.innerHTML='<svg class="dk-metro-top-icon" width="16" height="16" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="#fff" fill-rule="evenodd" d="M8 8H47V47H8Z M8 53H47V92H8Z M53 8H92V92H53Z"/></svg><span>Windows</span>';button.title="Windows";button.setAttribute("aria-label","Windows");
   }
   if(window.DKLibraryBridge?.internalPages){
     document.documentElement.classList.add("dk-standalone");

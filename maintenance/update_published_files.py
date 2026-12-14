@@ -36,6 +36,11 @@ def progress(percent, message):
         print(f"[{percent:3d}%] {message}",flush=True)
         last_progress=key
 
+def refresh_app_icon():
+    # Explicit updater only: refresh DK Media Window's own launcher/icon.
+    # Keep existing dock order and never pin an unpinned application.
+    subprocess.run([sys.executable, str(root/"maintenance/install_linux_icon.py"), str(root), "--refresh"], check=True)
+
 def main():
     if not (root/"DK Kinehall").is_file(): raise RuntimeError("Existing programme not found")
     progress(0,"Checking GitHub main")
@@ -103,7 +108,7 @@ def main():
                     if rel==".hidden" and (root/rel).read_text()=="DK Kinehall\nStart DK Media Window.sh\nDK Kinehall.desktop\n": obsolete.append(rel)
             print("Changed files:",len(changed),"downloaded bytes:",sum(files[p]["size"] for p in changed),flush=True)
             if not (changed or modes or obsolete):
-                progress(100,"Already up to date."); return
+                refresh_app_icon(); progress(100,"Already up to date; application icon refreshed."); return
             stop=runpy.run_path(str(candidate("maintenance/accept_local_standalone.py")))["stop"]
             progress(85,"Stopping DK Media Window and private Jellyfin")
             stop(root)
@@ -145,6 +150,8 @@ def main():
                 shutil.move(str(back),str(dest/"files"))
             log=Path(os.environ.get("XDG_STATE_HOME",str(Path.home()/".local/state")))/"dk-media-window/startup.log"
             log.parent.mkdir(parents=True,exist_ok=True)
+            progress(97,"Refreshing DK Media Window launcher icon")
+            refresh_app_icon()
             progress(98,"Reopening DK Media Window; private Jellyfin starts with programme if enabled")
             with log.open("ab") as f:
                 process=subprocess.Popen([str(root/"DK Kinehall"),"--class=org.dksoftworks.dkmediawindow"],cwd=root,env={**os.environ,"CHROME_DESKTOP":"org.dksoftworks.dkmediawindow.desktop"},stdin=subprocess.DEVNULL,stdout=f,stderr=f,start_new_session=True)

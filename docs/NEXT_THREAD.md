@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.416.0 — Flat three-pane Windows icon everywhere
+
+Owner approved exact white three-pane icon: two square panes stacked left, tall pane right, straight edges, no play triangle or glass. Replace active Windows/sidebar/player navigation glyphs, application PNG/ICO and Windows fallback artwork; retain archived historical theme files. Include icon assets in runtime overlays and refresh only DK Media Window launcher on explicit Linux update, preserving application ID and existing dock order. No other UI or playback change. Source/raster checks; installed desktop appearance pending.
+
 ## 1.415.0 — Larger flat glyphs and animal icons
 
 Owner asks to remove glass animals and enlarge the generic navigation glyphs. Cat/Fox/Elephant preset IDs remain identical but now return flat white vector icons on charcoal; custom JPEGs and other presets preserved. Existing Windows and sidebar glyphs scale to available content space without changing tile sizes or labels; live media and Today faces untouched. Generic Profiles cat uses the same silhouette. Preserve coloured server status. v1.413.0 compact player is owner-passed and protected; v1.414.0 flat workspace finish included. Source and isolated avatar checks; installed graphical acceptance pending.
