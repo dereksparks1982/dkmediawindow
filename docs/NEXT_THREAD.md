@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.415.0 — Larger flat glyphs and animal icons
+
+Owner asks to remove glass animals and enlarge the generic navigation glyphs. Cat/Fox/Elephant preset IDs remain identical but now return flat white vector icons on charcoal; custom JPEGs and other presets preserved. Existing Windows and sidebar glyphs scale to available content space without changing tile sizes or labels; live media and Today faces untouched. Generic Profiles cat uses the same silhouette. Preserve coloured server status. v1.413.0 compact player is owner-passed and protected; v1.414.0 flat workspace finish included. Source and isolated avatar checks; installed graphical acceptance pending.
+
 ## 1.414.0 — Application-wide flat finish
 
 Owner passed v1.413.0 and requested flat styling across remaining workspaces. Shared prioritized finish removes decorative gloss and faceted borders from ordinary chrome, preserves selected Windows hue, replaces static sidebar glass faces with existing plain vector glyphs, keeps live media faces and server status. Includes Profiles, Today and Studio image compressor. No geometry, playback or state changes; accepted player overlay, sliders, app bars and queue remain protected. Source scope checks; installed graphical acceptance pending. Continue VLC and metadata priorities.
