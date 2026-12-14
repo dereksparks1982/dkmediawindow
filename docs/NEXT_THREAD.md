@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.412.0 — Scrollable series queue
+
+Owner requests wheel browsing backward and forward through the complete available current series, spanning seasons. Reconcile catalogue-only cards into the existing queue display while leaving real queue and EOF policy intact. Exact active card and immediate queued successor retain their controls; other episodes open through existing library playback route, shared series art and independent favourites/navigation. Center active on episode change; retain manual scroll on redraw. Discover has its own scroll region. Ordering and JS syntax checks only; Electron scroll/selection, art and installed acceptance pending. Continue VLC and metadata priorities.
+
 ## 1.411.0 — Solid white slider knobs
 
 Owner viewed the new playback controls and requests solid white, not transparent, seek and volume knobs. Only the two thumb background values change, covering regular and hover states in Chromium and Firefox. Keep transparent square buttons, white app-bar dividers, existing thumb dimensions, gold track fills and buffering behavior unchanged. Source scope checks passed; installed visual verification pending. Continue VLC and metadata priorities.

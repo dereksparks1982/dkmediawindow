@@ -34,3 +34,12 @@ html.dk-standalone body #page-player #queue>li.current .dk-queue-favorite:not([a
 #queue .dk-queue-now-playing{display:block;flex-basis:100%;font-size:.72rem;font-weight:750;line-height:1.25;letter-spacing:.02em}
 
 #dkQueueDiscoverHeading{cursor:pointer!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important;padding:0!important;font:inherit!important;text-shadow:none!important}#dkQueueDiscoverHeading:hover{text-decoration:underline}#dkQueueDiscoverHeading:focus-visible{outline:2px solid #fff!important}
+
+/* Series browsing is separate from the actual playback queue lifecycle. */
+#page-player #queue[data-dk-series-browse]{max-height:44vh!important;min-height:0;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin;overflow-anchor:none}
+#page-player #queue[data-dk-series-browse]+#dkQueueDiscover #dkQueueDiscoverList.queue{max-height:44vh!important;overflow-y:auto!important;overscroll-behavior-y:contain;scrollbar-width:thin}
+#queue .dk-series-placeholder{visibility:hidden;pointer-events:none}
+#queue .dk-series-browse-card{position:relative}
+#queue .dk-series-browse-card .queue-artwork-image{object-fit:contain!important}
+#queue .dk-series-browse-menu{position:absolute;right:5px;top:5px;z-index:10;background:#fff;color:#171717;border:1px solid #777;padding:4px;box-shadow:0 2px 8px #0006}
+#queue .dk-series-browse-menu button{display:block;width:100%;text-align:left;padding:6px;background:#fff!important;color:#171717!important;border:0!important;box-shadow:none!important}

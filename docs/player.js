@@ -1983,6 +1983,7 @@
   const syncQueueFavorites=()=>{window.DKCollections?.reloadFavorites?.();for(const star of queueView.querySelectorAll(".dk-queue-favorite"))paintQueueFavorite(star);};
   window.addEventListener("dk-favorites-changed",syncQueueFavorites);window.addEventListener("dk-radio-favorites-changed",syncQueueFavorites);
   window.addEventListener("focus",syncQueueFavorites);
+  let renderSeriesQueue=()=>{};
   const renderQueue = () => {
     if (queueHover) queueHover.stop();
     const scrollPosition=queueView.scrollTop;
@@ -2068,7 +2069,7 @@
         const neighbour=state.queue[index+direction];
         if (!neighbour) return;
         if (moveQueueItem(item,neighbour,direction>0))
-          queueView.children[index+direction]?.querySelector(".queue-grip")?.focus();
+          Array.from(queueView.children).find(node=>node.dkQueueItem===item)?.querySelector(".queue-grip")?.focus();
       });
       grip.addEventListener("dragstart",event=>{
         dragItem=item;
@@ -2148,6 +2149,7 @@
       }
       queueView.append(li);
     });
+    try{renderSeriesQueue();}catch(error){console.warn("[DK Series queue]",error);}
     queueView.scrollTop=scrollPosition;
     updateButtons();
     updateChapterMarkers();
@@ -12189,6 +12191,91 @@
     const dispose=entry=>{clearTimeout(entry.retry);entry.card.remove();if(entry.url)URL.revokeObjectURL(entry.url);};
     const revoke=()=>{for(const entry of cards.values())dispose(entry);cards.clear();};
     const activeRow=()=>{const active=current();if(!active)return null;const exact=rows.find(r=>r.id===(active.libraryId||active.file?.nativeId)||active.file?.nativePath&&r.nativePath===active.file.nativePath);if(exact)return exact;const matches=rows.filter(r=>existingLibraryIndex(r)===state.current);return matches.length===1?matches[0]:null;};
+    // Catalogue-only cards are presentation, never real queue entries or decoder inputs.
+    // Existing queued cards retain their original controls and actual queue indices.
+    const browseCards=new Map();
+    let browseSeries=null,browseArt=null,browseArtRequest=null,centeredActive=null,centerPending=null;
+    const clearBrowseArt=()=>{if(browseArt)URL.revokeObjectURL(browseArt);browseArt=null;browseArtRequest=null;};
+    const updateBrowseArt=entry=>{if(!browseArt)return;entry.image.src=browseArt;entry.image.hidden=false;entry.fallback.hidden=true;entry.face.classList.add("has-art");};
+    const requestBrowseArt=(row,key)=>{
+      if(browseArt||browseArtRequest||!window.DKSharedQueueArtwork)return;
+      const token={};browseArtRequest=token;
+      void window.DKSharedQueueArtwork.get(row,{seriesKey:"tv-series:"+key}).then(art=>{
+        if(browseArtRequest!==token||browseSeries!==key||!art?.blob)return;
+        browseArt=URL.createObjectURL(art.blob);
+        for(const entry of browseCards.values())updateBrowseArt(entry);
+      }).catch(()=>{});
+    };
+    const makeBrowseCard=row=>{
+      const card=document.createElement("li");card.className="dk-series-browse-card";card.dataset.queueKind="file";card.dataset.queueAudio="0";card.dataset.queueEpisode="1";card.dataset.artworkType="episode";card.classList.toggle("dk-queue-watched",row.completed===true);
+      const grip=document.createElement("span");grip.className="queue-grip dk-series-placeholder";grip.setAttribute("aria-hidden","true");
+      const play=document.createElement("div");play.className="item-play";play.tabIndex=0;play.setAttribute("role","button");
+      const code="S"+String(row.season).padStart(2,"0")+"E"+String(row.episode).padStart(2,"0");
+      play.title="Play "+(row.series||row.title)+" "+code;
+      const face=document.createElement("button");face.type="button";face.className="queue-artwork";face.setAttribute("aria-label",play.title);
+      const fallback=document.createElement("span");fallback.className="queue-artwork-fallback";fallback.textContent="▶";
+      const image=document.createElement("img");image.alt="";image.loading="lazy";image.className="queue-artwork-image";image.hidden=true;face.append(fallback,image);
+      const copy=document.createElement("span"),title=document.createElement("span"),meta=document.createElement("span"),episode=document.createElement("span");
+      copy.className="queue-item-labels";title.className="item-title";meta.className="item-meta";episode.className="item-episode-name";
+      title.textContent=row.series||row.title||row.filename;title.title="Go to Show";title.style.cursor="pointer";
+      title.onclick=e=>{e.stopPropagation();void window.DKPlayerEpisodeNavigation?.open(row.id,false);};
+      meta.textContent=code;episode.textContent=row.episodeTitle?" · "+row.episodeTitle:"";meta.append(episode);
+      if(window.DKCollections){
+        const star=(parent,scope)=>{const button=document.createElement("button");button.type="button";button.className="dk-queue-favorite";button.dkFavoriteRow=row;button.dkFavoriteScope=scope;paintQueueFavorite(button);button.onclick=e=>{e.preventDefault();e.stopPropagation();if(!window.DKCollections.toggle(row,scope))status("Could not save favourite.");syncQueueFavorites();};parent.append(button);};
+        star(title,"series");star(meta,"episode");
+      }
+      copy.append(title,meta);play.append(face,copy);
+      const select=()=>{const origin=current();const task=librarySelectionChain.catch(()=>{}).then(()=>{if(current()!==origin)return;return openFromLibrary(row.id);});librarySelectionChain=task;void task.catch(e=>status(String(e.message||e),false,true));};
+      play.onclick=select;play.onkeydown=e=>{if(e.target===play&&(e.key==="Enter"||e.key===" ")){e.preventDefault();select();}};
+      card.oncontextmenu=e=>{if(e.target.closest(".dk-queue-favorite"))return;e.preventDefault();e.stopPropagation();const menu=document.createElement("div");menu.className="dk-series-browse-menu";for(const [label,mode] of [["Play","play"],["Go to Show","show"],["Go to Season","season"],["Go to Episode","episode"]]){const button=document.createElement("button");button.type="button";button.textContent=label;button.onclick=()=>{menu.remove();if(mode==="play")select();else void window.DKPlayerEpisodeNavigation?.open(row.id,mode==="show"?false:mode==="season"?true:"episode");};menu.append(button);}card.querySelector(".dk-series-browse-menu")?.remove();card.append(menu);menu.querySelector("button")?.focus();menu.onfocusout=e=>{if(!menu.contains(e.relatedTarget))menu.remove();};menu.onkeydown=e=>{if(e.key==="Escape"){menu.remove();play.focus();}};};
+      const end=document.createElement("span");end.className="remove dk-series-placeholder";end.setAttribute("aria-hidden","true");end.textContent="×";
+      card.append(grip,play,end);const entry={card,face,image,fallback,signature:JSON.stringify([row.series,row.title,row.episodeTitle,row.completed,row.season,row.episode])};updateBrowseArt(entry);return entry;
+    };
+    const centerPlaying=active=>{
+      if(!active||centeredActive===active||centerPending===active||!queueView.clientHeight)return;
+      centerPending=active;requestAnimationFrame(()=>{
+        if(centerPending===active)centerPending=null;
+        if(current()!==active||!queueView.clientHeight||!queueView.hasAttribute("data-dk-series-browse"))return;
+        const card=Array.from(queueView.children).find(node=>node.dkQueueItem===active);
+        if(!card)return;
+        const area=queueView.getBoundingClientRect(),rect=card.getBoundingClientRect();
+        queueView.scrollTop+=rect.top-area.top-(queueView.clientHeight-rect.height)/2;
+        centeredActive=active;
+      });
+    };
+    renderSeriesQueue=()=>{
+      const active=current(),row=activeRow(),ordered=resolveSeries&&row?.kind==="tv"&&!state.stopped?window.DKLocalDiscover.seriesQueue(rows,row,resolveSeries,r=>libraryResumePosition(r,legacyLibraryResume(r))):[];
+      const key=ordered.length?resolveSeries(row):null;
+      const real=new Map(Array.from(queueView.children).filter(node=>node.dkQueueItem).map(node=>[node.dkQueueItem,node]));
+      if(!key){
+        if(queueView.hasAttribute("data-dk-series-browse")){
+          queueView.removeAttribute("data-dk-series-browse");for(const entry of browseCards.values())entry.card.remove();browseCards.clear();clearBrowseArt();browseSeries=null;centeredActive=null;centerPending=null;
+          for(const item of state.queue){const node=real.get(item);if(node)queueView.append(node);}
+          byId("queueCount").textContent=state.queue.length?state.queue.length+(state.queue.length===1?" item":" items"):"";
+        }
+        return;
+      }
+      if(key!==browseSeries){for(const entry of browseCards.values())entry.card.remove();browseCards.clear();clearBrowseArt();browseSeries=key;centeredActive=null;centerPending=null;}
+      queueView.setAttribute("data-dk-series-browse","");
+      const keep=new Set(),wanted=[],used=new Set();
+      for(const episode of ordered){
+        const item=state.queue[existingLibraryIndex(episode)],node=real.get(item);
+        if(node&&!used.has(node)){wanted.push(node);used.add(node);continue;}
+        const id=episode.id;keep.add(id);
+        const signature=JSON.stringify([episode.series,episode.title,episode.episodeTitle,episode.completed,episode.season,episode.episode]);
+        let entry=browseCards.get(id);if(entry&&entry.signature!==signature){entry.card.remove();browseCards.delete(id);entry=null;}
+        if(!entry){entry=makeBrowseCard(episode);browseCards.set(id,entry);}
+        wanted.push(entry.card);
+      }
+      for(const [id,entry] of browseCards)if(!keep.has(id)){entry.card.remove();browseCards.delete(id);}
+      // Explicitly queued unrelated items are retained after the series browser.
+      for(const item of state.queue){const node=real.get(item);if(node&&!used.has(node))wanted.push(node);}
+      queueView.querySelector(".queue-empty")?.remove();
+      for(let i=0;i<wanted.length;i++)if(queueView.children[i]!==wanted[i])queueView.insertBefore(wanted[i],queueView.children[i]||null);
+      byId("queueCount").textContent=wanted.length+(wanted.length===1?" item":" items");
+      requestBrowseArt(row,key);centerPlaying(active);
+    };
+    window.addEventListener("pagehide",clearBrowseArt,{once:true});
     const syncSequential=()=>{
       if(autoBusy||!resolveSeries)return;
       const active=current();if(active&&state.stopped)return;const r=activeRow(),following=r?.kind==="tv"?chooseEndRecommendation(rows,r,[],x=>x.id):null;
@@ -12295,11 +12382,11 @@
       if(reset){window.DKLocalDiscover.seed(true);refreshPending=true;}
       if(loading){dirty=true;return;}loading=true;dirty=false;
       try{const catalogue=window.DKLibraryStore;rows=(await catalogue.entries()).filter(r=>!catalogue.excludedDiscovery?.(r)&&window.DKLocalDiscover.eligible(r));const resolver=window.DKMediaMetadata.createSeriesResolver(rows);resolveSeries=r=>resolver.resolve(r).key;
-        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed()});refreshPending=false;syncSequential();if(visible())render();
+        pool=window.DKLocalDiscover.build(rows,{seriesKey:resolveSeries,movieKey:r=>window.DKCollections?.movieIdentity(r)||r.id,preferred:r=>window.DKCollections?.choosePreferredVersion(r)||r,progress:r=>libraryResumePosition(r,legacyLibraryResume(r)),seed:window.DKLocalDiscover.seed()});refreshPending=false;renderSeriesQueue();syncSequential();if(visible())render();
       }catch(e){refreshPending=false;dirty=true;if(!cards.size){list.textContent="";const li=document.createElement("li");li.className="queue-empty";li.textContent="Discover unavailable. Refresh to retry.";list.append(li);}console.warn("[DK Discover]",e);}finally{loading=false;if(refreshPending)void reload();}
     };
     const visible=()=>section.getClientRects().length>0;
-    const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{syncSequential();if(visible()&&resolveSeries)render();}};
+    const update=()=>{if((visible()||current())&&(dirty||!resolveSeries))void reload();else{renderSeriesQueue();syncSequential();if(visible()&&resolveSeries)render();}};
     for(const event of ["loadedmetadata","playing"])media.addEventListener(event,update);
     refresh.onclick=()=>{shown=12;void reload(true);};more.onclick=()=>{shown+=12;render();};
     new MutationObserver(()=>{const key=JSON.stringify([state.current,...state.queue.map(queueIdentity)]);if(key===lastQueueKey)return;lastQueueKey=key;update();}).observe(queueView,{childList:true});

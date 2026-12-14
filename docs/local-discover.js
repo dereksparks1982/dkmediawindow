@@ -5,7 +5,7 @@
  const started=(r,progress)=>!!r.completed||progress(r)>0||Number(r.watchedSeconds)>0||Number(r.sequenceStartedAt)>Number(r.watchResetAt||0);
  const valid=r=>Number.isInteger(Number(r.season))&&Number(r.season)>0&&Number.isInteger(Number(r.episode))&&Number(r.episode)>0;
  const compare=(a,b)=>Number(a.season)-Number(b.season)||Number(a.episode)-Number(b.episode);
- const chronological=(rows,progress)=>{const slots=new Map();for(const r of rows.filter(valid).sort((a,b)=>compare(a,b)||String(a.id).localeCompare(String(b.id)))){const k=r.season+":"+r.episode,old=slots.get(k);if(!old||Number(started(r,progress))>Number(started(old,progress))||started(r,progress)&&stamp(r)>stamp(old))slots.set(k,r);}return [...slots.values()];};
+ const chronological=(rows,progress)=>{const slots=new Map();for(const r of rows.filter(valid).sort((a,b)=>compare(a,b)||String(a.id).localeCompare(String(b.id)))){const k=Number(r.season)+":"+Number(r.episode),old=slots.get(k);if(!old||Number(started(r,progress))>Number(started(old,progress))||started(r,progress)&&stamp(r)>stamp(old))slots.set(k,r);}return [...slots.values()];};
  const progressDefault=r=>Number(r.position)||0;
  function episode(rows,progress=progressDefault){const ordered=chronological(rows,progress),last=ordered.filter(r=>started(r,progress)).sort((a,b)=>stamp(b)-stamp(a)||compare(b,a))[0];if(!last)return ordered[0]||null;if(!last.completed)return last;return ordered.slice(ordered.indexOf(last)+1).find(r=>!r.completed)||ordered.find(r=>!r.completed)||ordered[0]||null;}
  function next(rows,current,seriesKey,progress=progressDefault){if(!current||current.kind!=="tv"||!valid(current))return null;const identity=seriesKey(current);if(!identity)return null;return chronological(rows.filter(r=>eligible(r)&&r.kind==="tv"&&seriesKey(r)===identity),progress).find(r=>compare(r,current)>0)||null;}
@@ -17,5 +17,14 @@
  }
  function seed(refresh=false){const key=globalThis.DKProfile?.key("dk-media-window.discover.seed.v1")||"dk-media-window.discover.seed.v1";try{let value=localStorage.getItem(key);if(refresh||!value){value=String(Date.now())+":"+String(Math.random());localStorage.setItem(key,value);}return value;}catch(_){return "0";}}
  function pick(pool,previous,exclude=[]){const start=pool.findIndex(x=>x.key===previous),blocked=new Set(exclude);for(let i=1;i<=pool.length;i++){const x=pool[(start+i)%pool.length];if(!blocked.has(x.key))return x;}return null;}
- return Object.freeze({eligible,episode,next,build,seed,pick});
+ function seriesQueue(rows,current,seriesKey,progress=progressDefault){
+  if(!current||current.kind!=="tv"||!valid(current)||!eligible(current))return [];
+  const identity=seriesKey(current);if(!identity)return [];
+  const same=rows.filter(r=>eligible(r)&&r.kind==="tv"&&seriesKey(r)===identity&&valid(r));
+  const slot=r=>Number(r.season)+":"+Number(r.episode);
+  const ordered=chronological(same,progress).filter(r=>slot(r)!==slot(current));
+  // Retain the exact playing edition/file even when another version has history.
+  return [...ordered,current].sort(compare);
+ }
+ return Object.freeze({eligible,episode,next,seriesQueue,build,seed,pick});
 });
