@@ -1,0 +1,27 @@
+/* DK Media Window v1.413.0: one translucent picture-overlay panel. */
+@layer dk-compact-priority {
+ #screen>#screenControls {background:rgba(25,25,25,.48)!important;background-image:none!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:10px 12px 9px!important;box-sizing:border-box!important;}
+ #screen>#screenControls>.seek-row {margin:0!important;}
+ #screenControls>.dk-compact-controls {display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px!important;padding:0!important;margin-top:8px!important;width:100%!important;overflow:visible!important;background:none!important;}
+ #screenControls>.dk-compact-controls>.transport,
+ #screenControls>.dk-compact-controls>.volume,
+ #screenControls>.dk-compact-controls>.dk-compact-right,
+ #screenControls>.dk-compact-controls>.dk-advanced-controls:not([hidden]) {display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;margin:0!important;background:none!important;}
+ #screenControls>.dk-compact-controls>.volume {flex:1 0 auto!important;justify-content:flex-start!important;order:0!important;}
+ #screenControls>.dk-compact-controls>.transport {flex:0 0 auto!important;justify-content:center!important;order:1!important;}
+ #screenControls>.dk-compact-controls>.dk-compact-right {flex:1 0 auto!important;justify-content:flex-end!important;order:2!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls {flex:1 0 100%!important;justify-content:center!important;flex-wrap:wrap!important;order:3!important;padding-top:8px!important;border-top:1px solid #ffffff45!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls[hidden] {display:none!important;}
+ #screenControls .dk-compact-controls :is(.transport,.volume,.dk-compact-right,.dk-advanced-controls)>button.icon-btn:not([hidden]),
+ #screenControls .dk-compact-controls .player-bar-settings>summary.icon-btn {box-sizing:border-box!important;width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;flex:0 0 38px!important;padding:4px!important;margin:0!important;}
+ #screenControls .dk-compact-controls .player-bar-settings {flex:0 0 38px!important;min-width:38px!important;}
+ #screenControls .dk-compact-controls .volume #volume {width:clamp(38px,7vw,100px)!important;min-width:38px!important;flex:0 1 auto!important;margin:0!important;}
+ #screenControls .dk-compact-controls .volume #volumeValue {width:40px!important;flex:0 0 40px!important;text-align:left!important;color:white!important;}
+ #screenControls .dk-compact-controls button[hidden] {display:none!important;}
+ #screenControls .dk-compact-controls #dkCompactMore[aria-expanded=true] {background:#ffffff20!important;}
+ #screenControls:has(#recordVideo[aria-pressed=true]) #dkCompactMore {color:#ff5555!important;}
+ html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls .dk-compact-controls :is(.transport,.volume,.dk-compact-right,.dk-advanced-controls)>button.icon-btn:not([hidden]),
+ html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls .dk-compact-controls .player-bar-settings>summary.icon-btn {width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;flex-basis:48px!important;}
+ html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls .dk-compact-controls .player-bar-settings {flex-basis:48px!important;min-width:48px!important;}
+ @media(max-width:640px) {#screenControls>.dk-compact-controls>.transport {flex:1 0 100%!important;order:2!important;} #screenControls>.dk-compact-controls>.dk-compact-right {order:1!important;}}
+}
