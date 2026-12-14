@@ -1,5 +1,9 @@
 # VLC completion register
 
+## 1.422.0 — Teletext transport recovery
+
+Reject malformed private-stream PES/data-unit bounds before applying any page units; invalidate active association on conflicting same-counter payload while preserving exact retransmissions and completed cached pages. Existing broadcast fixture expanded. Installed broadcast and full Teletext parity pending.
+
 ## 1.396.0 — Optical chapter guard and gapless diagnostics
 
 Guard continuous optical chapter requests against title changes in renderer, host and LibVLC worker. Clear stale authored descriptions. Gapless maintainer harness now reports individual encoded track lengths and boundaries, rejects compensated length errors, and includes AAC/M4A. No new runtime dependency. Physical audio, installed optical playback and packaged verification remain open.

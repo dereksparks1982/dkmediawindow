@@ -1397,6 +1397,72 @@ async function commitCanonicalMovieRepair(token,materialized,{signal}={}){
  if(status==="stored")changed({metadata:true,id:guard.id});
  return {status};
 }
+// Explicit episode detail repair. Require a verified parent-series snapshot;
+// do not infer series IDs from episode-level IDs or change titles/identity.
+const episodeRepairTokens=new WeakMap();
+const episodeRepairStamp=row=>JSON.stringify([movieRepairStamp(row),row.series,row.season,row.episode,row.episodeOrder??null,row.metadataVerified]);
+const episodeRepairEligible=(row,series)=>!!row&&row.kind==="tv"&&row.source==="native"&&!row.missing&&!row.unavailable&&!excludedDiscovery(row)&&!row.manualMatch&&(!row.episodeOrder||row.episodeOrder==="aired")&&Number.isSafeInteger(row.season)&&row.season>=0&&Number.isSafeInteger(row.episode)&&row.episode>0&&typeof row.nativePath==="string"&&row.nativePath.length>0&&!!series?.record?.providerIds&&Object.keys(series.record.providerIds).some(k=>["imdb","tvmaze"].includes(k.toLowerCase())&&/^(?:tt[0-9]{6,11}|[1-9][0-9]{0,11})$/.test(String(series.record.providerIds[k])));
+function episodeRepairPatch(row,materialized){
+ if(materialized?.status!=="ready"||!materialized.patch||!materialized.provenance)return null;
+ const details={...row.episodeDetails},updated={...row};let count=0;
+ for(const k of ["description","runtime"]){
+  if(!Object.hasOwn(materialized.patch,k))continue;
+  if(row.manualFields?.[k]||!["cinemeta","tvmaze"].includes(materialized.provenance[k]))return null;
+  const old=details[k],v=materialized.patch[k];
+  if(k==="description"){
+   if(String(row.episodeDescription??"").trim()||String(old??"").trim()||typeof v!=="string"||!v.trim()||v.length>6000)return null;
+   updated.episodeDescription=v;
+  }else if(old!=null&&old!==""||!Number.isSafeInteger(v)||v<1||v>1500)return null;
+  details[k]=v;count++;
+ }
+ return count?{...updated,episodeDetails:details}:null;
+}
+async function prepareCanonicalEpisodeSnapshot(id,seriesKey,expected){
+ if(typeof id!=="string"||!/^native:[a-f0-9]{64}$/.test(id)||typeof seriesKey!=="string"||!seriesKey.startsWith("tv-series:")||seriesKey.length>1024||!expected)throw Error("Invalid episode repair selection");
+ const db=await open();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(["entries","art"],"readonly"),entry=tx.objectStore("entries").get(id),art=tx.objectStore("art").get(id),series=tx.objectStore("art").get("meta:"+seriesKey);
+  tx.oncomplete=()=>{
+   try{
+    const row=entry.result;
+    if(!episodeRepairEligible(row,series.result)||row.series!==expected.series||row.season!==expected.season||row.episode!==expected.episode){resolve(null);return;}
+    const snapshot=snapshotProject(row,series.result,art.result),token=Object.freeze({snapshot});
+    episodeRepairTokens.set(token,{id,seriesKey,stamp:episodeRepairStamp(row),snapshot:JSON.stringify(snapshot),expires:Date.now()+300000});
+    resolve(token);
+   }catch(e){reject(e);}
+  };
+  tx.onabort=()=>reject(tx.error||Error("Episode repair snapshot read failed"));
+ });
+}
+async function commitCanonicalEpisodeRepair(token,materialized,{signal}={}){
+ const guard=episodeRepairTokens.get(token);
+ if(!guard)return {status:"invalid-plan"};
+ episodeRepairTokens.delete(token);
+ if(signal?.aborted)return {status:"cancelled"};
+ if(Date.now()>=guard.expires)return {status:"expired"};
+ const db=await open();let status="changed";
+ if(signal?.aborted)return {status:"cancelled"};
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(["entries","art"],"readwrite"),entries=tx.objectStore("entries"),entry=entries.get(guard.id),art=tx.objectStore("art").get(guard.id),series=tx.objectStore("art").get("meta:"+guard.seriesKey);
+  const abort=()=>{try{tx.abort();}catch(_){}},cleanup=()=>signal?.removeEventListener?.("abort",abort);
+  signal?.addEventListener?.("abort",abort,{once:true});
+  series.onsuccess=()=>{
+   try{
+    if(signal?.aborted){abort();return;}
+    if(Date.now()>=guard.expires){status="expired";return;}
+    const row=entry.result;
+    if(!episodeRepairEligible(row,series.result)||episodeRepairStamp(row)!==guard.stamp||JSON.stringify(snapshotProject(row,series.result,art.result))!==guard.snapshot)return;
+    const updated=episodeRepairPatch(row,materialized);
+    if(!updated){status="no-safe-fields";return;}
+    entries.put(updated);status="stored";
+   }catch(e){abort();reject(e);}
+  };
+  tx.oncomplete=()=>{cleanup();resolve();};
+  tx.onabort=()=>{cleanup();if(signal?.aborted){status="cancelled";resolve();}else reject(tx.error||Error("Episode repair transaction aborted"));};
+ });
+ if(status==="stored")changed({metadata:true,id:guard.id});
+ return {status};
+}
 async function artworkPresenceBatch(ids){
  if(!Array.isArray(ids)||!ids.length)return [];
  const db=await open();
@@ -1442,7 +1508,7 @@ async function saveArtwork(id,blob,credit="",manual=false){
 return Object.freeze({workerProbe,forwardWorkerChange,prepareNativeCatalogue,excludedDiscovery,knownFeatureSpecial,repairCachedFeature,repairKnownEpisode,
   folders,addFolder,removeFolder,entries,item,profileEntries,profileItem,profileRow:historyView,classify,scanFolder,scanAll,
   ingestNative,restoreCachedAvailability,cachedReconnectPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
-  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,prepareCanonicalMovieSnapshot,commitCanonicalMovieRepair,saveArtwork,removeArtwork,onChange,
+  checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,prepareCanonicalMovieSnapshot,commitCanonicalMovieRepair,prepareCanonicalEpisodeSnapshot,commitCanonicalEpisodeRepair,saveArtwork,removeArtwork,onChange,
   MAX_FILES,MAX_VISITS
 });
 });

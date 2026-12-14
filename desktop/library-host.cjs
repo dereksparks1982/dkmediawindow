@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.421.0";
+const VERSION="1.422.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -8033,6 +8033,18 @@ function install(originalWindow,originalPlayer){
       return job.profile===activeProfile&&!job.controller.signal.aborted&&activePage==="library"&&!profileChanging&&!profileLeaving?result:{cancelled:true,rows:[]};
     }finally{clearTimeout(timer);event.sender.removeListener("destroyed",stop);if(metadataShadowJob===job)metadataShadowJob=null;}
   });
+  ipcMain.handle("dk-library:episode-repair-evidence",async(event,items,refresh)=>{
+    if(!allowed(event)||activePage!=="library"||!activeProfile||profileChanging||profileLeaving||scanActive||scanPromise||maintenanceBusy||metadataRefreshing||metadataShadowJob)throw Error("Episode repair unavailable while another operation is active");
+    if(!Array.isArray(items)||items.length<1||items.length>8||typeof refresh!=="boolean"||JSON.stringify(items).length>256*1024||items.some(x=>!episodeRepairInput(x)))throw Error("Invalid movie repair batch");
+    const job={controller:new AbortController(),owner:event.sender,profile:activeProfile};
+    metadataShadowJob=job;
+    const stop=()=>job.controller.abort(),timer=setTimeout(stop,120000);
+    event.sender.once("destroyed",stop);
+    try{
+      const result=await movieRepairEvidence(items,{refresh,signal:job.controller.signal,kind:"tv"});
+      return job.profile===activeProfile&&!job.controller.signal.aborted&&activePage==="library"&&!profileChanging&&!profileLeaving?result:{cancelled:true,rows:[]};
+    }finally{clearTimeout(timer);event.sender.removeListener("destroyed",stop);if(metadataShadowJob===job)metadataShadowJob=null;}
+  });
   ipcMain.handle("dk-library:metadata-request",(event,url,kind)=>{
     if(!allowed(event)&&!(onlyPlayer(event)&&kind==="json"&&(url==="dk-jellyfin://catalog/status"||/^https:\/\/(?:v3-cinemeta\.strem\.io|cinemeta-catalogs\.strem\.io|api\.tvmaze\.com)\//.test(url))))throw Error("Metadata request rejected");
     return metadataRequest(url,kind);
@@ -8564,10 +8576,13 @@ function materializeCanonicalRepair(item,plan,{signal}={}){
  return require('./metadata/repair-plan.cjs').materialize(item,plan,{signal});
 }
 // Explicit bounded movie evidence. Never accept renderer-supplied replacement values.
-async function movieRepairEvidence(items,{refresh=false,signal}={}){
+function episodeRepairInput(x){
+ return x?.entry?.kind==="tv"&&x.entry.source==="native"&&!x.entry.manualMatch&&Number.isSafeInteger(x.entry.season)&&x.entry.season>=0&&Number.isSafeInteger(x.entry.episode)&&x.entry.episode>0&&!!x.series?.record?.providerIds&&(!x.episodeOrder||x.episodeOrder==="aired");
+}
+async function movieRepairEvidence(items,{refresh=false,signal,kind="movie"}={}){
  const cancelled=()=>({cancelled:true,rows:[]});
  if(signal?.aborted)return cancelled();
- if(!Array.isArray(items)||items.length>8||items.some(x=>x?.entry?.kind!=="movie"||x.entry.source!=="native"||x.series))throw Error("Invalid movie repair batch");
+ if(!["movie","tv"].includes(kind)||!Array.isArray(items)||items.length>8||items.some(x=>kind==="tv"?!episodeRepairInput(x):x?.entry?.kind!=="movie"||x.entry.source!=="native"||x.series))throw Error("Invalid metadata repair batch");
  let warmStatus="cache-only";
  if(refresh){
   const {records}=require('./metadata/library-records.cjs').batch(items);
@@ -8577,13 +8592,13 @@ async function movieRepairEvidence(items,{refresh=false,signal}={}){
  }
  const prepared=await prepareCanonicalRepairs(items,{signal});
  if(signal?.aborted||prepared.cancelled)return cancelled();
- const fields=["description","genres","cast","directors","runtime","rating"];
+ const fields=kind==="tv"?["description","runtime"]:["description","genres","cast","directors","runtime","rating"];
  const rows=prepared.rows.map(row=>{
   if(row.status!=="ready")return {index:row.index,status:row.status};
   const m=materializeCanonicalRepair(items[row.index],row.plan,{signal});
   if(m.status!=="ready")return {index:row.index,status:m.status};
   const patch={},provenance={};
-  for(const key of fields)if(Object.hasOwn(m.patch,key)&&m.provenance[key]==="cinemeta"){
+  for(const key of fields)if(Object.hasOwn(m.patch,key)&&(m.provenance[key]==="cinemeta"||kind==="tv"&&m.provenance[key]==="tvmaze")){
    const v=m.patch[key];
    if(key==="runtime"?!Number.isSafeInteger(v)||v<1||v>1500:Array.isArray(v)?!v.length||v.length>100||!v.every(x=>typeof x==="string"&&x.trim()&&x.length<=500):typeof v!=="string"||!v.trim()||v.length>(key==="description"?6000:180))continue;
    patch[key]=v;provenance[key]=m.provenance[key];

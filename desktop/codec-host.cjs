@@ -2479,14 +2479,20 @@ function ttLine(cache,unit){
  }
 }
 function ttPES(cache,pes){
- if(pes.length<10||pes[0]!==0||pes[1]!==0||pes[2]!==1||pes[3]!==0xbd)return;
+ // Validate every unit boundary before mutating the page cache. A truncated
+ // unit after a valid header must not establish a new page association.
+ const reject=()=>{ttTransportReset(cache);return false;};
+ if(pes.length<10||pes[0]!==0||pes[1]!==0||pes[2]!==1||pes[3]!==0xbd||(pes[6]&0xc0)!==0x80)return reject();
  const length=pes.readUInt16BE(4),end=length?6+length:pes.length;
- if(end>pes.length)return;
- let i=9+pes[8];if(i>=end||pes[i]<0x10||pes[i]>0x1f)return;i++;
- while(i+2<=end){const kind=pes[i++],size=pes[i++];if(i+size>end)break;if((kind===2||kind===3)&&size===44)ttLine(cache,pes.subarray(i,i+size));i+=size;}
+ if(end>pes.length)return reject();
+ let i=9+pes[8];if(i>=end||pes[i]<0x10||pes[i]>0x1f)return reject();i++;
+ const lines=[];
+ while(i<end){if(i+2>end)return reject();const kind=pes[i++],size=pes[i++];if(i+size>end)return reject();if(kind===2||kind===3){if(size!==44)return reject();lines.push(pes.subarray(i,i+size));}i+=size;}
+ for(const unit of lines)ttLine(cache,unit);
+ return true;
 }
 function ttTransportReset(cache){
- cache.pes=Buffer.alloc(0);cache.cc=null;cache.mag.fill(null);cache.serial=false;
+ cache.pes=Buffer.alloc(0);cache.cc=null;cache.lastPayload=null;cache.lastStart=false;cache.mag.fill(null);cache.serial=false;
 }
 function feedBroadcastTeletext(cache,chunk){
  if(!Buffer.isBuffer(chunk)||!chunk.length)return;
@@ -2505,9 +2511,14 @@ function feedBroadcastTeletext(cache,chunk){
   }
   if(!(flags&1))continue;
   const cc=p[3]&15,start=!!(p[1]&64);
-  if(cache.cc!==null&&cc===cache.cc)continue;
+  if(cache.cc!==null&&cc===cache.cc){
+   // Only an identical retransmission is harmless; conflicting payload at
+   // the same counter is a discontinuity, not a new page row.
+   if(cache.lastStart!==start||!cache.lastPayload?.equals(p.subarray(offset)))ttTransportReset(cache);
+   continue;
+  }
   if(cache.cc!==null&&cc!==((cache.cc+1)&15))ttTransportReset(cache);
-  cache.cc=cc;
+  cache.cc=cc;cache.lastPayload=Buffer.from(p.subarray(offset));cache.lastStart=start;
   if(start){
    // A new PES cannot complete a truncated predecessor. Forget its page association.
    if(cache.pes.length){cache.mag.fill(null);cache.serial=false;}

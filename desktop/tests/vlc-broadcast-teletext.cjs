@@ -41,4 +41,19 @@ const malformed=Buffer.alloc(188,255);malformed.set([0x47,0x41,0,0x37,184]);
 feedBroadcastTeletext(c,malformed);
 feedBroadcastTeletext(c,packet(8,line(2,1,[],"MALFORMED")));
 assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("MALFORMED"));
+// Identical retransmission retains page context, conflicting duplicate does not.
+const same=packet(9,line(2,0,[3,0,0,0,0,0,0,0],"PAGE"));
+feedBroadcastTeletext(c,same);feedBroadcastTeletext(c,same);
+feedBroadcastTeletext(c,packet(10,line(2,1,[],"IDENTICAL OK")));
+assert(broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("IDENTICAL OK"));
+feedBroadcastTeletext(c,packet(10,line(2,1,[],"CONFLICT")));
+feedBroadcastTeletext(c,packet(11,line(2,2,[],"AFTER CONFLICT")));
+assert(!broadcastTeletextSnapshot(c,"203","0000").entry.body.includes("AFTER CONFLICT"));
+// Valid header followed by truncated data unit in the same PES: no partial commit.
+const broken=Buffer.alloc(188,255),header=line(2,0,[4,0,0,8,0,0,0,0],"BAD PAGE");
+const payload=Buffer.concat([Buffer.from([0,0,1,0xbd,0,53,0x80,0,0,0x10,2,44]),header,Buffer.from([2,44,0])]);
+broken.set([0x47,0x41,0,0x1c]);payload.copy(broken,4);feedBroadcastTeletext(c,broken);
+assert.equal(broadcastTeletextSnapshot(c,"204","0000").entry,null);
+feedBroadcastTeletext(c,packet(13,line(2,0,[4,0,0,8,0,0,0,0],"GOOD PAGE")));
+assert(broadcastTeletextSnapshot(c,"204","0000").entry.body.includes("GOOD PAGE"));
 console.log("PASS broadcast page/subpage cache and transport recovery");

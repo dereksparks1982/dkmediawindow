@@ -1,0 +1,31 @@
+'use strict';
+const fs=require("node:fs"),path=require("node:path");
+async function suite(source){
+ let checks=0,writes=0,notices=0;const ck=(v,m)=>{if(!v)throw Error(m);checks++;};
+ const id="native:"+"b".repeat(64),key="tv-series:test",copy=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ const base={id,kind:"tv",source:"native",nativePath:"/media/show.mkv",series:"Test",season:1,episode:2,episodeTitle:"Existing title",position:35,profileHistory:{a:{position:11}}};
+ const parent={record:{title:"Test",year:2000,providerIds:{imdb:"tt1234567"}}};
+ let row=copy(base),series=copy(parent),art=null;
+ const makeDB=()=>({transaction(){const tx={aborted:false,abort(){this.aborted=true;this.onabort?.();},objectStore(name){return {get(k){const req={};Promise.resolve().then(()=>{if(tx.aborted)return;req.result=copy(name==="entries"?row:k==="meta:"+key?series:art);req.onsuccess?.();if(name==="art"&&k==="meta:"+key)Promise.resolve().then(()=>{if(!tx.aborted)tx.oncomplete?.();});});return req;},put(v){row=copy(v);writes++;}};}};return tx;}});
+ const begin=source.indexOf("function snapshotProject("),end=source.indexOf("async function artworkPresenceBatch(",begin);
+ const api=new Function("open","excludedDiscovery","changed",source.slice(begin,end)+";return {prepare:prepareCanonicalEpisodeSnapshot,commit:commitCanonicalEpisodeRepair,patch:episodeRepairPatch};")(()=>Promise.resolve(makeDB()),r=>!!r.userHidden,()=>notices++);
+ const patch={status:"ready",patch:{description:"Verified episode",runtime:42,episodeTitle:"Replacement"},provenance:{description:"tvmaze",runtime:"cinemeta",episodeTitle:"tvmaze"}};
+ const prepare=()=>api.prepare(id,key,base),clean=()=>{row=copy(base);series=copy(parent);art=null;};
+ let token=await prepare();ck(token.snapshot.series.record.providerIds.imdb==="tt1234567"&&!JSON.stringify(token).includes("/media/"),"parent ID and privacy");
+ row.position=66;row.profileHistory.a.position=77;ck((await api.commit(token,patch)).status==="stored","commit");
+ ck(row.episodeDescription==="Verified episode"&&row.episodeDetails.runtime===42&&row.episodeTitle==="Existing title"&&row.position===66&&row.profileHistory.a.position===77&&writes===1&&notices===1,"fill only, history and title preserved");
+ ck((await api.commit(token,patch)).status==="invalid-plan","one use");
+ clean();token=await prepare();series.record.providerIds.imdb="tt7654321";ck((await api.commit(token,patch)).status==="changed","parent changed");
+ clean();token=await prepare();row.episode=3;ck((await api.commit(token,patch)).status==="changed","coordinate changed");
+ clean();token=await prepare();row.manualFields={description:true};ck((await api.commit(token,patch)).status==="changed","manual lock");
+ clean();row.episodeDetails={description:"Existing"};token=await prepare();ck((await api.commit(token,patch)).status==="no-safe-fields","fallback existing description protected");
+ clean();token=await prepare();ck((await api.commit(token,patch,{signal:{aborted:true}})).status==="cancelled","cancel");
+ clean();row.manualMatch={providerIds:{imdb:"tt9999999"}};ck(await prepare()===null,"manual ambiguous excluded");
+ clean();row.episodeOrder="dvd";ck(await prepare()===null,"alternate order excluded");
+ clean();row.episode=3;ck(await prepare()===null,"stale selection rejected");
+ clean();series=null;ck(await prepare()===null,"missing parent rejected");
+ clean();row.userHidden=true;ck(await prepare()===null,"hidden excluded");
+ return checks;
+}
+module.exports=suite;
+if(require.main===module)suite(fs.readFileSync(path.resolve(__dirname,"../../docs/library-store.js"),"utf8")).then(n=>console.log(n+" episode repair checks passed"),e=>{console.error(e);process.exitCode=1;});

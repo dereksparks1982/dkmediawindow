@@ -36,7 +36,7 @@ module.exports=(function mappingFactory(engine){
     ids=row.manualMatch?.providerIds?idsOf(row.manualMatch.providerIds):idsOf(series?.providerIds);
    }
    const identity=film?engine.identity({kind:"movie",ids}):engine.identity({kind:"episode",ids,season:row.season,episode:row.episode,order:item.episodeOrder??"aired"});
-   const values={title:text(film?row.title:series?.title||row.series,180),year:year(film?row.year:series?.year),description:text(film?details.description:row.episodeDescription??details.description),genres:list(details.genres),cast:list(details.cast),directors:list(details.directors),runtime:number(details.runtime),rating:text(details.rating,80),backdrop:text(details.backdrop,2000),collection:text(details.collectionName,180)};
+   const values={title:text(film?row.title:series?.title||row.series,180),year:year(film?row.year:series?.year),description:film?text(details.description):row.manualFields?.description===true?text(row.episodeDescription??details.description):text(row.episodeDescription)||text(details.description),genres:list(details.genres),cast:list(details.cast),directors:list(details.directors),runtime:number(details.runtime),rating:text(details.rating,80),backdrop:text(details.backdrop,2000),collection:text(details.collectionName,180)};
    if(!film)values.episodeTitle=text(row.episodeTitle,180);
    // Existing artwork may be local data or cached URLs. Preserve presence,
    // never send actual artwork contents or local paths to the provider.

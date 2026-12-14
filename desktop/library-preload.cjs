@@ -142,6 +142,7 @@ const nativeLibrary=Object.freeze({
   metadataRequest:(url,kind)=>libIpc.invoke("dk-library:metadata-request",String(url),String(kind)),
   metadataShadow:items=>libIpc.invoke("dk-library:metadata-shadow",items),
   movieRepairEvidence:(items,refresh)=>libIpc.invoke("dk-library:movie-repair-evidence",items,refresh),
+  episodeRepairEvidence:(items,refresh)=>libIpc.invoke("dk-library:episode-repair-evidence",items,refresh),
   cancelMetadataShadow:()=>libIpc.invoke("dk-library:metadata-shadow-cancel"),
   onLibrarySelection:callback=>subscribe("dk-library:selection",callback),
   requestScan:()=>libIpc.invoke("dk-library:request-scan"),

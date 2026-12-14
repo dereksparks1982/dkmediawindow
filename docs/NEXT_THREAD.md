@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.422.0 — Episode detail repair and Teletext recovery
+
+Existing canonical metadata bridge now supports explicit cache preview and opt-in missing episode description/runtime repair with guarded parent series and source snapshot. Never replace title, identity, artwork, history or locks; exclude manual-match and alternate-order episodes. Teletext validates all data-unit bounds before cache mutation, drops conflicting repeated continuity counters and retains exact retransmissions. No UI/default routing changes, no local update. Source and isolated fixture checks; real Electron IndexedDB, provider and broadcast qualification pending. Continue VLC and metadata priorities.
+
 ## 1.421.0 — Housekeeping and responsiveness
 
 Owner reports sluggish buttons; no features or layout changes authorized. Index legacy resume history once per Discover/series pass; preserve durable/current and unambiguous legacy queue-match rules while removing allocations; retain queued Discover refreshes; serialize history refreshes; coalesce observer-driven sidebar layout passes and skip unchanged static tile text. Source syntax and isolated equivalence checks; real Electron responsiveness not measured. Keep approved 1.420.0 layout and 12px sliders, no local update. Continue maintenance only on explicit direction.
