@@ -83,10 +83,10 @@
 /* Wider tracks, unchanged 16px desktop / 26px touch thumb diameter. */
 @layer dk-compact-priority {
  @media(forced-colors:none){
-  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-runnable-track{height:11px!important;}
-  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-track{height:11px!important;}
-  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-progress{height:11px!important;}
-  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-2.5px!important;}
-  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-7.5px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-runnable-track{height:12px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-track{height:12px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-progress{height:12px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-2px!important;}
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-7px!important;}
  }
 }

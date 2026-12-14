@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.418.0** (14 December 2026).
+Current source development version: **1.419.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -101,3 +101,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.417.0 | Profile tile correction | — | Separate image and caption tracks; contain complete artwork and glyphs at all tile sizes, including short/list. Existing external tile geometry preserved. 18 Chromium fixture layout checks passed; installed acceptance pending. |
 
 | 1.418.0 | Owner-authorized implementation | — | Series deletion during scan via cancellation/drain, verified missing-file cleanup, compact TV header, independent always-on-top native floating player using the same view, single-row playback controls and thicker 11px seek/volume tracks with original knob sizes. Profile tile containment from 1.417.0 retained. Source checks; installed acceptance pending. |
+
+| 1.419.0 | Owner-authorized implementation | — | Seek and volume tracks 11px to 12px only; recenter existing desktop/touch thumbs without resizing or recolouring; stylesheet cache version updated. Source scope checks; installed visual acceptance pending. |

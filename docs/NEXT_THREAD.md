@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.419.0 — Subtle player track refinement
+
+Owner requested only a little more thickness. Active seek and volume track/progress height 11px to 12px (+1px); Chromium desktop/touch thumb margins adjusted by 0.5px to preserve centering. No changes to thumb sizes, colours, bar lengths, buttons, playback or other layouts. Canonical stylesheet overlay and cache version; native title and gate stamped. Source scope checked; installed visual acceptance pending. No local update. Continue VLC and metadata priorities.
+
 ## 1.418.0 — Series removal, compact header, true floating player and single-row controls
 
 Owner requested all pending fixes in one build. Stop/drain active scan before series removal with maintenance lock; preserve native confirmation, path validation and uncertain/disconnected records. Confirm missing indexed paths after complete scans. Compact TV episode header: existing actions in More, titles and season/watched controls visible. Native standalone Float reparents same WebContentsView to independent always-on-top BrowserWindow; titlebar moves/resizes, close docks, main minimize independent; navigation docks. Primary buttons remain on one row, advanced controls use a popup. Seek and volume tracks are 11px (previously 7px); keep original thumb sizes and center them on tracks. Keep approved white/gold controls and 1.417.0 profile image containment. Source checks only; Linux Wayland/Electron floating continuity and visual acceptance pending.
