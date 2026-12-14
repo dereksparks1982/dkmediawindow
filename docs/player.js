@@ -13,6 +13,7 @@
   let translationSession=null;
   let resetVoiceover=()=>{},refreshVoiceover=()=>{},voiceoverOriginalFactor=()=>1,voiceoverCenterFactor=()=>null,updateVoiceoverGain=()=>{};
   let nextCountdown=null;
+  let cancelHoldTransport=()=>{};
   let refreshSegmentSkip=()=>{};
   let deferStartup=Boolean(window.DKLibraryBridge?.internalPages&&new URLSearchParams(location.search).get("settingsOnly")==="1");
   let mkvAudio = null;
@@ -2430,6 +2431,7 @@
     const guide=document.createElement("button");guide.type="button";guide.id="dkPlayerTunedGuide";guide.className="btn small dk-player-tuned-guide";guide.textContent="Guide";guide.hidden=true;guide.title="Open TV Guide at the current channel";guide.addEventListener("click",e=>{e.stopPropagation();void openTunedGuide();});guide.addEventListener("pointerdown",e=>e.stopPropagation());screen.append(guide);
   }
   const load = (index, autoplay = true) => {
+    cancelHoldTransport(false,false);
     stopContinuousDisc();stopNativeQueue();
     cancelUserSeek();
     if (index < 0 || index >= state.queue.length) return;
@@ -6458,6 +6460,107 @@
       pendingVideoClick = null;
     }
   };
+  // Hold the left/right half of the picture, independent of toolbar visibility.
+  // Keep the existing click/double-click timing and exact native source identity.
+  if(window.DKHoldTransport){
+    const api=window.DKHoldTransport,key="dk-media-window.hold-transport.v1";
+    let prefs=api.normalize(read(key,{})),gesture=null,swallowClickUntil=0,swallowDoubleUntil=0;
+    const indicator=document.createElement("div");indicator.id="dkHoldTransportIndicator";
+    indicator.hidden=true;indicator.setAttribute("aria-hidden","true");screen.append(indicator);
+    const eligible=()=>{
+      const item=current(),length=playbackDuration();
+      return !!(prefs.enabled&&item&&!item.audio&&!item.liveChannel&&!isLiveRadio(item)&&!isStream(item)&&!item.file?.dvdToken&&!state.stopped&&!media.ended&&media.readyState>=2&&Number.isFinite(length)&&length>0&&Number.isFinite(playbackSeconds())&&!activeAB()&&!menuOpen&&!settingsDetails?.open&&!document.querySelector("dialog[open]")&&!document.documentElement.classList.contains("dk-guide-mini-player"));
+    };
+    const same=g=>current()===g.item&&g.item.playbackEpoch===g.epoch&&!state.stopped;
+    const show=(g,position=null)=>{
+      indicator.dataset.side=g.dir<0?"left":"right";
+      indicator.textContent=(g.dir<0?"⏪ ":"⏩ ")+g.speed+"×"+(position===null?"":" · "+time(position));
+      indicator.hidden=false;
+    };
+    const finish=(commit=false,resume=true)=>{
+      const g=gesture;if(!g)return;gesture=null;
+      clearTimeout(g.timer);clearInterval(g.interval);indicator.hidden=true;
+      if(!g.active)return;
+      swallowClickUntil=performance.now()+550;swallowDoubleUntil=swallowClickUntil;cancelVideoClick();
+      const valid=same(g);
+      if(g.rateMode&&Math.abs(media.playbackRate-g.speed)<.001){try{media.playbackRate=g.oldRate;}catch(_){}}
+      if(valid&&g.seekMode){
+        const end=api.target(g.start,(performance.now()-g.started)/1000,g.speed,g.dir,g.length);
+        if(resume&&g.wasPlaying&&!media.ended&&media.paused)void media.play().catch(()=>{});
+        // The existing coalesced seek path owns the final source seek.
+        if(commit&&end!==null&&Math.abs(end-g.start)>.01)setPlaybackPosition(end);
+      }
+      try{if(media.hasPointerCapture(g.id))media.releasePointerCapture(g.id);}catch(_){}
+    };
+    cancelHoldTransport=finish;
+    const activate=g=>{
+      if(gesture!==g||!same(g)||!eligible()){finish();return;}
+      g.active=true;g.started=performance.now();g.start=playbackSeconds();g.length=playbackDuration();
+      g.oldRate=media.playbackRate;g.wasPlaying=!media.paused;
+      cancelVideoClick();cancelNextCountdown();resetSeamlessAudio();
+      try{media.setPointerCapture(g.id);}catch(_){}
+      if(g.dir>0&&g.wasPlaying){
+        try{media.playbackRate=g.speed;g.rateMode=Math.abs(media.playbackRate-g.speed)<.001;}catch(_){}
+      }
+      if(g.rateMode){show(g);return;}
+      g.seekMode=true;g.deferred=!!codecPlayback?.isActive(g.item);
+      if(g.wasPlaying)media.pause();
+      show(g,g.start);
+      g.interval=setInterval(()=>{
+        if(gesture!==g||!same(g)){finish(false,false);return;}
+        const at=api.target(g.start,(performance.now()-g.started)/1000,g.speed,g.dir,g.length);
+        if(at===null){finish(false,true);return;}
+        show(g,at);
+        // Converted streams restart the decoder when seeking. Preview the
+        // target clock while held and seek once on release, not repeatedly.
+        if(!g.deferred&&!media.seeking&&!seekRunning&&!pendingSeek&&Math.abs(at-playbackSeconds())>=.15)setPlaybackPosition(at);
+      },180);
+    };
+    const pictureTarget=target=>target===media||target===screen;
+    screen.addEventListener("pointerdown",event=>{
+      if(gesture){if(event.pointerId!==gesture.id)finish(false,true);return;}
+      if(!event.isPrimary||event.button!==0||!pictureTarget(event.target)||!eligible())return;
+      swallowClickUntil=0;
+      const bounds=screen.getBoundingClientRect(),dir=api.direction(event.clientX,bounds.left,bounds.width);
+      if(!dir)return;
+      const item=current(),g={id:event.pointerId,item,epoch:item.playbackEpoch,x:event.clientX,y:event.clientY,dir,speed:prefs.speed,active:false,rateMode:false,seekMode:false};
+      gesture=g;g.timer=setTimeout(()=>activate(g),350);
+    },true);
+    window.addEventListener("pointermove",event=>{
+      if(gesture&&!gesture.active&&event.pointerId===gesture.id&&api.moved(event.clientX,event.clientY,gesture.x,gesture.y))finish();
+    },true);
+    window.addEventListener("pointerup",event=>{if(gesture?.id===event.pointerId)finish(true,true);},true);
+    window.addEventListener("pointercancel",event=>{if(gesture?.id===event.pointerId)finish(false,true);},true);
+    media.addEventListener("lostpointercapture",event=>{if(gesture?.id===event.pointerId)finish(false,true);});
+    screen.addEventListener("click",event=>{
+      if(event.detail!==0&&performance.now()<swallowClickUntil&&pictureTarget(event.target)){event.preventDefault();event.stopImmediatePropagation();swallowClickUntil=0;}
+    },true);
+    screen.addEventListener("dblclick",event=>{
+      if(performance.now()<swallowDoubleUntil&&pictureTarget(event.target)){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
+    screen.addEventListener("contextmenu",event=>{
+      if((gesture?.active||event.pointerType==="touch"&&performance.now()<swallowDoubleUntil)&&pictureTarget(event.target)){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
+    window.addEventListener("blur",()=>finish(false,true));
+    window.addEventListener("pagehide",()=>finish(false,false));
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(false,true);});
+    document.addEventListener("keydown",event=>{if(gesture&&event.key==="Escape")finish(false,true);},true);
+    for(const name of ["emptied","ended","error"])media.addEventListener(name,()=>finish(false,false));
+    media.addEventListener("pause",()=>{if(gesture?.rateMode)finish(false,false);});
+    const panel=byId("playerSettingsPanel");
+    if(panel){
+      const section=document.createElement("section");section.className="player-settings-section";section.id="dkHoldTransportSettings";
+      const title=document.createElement("strong");title.textContent="Hold to fast-forward or rewind";
+      const label=document.createElement("label"),enabled=document.createElement("input");enabled.type="checkbox";enabled.checked=prefs.enabled;
+      label.append(enabled,document.createTextNode(" Enable left/right video hold gestures"));
+      const speedLabel=document.createElement("label"),speed=document.createElement("select");speedLabel.textContent="Hold speed ";speed.setAttribute("aria-label","Hold transport speed");
+      for(const value of [1.5,2,3]){const o=document.createElement("option");o.value=String(value);o.textContent=value+"×";speed.append(o);}speed.value=String(prefs.speed);speedLabel.append(speed);
+      const note=document.createElement("p");note.className="helper";note.textContent="Hold the left half to rewind, the right half to fast-forward. Release to restore the prior playback state and speed. Converted video may show the rewind target and seek on release. Live channels, radio and optical menus are excluded.";
+      const save=()=>{finish(false,true);prefs=api.normalize({enabled:enabled.checked,speed:Number(speed.value)});write(key,prefs);};
+      enabled.addEventListener("change",save);speed.addEventListener("change",save);section.append(title,label,speedLabel,note);panel.append(section);
+      window.addEventListener("storage",event=>{if(event.key===key){finish(false,true);prefs=api.normalize(read(key,{}));enabled.checked=prefs.enabled;speed.value=String(prefs.speed);}});
+    }
+  }
   media.addEventListener("click", event => {
     if (!current()) return;
     revealControls();
@@ -6470,6 +6573,7 @@
     }, 330);
   });
   const stopCurrent = (returnRadioGuide=false) => {
+    cancelHoldTransport(false,false);
     stopContinuousDisc();stopNativeQueue();
     clearWatchCheckin();episodeFlow?.reset();
     clearAB();

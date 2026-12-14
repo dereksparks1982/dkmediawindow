@@ -1,0 +1,7 @@
+# Player picture hold transport (v1.403.0)
+
+Owner request, 14 December 2026. Hold the left half of the picture to rewind; hold the right half to fast-forward. Mouse and primary touch pointer share a 350 ms threshold. Short clicks and existing double-click fullscreen remain unchanged. Release returns to the pre-hold playing/paused state and speed; cancellation on source change, stop, focus loss or pointer cancellation. Existing settings expose enable/disable and 1.5×, 2× (default), 3× speed. No new codec or background service.
+
+Playing forward uses positive playback rate. Rewind and paused forward use bounded seek targets from elapsed hold duration. Converted streams require decoder restart for each seek, so the hold displays a target timestamp and performs one seek on release. Direct video uses the existing coalesced seek path to update frames during the hold. Live streams, radio, optical menus, mini guide player, active A–B loops and modal interactions are excluded. Negative playbackRate is not used.
+
+Qualification: 16 pure helper assertions executed in the development tool environment; Node regression fixture included, not run here. Still test mouse/touch click suppression, double-click fullscreen, release outside the surface, seek responsiveness, pausing, clip boundaries, source transitions, converted files, and control hit targets in the packaged Electron app. Local update and release readiness remain on hold.

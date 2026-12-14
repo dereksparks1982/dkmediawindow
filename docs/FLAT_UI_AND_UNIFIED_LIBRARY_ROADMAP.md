@@ -31,3 +31,6 @@ The existing home shelves act as the All Media view temporarily; the actual merg
 - Library tab keyboard navigation uses roving focus, arrow keys and Home/End. Watchlist stays a dialog action; remove its duplicate toolbar control. Restore Alt+1/Alt+2 and custom Movies/TV shortcuts even when the tabs are hidden. All Media empty-state folder action uses the same explicit media-kind choice as the toolbar.
 - Rename the existing appearance label to Flat Charcoal without changing its stored compatibility identifier. No owner layout or catalogue migration is added.
 - Ten pure tab traversal assertions passed; matching Node fixture appended. Browser layout, keyboard integration, exact navigation, media playback and full standalone validation still require execution. Do not claim pixel-identical screen acceptance before those checks. Local update remains on hold.
+
+## v1.403.0 playback interaction
+Added picture hold transport and flat directional indicator; see [Player hold transport](PLAYER_HOLD_TRANSPORT.md). Source implementation only; desktop/tablet and codec runtime acceptance pending. No local update.

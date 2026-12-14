@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Flat Live TV, Radio, DVR, Studio and settings controls; accessible Library tab keyboard traversal, legacy shortcut compatibility and empty-library folder action; ten isolated traversal assertions passed. Full runtime testing pending.",
+  "reason": "Left/right hold transport gestures; prior playback speed restored, bounded backward seek, settings and indicator. 16 isolated helper assertions passed; Electron pointer/touch and codec runtime checks pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.402.0",
+  "development_version": "1.403.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

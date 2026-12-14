@@ -57,6 +57,7 @@
     "docs/flat-ui.css",
     "docs/profiles.html",
     "docs/unified-library.js",
-    "docs/appearance.js"
+    "docs/appearance.js",
+    "docs/hold-transport.js"
   ]
 }
