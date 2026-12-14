@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.411.0 — Solid white slider knobs
+
+Owner viewed the new playback controls and requests solid white, not transparent, seek and volume knobs. Only the two thumb background values change, covering regular and hover states in Chromium and Firefox. Keep transparent square buttons, white app-bar dividers, existing thumb dimensions, gold track fills and buffering behavior unchanged. Source scope checks passed; installed visual verification pending. Continue VLC and metadata priorities.
+
 ## 1.410.0 — Player app-bar separators
 
 Owner requests a thin white divider between each visible top and bottom player app-bar button, without outer border. CSS-only scoped separators follow the actual visible button sibling order, preserve existing dark backgrounds, button sizes, spacing, icons and custom layouts. The v1.409.0 transport/knob rules are untouched. Owner reports the v1.408.0 delayed-resume percentage indicator now appears as intended; preserve it. Source scope checks passed; installed visual acceptance pending. Continue VLC and metadata priorities.

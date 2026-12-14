@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.410.0** (14 December 2026).
+Current source development version: **1.411.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -85,3 +85,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.409.0 | Versioned implementation | — | Clear white square outlines around picture-overlay transport controls and circular white-outline seek/volume knobs, transparent faces, existing gold tracks and geometry. Source scope assertions passed; graphical acceptance pending. |
 
 | 1.410.0 | Versioned implementation | — | White one-pixel internal separators on both Metro player app bars; hidden actions excluded; no outer border or layout change. Source scope checks passed; visual acceptance pending. |
+
+| 1.411.0 | Versioned implementation | — | Solid white circular seek and volume knob fills only; existing outlines, dimensions, gold tracks, transparent square buttons and app-bar separators unchanged. Source scope checks passed; visual acceptance pending. |
