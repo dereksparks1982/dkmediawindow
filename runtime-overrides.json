@@ -92,6 +92,7 @@
     "docs/icons/mw-monogram.svg",
     "docs/assets/local-utility-art/windows.webp",
     "docs/seasonal-icon.py",
-    "docs/live-tile-engine.js"
+    "docs/live-tile-engine.js",
+    "docs/window-controls.js"
   ]
 }

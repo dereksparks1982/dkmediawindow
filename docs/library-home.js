@@ -1684,7 +1684,7 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   if(edition){edition.hidden=seriesOnly||row.kind!=="movie"||!window.DKCollections;edition.textContent=say("Movie Editions","Версии фильма");}
   $("deleteFromDisk").hidden=seriesOnly&&!nativeBridge.deleteVideos;
   $("deleteFromDisk").textContent=seriesOnly?"Delete Series from Disk…":"Delete from Disk…";
-  $("deleteFromDisk").disabled=scanning||maintaining;
+  $("deleteFromDisk").disabled=maintaining||recoveringFile||(!seriesOnly&&scanning);
   const trailerAction=$("watchMovieTrailer");if(trailerAction)trailerAction.hidden=seriesOnly||row.kind!=="movie";
   $("movieDetailsAction").hidden=false;
   $("movieDetailsAction").textContent=row.kind==="movie"?say("Movie Details","О фильме"):seriesOnly?say("Series Details","О сериале"):say("Episode Details","О серии");
@@ -1702,7 +1702,7 @@ function configureContextActions(row,fromContinue=false,seriesOnly=false,fromNex
   const nextAction=$("removeLibraryUpNext");if(nextAction){nextAction.hidden=!fromNext;nextAction.textContent=say("Remove from Up Next","Убрать из очереди просмотра");}
   $("removeFromLibrary").hidden=false;
   $("removeFromLibrary").textContent=seriesOnly?"Remove Series from Library":"Remove from Library";
-  $("removeFromLibrary").disabled=scanning||maintaining;
+  $("removeFromLibrary").disabled=maintaining||recoveringFile||(!seriesOnly&&scanning);
   $("showInFolder").hidden=seriesOnly||!nativeBridge.showInFolder;
   $("showInFolder").disabled=!!(row.missing||row.unavailable);
   $("locateFile").hidden=seriesOnly||!nativeBridge.locateFile;
@@ -2590,10 +2590,17 @@ async function metroMediaAction(command,selection){
  return false;
 }
 async function removeWholeSeries(row,deleteFiles=false){
- if(!row||row.kind!=="tv"||!nativeBridge||scanning||maintaining||recoveringFile){status("Stop the current library operation first.",null,true);return;}
+ if(!row||row.kind!=="tv"||!nativeBridge||maintaining||recoveringFile){status("Stop the current library operation first.",null,true);return;}
  const identity=seriesIdentity(row),name=displaySeriesName(row);
  maintaining=true;syncScanButton();
  try{
+  // Hold maintenance exclusion before cancelling, so no new scan can start.
+  if(scanning){
+   pauseAutomaticScan();controller?.abort();status("Finishing the current scan before series removal…");
+   await nativeBridge.cancelScan();
+   const deadline=Date.now()+120000;
+   while(scanning){if(Date.now()>deadline)throw Error("Scan has not finished saving. No files removed.");await new Promise(resolve=>setTimeout(resolve,50));}
+  }
   const entries=(await store.entries()).filter(r=>r.source==="native"&&r.kind==="tv"&&!r.userHidden&&!r.resetArchived&&!r.scopeExcluded&&seriesIdentity(r)===identity);
   if(!entries.length){status("No indexed episodes to remove.");return;}
   let changed=0,failed=0;
@@ -3444,6 +3451,7 @@ async function renderCatalogue(){
   const list=$("libraryCollection");
   const detail=$("seriesDetail");
   detail.hidden=!selectedSeries||!tv;
+  document.documentElement.classList.toggle("dk-compact-series-view",!detail.hidden);if(detail.hidden)$("dkSeriesMore")?.removeAttribute("open");
   if(detail.hidden)clearBackdrop(detail);
   list.classList.toggle("dk-cinema-episodes",!!(tv&&selectedSeries));
   let cards=[];
@@ -3636,7 +3644,8 @@ function syncScanButton(){
  button.classList.toggle("dk-scan-running",scanning&&!stopping);
  button.disabled=stopping||maintaining&&!scanning;
  if(cinema.fullScan)cinema.fullScan.disabled=scanning||maintaining;
- for(const control of [cinema.clearCollection,cinema.forgetFolder,cinema.addFolder,$("removeSeriesLibrary"),$("deleteSeriesDisk")])if(control)control.disabled=scanning||maintaining||(control.id==="deleteSeriesDisk"&&!nativeBridge?.deleteVideos);
+ for(const control of [cinema.clearCollection,cinema.forgetFolder,cinema.addFolder])if(control)control.disabled=scanning||maintaining;
+ for(const control of [$("removeSeriesLibrary"),$("deleteSeriesDisk")])if(control)control.disabled=maintaining||recoveringFile||!nativeBridge||(control.id==="deleteSeriesDisk"&&!nativeBridge?.deleteVideos);
 }
 const SCAN_RETRY_MS=24*60*60*1000,SCAN_STALE_MS=30*SCAN_RETRY_MS;
 function scanFingerprint(row){return {id:row.id,nativePath:row.nativePath,root:row.nativeRoot,size:row.size,modified:row.modified,fileNode:row.fileNode,volumeIdentity:row.volumeIdentity};}
@@ -3879,9 +3888,20 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
       if(controller.signal.aborted)return;
       if(!cancelled)status("Reconciling library records…","Сверка записей медиатеки…");
       const merged=cancelled||!(full||counts.added||counts.updated||counts.missing)?0:await store.reconcileNative();
+      // Only remove records with positive path evidence after a complete scan.
+      // Disconnected disks, uncertain paths and hidden exclusions are retained.
+      let removedMissing=0;
+      if(discovered.complete&&!controller.signal.aborted&&nativeBridge.checkCatalogPaths){
+       const missingRows=(await store.entries()).filter(r=>r.source==="native"&&r.missing&&!r.userHidden&&!r.scopeExcluded&&!r.resetArchived&&selectedRoots.has(r.nativeRoot)&&connectedLibraryItem(r));
+       for(let start=0;start<missingRows.length&&!controller.signal.aborted;start+=128){
+        const checked=await nativeBridge.checkCatalogPaths(missingRows.slice(start,start+128).map(({id,nativePath,volumeIdentity})=>({id,nativePath,volumeIdentity})));
+        if(controller.signal.aborted)break;
+        removedMissing+=await store.emptyTrash(checked.filter(r=>r.state==="missing").map(r=>r.id));
+       }
+      }
       // Publish the filesystem catalog before optional online enrichment.
       if(controller.signal.aborted)return;
-      if(!cancelled&&(full||counts.added||counts.updated||counts.missing||merged)){flushMaintenanceCatalogue();await render();}
+      if(!cancelled&&(full||counts.added||counts.updated||counts.missing||merged||removedMissing)){flushMaintenanceCatalogue();await render();}
       if(!cancelled&&!controller.signal.aborted&&manual&&navigator.onLine){
         const eligibleRows=()=>store.entries().then(rows=>rows.filter(row=>row.source==="native"&&selectedRoots.has(row.nativeRoot)&&!store.excludedDiscovery(row)&&!row.missing&&!row.unavailable&&!row.userHidden&&!row.scopeExcluded&&!row.resetArchived&&connectedLibraryItem(row)));
         const candidates=(await eligibleRows()).filter(row=>!row.manualClassification&&!row.manualMatch&&!row.manualFields&&(!row.verifiedClassification||row.kind==="tv"&&!Number(row.episode))&&
@@ -6187,7 +6207,8 @@ function syncCinema(){
  n.discoverSection.hidden=true;
  n.discoverHeading.hidden=true;n.hero.hidden=true;
  n.shelves.hidden=!watch||live;n.collection.hidden=start||watch||live||studioOpen||discovering;
- n.filters.hidden=start||live||studioOpen||discovering;for(const control of Object.values(n.controls))control.hidden=collections;
+ n.filters.hidden=start||live||studioOpen||discovering;
+ document.documentElement.classList.toggle("dk-compact-series-view",!start&&!live&&!studioOpen&&!discovering&&mode==="tv"&&!!selectedSeries);for(const control of Object.values(n.controls))control.hidden=collections;
  const dedicated=!start&&!watch&&!collections&&!live&&!studioOpen&&!discovering;n.advanced.hidden=!dedicated||home||mode!=="movie";n.advancedTV.hidden=!dedicated||home||mode!=="tv"||!!selectedSeries;n.advancedTV.textContent=tvSmartActive()?"Advanced TV Filters (active)":"Advanced TV Filters";n.history.hidden=!dedicated;n.watchLater.hidden=true;n.creditsBrowser.hidden=!dedicated;n.metadataAudit.hidden=!dedicated;n.playlists.hidden=!dedicated;n.browseLinks.hidden=!dedicated;n.browseActions.hidden=!dedicated&&!collections;n.collectionView.hidden=!dedicated&&!collections;
  if(featureTimer||externalBusy||externalShowing)clearFeature();
  n.addFolder.hidden=start||watch||collections||live||studioOpen||discovering;
@@ -6538,7 +6559,10 @@ function connect(){
   $("localSidecar").addEventListener("click",()=>void localSidecarDialog());
   $("chooseArtwork").addEventListener("click",()=>void chooseArtworkDialog());
   $("chooseBackground").addEventListener("click",()=>void chooseArtworkDialog(null,null,true));
-  for(const [id,deleteFiles] of [["removeSeriesLibrary",false],["deleteSeriesDisk",true]])$(id)?.addEventListener("click",()=>{const row=catalogueSeries(selectedSeries)[0];if(row)void removeWholeSeries(row,deleteFiles);});
+  for(const [id,deleteFiles] of [["removeSeriesLibrary",false],["deleteSeriesDisk",true]])$(id)?.addEventListener("click",()=>{const row=catalogueSeries(selectedSeries)[0];$("dkSeriesMore")?.removeAttribute("open");if(row)void removeWholeSeries(row,deleteFiles);});
+   $("dkSeriesMore")?.addEventListener("click",event=>{if(event.target.closest("button"))$("dkSeriesMore").open=false;});
+   document.addEventListener("pointerdown",event=>{const menu=$("dkSeriesMore");if(menu?.open&&!menu.contains(event.target))menu.open=false;});
+   document.addEventListener("keydown",event=>{if(event.key==="Escape")$("dkSeriesMore")?.removeAttribute("open");});
   $("seriesBackground").addEventListener("click",()=>{const row=tvRepresentative("series");if(row)void chooseArtworkDialog(row,"series",true);});
   $("seriesBackground").textContent=say("Series Background","Фон сериала");
   $("reclassifyMedia").addEventListener("click",()=>void reclassifyDialog());

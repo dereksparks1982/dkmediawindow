@@ -21,7 +21,7 @@
  #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:flex-start!important;column-gap:6px!important;}
  #screenControls>.dk-compact-controls>.transport{grid-column:2;grid-row:1;justify-content:center!important;flex-wrap:nowrap!important;}
  #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:3;grid-row:1;justify-content:flex-end!important;}
- #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-column:1/-1;grid-row:2;justify-content:center!important;flex-wrap:wrap!important;padding-top:8px!important;border-top:1px solid #ffffff45!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-column:1/-1;grid-row:2;justify-content:center!important;flex-wrap:nowrap!important;padding-top:8px!important;border-top:1px solid #ffffff45!important;}
  #screenControls>.dk-compact-controls>.dk-advanced-controls[hidden],
  #screenControls .dk-compact-controls button[hidden]{display:none!important;}
  #screenControls .dk-compact-controls :is(.volume,.transport,.dk-compact-right,.dk-advanced-controls)>button.icon-btn:not([hidden]),
@@ -41,31 +41,52 @@
  #screenControls .dk-compact-controls .dk-advanced-controls #recordVideo .dk-record-time{font-size:8px;}
  #screenControls .dk-compact-controls .dk-advanced-controls #recordVideo[aria-pressed="true"]{width:auto!important;min-width:var(--dk-compact-size)!important;flex:0 0 auto!important;}
  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{--dk-compact-size:48px;}
- /* Respond to the actual overlay width (including a visible queue), not just the window. */
- @container (max-width:720px){
-  #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;}
-  #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:2;grid-row:1;}
-  #screenControls>.dk-compact-controls>.transport{grid-column:1/-1;grid-row:2;flex-wrap:wrap!important;}
-  #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:3;}
+
+ /* One primary row at every width. Reduce button size rather than wrapping. */
+ #screenControls>.dk-compact-controls{
+  --dk-compact-size:clamp(18px,5cqw,38px);
+  grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)!important;
+  grid-template-rows:auto!important;gap:clamp(2px,.65cqw,8px)!important;
  }
- @container (max-width:850px){
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:2;grid-row:1;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.transport{grid-column:1/-1;grid-row:2;flex-wrap:wrap!important;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:3;}
+ html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{--dk-compact-size:clamp(18px,5cqw,48px);}
+ #screenControls>.dk-compact-controls>:is(.volume,.transport,.dk-compact-right){
+  flex-wrap:nowrap!important;gap:clamp(2px,.7cqw,6px)!important;
  }
- @container (max-width:420px){
-  #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr)!important;}
-  #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:center!important;}
-  #screenControls>.dk-compact-controls>.transport{grid-column:1;grid-row:2;}
-  #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:1;grid-row:3;justify-content:center!important;}
-  #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:4;}
+ #screenControls .dk-compact-controls .volume #volume{width:clamp(22px,8cqw,95px)!important;min-width:18px!important;}
+ #screenControls .dk-compact-controls :is(button.icon-btn,summary.icon-btn) svg{width:70%!important;height:70%!important;max-width:24px!important;max-height:24px!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls:not([hidden]){
+  position:absolute!important;bottom:100%!important;left:0!important;right:0!important;
+  grid-column:auto!important;grid-row:auto!important;flex-wrap:nowrap!important;gap:3px!important;
+  justify-content:center!important;padding:6px!important;background:#292929!important;border:1px solid #777!important;
+  z-index:150!important;
  }
- @container (max-width:480px){
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr)!important;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:center!important;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.transport{grid-column:1;grid-row:2;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:1;grid-row:3;justify-content:center!important;}
-  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:4;}
+ @container(max-width:650px){
+  #screenControls .dk-compact-controls .volume #volumeValue{display:none!important;}
+ }
+ @container(max-width:420px){
+  #screenControls>.dk-compact-controls{--dk-compact-size:clamp(16px,5cqw,24px);margin-top:3px!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{--dk-compact-size:clamp(16px,5cqw,24px);}
+  #screenControls .dk-compact-controls :is(button.icon-btn,summary.icon-btn){padding:1px!important;}
+ }
+ /* The native floating view occupies the entire independent window. */
+ html.dk-native-floating,html.dk-native-floating body{overflow:hidden!important;background:#000!important;}
+ html.dk-native-floating body #screen{
+  position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
+  max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+  margin:0!important;aspect-ratio:auto!important;z-index:1000!important;border:0!important;border-radius:0!important;
+ }
+ html.dk-native-floating body #screen>video#media{max-height:none!important;width:100%!important;height:100%!important;object-fit:contain!important;}
+ html.dk-native-floating body #screen>#screenControls{padding:4px 6px!important;border-radius:0!important;}
+ html.dk-native-floating body #screen .dk-float-handle,html.dk-native-floating body #screen .dk-player-resize{display:none!important;}
+}
+
+/* Wider tracks, unchanged 16px desktop / 26px touch thumb diameter. */
+@layer dk-compact-priority {
+ @media(forced-colors:none){
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-runnable-track{height:11px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-track{height:11px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-moz-range-progress{height:11px!important;}
+  html.dk-standalone body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-2.5px!important;}
+  html.dk-standalone:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) body #screenControls :is(#seek,#volume)::-webkit-slider-thumb{margin-top:-7.5px!important;}
  }
 }

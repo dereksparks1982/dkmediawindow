@@ -356,3 +356,28 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
   }
  }
 }
+
+/* Compact TV episode browsing: keep artwork/card geometry and collapse management actions into More. */
+@layer dk-flat-finish {
+ html.dk-compact-series-view body #dkCinemaFilters{gap:4px!important;padding-block:3px!important;margin-block:0 4px!important;}
+ html.dk-compact-series-view body #dkCinemaFilters :is(button,select,input){min-height:28px!important;padding-block:3px!important;font-size:.82rem!important;}
+ html.dk-compact-series-view body #dkCinemaFilters>.dk-library-browse-actions{display:none!important;}
+ html.dk-compact-series-view body #dkCinemaCollection>.section-heading{margin-block:0 5px!important;gap:5px!important;}
+ html.dk-compact-series-view body #dkCinemaCollection>.section-heading button{min-height:28px!important;padding-block:3px!important;}
+ html body #seriesDetail:not([hidden]){padding:7px 9px!important;margin:0 0 6px!important;border-radius:0!important;min-height:0!important;overflow:visible!important;}
+ html body #seriesDetail .dk-series-heading{margin:0!important;gap:6px!important;}
+ html body #seriesDetail .dk-series-heading h2{font-size:1.15rem!important;flex:1 1 auto!important;}
+ html body #seriesDetail .btn{min-height:28px!important;padding:3px 8px!important;font-size:.82rem!important;}
+ html body #seriesDetail .library-season-row{margin:4px 0 0!important;gap:6px!important;}
+ html body #seriesDetail .library-season-row select{min-height:28px!important;padding-block:3px!important;}
+ html body #seriesDetail .dk-tv-summary{margin:3px 0!important;line-height:1.25!important;display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
+ html body #seriesDetail .dk-tv-summary:empty{display:none!important;}
+ html body #dkSeriesMore{position:relative;flex:0 0 auto;}
+ html body #dkSeriesMore>summary{cursor:pointer;list-style:none;}
+ html body #dkSeriesMore>summary::-webkit-details-marker{display:none;}
+ html body #dkSeriesMore:not([open])>#tvMetadataActions{display:none!important;}
+ html body #dkSeriesMore[open]>#tvMetadataActions:not([hidden]){display:flex!important;position:absolute;right:0;top:100%;z-index:1000;width:min(315px,75vw);max-height:60vh;overflow:auto;flex-direction:column;align-items:stretch;gap:5px!important;margin:3px 0 0!important;padding:8px!important;background:#202020!important;border:1px solid #888!important;}
+ html body #dkSeriesMore #tvMetadataActions .dk-series-action-group{display:flex!important;flex-direction:column;align-items:stretch;gap:3px!important;}
+ html body #dkSeriesMore #tvMetadataActions .btn{justify-content:flex-start;text-align:left;}
+ html body #dkSeriesMore #tvMetadataActions .dk-series-file-actions{border-top:1px solid #666!important;padding-top:5px!important;}
+}

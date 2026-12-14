@@ -61,6 +61,8 @@ function attach({screen,button,theaterButton,onResize=()=>{}}){
   let saved={};
   try{saved=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(_){}
   let floating=false;
+  const nativeFloat=nativeDock&&root.DKNativeFloat;
+  let nativeFloatPending=false;
   // Standalone opens fully docked at the current column width every launch.
   // Pixel widths from an older or smaller display must not shrink the default.
   let dockWidth=nativeDock?0:Number(saved.dockWidth)||0;
@@ -78,6 +80,7 @@ function attach({screen,button,theaterButton,onResize=()=>{}}){
     }));}catch(_){}
   };
   function layout(){
+    if(floating&&nativeFloat){notify();return;}
     if(floating){
       if(nativeDock){applyExpanded(expanded);container.style.removeProperty("width");}
       floatWidth=clamp(floatWidth,Math.min(300,innerWidth-16),Math.max(300,innerWidth-16));
@@ -109,7 +112,26 @@ function attach({screen,button,theaterButton,onResize=()=>{}}){
     button.setAttribute("aria-label","Float player");
     button.title="Move player into floating mode";
   }
+  function applyNativeFloat(value){
+    floating=!!value;
+    document.documentElement.classList.toggle("dk-native-floating",floating);
+    screen.classList.remove("dk-floating");
+    placeholder.hidden=true;
+    button.setAttribute("aria-pressed",String(floating));
+    const label=floating?"Dock player back into page":"Float player";
+    button.title=label;button.setAttribute("aria-label",label);
+    applyExpanded(expanded);layout();
+  }
+  nativeFloat?.onState(applyNativeFloat);
   function toggle(force){
+    if(nativeFloat){
+      if(nativeFloatPending)return;
+      const value=typeof force==="boolean"?force:!floating;
+      if(value===floating)return;
+      nativeFloatPending=true;
+      Promise.resolve(nativeFloat.set(value)).then(applyNativeFloat).catch(error=>console.error("Floating player:",error)).finally(()=>{nativeFloatPending=false;});
+      return;
+    }
     floating=typeof force==="boolean"?force:!floating;
     screen.classList.toggle("dk-floating",floating);
     screen.classList.toggle("dk-sized",!floating&&dockWidth>0);

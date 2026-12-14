@@ -6999,7 +6999,7 @@
   for (const event of ["seeked","loadedmetadata","resize"])
     media.addEventListener(event,syncPgsOverlay);
   window.addEventListener("resize",syncPgsOverlay);
-  // Same media element and controls in both docked and movable modes.
+  // Same media element and controls in docked and native floating modes.
   const playerWindow = window.DKPlayerWindow?.attach({
     screen,button:byId("floatPlayer"),theaterButton:window.DKLibraryBridge?.internalPages?byId("theaterMode"):null,onResize:syncPgsOverlay
   });

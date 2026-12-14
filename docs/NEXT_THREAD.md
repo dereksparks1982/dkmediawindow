@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.418.0 — Series removal, compact header, true floating player and single-row controls
+
+Owner requested all pending fixes in one build. Stop/drain active scan before series removal with maintenance lock; preserve native confirmation, path validation and uncertain/disconnected records. Confirm missing indexed paths after complete scans. Compact TV episode header: existing actions in More, titles and season/watched controls visible. Native standalone Float reparents same WebContentsView to independent always-on-top BrowserWindow; titlebar moves/resizes, close docks, main minimize independent; navigation docks. Primary buttons remain on one row, advanced controls use a popup. Seek and volume tracks are 11px (previously 7px); keep original thumb sizes and center them on tracks. Keep approved white/gold controls and 1.417.0 profile image containment. Source checks only; Linux Wayland/Electron floating continuity and visual acceptance pending.
+
 ## 1.417.0 — Never crop profile artwork
 
 Owner reports recurring profile image cropping at caption. Separate bounded artwork/caption grid tracks; contain complete image or SVG, no label overlap or gradient scrim. Short/list use side-by-side tracks. Keep both identifying labels, exact outer tile dimensions, all other tiles and player untouched. 18 isolated Chromium fixture cases passed across six aspect ratios and three art types; installed application acceptance pending.

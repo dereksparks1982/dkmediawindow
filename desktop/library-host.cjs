@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.417.0";
+const VERSION="1.418.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -6520,6 +6520,7 @@ function installedWindow(){
 // WebContentsView. Release it so the next Library selection can recover.
 function disposeFailedPlayer(view){
   if(!view)return;
+  if(view===player)destroyFloatingPlayer();
   try{home?.contentView?.removeChildView(view);}catch(_){}
   try{if(!view.webContents.isDestroyed())view.webContents.close();}catch(_){}
   if(player===view)player=null;
@@ -6552,8 +6553,55 @@ let discoverMutedContents=null,discoverPreviousMute=false;
 function restoreDiscoverAudio(){const wc=discoverMutedContents;discoverMutedContents=null;if(wc&&!wc.isDestroyed())wc.setAudioMuted(discoverPreviousMute);}
 function discoverAudition(on){if(!on){restoreDiscoverAudio();return true;}if(!installedWindow())return true;const wc=player.webContents;if(discoverMutedContents!==wc){restoreDiscoverAudio();discoverMutedContents=wc;discoverPreviousMute=wc.isAudioMuted();wc.setAudioMuted(true);}return true;}
 function setGuidePlayerCompact(on){if(!installedWindow()||guidePlayerCompact===on)return;guidePlayerCompact=on;void player.webContents.executeJavaScript("document.documentElement.classList.toggle('dk-guide-mini-player',"+JSON.stringify(on)+")").catch(()=>{});}
+// Reparent the SAME WebContentsView. No reload, second decoder or child-window parent.
+let floatingWindow=null;
+let floatingSize={width:560,height:345};
+function notifyFloating(value){
+ if(installedWindow())player.webContents.send("dk-library:float-state",value);
+}
+function destroyFloatingPlayer(){
+ const win=floatingWindow;floatingWindow=null;
+ if(!win||win.isDestroyed())return;
+ try{if(player)win.contentView.removeChildView(player);}catch(_){}
+ win.destroy();
+}
+function dockFloatingPlayer(focus=false){
+ const win=floatingWindow;
+ if(!win)return false;
+ if(!win.isDestroyed()){const [width,height]=win.getSize();floatingSize={width,height};}
+ floatingWindow=null;
+ if(!win.isDestroyed()){try{if(player)win.contentView.removeChildView(player);}catch(_){}}
+ if(home&&!home.isDestroyed()&&installedWindow()){
+  home.contentView.addChildView(player);
+  player.setVisible(activePage==="player");
+  notifyFloating(false);resizePlayer();
+ }
+ if(!win.isDestroyed())win.destroy();
+ if(focus&&home&&!home.isDestroyed()){focusWindow(home);if(installedWindow())player.webContents.focus();}
+ return false;
+}
+function floatPlayer(){
+ if(floatingWindow&&!floatingWindow.isDestroyed())return true;
+ if(!installedWindow()||!home||home.isDestroyed()||activePage!=="player")return false;
+ const {BrowserWindow}=require("electron");
+ const win=new BrowserWindow({...floatingSize,minWidth:320,minHeight:200,show:false,alwaysOnTop:true,autoHideMenuBar:true,skipTaskbar:true,title:"DK Media Window · Floating Player",backgroundColor:"#151515",webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+ win.setMenu(null);
+ try{
+  home.contentView.removeChildView(player);win.contentView.addChildView(player);
+  floatingWindow=win;player.setVisible(true);notifyFloating(true);
+  win.on("resize",resizePlayer);
+  win.on("close",event=>{if(floatingWindow===win){event.preventDefault();dockFloatingPlayer(true);}});
+  win.on("closed",()=>{if(floatingWindow===win)floatingWindow=null;});
+  for(const event of ["enter-full-screen","leave-full-screen"])win.on(event,()=>{resizePlayer();if(installedWindow())player.webContents.send("dk-library:fullscreen-state",win.isFullScreen());});
+  resizePlayer();win.show();player.webContents.focus();return true;
+ }catch(error){
+  floatingWindow=null;try{win.contentView.removeChildView(player);home.contentView.addChildView(player);}catch(_){}
+  if(!win.isDestroyed())win.destroy();notifyFloating(false);resizePlayer();throw error;
+ }
+}
 function resizePlayer(){
   if(!home||home.isDestroyed()||!installedWindow())return;
+  if(floatingWindow&&!floatingWindow.isDestroyed()){const [width,height]=floatingWindow.getContentSize();player.setBounds({x:0,y:0,width,height});return;}
   const [width,height]=home.getContentSize();
   if(activePage==="library"&&guidePlayerBounds){const b=guidePlayerBounds,x=Math.max(0,Math.min(width,b.x)),y=Math.max(0,Math.min(height,b.y)),w=Math.min(b.width,width-x),h=Math.min(b.height,height-y);if(w>=80&&h>=45){player.setBounds({x,y,width:w,height:h});return;}guidePlayerBounds=null;player.setVisible(false);setGuidePlayerCompact(false);}
   player.setBounds({x:0,y:0,width,height});
@@ -6565,6 +6613,7 @@ function focusWindow(win){
 function showPage(page,remember=true){
   if(!home||home.isDestroyed())return false;
   if(page==="player"&&!installedWindow())return false;
+  if(floatingWindow)dockFloatingPlayer(false);
   activePage=page;guidePlayerBounds=null;setGuidePlayerCompact(false);restoreDiscoverAudio();
   if(page==="player")cancelMetadataShadow();
   // Explicitly prioritise the Player; a covered Library is still a visible Chromium document.
@@ -6635,6 +6684,13 @@ async function openPlayerUnlocked(id,external=false,settingsOnly=false){
   // narrow episode-navigation bridge independent of its category whitelist.
   const episodePreload=path.join(path.dirname(preload),".dk-player-episode-preload.cjs");
   const episodeBridge=String.raw`
+;(()=>{const {contextBridge,ipcRenderer}=require("electron");
+ contextBridge.exposeInMainWorld("DKNativeFloat",Object.freeze({
+  set:value=>ipcRenderer.invoke("dk-library:float-player",value===true),
+  onState:callback=>{if(typeof callback==="function")ipcRenderer.on("dk-library:float-state",(_event,value)=>callback(value===true));}
+ }));
+})();
+
 ;(()=>{const {contextBridge,ipcRenderer}=require("electron");
  contextBridge.exposeInMainWorld("DKPlayerEpisodeNavigation",Object.freeze({
   open:(id,season=false)=>typeof id==="string"&&id.length>0&&id.length<=300&&!/[\x00-\x1f]/.test(id)
@@ -8074,9 +8130,13 @@ function install(originalWindow,originalPlayer){
     if(!allowed(event))throw new Error("Library navigation rejected");
     return openPlayer(null);
   });
+  ipcMain.handle("dk-library:float-player",(event,value)=>{
+    if(!onlyPlayer(event)||typeof value!=="boolean"||activePage!=="player")throw Error("Floating player request rejected");
+    return value?floatPlayer():dockFloatingPlayer(true);
+  });
   ipcMain.handle("dk-library:player-fullscreen",(event,value)=>{
     if(!onlyPlayer(event)||activePage!=="player")throw Error("Fullscreen rejected");
-    home.setFullScreen(Boolean(value));return Boolean(value);
+    (floatingWindow&&!floatingWindow.isDestroyed()?floatingWindow:home).setFullScreen(Boolean(value));return Boolean(value);
   });
   ipcMain.handle("dk-library:request-scan",event=>{
     if(!onlyPlayer(event))throw Error("Scan request rejected");
@@ -8462,6 +8522,7 @@ function install(originalWindow,originalPlayer){
   });
   home.on("closed",()=>{
     castClosing=true;castRelease();cancelAtsc();closeNetwork();scanController?.abort();cancelMetadataShadow();
+    destroyFloatingPlayer();
     if(installedWindow())player.webContents.close();
     player=null;home=null;
   });
