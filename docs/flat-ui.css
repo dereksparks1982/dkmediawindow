@@ -314,3 +314,45 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
   html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkSidebarServer"]:is([data-server-state="starting"],[data-server-state="stopping"]) .dk-exp-live::before{color:#ffc14c!important;}
  }
 }
+
+/* v1.417.0: profile art and captions occupy separate, bounded grid tracks.
+   Never cover, crop or stretch profile artwork. Keep the existing tile bounds. */
+@layer dk-flat-finish {
+ @media(forced-colors:none){
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]{
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+   grid-template-rows:minmax(0,1fr) auto!important;align-items:stretch!important;
+   justify-items:stretch!important;gap:3px!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-exp-icon{
+   grid-column:1!important;grid-row:1!important;position:relative!important;inset:auto!important;
+   display:block!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;
+   max-width:none!important;max-height:none!important;margin:0!important;align-self:stretch!important;
+   overflow:hidden!important;opacity:1!important;visibility:visible!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-exp-icon::after{display:none!important;content:none!important;}
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-exp-icon>:is(img.dk-profile-tile-avatar,svg){
+   position:absolute!important;inset:0!important;display:block!important;
+   width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+   max-width:100%!important;max-height:100%!important;margin:0!important;
+   aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important;border-radius:0!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-metro-copy{
+   grid-column:1!important;grid-row:2!important;position:relative!important;inset:auto!important;
+   margin:0!important;padding:0!important;min-width:0!important;min-height:0!important;
+   align-self:end!important;max-width:100%!important;background:transparent!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-metro-copy>:is(.dk-exp-label,.dk-exp-live){
+   min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  }
+  /* Short and list tiles use side-by-side content so labels cannot consume the image height. */
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"][data-one-row="true"],
+  html body #dkExperimental.dk-metro[data-preset="list"] button.dk-metro-tile[data-tile="dkNavProfiles"]{
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile[data-tile="dkNavProfiles"][data-one-row="true"]>.dk-metro-copy,
+  html body #dkExperimental.dk-metro[data-preset="list"] button.dk-metro-tile[data-tile="dkNavProfiles"]>.dk-metro-copy{
+   grid-column:2!important;grid-row:1!important;align-self:center!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;
+  }
+ }
+}

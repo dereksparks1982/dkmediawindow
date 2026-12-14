@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.416.0** (14 December 2026).
+Current source development version: **1.417.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -97,3 +97,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.415.0 | Owner-authorized implementation | — | Enlarge plain navigation glyphs within existing tile footprints; replace Cat, Fox and Elephant glass preset artwork with flat white vectors, preserve preset IDs and personal photos. Maintain live art, weather, server status and approved player layout. Source and isolated avatar checks; visual acceptance pending. |
 
 | 1.416.0 | Owner-authorized implementation | — | Exact flat three-pane Windows emblem (two stacked left, tall right) in all navigation and active application assets, including explicit Linux launcher refresh; no desktop identity, layout or playback changes. Source/raster checks; installed acceptance pending. |
+
+| 1.417.0 | Profile tile correction | — | Separate image and caption tracks; contain complete artwork and glyphs at all tile sizes, including short/list. Existing external tile geometry preserved. 18 Chromium fixture layout checks passed; installed acceptance pending. |

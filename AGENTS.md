@@ -207,3 +207,8 @@ Movie and TV browsing cards must never autoplay trailers on hover. Use a short r
 
 ## DK Metadata Engine (owner-approved 2026-12-11)
 Follow docs/METADATA_ENGINE_ROADMAP.md. One authoritative identity and field provenance, multiple vetted account-free providers, existing code reuse, manual locks, incremental repair, no profile or playback changes, no mandatory keys/accounts or separately installed engines. Do not enable new providers before access, licence and coverage review; do not claim Plex parity until measured. Preserve approved layouts and scan cancellation/cooldown. Source scaffold is not live integration or installed acceptance.
+
+
+## Profile tile artwork (permanent)
+
+Never crop, stretch, or cover the Profiles tile picture or animal glyph with a label. The entire image must fit in a bounded artwork area; visible identifying text occupies a separate non-overlapping area. Keep user-defined tile dimensions and placement. Check square, narrow, wide, short and list sizes, with preset animals and custom photos. No reintroduction of cover sizing or caption scrim over the picture.

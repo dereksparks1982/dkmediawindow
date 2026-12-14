@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.417.0 — Never crop profile artwork
+
+Owner reports recurring profile image cropping at caption. Separate bounded artwork/caption grid tracks; contain complete image or SVG, no label overlap or gradient scrim. Short/list use side-by-side tracks. Keep both identifying labels, exact outer tile dimensions, all other tiles and player untouched. 18 isolated Chromium fixture cases passed across six aspect ratios and three art types; installed application acceptance pending.
+
 ## 1.416.0 — Flat three-pane Windows icon everywhere
 
 Owner approved exact white three-pane icon: two square panes stacked left, tall pane right, straight edges, no play triangle or glass. Replace active Windows/sidebar/player navigation glyphs, application PNG/ICO and Windows fallback artwork; retain archived historical theme files. Include icon assets in runtime overlays and refresh only DK Media Window launcher on explicit Linux update, preserving application ID and existing dock order. No other UI or playback change. Source/raster checks; installed desktop appearance pending.
