@@ -1,5 +1,9 @@
 # VLC completion register
 
+## 1.425.0 — Continuous optical seek and repeat title guard
+
+Guard queued seek/jump/A–B controls against a change of authored title at renderer, IPC and worker boundaries. Direct local file playback unchanged. Isolated host/source checks; Python runtime, actual optical discs and exact menu/branching acceptance pending.
+
 ## 1.424.0 — Native A–B repeat and transition invalidation
 
 A–B repeat requests carry original track identity and transition epoch; revalidate before each file-local update. Unstable snapshots retire stale seek/skip, chapter, stream and repeat controls. Existing user-visible layout unchanged. Mock regression and source checks; real mpv output and sample continuity pending. Owner target: complete VLC parity by 31 December 2026, without artificial closure.

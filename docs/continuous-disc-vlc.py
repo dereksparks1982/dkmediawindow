@@ -605,6 +605,9 @@ def main():
                             player.set_time(loop_a)
                             loop_pending = time.monotonic()
                 elif action in ("loop-a", "loop-b", "loop-clear"):
+                    expected_title = cmd.get("expectedTitle")
+                    if not direct and (type(expected_title) is not int or not 0 <= expected_title < 10000 or player.get_title() != expected_title):
+                        raise RuntimeError("Disc title changed; select repeat again")
                     if action == "loop-clear":
                         loop_a = loop_b = loop_title = loop_pending = None
                         loop_note = ""
@@ -612,6 +615,8 @@ def main():
                         now, length, title = player.get_time(), player.get_length(), 0 if direct else player.get_title()
                         if player.get_state() not in (vlc.State.Playing, vlc.State.Paused) or not player.is_seekable() or title < 0 or not 0 <= now < min(length, 86400000):
                             raise RuntimeError("Repeat markers require a seekable disc title")
+                        if not direct and title != expected_title:
+                            raise RuntimeError("Disc title changed; select repeat again")
                         if action == "loop-a":
                             loop_a, loop_title = now, title
                             loop_b = loop_pending = None
@@ -619,16 +624,23 @@ def main():
                         else:
                             if loop_a is None or title != loop_title or now - loop_a < 1000 or now > length - 500:
                                 raise RuntimeError("Mark B at least one second after A, before the title ends")
+                            if not direct and player.get_title() != expected_title:
+                                raise RuntimeError("Disc title changed; select repeat again")
                             loop_b = now
                             player.set_time(loop_a)
                             loop_pending = time.monotonic()
                             loop_note = ""
                 elif action == "jump":
+                    expected_title = cmd.get("expectedTitle")
+                    if not direct and (type(expected_title) is not int or not 0 <= expected_title < 10000 or player.get_title() != expected_title):
+                        raise RuntimeError("Disc title changed; select seek again")
                     value = cmd.get("value")
                     now, length = player.get_time(), player.get_length()
                     if type(value) is not int or value not in (-60, -10, 10, 60) or not player.is_seekable() or not 0 <= now < length:
                         raise RuntimeError("Disc seek jump is unavailable")
                     target = max(0, min(length - 1, now + value * 1000))
+                    if not direct and player.get_title() != expected_title:
+                        raise RuntimeError("Disc title changed; select seek again")
                     loop_a = loop_b = loop_title = loop_pending = None
                     loop_note = ""
                     player.set_time(target)
@@ -685,9 +697,14 @@ def main():
                             raise RuntimeError("Disc title changed; select its chapter again")
                         player.set_chapter(value)
                 elif action == "seek":
+                    expected_title = cmd.get("expectedTitle")
+                    if not direct and (type(expected_title) is not int or not 0 <= expected_title < 10000 or player.get_title() != expected_title):
+                        raise RuntimeError("Disc title changed; select seek again")
                     value = cmd.get("value")
                     if type(value) not in (int,float) or not math.isfinite(value) or not player.is_seekable() or not 0 <= value <= 86400 or value*1000 >= player.get_length():
                         raise RuntimeError("Seek is unavailable")
+                    if not direct and player.get_title() != expected_title:
+                        raise RuntimeError("Disc title changed; select seek again")
                     loop_a = loop_b = loop_title = loop_pending = None
                     loop_note = ""
                     player.set_time(round(value*1000))

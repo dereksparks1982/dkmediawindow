@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.425.0 — Optical seek and repeat title guard
+
+Continuous optical seek, jumps and A–B commands bind the displayed title, including slider pointer-down identity; native IPC validates payloads and worker rejects changed titles before execution. Direct file commands unchanged. No layout or dependency change. Isolated host/source checks; Python runtime and real DVD/Blu-ray acceptance pending. No local update. Continue VLC priority toward 31 December.
+
 ## 1.424.0 — VLC priority and native repeat identity
 
 Owner targets VLC parity by the end of 2026; prioritize remaining VLC work, maintain existing metadata workstream and release gates. Native gapless A–B commands now require exact source/epoch; transitions retire stale seek, skip, chapter, stream and repeat controls without layout changes. Keep current controls and dependencies. Isolated regression checks; installed native audio/physical output and remaining parity qualification pending. No local update.

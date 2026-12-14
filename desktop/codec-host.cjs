@@ -1221,9 +1221,17 @@ async function continuousDiscControl(event,id,action,value){
  if(s.source.directFile&&["activate","up","down","left","right","popup","title"].includes(action))throw Error("Disc menu navigation is not available for local files");
  if(s.source.audioOnly&&["frame-step","video-track","subtitle-track","subtitle-delay","aspect","crop","scale","deinterlace","adjust","adjust-reset"].includes(action))throw Error("Video controls are unavailable during audio-only playback");
  if(action==="status"&&discRect(value))return discRPC(s,{action,rect:value});
- if(action==="jump"&&[-60,-10,10,60].includes(value))return discRPC(s,{action,value});
- if(["loop-a","loop-b","loop-clear","pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
- if(action==="seek"&&Number.isFinite(value)&&value>=0&&value<=86400||action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
+ if(["seek","jump","loop-a","loop-b","loop-clear"].includes(action)){
+  const loop=action.startsWith("loop-");
+  const target=s.source.directFile?value:value?.seconds;
+  const valid=loop?true:action==="jump"?[-60,-10,10,60].includes(target):Number.isFinite(target)&&target>=0&&target<=86400;
+  if(!valid)throw Error("Invalid optical seek or repeat control");
+  if(s.source.directFile)return discRPC(s,loop?{action}:{action,value:target});
+  if(!value||!Number.isInteger(value.title)||value.title<0||value.title>=10000||Object.keys(value).length!==(loop?1:2))throw Error("Disc title selection expired");
+  return discRPC(s,loop?{action,expectedTitle:value.title}:{action,value:target,expectedTitle:value.title});
+ }
+ if(["pause","frame-step","activate","up","down","left","right","popup","previous","next"].includes(action))return discRPC(s,{action});
+ if(action==="volume"&&Number.isInteger(value)&&value>=0&&value<=100)return discRPC(s,{action,value});
  if(action==="rate"&&[0.25,0.5,0.75,1,1.25,1.5,2].includes(value))return discRPC(s,{action,value});
  if(opticalPictureValue(action,value))return discRPC(s,{action,value});
  if(action==="adjust-reset")return discRPC(s,{action});

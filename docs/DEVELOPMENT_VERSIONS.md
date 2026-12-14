@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.424.0** (14 December 2026).
+Current source development version: **1.425.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -113,3 +113,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.423.0 | Owner-authorized VLC and metadata implementation | — | Fill genuinely blank unlocked episode names via existing explicit guarded repair; reject generic names and invalid parent IDs, preserve order in snapshots. Bind native audio relative skip to exact track and epoch; disable skip while no valid identity. Source and isolated regression checks; installed acceptance pending. |
 
 | 1.424.0 | Owner-authorized VLC priority | — | Bind A–B repeat commands to source identity and epoch; retire stale seek, skip, chapter, stream and repeat controls on transitions; retain existing layout. Source syntax and isolated regression checks; installed audio continuity pending. |
+
+| 1.425.0 | Owner-authorized VLC priority | — | Guard optical seek, relative jump and A–B markers against authored title changes in renderer, IPC and LibVLC worker; preserve direct file playback, current layouts and all existing controls. Isolated host checks; installed discs pending. |
