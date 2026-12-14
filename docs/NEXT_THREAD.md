@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.420.0 — Restore additional buttons beneath primary controls
+
+Owner rejected the detached black popup introduced in 1.418.0. Restore in-flow second grid row within the shared transparent overlay, below the main buttons, hidden when More is closed. Single-row primary layout and owner-approved 1.419.0 12px tracks, thumbs and all playback actions unchanged. Source scope checked; installed visual acceptance pending. No local update. Continue VLC and metadata priorities.
+
 ## 1.419.0 — Subtle player track refinement
 
 Owner requested only a little more thickness. Active seek and volume track/progress height 11px to 12px (+1px); Chromium desktop/touch thumb margins adjusted by 0.5px to preserve centering. No changes to thumb sizes, colours, bar lengths, buttons, playback or other layouts. Canonical stylesheet overlay and cache version; native title and gate stamped. Source scope checked; installed visual acceptance pending. No local update. Continue VLC and metadata priorities.
