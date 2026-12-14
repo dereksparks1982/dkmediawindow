@@ -1306,7 +1306,7 @@ function snapshotProject(row,series,art){
  if(row.kind==="movie")entry.movieDetails=details(row.movieDetails);else entry.episodeDetails=details(row.episodeDetails);
  if(row.manualMatch)entry.manualMatch={providerIds:ids(row.manualMatch.providerIds)};
  if(row.kind==="movie"&&row.jellyfinIdentity)entry.jellyfinIdentity={providerIds:ids(row.jellyfinIdentity.providerIds)};
- return {entry,series:series?.record?{record:{title:str(series.record.title,180),year:series.record.year,providerIds:ids(series.record.providerIds)},manualFields:locks(series.manualFields)}:null,artwork:art?{present:art.present===true||!!art.blob?.size||!!art.url||!!art.data,manual:art.manual===true}:null};
+ return {entry,...(row.kind==="tv"&&row.episodeOrder?{episodeOrder:row.episodeOrder}:{}),series:series?.record?{record:{title:str(series.record.title,180),year:series.record.year,providerIds:ids(series.record.providerIds)},manualFields:locks(series.manualFields)}:null,artwork:art?{present:art.present===true||!!art.blob?.size||!!art.url||!!art.data,manual:art.manual===true}:null};
 }
 async function metadataShadowSnapshots(keys){
  if(!Array.isArray(keys)||keys.length>32||keys.some(k=>!k||typeof k.id!=="string"||!/^native:[a-f0-9]{64}$/.test(k.id)||k.series!==null&&(typeof k.series!=="string"||!k.series.startsWith("tv-series:")||k.series.length>1024)))throw Error("Invalid metadata benchmark selection");
@@ -1401,10 +1401,17 @@ async function commitCanonicalMovieRepair(token,materialized,{signal}={}){
 // do not infer series IDs from episode-level IDs or change titles/identity.
 const episodeRepairTokens=new WeakMap();
 const episodeRepairStamp=row=>JSON.stringify([movieRepairStamp(row),row.series,row.season,row.episode,row.episodeOrder??null,row.metadataVerified]);
-const episodeRepairEligible=(row,series)=>!!row&&row.kind==="tv"&&row.source==="native"&&!row.missing&&!row.unavailable&&!excludedDiscovery(row)&&!row.manualMatch&&(!row.episodeOrder||row.episodeOrder==="aired")&&Number.isSafeInteger(row.season)&&row.season>=0&&Number.isSafeInteger(row.episode)&&row.episode>0&&typeof row.nativePath==="string"&&row.nativePath.length>0&&!!series?.record?.providerIds&&Object.keys(series.record.providerIds).some(k=>["imdb","tvmaze"].includes(k.toLowerCase())&&/^(?:tt[0-9]{6,11}|[1-9][0-9]{0,11})$/.test(String(series.record.providerIds[k])));
+const episodeRepairEligible=(row,series)=>!!row&&row.kind==="tv"&&row.source==="native"&&!row.missing&&!row.unavailable&&!excludedDiscovery(row)&&!row.manualMatch&&(!row.episodeOrder||row.episodeOrder==="aired")&&Number.isSafeInteger(row.season)&&row.season>=0&&Number.isSafeInteger(row.episode)&&row.episode>0&&typeof row.nativePath==="string"&&row.nativePath.length>0&&!!series?.record?.providerIds&&Object.keys(series.record.providerIds).some(k=>k.toLowerCase()==="imdb"?/^tt[0-9]{6,11}$/.test(String(series.record.providerIds[k])):k.toLowerCase()==="tvmaze"&&/^[1-9][0-9]{0,11}$/.test(String(series.record.providerIds[k])));
 function episodeRepairPatch(row,materialized){
  if(materialized?.status!=="ready"||!materialized.patch||!materialized.provenance)return null;
  const details={...row.episodeDetails},updated={...row};let count=0;
+ // Only a genuinely blank episode name is eligible. Preserve filenames,
+ // placeholders already accepted by the user, and intentionally blank locks.
+ if(Object.hasOwn(materialized.patch,"episodeTitle")&&!String(row.episodeTitle??"").trim()&&!row.manualFields?.title&&!row.manualFields?.episodeTitle){
+  const v=materialized.patch.episodeTitle;
+  if(!["cinemeta","tvmaze"].includes(materialized.provenance.episodeTitle)||typeof v!=="string"||!v.trim()||v.length>180||/^(?:episode|ep)\s*\d+$/i.test(v.trim()))return null;
+  updated.episodeTitle=v.trim();count++;
+ }
  for(const k of ["description","runtime"]){
   if(!Object.hasOwn(materialized.patch,k))continue;
   if(row.manualFields?.[k]||!["cinemeta","tvmaze"].includes(materialized.provenance[k]))return null;

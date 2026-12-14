@@ -25,6 +25,13 @@ async function suite(source){
  clean();row.episode=3;ck(await prepare()===null,"stale selection rejected");
  clean();series=null;ck(await prepare()===null,"missing parent rejected");
  clean();row.userHidden=true;ck(await prepare()===null,"hidden excluded");
+ clean();row.episodeTitle="";token=await prepare();const name={status:"ready",patch:{episodeTitle:"The Arrival"},provenance:{episodeTitle:"tvmaze"}};
+ ck((await api.commit(token,name)).status==="stored"&&row.episodeTitle==="The Arrival","fill genuinely missing title");
+ clean();row.episodeTitle="";row.manualFields={title:true};token=await prepare();ck((await api.commit(token,name)).status==="no-safe-fields"&&row.episodeTitle==="","intentional blank locked");
+ clean();row.episodeTitle="";token=await prepare();ck((await api.commit(token,{...name,patch:{episodeTitle:"Episode 2"}})).status==="no-safe-fields","generic placeholder rejected");
+ clean();row.episodeTitle="";token=await prepare();row.episodeTitle="Newly corrected";ck((await api.commit(token,name)).status==="changed","concurrent title protected");
+ clean();series.record.providerIds={imdb:"12345"};ck(await prepare()===null,"numeric IMDb ID rejected");
+ clean();series.record.providerIds={tvmaze:"tt1234567"};ck(await prepare()===null,"IMDb-shaped TVmaze ID rejected");
  return checks;
 }
 module.exports=suite;

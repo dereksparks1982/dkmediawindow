@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.423.0 — Missing episode names and native audio skip identity
+
+Extend explicit canonical episode repair to genuinely blank unlocked names, retaining populated titles, manual locks and current playback state. Validate parent provider ID namespace and preserve explicit order in shadow snapshots. Native gapless queue relative skips now carry exact track identity and transition epoch; refuse stale requests. No layout, dependencies or default metadata routing changes; no local update. Isolated checks; installed/live acceptance pending. Continue VLC and metadata priorities.
+
 ## 1.422.0 — Episode detail repair and Teletext recovery
 
 Existing canonical metadata bridge now supports explicit cache preview and opt-in missing episode description/runtime repair with guarded parent series and source snapshot. Never replace title, identity, artwork, history or locks; exclude manual-match and alternate-order episodes. Teletext validates all data-unit bounds before cache mutation, drops conflicting repeated continuity counters and retains exact retransmissions. No UI/default routing changes, no local update. Source and isolated fixture checks; real Electron IndexedDB, provider and broadcast qualification pending. Continue VLC and metadata priorities.

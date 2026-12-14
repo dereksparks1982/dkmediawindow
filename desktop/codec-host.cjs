@@ -1806,7 +1806,13 @@ async function nativeQueueControlTransaction(event,id,action,value){
    }catch(error){s.orderUncertain=true;throw error;}
   }
  }
- else if(action==="jump"&&[-60,-10,10,60].includes(value))await queueRPC(s,["seek",value,"relative+exact"]);
+ else if(action==="jump"){
+  const epoch=s.loopEpoch||0,index=value?.sourceIndex,seconds=value?.seconds;
+  if(!Number.isInteger(index)||index<0||index>=s.size||value?.epoch!==epoch||![-60,-10,10,60].includes(seconds))throw Error("Audio skip selection expired");
+  const [current,duration]=await Promise.all(["path","duration"].map(k=>queueGet(s,k).catch(()=>null)));
+  if(nativeQueue!==s||(s.loopEpoch||0)!==epoch||current!=="/proc/self/fd/"+(index+4)||!Number.isFinite(duration)||duration<=0)throw Error("Audio skip selection expired");
+  await queueRPC(s,["seek",seconds,"relative+exact"]);
+ }
  else if(action==="repeat"&&["off","track","queue"].includes(value)){
   s.repeat=await changeRepeat(k=>queueGet(s,k),(k,v)=>queueRPC(s,["set_property",k,v]),value);
  }

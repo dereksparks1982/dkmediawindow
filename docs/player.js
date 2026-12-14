@@ -6658,7 +6658,7 @@
     for(const [value,label] of [["off","Off"],["track","Repeat track"],["queue","Repeat queue"]]){const option=document.createElement("option");option.value=value;option.textContent=label;repeat.append(option);}
     trackLabel.append("Track ",track);repeatLabel.append("Repeat ",repeat);
     const shuffle=document.createElement("input"),shuffleLabel=document.createElement("label"),jumpRow=document.createElement("div");shuffle.type="checkbox";shuffle.setAttribute("aria-label","Shuffle native audio queue");shuffleLabel.append(shuffle," Shuffle");jumpRow.className="inline-buttons";
-    const jumpButtons=[-60,-10,10,60].map(n=>button((n>0?"+":"")+n+" s",()=>void request("jump",n)));jumpRow.append(...jumpButtons);
+    const jumpButtons=[-60,-10,10,60].map(n=>button((n>0?"+":"")+n+" s",()=>{if(seekIdentity)void request("jump",{...seekIdentity,seconds:n});}));jumpRow.append(...jumpButtons);
     const loopPanel=document.createElement("details"),loopSummary=document.createElement("summary"),loopRow=document.createElement("div"),loopStatus=document.createElement("p");
     loopSummary.textContent="A–B repeat";loopRow.className="inline-buttons";
     const markA=button("Mark A",()=>void request("loop-a")),markB=button("Mark B",()=>void request("loop-b")),clearLoop=button("Clear repeat",()=>void request("loop-clear"));
@@ -6737,7 +6737,7 @@
       if(Number.isInteger(i)&&i>=0&&i<rows.length&&document.activeElement!==track)track.value=String(i);
       if(["off","track","queue"].includes(r.repeat)&&document.activeElement!==repeat)repeat.value=r.repeat;
       seekIdentity=Number.isInteger(i)&&Number.isInteger(r.trackEpoch)&&Number.isFinite(r.duration)&&r.duration>0?{sourceIndex:i,epoch:r.trackEpoch}:null;
-      seek.disabled=!seekIdentity;
+      seek.disabled=!seekIdentity;for(const b of jumpButtons)b.disabled=!seekIdentity;
       if(Number.isFinite(r.duration)&&r.duration>0&&Number.isFinite(r.position)){
         seek.max=String(r.duration);if(document.activeElement!==seek)seek.value=String(Math.max(0,Math.min(r.duration,r.position)));
         elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";
@@ -6753,7 +6753,7 @@
       }
       if(typeof r.device==="string"&&Array.from(device.options).some(o=>o.value===r.device)&&document.activeElement!==device)device.value=r.device;
     };
-    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,streamRefresh,gainRefresh,...jumpButtons])b.disabled=!id||starting;seek.disabled=!id||starting||!seekIdentity;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);paintNativeEQ(null);paintStreams(null);paintGain(null);}};
+    const controls=()=>{for(const b of [pause,previous,next,seek,vol,track,repeat,device,speed,mute,refreshDevices,audioLayout,refreshAudioInfo,audioEffect,refreshChapters,streamRefresh,gainRefresh,...jumpButtons])b.disabled=!id||starting;seek.disabled=!id||starting||!seekIdentity;for(const b of jumpButtons)b.disabled=seek.disabled;shuffle.disabled=true;if(!id||starting){nativeGain.disabled=nativePitch.disabled=true;clearChapters();showLoop(null);paintNativeEQ(null);paintStreams(null);paintGain(null);}};
     const end=()=>{
       epoch++;id=null;starting=false;busy=false;polling=false;queued=0;seekIdentity=dragSeekIdentity=null;commandTail=Promise.resolve();clearInterval(timer);timer=null;controls();
       void rawCodecBridge.nativeQueueCancel().catch(()=>{});

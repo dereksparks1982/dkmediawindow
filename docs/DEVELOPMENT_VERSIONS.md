@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.422.0** (14 December 2026).
+Current source development version: **1.423.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -109,3 +109,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.421.0 | Owner-authorized housekeeping | — | Index legacy resume history once per catalogue pass; remove temporary queue-match arrays without changing identity precedence; retain refresh requests during Discover loads; serialize history refreshes; coalesce passive sidebar redraw and skip unchanged tile text. No layout or playback-control changes. Source syntax and isolated equivalence checks; installed responsiveness pending. |
 
 | 1.422.0 | Owner-authorized VLC and metadata implementation | — | Explicit bounded missing episode description/runtime repair, guarded parent/episode snapshot and current history; reject malformed Teletext PES before committing units, distinguish exact retransmissions from conflicting duplicates. No interface changes. Source and isolated fixture checks; installed qualification pending. |
+
+| 1.423.0 | Owner-authorized VLC and metadata implementation | — | Fill genuinely blank unlocked episode names via existing explicit guarded repair; reject generic names and invalid parent IDs, preserve order in snapshots. Bind native audio relative skip to exact track and epoch; disable skip while no valid identity. Source and isolated regression checks; installed acceptance pending. |

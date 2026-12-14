@@ -124,3 +124,7 @@ Maintainer-only renderer command `await window.DKRunMovieMetadataRepair({offset:
 ## 1.422.0 — Guarded episode detail repair route
 
 `await window.DKRunEpisodeMetadataRepair({offset:0,limit:8,refresh:false,apply:false})` defaults to cache preview. Explicit refresh/apply uses the shared cancellable native job, exact parent series identity and aired episode coordinates, five-minute one-use local source/series snapshot and atomic current-row transaction. Only missing episode description/runtime accepted from Cinemeta or TVmaze; existing episode details, locks, manual matches, alternate order, titles, artwork and playback/profile history protected. No automatic scan integration or mass refresh. Isolated fixture checks; live providers and installed IndexedDB pending.
+
+## 1.423.0 — Missing episode-name repair
+
+Existing explicit guarded episode route can additionally fill a genuinely blank episode title using verified provider evidence. Never replace a populated title or manual lock; reject generic Episode N placeholders and malformed provider-specific parent IDs. Preserve explicit episode ordering in projected snapshots. No automatic invocation or catalogue-wide migration. Installed qualification pending.

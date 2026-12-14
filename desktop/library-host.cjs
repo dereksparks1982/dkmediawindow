@@ -6,7 +6,7 @@ const path=require("node:path");
 const fs=require("node:fs");
 const {fileURLToPath,pathToFileURL}=require("node:url");
 const {randomBytes}=require("node:crypto");
-const VERSION="1.422.0";
+const VERSION="1.423.0";
 
 // Disc Studio uses the installed BSD-licensed libarchive frontend, never a shell.
 // Native pickers exclusively authorize paths; no arbitrary renderer paths.
@@ -8592,7 +8592,7 @@ async function movieRepairEvidence(items,{refresh=false,signal,kind="movie"}={})
  }
  const prepared=await prepareCanonicalRepairs(items,{signal});
  if(signal?.aborted||prepared.cancelled)return cancelled();
- const fields=kind==="tv"?["description","runtime"]:["description","genres","cast","directors","runtime","rating"];
+ const fields=kind==="tv"?["episodeTitle","description","runtime"]:["description","genres","cast","directors","runtime","rating"];
  const rows=prepared.rows.map(row=>{
   if(row.status!=="ready")return {index:row.index,status:row.status};
   const m=materializeCanonicalRepair(items[row.index],row.plan,{signal});

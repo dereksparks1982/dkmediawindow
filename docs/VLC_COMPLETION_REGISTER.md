@@ -1,5 +1,9 @@
 # VLC completion register
 
+## 1.423.0 — Native audio relative skip identity
+
+Relative skip uses the selected source descriptor and transition epoch, with native duration/path revalidation before seeking. Disabled while no seekable track identity is available. Retain existing buttons and increments. Installed gapless audio and physical output verification pending.
+
 ## 1.422.0 — Teletext transport recovery
 
 Reject malformed private-stream PES/data-unit bounds before applying any page units; invalidate active association on conflicting same-counter payload while preserving exact retransmissions and completed cached pages. Existing broadcast fixture expanded. Installed broadcast and full Teletext parity pending.
