@@ -48,13 +48,17 @@ const overlays=new WeakMap();
 function hideVolume(tile){const old=overlays.get(tile);if(old){clearTimeout(old.timer);old.node.remove();overlays.delete(tile);}}
 function showVolume(tile,value){hideVolume(tile);const node=document.createElement("span");node.className="dk-tile-volume-overlay";node.setAttribute("aria-hidden","true");node.textContent="Volume "+value+"%";tile.append(node);overlays.set(tile,{node,timer:setTimeout(()=>hideVolume(tile),1250)});}
 function wheelEligible(event){return !!event.deltaY&&!event.defaultPrevented&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey&&!event.target?.closest?.(".dk-metro-menu,.dk-tile-arrows,.dk-metro-grip,.dk-tile-favorite,.dk-sidebar-live-arrows,.dk-sidebar-tile-grip,.dk-sidebar-live-favorite");}
+const previewControlSelector=".dk-tile-arrow,.dk-tile-arrows,.dk-sidebar-live-arrow,.dk-sidebar-live-arrows,.dk-metro-grip,.dk-sidebar-tile-grip,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-library-tile-actions,.dk-sidebar-library-actions,.dk-metro-menu";
+function previewHit(tile,hit,selector){if(!tile||!hit||!tile.contains(hit))return false;return !hit.closest?.(selector);}
 let audible=null;
 function shouldSilencePlayer(){return false;}
 function hover(tile,video,owner,activate,release){
- let closed=false,wanted=false,epoch=0,active=false,queue=Promise.resolve(),graph=null,creating=null;
+ let closed=false,wanted=false,epoch=0,active=false,queue=Promise.resolve(),graph=null,creating=null,point=null,hitQueued=false;
  const kind=owner.id||"libraryLiveTV";let level=readVolume(kind);
  video.crossOrigin="anonymous";
- const valid=()=>!closed&&wanted&&!document.hidden&&tile.isConnected&&tile.matches(":hover")&&tile.getClientRects().length>0;
+ const hit=()=>point?document.elementFromPoint(point.x,point.y):Array.from(document.querySelectorAll(":hover")).pop();
+ const onPicture=()=>previewHit(tile,hit(),previewControlSelector);
+ const valid=()=>!closed&&wanted&&!document.hidden&&tile.isConnected&&tile.matches(":hover")&&tile.getClientRects().length>0&&onPicture();
  const silence=()=>{video.muted=true;video.defaultMuted=true;video.volume=0;if(graph)graph.gain.gain.value=0;};
  const sound=()=>{if(!valid()||!active||owner.deferSound)return;video.defaultMuted=false;video.volume=graph?1:Math.min(1,level/100);if(graph)graph.gain.gain.value=level/100;video.muted=level===0;};
  owner.applySound=sound;
@@ -73,7 +77,7 @@ function hover(tile,video,owner,activate,release){
  const releaseSafe=()=>{try{return Promise.resolve(release()).catch(()=>{});}catch(_){return Promise.resolve();}};
  const leave=()=>{++epoch;wanted=false;active=false;hideVolume(tile);silence();if(audible===owner)audible=null;void releaseSafe();};
  const enter=event=>{
-  if(event?.pointerType==="touch"||closed||document.hidden||wanted||!tile.matches(":hover"))return;
+  if(event?.pointerType==="touch"||closed||document.hidden||wanted||!tile.matches(":hover")||!onPicture())return;
   if(audible&&audible!==owner)audible.leave();audible=owner;
   level=readVolume(kind);wanted=true;if(level>100)boost();const id=++epoch;const current=()=>valid()&&id===epoch&&audible===owner;
   queue=queue.catch(()=>{}).then(async()=>{
@@ -87,15 +91,25 @@ function hover(tile,video,owner,activate,release){
    }catch(_){if(current()){active=false;silence();}await releaseSafe();}
   });
  };
+ // Arrows appear during pointer entry. Resolve the final painted hit after
+ // the tile's own reveal handler, not the parent button's :hover state.
+ const reconcile=()=>{hitQueued=false;if(closed)return;if(!onPicture()){if(wanted||active)leave();return;}enter();};
+ const track=event=>{
+  if(event.pointerType==="touch")return;
+  point={x:event.clientX,y:event.clientY};
+  if(!onPicture()&&(wanted||active))leave();
+  if(!hitQueued){hitQueued=true;queueMicrotask(reconcile);}
+ };
+ const exit=()=>{point=null;leave();};
  owner.leave=leave;
  owner.isAuditioning=()=>valid()&&active;
- silence();tile.addEventListener("pointerenter",enter);tile.addEventListener("pointerleave",leave);
- tile.addEventListener("pointercancel",leave);tile.addEventListener("pointerdown",leave);
+ silence();tile.addEventListener("pointerenter",track);tile.addEventListener("pointermove",track);tile.addEventListener("pointerover",track);
+ tile.addEventListener("pointerleave",exit);tile.addEventListener("pointercancel",exit);tile.addEventListener("pointerdown",leave,true);
  video.addEventListener("playing",retrySound);video.addEventListener("loadeddata",retrySound);
  window.addEventListener("blur",leave);
  const hidden=()=>{if(document.hidden)leave();};
- document.addEventListener("visibilitychange",hidden);if(tile.matches(":hover"))enter();
- return ()=>{closed=true;leave();if(graph){graph.source.disconnect();graph.gain.disconnect();void graph.ctx.close().catch(()=>{});graph=null;}tile.removeEventListener("pointerenter",enter);tile.removeEventListener("pointerleave",leave);tile.removeEventListener("pointercancel",leave);tile.removeEventListener("pointerdown",leave);video.removeEventListener("playing",retrySound);video.removeEventListener("loadeddata",retrySound);window.removeEventListener("blur",leave);document.removeEventListener("visibilitychange",hidden);};
+ document.addEventListener("visibilitychange",hidden);if(tile.matches(":hover"))queueMicrotask(reconcile);
+ return ()=>{closed=true;leave();if(graph){graph.source.disconnect();graph.gain.disconnect();void graph.ctx.close().catch(()=>{});graph=null;}tile.removeEventListener("pointerenter",track);tile.removeEventListener("pointermove",track);tile.removeEventListener("pointerover",track);tile.removeEventListener("pointerleave",exit);tile.removeEventListener("pointercancel",exit);tile.removeEventListener("pointerdown",leave,true);video.removeEventListener("playing",retrySound);video.removeEventListener("loadeddata",retrySound);window.removeEventListener("blur",leave);document.removeEventListener("visibilitychange",hidden);};
 }
 const states=new Map();
 const playerSelector='#showPlayer.dk-sidebar-live-face, #dkExperimental [data-tile="showPlayer"]:has(.dk-exp-live:not(:empty))';
@@ -189,5 +203,5 @@ if(typeof document!=="undefined"&&document.querySelector('script[src*="library-h
 }
 if(typeof document!=="undefined"){setInterval(sweep,1000);document.addEventListener("visibilitychange",sweep);window.addEventListener("pagehide",()=>{for(const tile of states.keys())void clear(tile);});}
 root.DKMetroMediaPreview={attach,clear,open,liveTracker,hover,clock,promptAt,livePosition:(video,instance)=>{const p=livePositions.get(video);return p?.instance===instance?p.position:undefined;}};
-if(typeof module==="object"&&module.exports)module.exports={clock,promptAt,hover,attach,clear,liveTracker,shouldSilencePlayer,wheelVolume,readVolume,saveVolume,wheelEligible};
+if(typeof module==="object"&&module.exports)module.exports={clock,promptAt,hover,attach,clear,liveTracker,shouldSilencePlayer,wheelVolume,readVolume,saveVolume,wheelEligible,previewHit,previewControlSelector};
 })(globalThis);
