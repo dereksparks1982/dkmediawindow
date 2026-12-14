@@ -143,3 +143,19 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
 #screen #dkHoldTransportIndicator[hidden]{display:none!important;}
 #screen:not(.empty) #media{touch-action:none;}
 #dkHoldTransportSettings label{display:flex;align-items:center;gap:8px;}
+
+/* Approved v1.404.0 picture-only buffering ring. No backdrop or scrim. */
+#screen #dkPlaybackBufferRing:not([hidden]){
+ position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+ width:clamp(64px,13%,180px);aspect-ratio:1;display:grid!important;place-items:center;
+ z-index:100;pointer-events:none!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;
+}
+#screen #dkPlaybackBufferRing[hidden]{display:none!important;}
+#dkPlaybackBufferRing svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg);filter:drop-shadow(0 1px 2px #0008);}
+#dkPlaybackBufferRing circle{fill:none;stroke-width:6;stroke-linecap:round;}
+#dkPlaybackBufferRing .dk-buffer-track{stroke:rgba(255,255,255,.28);}
+#dkPlaybackBufferRing .dk-buffer-progress{stroke:#fff;stroke-dasharray:0 100;transition:stroke-dasharray .12s linear;}
+#dkPlaybackBufferRing .dk-buffer-number{position:relative;color:#fff;font:700 clamp(18px,3vw,42px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0009;}
+#dkPlaybackBufferRing.dk-buffer-unknown svg{animation:dk-buffer-turn .9s linear infinite;}
+@keyframes dk-buffer-turn{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+@media(prefers-reduced-motion:reduce){#dkPlaybackBufferRing.dk-buffer-unknown svg{animation:none;}#dkPlaybackBufferRing .dk-buffer-progress{transition:none;}}

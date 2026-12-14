@@ -7,7 +7,7 @@
 "use strict";
 function attach({media,bridge,current,onStatus=()=>{},onClockChanged=()=>{},
                  onChaptersChanged=()=>{},onOffsetChanged=()=>{},
-                 onTracksChanged=()=>{},onBeforeAutoplay=()=>false,hardwareEnabled=()=>true,resolveAudioIndex=async(_item,index)=>index}) {
+                 onTracksChanged=()=>{},onBeforeAutoplay=()=>false,onBuffering=()=>{},hardwareEnabled=()=>true,resolveAudioIndex=async(_item,index)=>index}) {
   if(!bridge||typeof bridge.start!=="function"||!media)return null;
   let generation=0,active=null,chain=Promise.resolve();
   // Only the browser's real playing event proves the native output is
@@ -41,6 +41,7 @@ function attach({media,bridge,current,onStatus=()=>{},onClockChanged=()=>{},
     const source=item?.file||item?.networkSource;
     if(!source||current()!==item)return false;
     const token=++generation;
+    if(autoplay)onBuffering(true);
     return enqueue(async()=>{
       if(token!==generation||current()!==item)return false;
       try {
@@ -113,17 +114,19 @@ function attach({media,bridge,current,onStatus=()=>{},onClockChanged=()=>{},
             const request=media.play();
             if(request?.catch)request.catch(error=>{
               if(token!==generation||current()!==item)return;
+              if(media.paused)onBuffering(false);
               if(error?.name!=="AbortError"&&error?.name!=="NotAllowedError"){
                 if(item.kind==="network"&&!item.networkError)item.networkError="TV stream could not be decoded";
                 onStatus("Playback could not start: "+String(error?.message||error));
               }
             });
-          }catch(error){onStatus("Playback could not start.");}
+          }catch(error){onBuffering(false);onStatus("Playback could not start.");}
         }
         return true;
       } catch(error) {
         if(token===generation&&current()===item) {
           active=null;
+          onBuffering(false);
           item.codecActive=false;
           if(item.kind==="network")item.networkError=String(error?.message||error).slice(0,220).replace(/^.*?Error invoking remote method\s+['"][^'"]+['"]:\s*(?:Error:\s*)?/i,"");
           onStatus("Included codec playback failed: "+String(error?.message||error));

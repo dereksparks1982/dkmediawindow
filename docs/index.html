@@ -42,7 +42,7 @@
 <script src="./i18n.js?v=1.193.0" defer></script>
 <script src="./queue-autoplay.js?v=20261201-library-play-now1" defer></script>
 <script src="./folder-access.js?v=20261129-native-video-audit" defer></script>
-<script src="./codec-playback.js?v=1.334.0" defer></script>
+<script src="./codec-playback.js?v=1.404.0" defer></script>
 <script src="./segment-skip.js?v=20261204-custom169" defer></script>
 <script src="./audio-output.js?v=20261127-surround" defer></script>
 <script defer src="./button-sound.js?v=6-retiredsound1"></script>
@@ -75,7 +75,8 @@
 <script src="./local-discover.js?v=1.397.0" defer></script>
 <link rel="stylesheet" href="./queue-discover.css?v=1.399.0">
 <script src="./hold-transport.js?v=1.403.0" defer></script>
-<script src="./player.js?v=1.403.0" defer></script>
+<script src="./playback-buffer-ring.js?v=1.404.0" defer></script>
+<script src="./player.js?v=1.404.0" defer></script>
 <link rel="stylesheet" href="./colour-picker.css?v=1.248.0">
 <script defer src="./colour-picker.js?v=1.248.0"></script>
 <script defer src="./secondary-personalisation.js?v=1.254.0-compactmenu1"></script>
@@ -88,7 +89,7 @@
 <script defer src="./control-density.js?v=1.215.0"></script>
 <script defer src="./notification-history.js?v=1.215.0"></script>
 <script defer src="./personalisation-appearance.js?v=1.231.0-purpleclick2-glassprogress2"></script>
-<link rel="stylesheet" href="./flat-ui.css?v=1.403.0">
+<link rel="stylesheet" href="./flat-ui.css?v=1.404.0">
 </head>
 <body>
 <div class="shell">
@@ -104,6 +105,9 @@
 <div class="panel">
 <div class="screen empty" id="screen" aria-label="Media player and file drop area">
 <video id="media" playsinline preload="metadata" aria-label="Selected video"></video>
+<div id="dkPlaybackBufferRing" role="progressbar" aria-label="Playback buffer" aria-valuemin="0" aria-valuemax="100" hidden>
+<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="dk-buffer-track" cx="50" cy="50" r="44" pathLength="100"/><circle class="dk-buffer-progress" cx="50" cy="50" r="44" pathLength="100"/></svg>
+<span class="dk-buffer-number" aria-hidden="true"></span></div>
 <canvas id="pgsOverlay" class="mkv-pgs-overlay" hidden aria-hidden="true"></canvas>
 <div id="volumeOverlay" class="volume-overlay" aria-live="off" aria-hidden="true">Volume 100%</div>
 <div class="audio-art" aria-hidden="true">♫</div>

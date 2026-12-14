@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.403.0** (13 December 2026).
+Current source development version: **1.404.0** (13 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -71,3 +71,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.402.0 | Versioned implementation | — | Flat guide, DVR, Studio, Settings and tile surfaces; accessible tab keyboard controls, legacy hotkeys, empty-library folder chooser, preserve custom tile colours. Ten isolated traversal assertions passed; installed acceptance pending. |
 
 | 1.403.0 | Versioned implementation | — | Left/right picture hold transport, 350 ms threshold, 1.5×/2×/3× settings, bounded reverse seeking, source/click guards and cue; 16 isolated helper assertions passed. Electron and codec integration pending. |
+
+| 1.404.0 | Versioned implementation | — | Approved transparent picture-only circular buffering overlay; real buffer target progress, unknown rotation, resume and decoder lifecycle. 21 isolated helper checks passed; Electron acceptance pending. |

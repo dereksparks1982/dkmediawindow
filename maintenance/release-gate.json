@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Left/right hold transport gestures; prior playback speed restored, bounded backward seek, settings and indicator. 16 isolated helper assertions passed; Electron pointer/touch and codec runtime checks pending.",
+  "reason": "Picture-only playback buffer ring, measured buffer target percentages and indeterminate rotation; 21 isolated helper checks passed, Electron playback integration pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.403.0",
+  "development_version": "1.404.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

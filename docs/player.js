@@ -14,6 +14,7 @@
   let resetVoiceover=()=>{},refreshVoiceover=()=>{},voiceoverOriginalFactor=()=>1,voiceoverCenterFactor=()=>null,updateVoiceoverGain=()=>{};
   let nextCountdown=null;
   let cancelHoldTransport=()=>{};
+  let playbackBufferRing=null;
   let refreshSegmentSkip=()=>{};
   let deferStartup=Boolean(window.DKLibraryBridge?.internalPages&&new URLSearchParams(location.search).get("settingsOnly")==="1");
   let mkvAudio = null;
@@ -762,6 +763,7 @@
   const codecPlayback = window.DKCodecPlayback?.attach({
     media,bridge:localCodecBridge,current,
     onStatus:(message,good)=>status(message,good),
+    onBuffering:(active)=>{if(active)playbackBufferRing?.begin(true);else playbackBufferRing?.clear();},
     onClockChanged:()=>{updateTime();updateChapterMarkers();},
     onChaptersChanged:()=>updateChapterMarkers(),
     onTracksChanged:()=>updateSubtitleStatus(),
@@ -2180,7 +2182,7 @@
     const target=bufferTarget(item);
     if(bufferedAhead()>=target&&media.readyState>=3){item.streamPrimed=true;return false;}
     bufferGate={item,epoch:item.playbackEpoch,src:media.getAttribute("src"),at:Date.now(),target,reason,peak:bufferedAhead(),progressAt:Date.now()};
-    item.streamBuffering=true;media.preload="auto";media.pause();updateButtons();
+    item.streamBuffering=true;playbackBufferRing?.begin(true);media.preload="auto";media.pause();updateButtons();
     status(streamSay("Buffering network stream…","Буферизация сетевого потока…"));
     return true;
   }
@@ -2276,12 +2278,13 @@
       void handoff.audio.play().catch(()=>{if(seamlessHandoff===handoff)resetSeamlessAudio();});
     }
     if (!current()) { status("Open a video or music file first."); return; }
-    if(current().kind==="network"&&current().networkStarting){current().autoplayRequested=true;return;}
+    if(current().kind==="network"&&current().networkStarting){current().autoplayRequested=true;playbackBufferRing?.begin(true);return;}
     if (state.stopped) {
       state.stopped = false;
       refreshLiveControls();
       current().historyResumeTarget=0;
       screen.classList.remove("empty", "stopped");
+      playbackBufferRing?.begin(true);
       updateChapterMarkers();
       syncPgsOverlay();
       screen.classList.toggle("audio", current().audio);
@@ -2297,6 +2300,7 @@
       restoreAudioPreference();
     }
     current().autoplayRequested = true;
+    playbackBufferRing?.begin(true);
     if(current().file?.dvdToken&&!codecPlayback?.isActive(current())){
       const item=current();if(item.deinterlacePending)return;
       item.codecAttempted=false;item.deinterlacePending=true;
@@ -2304,7 +2308,9 @@
     }
     if(isStream(current())&&!current().streamPrimed&&primeStream(current()))return;
     const result = media.play();
+    const requestedItem=current(),requestedEpoch=requestedItem?.playbackEpoch;
     if (result && typeof result.catch === "function") result.catch(err => {
+      if(current()===requestedItem&&requestedItem?.playbackEpoch===requestedEpoch&&media.paused)playbackBufferRing?.clear();
       if (err && err.name === "NotAllowedError") status("Tap Play to start playback on this device.");
       else if (err && err.name !== "AbortError") status("Couldn't start this media. Check its format or source.");
     });
@@ -2432,6 +2438,7 @@
   }
   const load = (index, autoplay = true) => {
     cancelHoldTransport(false,false);
+    playbackBufferRing?.clear();
     stopContinuousDisc();stopNativeQueue();
     cancelUserSeek();
     if (index < 0 || index >= state.queue.length) return;
@@ -2529,6 +2536,7 @@
     if(previous&&previous!==item)releaseCompatible(previous);
     screen.classList.remove("empty", "stopped");
     screen.classList.toggle("audio", item.audio);
+    if(autoplay)playbackBufferRing?.begin(true);
     applySubtitlePreference();
     screen.classList.remove("ui-hidden", "cursor-hidden");
     chapterPicker.hidden = true;
@@ -3552,16 +3560,16 @@
   const togglePlayback = () => {
     metroPreviewPause=null;
     const item=current();if(!item)return;
-    if(canOnDemand(item)&&!media.paused&&!state.stopped){void switchOnDemand(true);return;}
+    if(canOnDemand(item)&&!media.paused&&!state.stopped){playbackBufferRing?.clear();void switchOnDemand(true);return;}
     if(isLiveRadio(item)){if(state.stopped)load(state.current,true);else if(media.paused)playCurrent();else stopCurrent(true);return;}
     if(isStream(item)&&!state.stopped){
-      if(bufferGate||networkRetryTimer!==null||(!media.paused&&!media.ended)||item.networkStarting){item.autoplayRequested=false;cancelNetworkRetry();item.streamBuffering=false;media.pause();updateButtons();status("");return;}
+      if(bufferGate||networkRetryTimer!==null||(!media.paused&&!media.ended)||item.networkStarting){playbackBufferRing?.clear();item.autoplayRequested=false;cancelNetworkRetry();item.streamBuffering=false;media.pause();updateButtons();status("");return;}
       item.autoplayRequested=true;item.streamPrimed=false;
       if(item.networkStarting)return;
       if(media.error||media.ended||item.networkRetries>=5||!media.getAttribute("src")){item.networkRetries=0;item.codecAttempted=false;if(item.iptvCompatibleActive){item.iptvLowRetries=0;recoverNetwork(item,false);return;}if(item.requestedFormat!=="original"&&codecPlayback){void startNetworkDecoder(item,item.liveChannel?0:Math.max(0,Number(item.networkLastPosition)||0)).then(ok=>{if(!ok&&current()===item&&!state.stopped&&!recoverNetwork(item,true))status(networkErrorText(item),false,true);});}else recoverNetwork(item,false);return;}
     }
     if (media.paused || media.ended) playCurrent();
-    else {resetSeamlessAudio(true);media.pause();}
+    else {playbackBufferRing?.clear();resetSeamlessAudio(true);media.pause();}
   };
   // On-picture controls are visible while paused, when focused, or while the
   // user interacts; they fade during uninterrupted playback.
@@ -6450,6 +6458,13 @@
       else revealControls();
     });
   }
+  playbackBufferRing=window.DKPlaybackBufferRing?.attach({
+    media,ring:byId("dkPlaybackBufferRing"),readState:()=>{
+      const item=current(),duration=playbackDuration(),position=playbackSeconds();
+      const gate=bufferGate?.item===item&&bufferGate.epoch===item?.playbackEpoch&&item?.autoplayRequested?bufferGate:null;
+      return {item,epoch:item?.playbackEpoch,audio:!!(item?.audio||isLiveRadio(item)||screen.classList.contains("audio")),stopped:state.stopped,ended:media.ended,empty:screen.classList.contains("empty"),paused:media.paused,gated:!!gate,gateTarget:gate?.target,ready:media.readyState,ahead:bufferedAhead(),remaining:Number.isFinite(duration)&&Number.isFinite(position)?Math.max(0,duration-position):null};
+    }
+  })||null;
   byId("playPause").addEventListener("click", togglePlayback);
   // Wait briefly before treating a video click as play/pause. Otherwise the
   // first click of a double-click pauses the film just before fullscreen.
@@ -6574,6 +6589,7 @@
   });
   const stopCurrent = (returnRadioGuide=false) => {
     cancelHoldTransport(false,false);
+    playbackBufferRing?.clear();
     stopContinuousDisc();stopNativeQueue();
     clearWatchCheckin();episodeFlow?.reset();
     clearAB();
