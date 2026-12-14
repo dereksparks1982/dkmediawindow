@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.409.0 — Clear-outline player controls
+
+Owner supersedes smoked-glass transport and knob appearance: transparent square white-outline playback buttons with centred original glyphs; circular white-outline transparent seek and volume knobs. Preserve gold progress, slider lengths, touch dimensions, semantic states, separate radio mini-player, menus, and playback logic. Scoped flat-priority stylesheet override; existing runtime overlay paths unchanged. Source scope assertions passed; installed visual acceptance pending. Next: verify in regular and fullscreen player and tablet density; continue VLC and metadata priorities.
+
 ## 1.399.0 — Dedicated Discover
 
 Windows tile and sidebar, clickable queue heading and suggestion context menu open shared Discover page. Reuses native Player view, one local low-resolution hover preview, explicit audio audition mutes main WebContents without pausing and restores audio. Existing library pool and cache. Source syntax and route checks only; native rendering, audio handoff, preview lifetime and installed acceptance pending. Local update on hold.

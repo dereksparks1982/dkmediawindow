@@ -183,3 +183,35 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
  html body:has(#page-player) #screenControls #volume::-moz-range-progress{background:#ffda36!important;}
  }
 }
+
+/* v1.409.0: owner-directed clear white outline player controls.
+   Only the picture-overlay transport and its two range thumbs; no geometry,
+   track paint, radio controls, favourite stars or playback logic changes. */
+@layer dk-flat-priority {
+ @media(forced-colors:none){
+  html body #screenControls :is(button.icon-btn,summary.icon-btn):not(.dk-chapter-marker){
+   background:transparent!important;background-image:none!important;
+   border:1px solid #fff!important;border-image:none!important;border-radius:0!important;
+   box-shadow:none!important;clip-path:none!important;
+   display:inline-flex!important;align-items:center!important;justify-content:center!important;
+   text-align:center!important;
+  }
+  html body #screenControls :is(button.icon-btn,summary.icon-btn):not(.dk-chapter-marker)[hidden]{display:none!important;}
+  html body #screenControls :is(button.icon-btn,summary.icon-btn):not(.dk-chapter-marker):hover:not(:disabled),
+  html body #screenControls :is(button.icon-btn,summary.icon-btn):not(.dk-chapter-marker):active:not(:disabled){
+   background:transparent!important;border-color:#fff!important;
+  }
+  html body #screenControls :is(#seek,#volume)::-webkit-slider-thumb,
+  html body #screenControls :is(#seek,#volume):hover::-webkit-slider-thumb{
+   background:transparent!important;background-image:none!important;
+   border:1px solid #fff!important;border-radius:50%!important;
+   box-shadow:none!important;filter:none!important;
+  }
+  html body #screenControls :is(#seek,#volume)::-moz-range-thumb,
+  html body #screenControls :is(#seek,#volume):hover::-moz-range-thumb{
+   background:transparent!important;background-image:none!important;
+   border:1px solid #fff!important;border-radius:50%!important;
+   box-shadow:none!important;filter:none!important;
+  }
+ }
+}

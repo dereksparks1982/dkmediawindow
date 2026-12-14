@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.408.0** (13 December 2026).
+Current source development version: **1.409.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -81,3 +81,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.407.0 | Versioned implementation | — | Restore sidebar artwork and fallback, keep Radio Favourites scoped through automatic locate and favourite entry, restrict recents, distinguish probe and live status, avoid redundant tunes. Eight isolated assertions passed. |
 
 | 1.408.0 | Versioned implementation | — | Sidebar stack insertion, borderless transport, restored approved knob style, gold volume fill, buffer ring clears on clock advancement. Five isolated stack checks; runtime pending. |
+
+| 1.409.0 | Versioned implementation | — | Clear white square outlines around picture-overlay transport controls and circular white-outline seek/volume knobs, transparent faces, existing gold tracks and geometry. Source scope assertions passed; graphical acceptance pending. |

@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Sidebar insertion reflow, borderless transport, restored approved slider thumbs, gold volume fill, resume ring waits for advancing playback clock. Five isolated sidebar checks passed; runtime qualification pending.",
+  "reason": "Clear square white-outline playback buttons and circular transparent seek/volume thumbs; existing gold tracks, control dimensions, radio styling and playback logic retained. Source scope assertions only; graphical qualification pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.408.0",
+  "development_version": "1.409.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
