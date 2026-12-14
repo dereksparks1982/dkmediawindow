@@ -14,6 +14,7 @@ function attach({media,ring,readState}){
   const s=readState();
   if(s.item!==session.item||s.epoch!==session.epoch||!bufferVisible({...s,preparing:session.preparing})){clear();return;}
   if(performance.now()-session.started<180)return;
+  if(session.playing&& !s.paused&&!s.gated&&Number.isFinite(media.currentTime)&&Math.abs(media.currentTime-session.playAt)>.04){clear();return;}
   const p=bufferPercent(s.ahead,bufferGoal(s.gateTarget,s.remaining),s.ready);
   ring.hidden=false;ring.classList.toggle("dk-buffer-unknown",p===null);
   if(p===null){number.textContent="";ring.removeAttribute("aria-valuenow");arc.style.strokeDasharray="25 100";}
@@ -22,13 +23,14 @@ function attach({media,ring,readState}){
  function begin(preparing=false){
   const s=readState();if(!bufferVisible({...s,preparing}))return;
   if(session&&session.item===s.item&&session.epoch===s.epoch){session.preparing=session.preparing||preparing;update();return;}
-  clear();session={item:s.item,epoch:s.epoch,started:performance.now(),preparing};interval=setInterval(update,120);update();
+  clear();session={item:s.item,epoch:s.epoch,started:performance.now(),preparing,playing:false,playAt:Number(media.currentTime)||0};interval=setInterval(update,120);update();
  }
- media.addEventListener("play",()=>{begin(false);if(session)session.preparing=false;});
- media.addEventListener("waiting",()=>{if(!media.paused)begin(false);});
+ media.addEventListener("play",()=>{begin(false);if(session){session.preparing=false;session.playing=false;}});
+ media.addEventListener("waiting",()=>{if(!media.paused){begin(false);if(session)session.playing=false;}});
  media.addEventListener("stalled",()=>{if(!media.paused&&media.readyState<3)begin(false);});
  media.addEventListener("seeking",()=>{if(!media.paused&&media.readyState<3)begin(false);});
- media.addEventListener("playing",()=>{if(readState().gated)begin(true);else clear();});
+ media.addEventListener("playing",()=>{if(readState().gated){begin(true);return;}if(session){session.playing=true;session.playAt=Number(media.currentTime)||0;session.preparing=false;update();}});
+ media.addEventListener("timeupdate",update);
  media.addEventListener("pause",()=>{if(media.paused&&!session?.preparing&&!readState().gated)clear();});
  for(const event of ["progress","loadeddata","canplay","durationchange"])media.addEventListener(event,update);
  for(const event of ["ended","error","abort"])media.addEventListener(event,()=>{if(!session?.preparing||event!=="abort")clear();});

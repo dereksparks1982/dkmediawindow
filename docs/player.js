@@ -6463,7 +6463,7 @@
   playbackBufferRing=window.DKPlaybackBufferRing?.attach({
     media,ring:byId("dkPlaybackBufferRing"),readState:()=>{
       const item=current(),duration=playbackDuration(),position=playbackSeconds();
-      const gate=bufferGate?.item===item&&bufferGate.epoch===item?.playbackEpoch&&item?.autoplayRequested?bufferGate:null;
+      const gate=bufferGate&&bufferGate.item===item&&bufferGate.epoch===item?.playbackEpoch&&item?.autoplayRequested?bufferGate:null;
       return {item,epoch:item?.playbackEpoch,audio:!!(item?.audio||isLiveRadio(item)||screen.classList.contains("audio")),stopped:state.stopped,ended:media.ended,empty:screen.classList.contains("empty"),paused:media.paused,gated:!!gate,gateTarget:gate?.target,ready:media.readyState,ahead:bufferedAhead(),remaining:Number.isFinite(duration)&&Number.isFinite(position)?Math.max(0,duration-position):null};
     }
   })||null;

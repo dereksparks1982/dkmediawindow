@@ -85,6 +85,28 @@ function sidebarCellPlan(tiles,initial,id,wanted,cols){
  const changed=[...out].some(([tid,r])=>{const p=initial.get(tid);return p.x!==r.x||p.y!==r.y||p.w!==r.w||p.h!==r.h;});
  return {columns:cols,positions:out,changed};
 }
+function sidebarStackPlan(tiles,initial,id,wanted,cols){
+ const active=tiles.find(t=>t.id===id),source=initial.get(id);
+ if(!active||active.locked||!source||!Number.isInteger(cols)||cols<1||![wanted.x,wanted.y].every(Number.isFinite))return null;
+ const ordered=tiles.map(t=>({t,r:initial.get(t.id)}));
+ if(ordered.some(({r})=>!r||!Number.isInteger(r.w)||!Number.isInteger(r.h)||r.w<1||r.w>cols||r.h<1))return null;
+ ordered.sort((a,b)=>a.r.y-b.r.y||a.r.x-b.r.x);
+ const lane=ordered.every(({r})=>r.x===source.x),remaining=ordered.filter(({t})=>t.id!==id);
+ const cy=wanted.y+source.h/2,cx=wanted.x+source.w/2,down=wanted.y>source.y||wanted.y===source.y&&wanted.x>source.x;
+ let index=remaining.findIndex(({r})=>cy<r.y+r.h/2||cy===r.y+r.h/2&&(lane?!down:cx<r.x+r.w/2||cx===r.x+r.w/2&&!down));
+ if(index<0)index=remaining.length;remaining.splice(index,0,{t:active,r:source});
+ const out=new Map(),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const free=r=>r.x>=0&&r.x+r.w<=cols&&r.y>=0&&r.y<=200&&![...out.values()].some(q=>overlap(q,r));
+ for(const {t,r} of ordered)if(t.locked){if(!free(r))return null;out.set(t.id,{...r});}
+ let cursor=0;
+ for(const {t,r} of remaining){
+  if(t.locked){cursor=Math.max(cursor,lane?r.y+r.h:r.y*cols+r.x+r.w);continue;}
+  let found=null;
+  for(let c=cursor;c<=(lane?200:200*cols+cols-1);c++){const q={x:lane?r.x:c%cols,y:lane?c:Math.floor(c/cols),w:r.w,h:r.h};if(free(q)){found=q;break;}}
+  if(!found)return null;out.set(t.id,found);cursor=lane?found.y+found.h:found.y*cols+found.x+found.w;
+ }
+ return {columns:cols,positions:out,changed:[...out].some(([tid,r])=>{const old=initial.get(tid);return r.x!==old.x||r.y!==old.y||r.w!==old.w||r.h!==old.h;})};
+}
 function sidebarResizePlan(tiles,initial,id,w,h,cols){
  const p=initial.get(id);if(!p||!Number.isFinite(w)||!Number.isFinite(h))return null;
  return sidebarCellPlan(tiles,initial,id,{x:p.x,y:p.y,w:Math.max(1,Math.min(cols-p.x,Math.round(w))),h},cols);
@@ -221,10 +243,10 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia,openLibrary}){
   const key=wanted.x+":"+wanted.y;
   if(key===d.cellKey)return d.dropValid===true;
   d.cellKey=key;
-  const plan=sidebarCellPlan(layout.tiles,d.initial,d.t.id,wanted,d.cols);
+  const plan=sidebarStackPlan(layout.tiles,d.initial,d.t.id,wanted,d.cols);
   d.dropValid=!!plan;
   if(!plan)return false;
-  d.previewPlan=plan;draw(plan);return true;
+  const before=new Map(buttons.filter(n=>n!==d.node).map(n=>[n.id,n.getBoundingClientRect()]));d.previewPlan=plan;draw(plan);window.DKExperimental?.animateTilePositions(byId,before);return true;
  }
  function edgeSpeed(pointer){
   const viewport=sidebarViewport();
@@ -446,5 +468,5 @@ function attach({shell,side,nav,bottom,pack,getMedia,openMedia,openLibrary}){
  const liveTimer=setInterval(liveTick,500);document.addEventListener("visibilitychange",liveTick);new MutationObserver(liveTick).observe(shell,{attributes:true,attributeFilter:["class"]});window.addEventListener("pagehide",()=>{generation++;clearInterval(liveTimer);window.removeEventListener("dk-favorites-changed",refreshFavorites);window.removeEventListener("dk-radio-favorites-changed",refreshFavorites);window.removeEventListener("dk-library-availability-changed",refreshAvailability);window.removeEventListener("dk-library-history-changed",refreshHistory);stopPreview();for(const id of faces.keys())clearFace(id);},{once:true});
  save();new ResizeObserver(draw).observe(wrap);new MutationObserver(draw).observe(shell,{attributes:true,attributeFilter:["class"]});new MutationObserver(draw).observe(root,{attributes:true,attributeFilter:["data-dk-appearance"]});window.addEventListener("resize",draw);draw();
 }
-return {attach,defaults,normalize,normalizeProfiles,cleanName,createTileEditor,viewportPlacement,sidebarCellPlan,sidebarResizePlan,sidebarDropCell};
+return {attach,defaults,normalize,normalizeProfiles,cleanName,createTileEditor,viewportPlacement,sidebarCellPlan,sidebarStackPlan,sidebarResizePlan,sidebarDropCell};
 });
