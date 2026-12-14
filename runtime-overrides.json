@@ -60,6 +60,8 @@
     "docs/appearance.js",
     "docs/hold-transport.js",
     "docs/playback-buffer-ring.js",
-    "docs/codec-playback.js"
+    "docs/codec-playback.js",
+    "docs/radio-connection.js",
+    "docs/live-tv.js"
   ]
 }

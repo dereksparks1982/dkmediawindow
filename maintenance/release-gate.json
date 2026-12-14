@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Buffer ring plus Windows/sidebar preview control exclusion; six isolated hit checks passed; packaged pointer and playback tests pending.",
+  "reason": "Internet radio reconnect state, bounded retry and station identity retention, no video buffer gate for internet radio. 16 isolated radio checks passed; station and Electron integration not tested.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.405.0",
+  "development_version": "1.406.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,
