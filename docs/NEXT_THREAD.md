@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.414.0 — Application-wide flat finish
+
+Owner passed v1.413.0 and requested flat styling across remaining workspaces. Shared prioritized finish removes decorative gloss and faceted borders from ordinary chrome, preserves selected Windows hue, replaces static sidebar glass faces with existing plain vector glyphs, keeps live media faces and server status. Includes Profiles, Today and Studio image compressor. No geometry, playback or state changes; accepted player overlay, sliders, app bars and queue remain protected. Source scope checks; installed graphical acceptance pending. Continue VLC and metadata priorities.
+
 ## 1.413.0 — Owner-approved compact player overlay
 
 After reverting the earlier unapproved draft, owner explicitly approved the three-group playback layout: volume left, transport centered, repeat/fullscreen/open/More right; existing advanced controls expand on demand. One translucent charcoal overlay, existing seek/volume finish and white button outlines preserved. Compact 38px desktop buttons and 48px touch buttons; narrow overlay wraps without moving video. Existing player actions, auto-hide, queue, buffering, app bars, library and DK MIKRO unchanged. Structural and isolated interaction checks only; installed graphical acceptance pending. Continue VLC and metadata priorities.

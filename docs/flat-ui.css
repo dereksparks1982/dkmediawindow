@@ -233,3 +233,54 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
   }
  }
 }
+
+/* v1.414.0 — Owner-directed flat finish for the remaining workspaces.
+   Paint only: preserve accepted player overlay, app bars, queue, artwork,
+   live faces, profile pictures, custom tile geometry, and status signals. */
+@layer dk-flat-finish {
+ @media(forced-colors:none) {
+  html body :is(.library-shell,.shell,.profile-actions,#editor,dialog,.playback-settings-panel) :is(button,a.btn,summary.btn,summary[role="button"],input[type="button"],input[type="submit"]):not(:is(#screenControls *,#screen *,#queue *,#dkQueueDiscoverList *,body:has(#page-player) .header-tools *,body:has(#page-player) .dk-metro-player-actions *,#liveTvPanel .dk-radio-mini-controls *,#liveTvPanel .dk-radio-inline-volume *,#liveTvPanel .dk-radio-mini-seek *,#recordVideo,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.dk-watched-mark,.item-play,.library-card,.library-card *,.dk-library-open-card,.dk-metro-tile,.dk-metro-tile *,.dk-exp-tile,.dk-exp-tile *,#dkCinemaSidebar *,button.dk-sidebar-floating,.dk-favorite-star,.dk-queue-favorite,.dk-live-save,.dk-radio-poster-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.dk-colour-swatch,.dk-episode-favourite,.dk-tile-arrow,.dk-shelf-scroll-arrow,.dk-cinema-shelf-toggle,.queue-artwork,.remove,.queue-grip,.profile-enter,.avatar-choice,.dk-personal-before,.dk-personal-after,.dk-tile-drop-target,[data-favorite],.dk-scan-running)){
+   background-image:none!important;border-image:none!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;
+  }
+  html body :is(.library-tools,.dk-library-browse-links,.dk-library-browse-actions,.dk-discover-tools,.dk-live-toolbar,.dk-live-guidebar,.dk-live-devices,.dk-dvr-toolbar,.dk-dvr-controls,.dk-studio-header,.dk-studio-tabs,.dk-studio-pages,.dk-settings-category-nav,.dk-player-personal-menu,.dk-flat-folder-actions,.dk-production-toolbar,#dkTodayDialog,.profile-actions,#editor) :is(button,a.btn,summary.btn):not(:is(#screenControls *,#screen *,#queue *,#dkQueueDiscoverList *,body:has(#page-player) .header-tools *,body:has(#page-player) .dk-metro-player-actions *,#liveTvPanel .dk-radio-mini-controls *,#liveTvPanel .dk-radio-inline-volume *,#liveTvPanel .dk-radio-mini-seek *,#recordVideo,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.dk-watched-mark,.item-play,.library-card,.library-card *,.dk-library-open-card,.dk-metro-tile,.dk-metro-tile *,.dk-exp-tile,.dk-exp-tile *,#dkCinemaSidebar *,button.dk-sidebar-floating,.dk-favorite-star,.dk-queue-favorite,.dk-live-save,.dk-radio-poster-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.dk-colour-swatch,.dk-episode-favourite,.dk-tile-arrow,.dk-shelf-scroll-arrow,.dk-cinema-shelf-toggle,.queue-artwork,.remove,.queue-grip,.profile-enter,.avatar-choice,.dk-personal-before,.dk-personal-after,.dk-tile-drop-target,[data-favorite],.dk-scan-running)):not(:is(.primary,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-expanded="true"],.active)){background:#292929!important;border-color:#777!important;color:#f5f5f5!important;border-image:none!important;box-shadow:none!important;}
+  html body :is(.library-tools,.dk-library-browse-links,.dk-library-browse-actions,.dk-discover-tools,.dk-live-toolbar,.dk-live-guidebar,.dk-live-devices,.dk-dvr-toolbar,.dk-dvr-controls,.dk-studio-header,.dk-studio-tabs,.dk-studio-pages,.dk-settings-category-nav,.dk-player-personal-menu,.dk-flat-folder-actions,.dk-production-toolbar,#dkTodayDialog,.profile-actions,#editor) :is(button,a.btn,summary.btn):not(:is(#screenControls *,#screen *,#queue *,#dkQueueDiscoverList *,body:has(#page-player) .header-tools *,body:has(#page-player) .dk-metro-player-actions *,#liveTvPanel .dk-radio-mini-controls *,#liveTvPanel .dk-radio-inline-volume *,#liveTvPanel .dk-radio-mini-seek *,#recordVideo,.dk-player-resize,.dk-player-reset,.dk-chapter-marker,.dk-watched-mark,.item-play,.library-card,.library-card *,.dk-library-open-card,.dk-metro-tile,.dk-metro-tile *,.dk-exp-tile,.dk-exp-tile *,#dkCinemaSidebar *,button.dk-sidebar-floating,.dk-favorite-star,.dk-queue-favorite,.dk-live-save,.dk-radio-poster-star,.dk-tile-favorite,.dk-sidebar-live-favorite,.dk-colour-preset,.dk-colour-swatch,.dk-episode-favourite,.dk-tile-arrow,.dk-shelf-scroll-arrow,.dk-cinema-shelf-toggle,.queue-artwork,.remove,.queue-grip,.profile-enter,.avatar-choice,.dk-personal-before,.dk-personal-after,.dk-tile-drop-target,[data-favorite],.dk-scan-running)):not(:is(.primary,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-expanded="true"],.active)):hover:not(:disabled){background:#3b3b3b!important;border-color:#ddd!important;}
+  html body :is(.dk-studio-tabs,.dk-studio-pages,.dk-settings-category-nav,.dk-flat-library-tabs,.dk-radio-network-tabs,.dk-dvr-inspector-tabs) button:is([aria-pressed="true"],[aria-selected="true"],[aria-current="page"]){
+   background:#eee!important;color:#171717!important;border-color:#eee!important;border-image:none!important;box-shadow:none!important;
+  }
+  html body :is(.dk-dialog-banner,.dk-unified-titlebar,.dk-discover-details-head,.dk-library-settings-heading,.dk-studio-header,.dk-studio-tabs,.dk-studio-pages,.dk-studio-projects,.dk-studio-work,.dk-studio-inspector,.dk-dvr-center,.dk-dvr-header,.dk-dvr-toolbar,.dk-dvr-controls,.dk-dvr-inspector,.dk-dvr-inspector-head,.dk-dvr-inspector-tabs,.dk-dvr-speed-chart,.dk-live-toolbar,.dk-live-workspace,.dk-live-guidebar,.dk-live-devices,.dk-classic-top,.dk-today-header,.dk-today-face,.dk-player-personal-menu,.playback-settings-panel,#editor){
+   background:#202020!important;border-color:#484848!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;
+  }
+  html body :is(dialog:not(#dkExperimental),.dk-radio-poster-menu,.dk-library-card-menu):not(:is(#screen *,#playerContextMenu,#chapterPicker,#mediaInfo)){
+   background:#202020!important;color:#f5f5f5!important;border-color:#666!important;box-shadow:none!important;backdrop-filter:none!important;
+  }
+  html body :is(.library-shell,.shell,.playback-settings-panel,dialog,#editor) :is(select,input:not([type]),input[type="text"],input[type="number"],input[type="url"],input[type="email"],input[type="password"],textarea):not(:is(#screenControls *,#screen *,#dkCinemaSearch,#dkLiveSearch,#dkDvrSearch,.dk-discover-tools input,.dk-colour-picker *)){
+   background-image:none!important;border-image:none!important;box-shadow:none!important;backdrop-filter:none!important;
+  }
+  html body :is(.library-shell,.shell,dialog) input[type="search"]:not(#screen *){background:#fff!important;color:#171717!important;border-color:#aaa!important;border-image:none!important;box-shadow:none!important;}
+  /* Keep each selected Windows hue, but eliminate decorative gradients. */
+  html body #dkExperimental:is(.dk-metro,.dk-home-tiles,.dk-experimental){background:#202020!important;box-shadow:none!important;backdrop-filter:none!important;}
+  html body #dkExperimental[data-theme="blue"]{background:#173653!important;}
+  html body #dkExperimental[data-theme="violet"]{background:#302144!important;}
+  html body #dkExperimental[data-theme="green"]{background:#183a30!important;}
+  html body #dkExperimental[data-theme="charcoal"]{background:#202020!important;}
+  html body #dkExperimental .dk-exp-tile:not(.dk-metro-tile){background-image:none!important;box-shadow:none!important;border-image:none!important;}
+  html body #dkExperimental .dk-exp-tile:not(.dk-metro-tile)::before{background:none!important;box-shadow:none!important;}
+  html body #dkExperimental.dk-metro button.dk-metro-tile:not(:is(.dk-metro-art,.dk-metro-tv-preview,.dk-today-live,.dk-tile-drop-target)):not(:has(.dk-profile-tile-avatar)){
+   background-image:none!important;border-image:none!important;box-shadow:none!important;
+  }
+  html body #dkExperimental.dk-metro button.dk-metro-tile:not(:is(.dk-metro-art,.dk-metro-tv-preview,.dk-today-live)):not(:has(.dk-profile-tile-avatar))>.dk-exp-icon{color:#fff!important;text-shadow:none!important;}
+  /* Reuse existing vector icons for static navigation, preserving live faces. */
+  html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(:is(.dk-today-live,.dk-sidebar-dragging)):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video))>.dk-sidebar-neon-surface,
+  html body button.dk-sidebar-floating.dk-sidebar-neon-ready:not(.dk-today-live):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video))>.dk-sidebar-neon-surface{display:none!important;}
+  html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-today-live):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video))>.dk-sidebar-metro-glyph,
+  html body button.dk-sidebar-floating:not(.dk-today-live):not(:has(.dk-sidebar-live-art,.dk-sidebar-live-video))>.dk-sidebar-metro-glyph{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;filter:none!important;}
+  html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(:is(.dk-sidebar-live-face,.dk-sidebar-dragging,.dk-tile-drop-target)){background-image:none!important;border-image:none!important;box-shadow:none!important;}
+  html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
+  html body .library-card:not(:is(.dk-tile-drop-target,.dk-personal-before,.dk-personal-after)){box-shadow:none!important;border-image:none!important;}
+  html body .library-card:focus-visible{outline:2px solid #fff!important;outline-offset:1px!important;}
+  html body #dkStudio .dk-studio-timeline-clips button.dk-studio-timeline-clip{background-image:none!important;background-color:#292929!important;border-image:none!important;box-shadow:none!important;}
+  html body #dkStudio .dk-studio-timeline-clips button.dk-studio-timeline-clip[aria-pressed="true"]{background:#eee!important;color:#171717!important;border-color:#eee!important;}
+  html body #dkTodayDialog button:not([aria-pressed="true"]){background:#292929!important;border-color:#777!important;box-shadow:none!important;}
+  html body .profile-actions button,html body #editor button:not(.avatar-choice){background:#292929!important;border-color:#777!important;box-shadow:none!important;}
+ }
+}
