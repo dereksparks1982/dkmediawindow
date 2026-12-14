@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.410.0 — Player app-bar separators
+
+Owner requests a thin white divider between each visible top and bottom player app-bar button, without outer border. CSS-only scoped separators follow the actual visible button sibling order, preserve existing dark backgrounds, button sizes, spacing, icons and custom layouts. The v1.409.0 transport/knob rules are untouched. Owner reports the v1.408.0 delayed-resume percentage indicator now appears as intended; preserve it. Source scope checks passed; installed visual acceptance pending. Continue VLC and metadata priorities.
+
 ## 1.409.0 — Clear-outline player controls
 
 Owner supersedes smoked-glass transport and knob appearance: transparent square white-outline playback buttons with centred original glyphs; circular white-outline transparent seek and volume knobs. Preserve gold progress, slider lengths, touch dimensions, semantic states, separate radio mini-player, menus, and playback logic. Scoped flat-priority stylesheet override; existing runtime overlay paths unchanged. Source scope assertions passed; installed visual acceptance pending. Next: verify in regular and fullscreen player and tablet density; continue VLC and metadata priorities.
