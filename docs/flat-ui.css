@@ -93,3 +93,45 @@ html body .dk-cinema #dkCinemaCollection[hidden],html body .dk-cinema #dkCinemaS
 /* Do not hide the server status when replacing its glass illustration. */
 html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
 @media(pointer:coarse){#dkCinemaFilters .dk-flat-library-tabs button{min-height:44px;}}
+
+/* v1.402.0: finish the named legacy workspaces, preserving the actual guide,
+   timeline, table, media and native playback geometry. */
+@layer dk-flat-priority {
+ html body #liveTvPanel :is(.dk-live-toolbar,.dk-live-workspace,.dk-live-guidebar,.dk-live-devices,.dk-classic-guide,.dk-classic-top,.dk-classic-times){background:#202020!important;color:#f5f5f5!important;border-color:#484848!important;box-shadow:none!important;}
+ html body #liveTvPanel :is(.dk-live-tile,.dk-live-small,.dk-live-watch,.dk-classic-button,.dk-guide-view-mode,.dk-radio-settings-button,.dk-radio-network-tabs button):not(:is([aria-pressed="true"],[aria-selected="true"],.dk-live-save,[disabled])){background:#292929!important;border:1px solid #484848!important;border-image:none!important;box-shadow:none!important;border-radius:6px!important;color:#f5f5f5!important;text-shadow:none!important;}
+ html body #liveTvPanel :is(.dk-classic-button,.dk-live-tile,.dk-live-small,.dk-live-watch):hover:not(:disabled):not([aria-pressed="true"]){background:#3b3b3b!important;border-color:#aaa!important;}
+ html body #liveTvPanel :is(.dk-classic-row,.dk-classic-row.dk-classic-local){background:#202020!important;border-color:#484848!important;}
+ html body #liveTvPanel .dk-classic-row:nth-child(even){background:#282828!important;}
+ html body #liveTvPanel .dk-classic-station:not(.dk-classic-focused){background:#242424!important;border-color:#484848!important;}
+ html body #liveTvPanel .dk-classic-cell:not(.dk-classic-focused){border-color:#484848!important;}
+ html body #liveTvPanel :is(.dk-classic-cell,.dk-classic-station):hover:not(.dk-classic-focused){background:#383838!important;}
+ html body #liveTvPanel :is(.dk-classic-cell,.dk-classic-station).dk-classic-focused{background:#f1ce55!important;color:#161616!important;}
+ html body #liveTvPanel :is(.dk-classic-channel-label,.dk-classic-programme-time,.dk-classic-description){color:#c5c5c5!important;}
+ html body #liveTvPanel :is(.dk-classic-hour,.dk-classic-date){border-color:#484848!important;}
+ html body #liveTvPanel :is(#dkLiveSearch,input[type="search"]){background:#fff!important;color:#171717!important;border:1px solid #aaa!important;border-radius:0!important;box-shadow:none!important;}
+ html body :is(.dk-dvr-center,.dk-dvr-header,.dk-dvr-toolbar,.dk-dvr-controls,.dk-dvr-table-area){background:#202020!important;border-color:#484848!important;box-shadow:none!important;color:#f5f5f5!important;}
+ html body .dk-dvr-center :is(input[type="search"],#dkDvrSearch){background:#fff!important;color:#171717!important;border-radius:0!important;border:1px solid #aaa!important;box-shadow:none!important;}
+ html body .dk-dvr-center :is(.dk-dvr-button[aria-pressed="true"],.dk-dvr-button[aria-selected="true"]){background:#eee!important;color:#171717!important;border-image:none!important;border-color:#eee!important;box-shadow:none!important;}
+ html body .dk-dvr-center .dk-dvr-sort:hover{background:#383838!important;}
+ html body .dk-dvr-center :is(.dk-dvr-meter,.dk-dvr-preview-link){background:#181818!important;border-color:#484848!important;}
+ html body #dkStudio :is(.dk-studio-header,.dk-studio-tabs,.dk-studio-pages,.dk-studio-message,.dk-studio-projects,.dk-studio-work,.dk-studio-inspector){background:#202020!important;border-color:#484848!important;box-shadow:none!important;color:#f5f5f5!important;}
+ html body #dkStudio :is(button.btn,.dk-studio-tabs>button,.dk-studio-pages>button):not(:is([aria-pressed="true"],[aria-selected="true"],:disabled)){background:#292929!important;border:1px solid #484848!important;border-image:none!important;border-radius:6px!important;box-shadow:none!important;}
+ html body #dkStudio :is(button.btn,.dk-studio-tabs>button,.dk-studio-pages>button):hover:not(:is([aria-pressed="true"],[aria-selected="true"],:disabled)){background:#383838!important;border-color:#aaa!important;}
+ html body #dkStudio .dk-studio-field :is(input:not([type="color"]):not([type="range"]):not([type="checkbox"]),textarea,select){background:#181818!important;color:#eee!important;border:1px solid #484848!important;box-shadow:none!important;}
+ html body :is(#dkInlineLibrarySettings,.playback-settings-panel) :is(.dk-settings-category-nav,.player-settings-section){background:#202020!important;border-color:#484848!important;box-shadow:none!important;}
+ html body :is(#dkInlineLibrarySettings,.playback-settings-panel) :is(.dk-settings-category-nav button,button.btn):not(:is([aria-pressed="true"],[aria-selected="true"],.dk-colour-preset,.dk-colour-swatch,:disabled)){background:#292929!important;color:#eee!important;border:1px solid #484848!important;border-image:none!important;border-radius:6px!important;box-shadow:none!important;}
+ html body :is(#dkInlineLibrarySettings,.playback-settings-panel) .dk-settings-category-nav :is([aria-pressed="true"],[aria-selected="true"]){background:#eee!important;color:#171717!important;border-color:#eee!important;}
+ /* The tab selection and keyboard outline must survive all legacy theme rules. */
+ html body #dkCinemaFilters .dk-flat-library-tabs button:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important;}
+ /* Keep owner-selected tile colours, live artwork, avatars and fixed geometry. */
+ html body #dkExperimental.dk-metro button.dk-metro-tile:not(.dk-metro-art):not(.dk-metro-tv-preview):not(:has(.dk-profile-tile-avatar)){background:var(--dk-tile-custom,#292929)!important;box-shadow:none!important;}
+ html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-utility-tile-art{display:none!important;}
+ html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)>.dk-exp-icon{opacity:1!important;visibility:visible!important;}
+ html body #dkExperimental.dk-metro button.dk-metro-tile.dk-utility-art-ready:not(.dk-metro-art):not(.dk-metro-tv-preview)::after{display:none!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-neon-surface{display:none!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button.dk-sidebar-neon-ready:not(.dk-sidebar-live-face)>.dk-sidebar-metro-glyph{display:block!important;opacity:1!important;visibility:visible!important;}
+ html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button:not(.dk-sidebar-live-face){background:var(--dk-sidebar-tile-color,#292929)!important;box-shadow:none!important;}
+ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:visible!important;}
+}
+/* Preserve accessibility under high contrast and reduced-motion preferences. */
+@media(forced-colors:active){#dkCinemaFilters .dk-flat-library-tabs button[aria-selected="true"]{outline:2px solid Highlight!important;outline-offset:-2px!important;}}

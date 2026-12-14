@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const key="dk-kinehall.appearance.v1",soundKey="dk-kinehall.startup-chime.v1",navKey="dk-kinehall.home-button.v1";
-const themes={metro:"Metro (Windows 8 inspired)",sapphire:"Midnight Sapphire",obsidian:"Obsidian",emerald:"Emerald Noir",violet:"Imperial Violet",purple:"Black Smoked Glass"};
+const themes={metro:"Metro (Windows 8 inspired)",sapphire:"Midnight Sapphire",obsidian:"Obsidian",emerald:"Emerald Noir",violet:"Imperial Violet",purple:"Flat Charcoal"};
 const read=(k,f)=>{try{return localStorage.getItem(k)||f;}catch(_){return f;}},write=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
 const migration="dk-kinehall.metro-default.v1";if(read(migration,"")!=="yes"){write(key,"metro");write(migration,"yes");}
 const theme=()=>Object.hasOwn(themes,read(key,"purple"))?read(key,"purple"):"purple";

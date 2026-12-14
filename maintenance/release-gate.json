@@ -35,10 +35,10 @@
     "repository_runtime_current_verified": false,
     "no_prior_installation_dependency_verified": false
   },
-  "reason": "Unified virtualised title grid, all-library scans, flat component migration across app; six isolated catalogue checks; Electron visual and runtime acceptance pending.",
+  "reason": "Flat Live TV, Radio, DVR, Studio and settings controls; accessible Library tab keyboard traversal, legacy shortcut compatibility and empty-library folder action; ten isolated traversal assertions passed. Full runtime testing pending.",
   "codec_bundle_asset_url": null,
   "codec_bundle_asset_sha256": null,
-  "development_version": "1.401.0",
+  "development_version": "1.402.0",
   "owner_accepted": false,
   "acceptance_policy": "owner_approval",
   "testing_required": false,

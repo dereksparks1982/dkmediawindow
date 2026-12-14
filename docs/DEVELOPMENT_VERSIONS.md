@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.401.0** (13 December 2026).
+Current source development version: **1.402.0** (13 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -67,3 +67,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.400.0 | Versioned implementation | — | Flat charcoal design foundation; Movies and TV Shows moved from sidebar into Library tabs; Windows layout and underlying catalogue routes retained. Source review only; runtime visual acceptance pending. |
 
 | 1.401.0 | Versioned implementation | — | Mixed virtualised movie/series grid, shared scanning and management controls, flat priority component layer for Player, Discover, Radio, DVR, Studio and Profiles. Six isolated grouping checks; Electron acceptance pending. |
+
+| 1.402.0 | Versioned implementation | — | Flat guide, DVR, Studio, Settings and tile surfaces; accessible tab keyboard controls, legacy hotkeys, empty-library folder chooser, preserve custom tile colours. Ten isolated traversal assertions passed; installed acceptance pending. |
