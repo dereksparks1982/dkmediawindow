@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.413.0 — Compact translucent transport
+
+Compact translucent on-picture controls: volume left, standard transport centered, repeat/fullscreen/open/more right; advanced controls collapsed by default. Original control IDs, media handlers, slider artwork and auto-hide unchanged. Source ID/order assertions passed; installed graphical acceptance pending. Preserve DK MIKRO unchanged.
+
 ## 1.412.0 — Scrollable series queue
 
 Owner requests wheel browsing backward and forward through the complete available current series, spanning seasons. Reconcile catalogue-only cards into the existing queue display while leaving real queue and EOF policy intact. Exact active card and immediate queued successor retain their controls; other episodes open through existing library playback route, shared series art and independent favourites/navigation. Center active on episode change; retain manual scroll on redraw. Discover has its own scroll region. Ordering and JS syntax checks only; Electron scroll/selection, art and installed acceptance pending. Continue VLC and metadata priorities.
