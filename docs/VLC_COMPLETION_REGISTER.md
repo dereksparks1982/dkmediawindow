@@ -1,5 +1,9 @@
 # VLC completion register
 
+## 1.424.0 — Native A–B repeat and transition invalidation
+
+A–B repeat requests carry original track identity and transition epoch; revalidate before each file-local update. Unstable snapshots retire stale seek/skip, chapter, stream and repeat controls. Existing user-visible layout unchanged. Mock regression and source checks; real mpv output and sample continuity pending. Owner target: complete VLC parity by 31 December 2026, without artificial closure.
+
 ## 1.423.0 — Native audio relative skip identity
 
 Relative skip uses the selected source descriptor and transition epoch, with native duration/path revalidation before seeking. Disabled while no seekable track identity is available. Retain existing buttons and increments. Installed gapless audio and physical output verification pending.

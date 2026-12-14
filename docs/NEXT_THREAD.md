@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.424.0 — VLC priority and native repeat identity
+
+Owner targets VLC parity by the end of 2026; prioritize remaining VLC work, maintain existing metadata workstream and release gates. Native gapless A–B commands now require exact source/epoch; transitions retire stale seek, skip, chapter, stream and repeat controls without layout changes. Keep current controls and dependencies. Isolated regression checks; installed native audio/physical output and remaining parity qualification pending. No local update.
+
 ## 1.423.0 — Missing episode names and native audio skip identity
 
 Extend explicit canonical episode repair to genuinely blank unlocked names, retaining populated titles, manual locks and current playback state. Validate parent provider ID namespace and preserve explicit order in shadow snapshots. Native gapless queue relative skips now carry exact track identity and transition epoch; refuse stale requests. No layout, dependencies or default metadata routing changes; no local update. Isolated checks; installed/live acceptance pending. Continue VLC and metadata priorities.

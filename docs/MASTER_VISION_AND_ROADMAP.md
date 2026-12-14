@@ -9,7 +9,7 @@ Owner direction recorded 2026-12-08. Internal development document, not public a
 ## Non-negotiable milestones
 
 - Version 1.0 is the owner's functional milestone: dependable video playback and the normal controls an ordinary user needs. The owner considers the programme already at/after 1.0; do not imply that VLC parity is needed to reach 1.0. Keep existing development version numbering; this is not a version bump or a claim of universal runtime verification.
-- Complete VLC parity target: **1 January 2027**. A target, not a guarantee. No artificial closure or denominator changes to meet a date.
+- Complete VLC parity target: **31 December 2026** (owner direction, 14 December). Review evidence on 1 January 2027. A target, not a guarantee. No artificial closure or denominator changes to meet a date. Prioritise outstanding VLC work over optional expansion.
 - **Do not advertise publicly until complete VLC parity AND a considerable, usable Studio tool suite exist.** New Year's Day is a VLC milestone, not a public launch date. Owner alone authorises launch; no automatic release, advertising or public README expansion.
 - Ordinary playback stability comes first; fix regressions immediately without redesigning approved layouts. A feature that exists only as an icon, plan, candidate codec or unsupported menu is not complete.
 

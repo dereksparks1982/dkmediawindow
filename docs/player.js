@@ -6661,7 +6661,8 @@
     const jumpButtons=[-60,-10,10,60].map(n=>button((n>0?"+":"")+n+" s",()=>{if(seekIdentity)void request("jump",{...seekIdentity,seconds:n});}));jumpRow.append(...jumpButtons);
     const loopPanel=document.createElement("details"),loopSummary=document.createElement("summary"),loopRow=document.createElement("div"),loopStatus=document.createElement("p");
     loopSummary.textContent="A–B repeat";loopRow.className="inline-buttons";
-    const markA=button("Mark A",()=>void request("loop-a")),markB=button("Mark B",()=>void request("loop-b")),clearLoop=button("Clear repeat",()=>void request("loop-clear"));
+    const loopAction=action=>{if(seekIdentity)void request(action,{...seekIdentity});};
+    const markA=button("Mark A",()=>loopAction("loop-a")),markB=button("Mark B",()=>loopAction("loop-b")),clearLoop=button("Clear repeat",()=>loopAction("loop-clear"));
     loopRow.append(markA,markB,clearLoop);loopPanel.append(loopSummary,loopRow,loopStatus);
     const showLoop=r=>{const a=r?.repeatRange?.a,b=r?.repeatRange?.b,fmt=n=>Number.isFinite(n)?Math.floor(n/60)+":"+String((n%60).toFixed(1)).padStart(4,"0"):"Not set";loopStatus.textContent="A: "+fmt(a)+" · B: "+fmt(b);markA.disabled=!Number.isFinite(r?.position);markB.disabled=!Number.isFinite(a)||!Number.isFinite(r?.position)||r.position-a<0.25;clearLoop.disabled=!Number.isFinite(a)&&!Number.isFinite(b);};
     const paintOrder=order=>{if(!Array.isArray(order)||order.length!==rows.length||new Set(order).size!==rows.length||!order.every(i=>Number.isInteger(i)&&i>=0&&i<rows.length))return;const signature=order.join(",");if(track.dataset.order===signature)return;track.dataset.order=signature;track.replaceChildren();order.forEach((i,n)=>{const option=document.createElement("option");option.value=String(i);option.textContent=(n+1)+". "+rows[i].name;track.append(option);});};
@@ -6728,7 +6729,15 @@
     const refreshDevices=button("Refresh audio devices",()=>void request("devices"));
     deviceLabel.append("Audio output ",device);speedLabel.append("Speed ",speed);muteLabel.append(mute," Mute");
     const paint=r=>{
-      if(!r||r.transitioning===true)return;
+      if(!r)return;
+      if(r.transitioning===true){
+        // Retire track-specific controls immediately, including on a repeat
+        // of the same source. Do not carry an in-progress slider drag over.
+        seekIdentity=dragSeekIdentity=null;seek.disabled=true;
+        for(const b of jumpButtons)b.disabled=true;
+        clearChapters();resetStreams();showLoop(null);
+        return;
+      }
       const i=r.index;
       showAudioInfo(r);showChapters(r);showLoop(r);paintNativeEQ(r);paintStreams(r);paintGain(r);if(["auto-safe","mono","stereo","5.1,stereo","7.1,5.1,stereo"].includes(r.audioLayout)&&document.activeElement!==audioLayout)audioLayout.value=r.audioLayout;if(document.activeElement!==audioEffect||r.audioEffect===null)audioEffect.value=r.audioEffect==="equalizer"||effectOptions.some(([id])=>id===r.audioEffect)?r.audioEffect:"";
       paintOrder(r.order);shuffle.checked=r.shuffle===true;shuffle.indeterminate=r.shuffleUncertain===true;shuffle.disabled=!Array.isArray(r.order);track.disabled=!Array.isArray(r.order);if(!Number.isInteger(i))track.value="";
@@ -6738,6 +6747,7 @@
       if(["off","track","queue"].includes(r.repeat)&&document.activeElement!==repeat)repeat.value=r.repeat;
       seekIdentity=Number.isInteger(i)&&Number.isInteger(r.trackEpoch)&&Number.isFinite(r.duration)&&r.duration>0?{sourceIndex:i,epoch:r.trackEpoch}:null;
       seek.disabled=!seekIdentity;for(const b of jumpButtons)b.disabled=!seekIdentity;
+      if(!seekIdentity){markA.disabled=markB.disabled=clearLoop.disabled=true;}
       if(Number.isFinite(r.duration)&&r.duration>0&&Number.isFinite(r.position)){
         seek.max=String(r.duration);if(document.activeElement!==seek)seek.value=String(Math.max(0,Math.min(r.duration,r.position)));
         elapsed.textContent=" "+Math.floor(r.position)+" / "+Math.floor(r.duration)+" seconds";

@@ -1838,11 +1838,12 @@ async function nativeQueueControlTransaction(event,id,action,value){
   }
  }
  else if(["loop-a","loop-b","loop-clear"].includes(action)){
-  const epoch=s.loopEpoch||0,current=await queueGet(s,"path").catch(()=>null);
-  const valid=typeof current==="string"&&Array.from({length:s.size},(_,i)=>"/proc/self/fd/"+(i+4)).includes(current);
+  const epoch=s.loopEpoch||0,index=value?.sourceIndex;
+  if(!Number.isInteger(index)||index<0||index>=s.size||value?.epoch!==epoch)throw Error("Audio repeat selection expired");
+  const current="/proc/self/fd/"+(index+4);
   const same=async()=>nativeQueue===s&&(s.loopEpoch||0)===epoch&&await queueGet(s,"path").catch(()=>null)===current&&(s.loopEpoch||0)===epoch;
-  if(!valid||!await same())throw Error("Current audio track unavailable");
-  const set=async(key,v)=>{if(!await same())throw Error("Audio track changed");await queueRPC(s,["set_property","file-local-options/ab-loop-"+key,v]);};
+  if(!await same())throw Error("Audio repeat selection expired");
+  const set=async(key,v)=>{if(!await same())throw Error("Audio track changed");await queueRPC(s,["set_property","file-local-options/ab-loop-"+key,v]);if(await same())s.loopTouched=true;else throw Error("Audio track changed");};
   if(action==="loop-clear"){await set("b","no");await set("a","no");}
   else {
    const [now,duration,a]=await Promise.all(["time-pos","duration","ab-loop-a"].map(k=>queueGet(s,k).catch(()=>null)));
