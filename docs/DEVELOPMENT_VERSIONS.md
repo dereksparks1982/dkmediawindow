@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.412.0** (14 December 2026).
+Current source development version: **1.413.0** (14 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -89,3 +89,5 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.411.0 | Versioned implementation | — | Solid white circular seek and volume knob fills only; existing outlines, dimensions, gold tracks, transparent square buttons and app-bar separators unchanged. Source scope checks passed; visual acceptance pending. |
 
 | 1.412.0 | Versioned implementation | — | Up Next browses the exact current TV series in episode order with shared artwork, direct playback, existing favourites and automatic centering on a new active item; catalogue-only cards never enter the actual playback queue. Independent Discover scrolling; existing EOF and next-episode logic retained. Isolated ordering and syntax checks; installed acceptance pending. |
+
+| 1.413.0 | Owner-authorized implementation | — | Compact player overlay: volume left, transport center, repeat/fullscreen/open/More right, advanced controls on demand. Original controls, colors and sliders retained; structural/interaction checks, graphical acceptance pending. |

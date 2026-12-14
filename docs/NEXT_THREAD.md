@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.413.0 — Owner-approved compact player overlay
+
+After reverting the earlier unapproved draft, owner explicitly approved the three-group playback layout: volume left, transport centered, repeat/fullscreen/open/More right; existing advanced controls expand on demand. One translucent charcoal overlay, existing seek/volume finish and white button outlines preserved. Compact 38px desktop buttons and 48px touch buttons; narrow overlay wraps without moving video. Existing player actions, auto-hide, queue, buffering, app bars, library and DK MIKRO unchanged. Structural and isolated interaction checks only; installed graphical acceptance pending. Continue VLC and metadata priorities.
+
 ## 1.412.0 — Scrollable series queue
 
 Owner requests wheel browsing backward and forward through the complete available current series, spanning seasons. Reconcile catalogue-only cards into the existing queue display while leaving real queue and EOF policy intact. Exact active card and immediate queued successor retain their controls; other episodes open through existing library playback route, shared series art and independent favourites/navigation. Center active on episode change; retain manual scroll on redraw. Discover has its own scroll region. Ordering and JS syntax checks only; Electron scroll/selection, art and installed acceptance pending. Continue VLC and metadata priorities.

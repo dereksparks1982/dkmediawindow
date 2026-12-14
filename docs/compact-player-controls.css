@@ -1,0 +1,71 @@
+/* Owner-approved compact layout; only the existing picture-overlay controls.
+ * First important layer overrides legacy control geometry, never auto-hide or video layout. */
+@layer dk-compact-priority {
+ #screen>#screenControls {
+  background:rgba(25,25,25,.48)!important;background-image:none!important;
+  border:0!important;border-radius:8px!important;box-shadow:none!important;
+  padding:10px 12px 9px!important;box-sizing:border-box!important;
+ }
+ #screen>#screenControls>.seek-row {margin:0!important;}
+ #screenControls>.dk-compact-controls{
+  --dk-compact-size:38px;--dk-control-size:var(--dk-compact-size)!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;
+  align-items:center!important;gap:8px!important;width:100%!important;
+  margin-top:8px!important;padding:0!important;overflow:visible!important;background:none!important;
+ }
+ #screenControls>.dk-compact-controls>:is(.volume,.transport,.dk-compact-right),
+ #screenControls>.dk-compact-controls>.dk-advanced-controls:not([hidden]){
+  display:flex!important;align-items:center!important;gap:6px!important;
+  margin:0!important;min-width:0!important;background:none!important;
+ }
+ #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:flex-start!important;column-gap:6px!important;}
+ #screenControls>.dk-compact-controls>.transport{grid-column:2;grid-row:1;justify-content:center!important;flex-wrap:nowrap!important;}
+ #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:3;grid-row:1;justify-content:flex-end!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-column:1/-1;grid-row:2;justify-content:center!important;flex-wrap:wrap!important;padding-top:8px!important;border-top:1px solid #ffffff45!important;}
+ #screenControls>.dk-compact-controls>.dk-advanced-controls[hidden],
+ #screenControls .dk-compact-controls button[hidden]{display:none!important;}
+ #screenControls .dk-compact-controls :is(.volume,.transport,.dk-compact-right,.dk-advanced-controls)>button.icon-btn:not([hidden]),
+ #screenControls .dk-compact-controls .player-bar-settings>summary.icon-btn{
+  box-sizing:border-box!important;width:var(--dk-compact-size)!important;min-width:var(--dk-compact-size)!important;
+  height:var(--dk-compact-size)!important;min-height:var(--dk-compact-size)!important;
+  max-width:none!important;max-height:none!important;flex:0 0 var(--dk-compact-size)!important;
+  padding:4px!important;margin:0!important;
+ }
+ #screenControls .dk-compact-controls .player-bar-settings{flex:0 0 var(--dk-compact-size)!important;min-width:var(--dk-compact-size)!important;}
+ #screenControls .dk-compact-controls .volume #volume{width:clamp(38px,8cqw,95px)!important;min-width:28px!important;flex:0 1 auto!important;margin:0!important;}
+ #screenControls .dk-compact-controls .volume #volumeValue{flex:0 0 40px!important;width:40px!important;text-align:right!important;}
+ #screenControls .dk-compact-controls .dk-compact-right .player-tool-icon{width:20px!important;height:20px!important;flex:none;}
+ #screenControls .dk-compact-controls #dkCompactMore[aria-expanded="true"]{background:#ffffff20!important;}
+ #screenControls:has(#recordVideo[aria-pressed="true"]) #dkCompactMore{color:#ff5555!important;}
+ #screenControls .dk-compact-controls .dk-advanced-controls #recordVideo .dk-record-dot{width:10px;height:10px;background:currentColor!important;border-radius:50%;}
+ #screenControls .dk-compact-controls .dk-advanced-controls #recordVideo .dk-record-time{font-size:8px;}
+ #screenControls .dk-compact-controls .dk-advanced-controls #recordVideo[aria-pressed="true"]{width:auto!important;min-width:var(--dk-compact-size)!important;flex:0 0 auto!important;}
+ html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{--dk-compact-size:48px;}
+ /* Respond to the actual overlay width (including a visible queue), not just the window. */
+ @container (max-width:720px){
+  #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;}
+  #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:2;grid-row:1;}
+  #screenControls>.dk-compact-controls>.transport{grid-column:1/-1;grid-row:2;flex-wrap:wrap!important;}
+  #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:3;}
+ }
+ @container (max-width:850px){
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:2;grid-row:1;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.transport{grid-column:1/-1;grid-row:2;flex-wrap:wrap!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:3;}
+ }
+ @container (max-width:420px){
+  #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr)!important;}
+  #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:center!important;}
+  #screenControls>.dk-compact-controls>.transport{grid-column:1;grid-row:2;}
+  #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:1;grid-row:3;justify-content:center!important;}
+  #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:4;}
+ }
+ @container (max-width:480px){
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls{grid-template-columns:minmax(0,1fr)!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.volume{grid-column:1;grid-row:1;justify-content:center!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.transport{grid-column:1;grid-row:2;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-compact-right{grid-column:1;grid-row:3;justify-content:center!important;}
+  html:is([data-dk-control-density="tablet"],[data-dk-control-density="large"]) #screenControls>.dk-compact-controls>.dk-advanced-controls{grid-row:4;}
+ }
+}
