@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.428.0 — Full TV descriptions
+
+Remove the one-line clamp in flat-ui.css for series and season summaries; allow natural wrapping and preserve compact margins and empty-summary hiding. Existing movie/episode detail dialog text path unchanged. Cache version and development stamp updated. Installed visual acceptance pending. Owner requested local update.
+
 ## 1.427.0 — Live TV and Radio tile startup
 
 Owner reports both tiles eventually appear but take too long. Radio has its own scheduling opportunity rather than waiting for three unrelated artwork requests; optional source and logo waits are bounded. TV local/antenna/catalogue queries run concurrently, hardware discovery is bounded, and failed or missing preview grants retry promptly. Keep saved layouts, enabled state, hover hold, normal rotation, and current fallback art. No local update. Real channel/installed startup timing pending.

@@ -370,7 +370,7 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
  html body #seriesDetail .btn{min-height:28px!important;padding:3px 8px!important;font-size:.82rem!important;}
  html body #seriesDetail .library-season-row{margin:4px 0 0!important;gap:6px!important;}
  html body #seriesDetail .library-season-row select{min-height:28px!important;padding-block:3px!important;}
- html body #seriesDetail .dk-tv-summary{margin:3px 0!important;line-height:1.25!important;display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important;}
+ html body #seriesDetail .dk-tv-summary{margin:3px 0!important;line-height:1.25!important;display:block!important;white-space:pre-line!important;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important;max-height:none!important;}
  html body #seriesDetail .dk-tv-summary:empty{display:none!important;}
  html body #dkSeriesMore{position:relative;flex:0 0 auto;}
  html body #dkSeriesMore>summary{cursor:pointer;list-style:none;}
