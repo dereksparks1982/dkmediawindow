@@ -1,0 +1,20 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const root=path.resolve(__dirname,"../.."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const engine=require("../../docs/live-tile-engine.js");
+(async()=>{
+ assert.equal(await engine.bounded(Promise.resolve("ready"),50,null),"ready");
+ assert.equal(await engine.bounded(Promise.reject(Error("offline")),50,"fallback"),"fallback");
+ assert.equal(await engine.bounded(new Promise(()=>{}),5,"fallback"),"fallback");
+ const calls=[],owner={},bridge={metroTVPreview:async(action)=>{calls.push(action);return null;}};
+ assert.equal(await engine.acquireTV(owner,bridge,{},()=>true),null);
+ assert.deepEqual(calls,["start","stop"]);
+ const files=["docs/live-tv.js","docs/experimental.js","docs/metro-sidebar.js"];
+ for(const p of files)new vm.Script(read(p));
+ assert(read(files[0]).includes("bound(local,1500,null),bound(antenna,1500,null)"));
+ assert(read(files[1]).includes("if(!grant){api.metroTVFail(row);stopTVPreview();previewRetry(900);return;}"));
+ assert(read(files[2]).includes("if(!grant){api.metroTVFail(row);previewDue=Date.now()+900;return;}"));
+ assert.equal(engine.interval("libraryRadio"),60000);
+ assert.equal(engine.enabled({liveTiles:false},{live:true}),false);
+ console.log("PASS live station tile startup and retry policy");
+})().catch(e=>{console.error(e);process.exitCode=1;});

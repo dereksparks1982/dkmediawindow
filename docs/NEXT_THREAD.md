@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.427.0 — Live TV and Radio tile startup
+
+Owner reports both tiles eventually appear but take too long. Radio has its own scheduling opportunity rather than waiting for three unrelated artwork requests; optional source and logo waits are bounded. TV local/antenna/catalogue queries run concurrently, hardware discovery is bounded, and failed or missing preview grants retry promptly. Keep saved layouts, enabled state, hover hold, normal rotation, and current fallback art. No local update. Real channel/installed startup timing pending.
+
 ## 1.426.0 — Legacy native audio admission
 
 Existing native local audio preview now admits DSF, DSDIFF, Musepack SV7/SV8 and XM 1.04/IT/S3M/tagged MOD through bounded header checks and the existing no-follow regular descriptor boundary. No new decoder, default route, layout or dependencies. Header/dispatch fixtures are not decode qualification; actual private LibVLC plugin support and output pending. Continue VLC priority toward 31 December. No local update.

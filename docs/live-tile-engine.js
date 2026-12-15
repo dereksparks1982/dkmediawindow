@@ -22,9 +22,13 @@ function dueAt(id,item,now=Date.now()){return now+(!item||item.cached?1500:!item
 function hasArtwork(item){return item?.blob instanceof Blob&&item.blob.size>0&&!item.selection?.fallbackArtwork;}
 async function usableArtwork(blob){if(!(blob instanceof Blob)||!blob.size)return false;if(typeof Image!=="function")return true;const url=URL.createObjectURL(blob),image=new Image();let timer;try{image.src=url;await Promise.race([image.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Artwork timed out")),3000);})]);return image.naturalWidth>0&&image.naturalHeight>0;}catch(_){return false;}finally{clearTimeout(timer);URL.revokeObjectURL(url);}}
 async function acquireFace({getMedia,id,faces,previous,direction=1,valid,available}){const item=await getMedia(id,[...faces.entries()].filter(([k])=>k!==id).map(([,v])=>v?.key).filter(Boolean),previous,direction);if(!valid())return {stale:true};let result=item?.selection&&available(item,id)!==false?item:null;if(result?.blob&&!await usableArtwork(result.blob))result={...result,blob:null};if(!valid())return {stale:true};const old=faces.get(id);if(!result&&["tabMovies","tabTV","dkNavWatch","dkNavCollections","discover","libraryRadio","dkNavLibrary"].includes(id)&&hasArtwork(old)&&available(old,id)!==false)return {item:old};return {item:result};}
+// Give optional source discovery and artwork a bounded foreground wait.
+function bounded(promise,ms,fallback){
+ let timer;return Promise.race([Promise.resolve(promise).catch(()=>fallback),new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms);})]).finally(()=>clearTimeout(timer));
+}
 let lease=null,queue=Promise.resolve();
 function serial(task){const result=queue.then(task,task);queue=result.catch(()=>{});return result;}
-function acquireTV(owner,bridge,row,valid){return serial(async()=>{if(!valid())return null;if(lease){await lease.bridge.metroTVPreview("stop").catch(()=>{});lease=null;}if(!valid())return null;const grant=await bridge.metroTVPreview("start",row);if(!valid()){await bridge.metroTVPreview("stop").catch(()=>{});return null;}lease={owner,bridge};return grant;});}
+function acquireTV(owner,bridge,row,valid){return serial(async()=>{if(!valid())return null;if(lease){await lease.bridge.metroTVPreview("stop").catch(()=>{});lease=null;}if(!valid())return null;const grant=await bridge.metroTVPreview("start",row);if(!valid()){await bridge.metroTVPreview("stop").catch(()=>{});return null;}if(!grant?.src){await bridge.metroTVPreview("stop").catch(()=>{});return null;}lease={owner,bridge};return grant;});}
 function releaseTV(owner){return serial(async()=>{if(lease?.owner!==owner)return;const old=lease;lease=null;await old.bridge.metroTVPreview("stop").catch(()=>{});});}
-return Object.freeze({artwork,rotating,interval,enabled,artURL,remember,step,watchHover,hoverHeld,HOVER_GRACE_MS,canRotate,dueAt,hasArtwork,usableArtwork,acquireFace,acquireTV,releaseTV});
+return Object.freeze({artwork,rotating,interval,enabled,artURL,remember,step,watchHover,hoverHeld,HOVER_GRACE_MS,canRotate,dueAt,hasArtwork,usableArtwork,acquireFace,bounded,acquireTV,releaseTV});
 });

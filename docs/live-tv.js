@@ -561,7 +561,7 @@ function makeInput(type,en,russian){const input=el("input","dk-live-input");inpu
 async function loadAllAntenna(){
  if(allAntennaPending||atscRunning||busy||!bridge.liveTvLocalTuners||!bridge.liveTvAtscRun)return;
  allAntennaPending=true;const rev=serial;
- try{const [devices,ready]=await Promise.all([bridge.liveTvLocalTuners(),bridge.liveTvAtscStatus?.()]);if(!ready)return;
+ try{const [devices,ready]=await window.DKLiveTileEngine.bounded(Promise.all([bridge.liveTvLocalTuners(),bridge.liveTvAtscStatus?.()]),1500,[[],false]);if(!ready)return;
  for(const d of devices.filter(x=>x.accessible).slice(0,8)){
   if(!epoch(rev)||mode!=="all"||atscRunning||busy)break;
   const device="adapter"+d.adapter+"/frontend"+d.frontend;
@@ -1238,13 +1238,17 @@ async function metroPlayingRadioArtwork(id){
 async function metroRadioTile(previous,exclude=[]){
  if(!bridge.virtualTV)return null;
  if(!metroRadioPending)metroRadioPending=Promise.resolve(bridge.virtualTV("status","radio")).catch(()=>null).finally(()=>{metroRadioPending=null;});
- const [state]=await Promise.all([metroRadioPending,loadWorldRadio().catch(()=>{})]);
+ const bound=window.DKLiveTileEngine.bounded;
+ // Keep discovery in flight, but do not wait for a slow remote directory before using known stations.
+ const worldLoad=loadWorldRadio().catch(()=>{});
+ const [state]=await Promise.all([bound(metroRadioPending,1800,null),worldRadioRows.length?Promise.resolve():bound(worldLoad,1800,null)]);
  const local=(Array.isArray(state?.rows)?state.rows:[]).filter(r=>r.radio&&r.id&&!r.offAir&&!r.guidePending&&Number(r.count)>0),world=worldRadioRows.filter(r=>r.id&&!r.offAir),rows=[...local,...world];
  if(!rows.length)return null;
  // Choose the station first, then load only its artwork. Logo speed and
  // availability must never bias the probability of selecting a station.
- const row=builtin.pickStation(rows,r=>r?.id?"radio:"+r.id:"",previous);if(!row)return null;
- let src="";try{const candidate=await (row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row));if(validRadioArt(candidate))src=candidate;}catch(_){}
+ const eligible=rows.filter(r=>!exclude.includes('radio:'+r.id));
+ const row=builtin.pickStation(eligible.length?eligible:rows,r=>r?.id?"radio:"+r.id:"",previous);if(!row)return null;
+ let src="";try{const candidate=await bound(row.internetRadio?metroWorldRadioArt(row):metroLocalRadioArt(row),3000,"");if(validRadioArt(candidate))src=candidate;}catch(_){}
  let blob=null;try{if(src){const m=/^data:(image\/(?:png|jpeg|webp|gif|svg\+xml|avif));base64,(.+)$/.exec(src);if(m)blob=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]});}}catch(_){}
  const key="radio:"+row.id;
  return {key,selection:{radio:true,radioStationId:row.id,internetRadio:!!row.internetRadio,name:row.name,music:row.programme?.music||null,fallbackArtwork:!blob,radioArtwork:blob?src:""},blob};
@@ -1334,20 +1338,33 @@ function warmMetroSources(){
  return metroSourceWarmup;
 }
 async function metroTVRows(){
- const warming=warmMetroSources();
- if(!metroTVCache.length&&!builtinRows.worldwide.length)await Promise.race([warming,new Promise(resolve=>setTimeout(resolve,1500))]);
- if(metroTVAt&&Date.now()-metroTVAt<(metroTVCache.length?120000:15000))return metroTVCache;
+ const warming=warmMetroSources(),bound=window.DKLiveTileEngine.bounded;
+ if(metroTVAt&&Date.now()-metroTVAt<(metroTVCache.length?120000:2000))return metroTVCache;
  if(metroTVPending)return metroTVPending;
  metroTVPending=(async()=>{
-  const rows=[];
-  try{const state=await bridge.virtualTV("status","tv");for(const c of state.rows||[])if(!c.radio&&!c.offAir&&c.count)rows.push({kind:"virtual",value:c.id,name:c.name});}catch(_){}
-  try{const devices=await bridge.liveTvLocalTuners();for(const d of devices.filter(x=>x.accessible).slice(0,4)){const device="adapter"+d.adapter+"/frontend"+d.frontend;try{const state=await bridge.liveTvAtscRun("cached",device);for(const c of state.channels||[])if(c.number&&c.name)rows.push({kind:"atsc",value:device+"|"+c.number,name:c.name});}catch(_){}}}catch(_){}
+  const local=Promise.resolve().then(async()=>{
+   const state=await bridge.virtualTV("status","tv");
+   return (state?.rows||[]).filter(c=>!c.radio&&!c.offAir&&c.count).map(c=>({kind:"virtual",value:c.id,name:c.name}));
+  }).catch(()=>[]);
+  const antenna=Promise.resolve().then(async()=>{
+   const devices=await bridge.liveTvLocalTuners();
+   const groups=await Promise.all((devices||[]).filter(x=>x.accessible).slice(0,4).map(async d=>{
+    const device="adapter"+d.adapter+"/frontend"+d.frontend;
+    try{const state=await bridge.liveTvAtscRun("cached",device);return (state.channels||[]).filter(c=>c.number&&c.name).map(c=>({kind:"atsc",value:device+"|"+c.number,name:c.name}));}catch(_){return [];}
+   }));
+   return groups.flat();
+  }).catch(()=>[]);
+  const [virtualRows,antennaRows]=await Promise.all([bound(local,1500,null),bound(antenna,1500,null),builtinRows.worldwide.length?Promise.resolve():bound(warming,1500,null)]);
+  const rows=[...(virtualRows||[]),...(antennaRows||[])];
   for(const c of [...recent,...saved,...imported,...tuner,...builtinRows.us,...builtinRows.state,...builtinRows.free,...builtinRows.worldwide,...directory]){
    if(c.radio||c.offAir||c.kind==="virtual"||c.kind==="atsc")continue;
    if(c.kind==="tuner"&&c.id)rows.push({kind:"tuner",value:c.id,name:c.name,host:c.host||""});
    else if(validURL(c.url))rows.push({kind:"url",value:c.url,name:c.name||"Live TV",headers:c.httpHeaders||null});
   }
-  const seen=new Set();metroTVCache=rows.filter(r=>r.value&&r.name&&!seen.has(r.kind+":"+r.value)&&seen.add(r.kind+":"+r.value));metroTVAt=Date.now();return metroTVCache;
+  const seen=new Set();metroTVCache=rows.filter(r=>r.value&&r.name&&!seen.has(r.kind+":"+r.value)&&seen.add(r.kind+":"+r.value));
+  // Incomplete discovery must not freeze a partial catalogue for two minutes.
+  metroTVAt=virtualRows===null||antennaRows===null||metroSourceWarmup?0:Date.now();
+  return metroTVCache;
  })().finally(()=>{metroTVPending=null;});return metroTVPending;
 }
 // Low-priority whole-catalogue reachability scan. Actual decoded playback
@@ -1433,7 +1450,7 @@ async function metroHardwareInventory(rows){
  const state=metroNetworkInventory;
  if(rows.some(r=>r.kind==="tuner")&&Date.now()-state.at>=30000){
   if(!state.pending)state.pending=Promise.resolve().then(()=>bridge.liveTvDiscover()).then(devices=>{state.hosts=new Set((devices||[]).map(d=>String(d.host)));}).catch(()=>{state.hosts=new Set();}).finally(()=>{state.at=Date.now();state.pending=null;});
-  await state.pending;
+  await window.DKLiveTileEngine.bounded(state.pending,1500,null);
  }
  return {local,hosts:state.hosts};
 }
