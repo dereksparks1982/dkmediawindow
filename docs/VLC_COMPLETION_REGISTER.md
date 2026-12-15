@@ -1,5 +1,9 @@
 # VLC completion register
 
+## 1.426.0 — Legacy native audio input expansion
+
+Add DSF/DSDIFF, Musepack SV7/SV8, XM 1.04, IT, S3M and selected tagged MOD to the explicit native audio preview. Header and extension admission only; retain regular inherited descriptor and existing probe. No decoder availability or GME/OpenMPT/DSD output parity claim; installed qualification remains open.
+
 ## 1.425.0 — Continuous optical seek and repeat title guard
 
 Guard queued seek/jump/A–B controls against a change of authored title at renderer, IPC and worker boundaries. Direct local file playback unchanged. Isolated host/source checks; Python runtime, actual optical discs and exact menu/branching acceptance pending.

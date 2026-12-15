@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.426.0 — Legacy native audio admission
+
+Existing native local audio preview now admits DSF, DSDIFF, Musepack SV7/SV8 and XM 1.04/IT/S3M/tagged MOD through bounded header checks and the existing no-follow regular descriptor boundary. No new decoder, default route, layout or dependencies. Header/dispatch fixtures are not decode qualification; actual private LibVLC plugin support and output pending. Continue VLC priority toward 31 December. No local update.
+
 ## 1.425.0 — Optical seek and repeat title guard
 
 Continuous optical seek, jumps and A–B commands bind the displayed title, including slider pointer-down identity; native IPC validates payloads and worker rejects changed titles before execution. Direct file commands unchanged. No layout or dependency change. Isolated host/source checks; Python runtime and real DVD/Blu-ray acceptance pending. No local update. Continue VLC priority toward 31 December.

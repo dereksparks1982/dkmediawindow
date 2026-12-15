@@ -962,6 +962,16 @@ function nativeAudioContainer(ext,b){
   case ".voc":return b.length>=26&&b.subarray(0,20).equals(Buffer.from("Creative Voice File\x1a","ascii"))&&b.readUInt16LE(20)>=26?"voc":null;
   case ".amr":return b.length>=6&&b.subarray(0,6).equals(Buffer.from("#!AMR\n"))?"amr-nb":null;
   case ".awb":return b.length>=9&&b.subarray(0,9).equals(Buffer.from("#!AMR-WB\n"))?"amr-wb":null;
+  // DSD and historical tracker containers have explicit local signatures.
+  // Admission is not a decoder guarantee; the private LibVLC probe still decides.
+  case ".dsf":return b.length>=80&&ascii(0,"DSD ")&&b.readBigUInt64LE(4)===28n&&b.readBigUInt64LE(12)>=80n&&ascii(28,"fmt ")&&b.readBigUInt64LE(32)===52n&&b.readUInt32LE(40)===1&&b.readUInt32LE(52)>0&&b.readUInt32LE(56)>0&&[1,8].includes(b.readUInt32LE(60))?"dsf":null;
+  case ".dff":return b.length>=16&&ascii(0,"FRM8")&&b.readBigUInt64BE(4)>=4n&&ascii(12,"DSD ")?"dsdiff":null;
+  case ".mpc":case ".mp+":case ".mpp":
+   return b.length>=8&&(ascii(0,"MPCK")||ascii(0,"MP+")&&(b[3]&15)===7)?"musepack":null;
+  case ".xm":return b.length>=80&&ascii(0,"Extended Module: ")&&b[37]===0x1a&&b.readUInt16LE(58)===0x0104&&b.readUInt32LE(60)>=20&&b.readUInt16LE(68)>0&&b.readUInt16LE(68)<=64?"xm":null;
+  case ".it":return b.length>=192&&ascii(0,"IMPM")&&b.readUInt16LE(32)>0?"it":null;
+  case ".s3m":return b.length>=96&&b[28]===0x1a&&b[29]===0x10&&ascii(44,"SCRM")&&b.readUInt16LE(32)>0?"s3m":null;
+  case ".mod":return b.length>=1084&&b[950]>0&&b[950]<=128&&["M.K.","M!K!","4CHN","6CHN","8CHN","FLT4","FLT8"].some(s=>ascii(1080,s))?"mod":null;
   case ".dts":return nativeDtsHeader(b)?"dts-core":null;
   case ".ac3":case ".eac3":case ".ec3":{
    if(b.length<7||b[0]!==0x0b||b[1]!==0x77)return null;
@@ -973,7 +983,7 @@ function nativeAudioContainer(ext,b){
  }
 }
 function openDirectAudio(file){
- if(typeof file!=="string"||!/\.(mp3|mp2|mp1|mpa|flac|wav|wave|rf64|w64|aif|aiff|aifc|oga|ogg|opus|spx|m4a|m4b|m4p|m4r|aac|adts|loas|latm|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts)$/i.test(file))throw Error("Select a supported local audio file");
+ if(typeof file!=="string"||!/\.(mp3|mp2|mp1|mpa|flac|wav|wave|rf64|w64|aif|aiff|aifc|oga|ogg|opus|spx|m4a|m4b|m4p|m4r|aac|adts|loas|latm|wma|ape|wv|au|snd|mka|caf|tta|tak|voc|amr|awb|ac3|eac3|ec3|dts|dsf|dff|mpc|mp\+|mpp|xm|it|s3m|mod)$/i.test(file))throw Error("Select a supported local audio file");
  const fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);
  try{
   if(!fs.fstatSync(fd).isFile())throw Error("Selected source is not a regular file");
