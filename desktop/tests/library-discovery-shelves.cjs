@@ -29,7 +29,23 @@ check(src.includes("browseLinks.append(collectionActions)")&&src.includes("colle
 check(src.includes("if(x.section.hidden||collapsed){x.list.replaceChildren();continue;}"),"no posters mounted for collapsed rows");
 check(src.includes("n.discoveryShelves.hidden=!home||live||studioOpen||discovering"),"other routes untouched");
 check(src.includes("openMediaPlaylists(null,false,selection)")&&src.includes('Shuffle filtered media to playlist'),"bulk ordered/shuffled playlist drafts");
-check(src.includes('const chosenView=libraryViews[viewKey||cardViewKey')&&src.includes('chosenView==="summary"'),"summary mode uses independent existing view");
+check(src.includes('const chosenView=libraryViews[viewKey||cardViewKey')&&src.includes('chosenView==="list"')&&!src.includes('chosenView==="summary"'),"existing List facts only");
+const viewSource=src.slice(src.indexOf(" const libraryViews=(()=>"),src.indexOf(" const collectionViewKey="));
+const switchSource=src.slice(src.indexOf(" const viewSwitches=[];"),src.indexOf(" titleCount.hidden=true;"));
+let saved={all:"summary",movie:"cards",tv:"list","discovery-added":"summary","discovery-aired":"unexpected"},writes=0,renders=0;
+const localStorage={getItem:key=>key==="view"?"cards":JSON.stringify(saved),setItem:(key,value)=>{saved=JSON.parse(value);writes++;}};
+const create=()=>({attrs:{},dataset:{},children:[],classList:{add(){},toggle(k,v){this[k]=v;}},setAttribute(k,v){this.attrs[k]=v;},append(b){this.children.push(b);},querySelectorAll(){return this.children;}});
+const cinemaButton=(symbol,_label,click)=>Object.assign(create(),{symbol,click});
+const ctx=vm.createContext({viewKeys:["all","movie","tv","discovery-added","discovery-aired"],libraryViewKey:"view",localStorage,create,cinemaButton,render:()=>{renders++;}});
+const state=vm.runInContext(viewSource+switchSource+
+  ';const sections=viewKeys.map(()=>create());const groups=viewKeys.map((k,i)=>makeViewSwitch(()=>k,k,sections[i]));syncViewSwitches();({libraryViews,sections,groups})',ctx);
+check(state.libraryViews.all==="list"&&state.libraryViews["discovery-added"]==="list","retired Summary settings fall back to List");
+check(state.libraryViews.movie==="cards"&&state.libraryViews.tv==="list"&&state.libraryViews["discovery-aired"]==="cards","existing preferences and invalid fallback unchanged");
+check(state.groups.every(g=>g.children.map(b=>b.dataset.view).join(",")==="cards,list"),"exactly Grid and List buttons for every tested section");
+check(state.groups[0].children[1].attrs["aria-pressed"]==="true"&&state.sections[0].classList["dk-library-list-view"],"mapped List view selected and styled");
+state.groups[0].children[0].click();
+check(state.libraryViews.all==="cards"&&state.libraryViews.tv==="list"&&state.groups[0].children[0].attrs["aria-pressed"]==="true"&&writes===1&&renders===1,"view switches independently and saves");
+check(!src.includes("Summary view")&&!fs.readFileSync(path.join(root,"library-home.css"),"utf8").includes("dk-library-summary-view"),"no third view control or styles");
 check(store.includes("firstAddedAt:live.firstAddedAt||null")&&store.includes("firstAddedAt:Date.now()")&&store.match(/firstAddedAt:from.firstAddedAt\|\|null/g).length===2,"transaction preserves original addition timestamp through rescans and renames");
 check(meta.includes("exactReleaseDate(episode.airdate)")&&meta.includes("exactReleaseDate(e.released||e.airdate)"),"existing provider adapters record real dates");
 console.log("Library discovery: "+n+" assertions passed.");

@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.432.0 — Remove Summary view
+
+Owner rejected the additional Summary view. Remove its button, card description rendering and styles only. Retain original Grid/List controls and facts, mapping any stored Summary selection to List without disturbing the other sections. Preserve 1.431.0 library shelves, scan toolbar, browsing and poster sizing. Focused checks; installed acceptance pending. Owner requested local update.
+
 ## 1.431.0 — Library discovery and management toolbar
 
 Move Add Folder, Scan/Stop Scan, Full Scan and dedicated folder controls to upper browse toolbar. Keep Continue Watching and Up Next first, independent All Media/Movies/TV folds. Add collapsed, per-profile optional recommendations (recent admission/release/airdate, start, rediscover, rating, director, genre, saved collection) with hide/reorder. Exact admission timestamps only for newly indexed records, no inferred legacy dates; actual provider dates where available. Add poster sizing, summary view, folder/season/episode/version browser and filtered playlist drafts in current or shuffled order; no forced playback queue replacement or autoplay changes. Existing advanced filters and smart collections retained. Source checks: 25 section + 21 integrity + 20 discovery assertions; Chromium unavailable. Installed acceptance pending, owner requested local update. Continue VLC and metadata priorities.

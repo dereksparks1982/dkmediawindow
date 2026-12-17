@@ -219,3 +219,6 @@ Keep one main Library entry. Within its landing page retain All Media at the top
 
 ## Library discovery and toolbar (owner-approved, 2026-12-17)
 Add Folder, Scan Library/Stop Scan and Full Scan belong in the upper Library toolbar alongside existing browsing buttons, not the All Media heading. Keep Continue Watching and Up Next fixed first, optional recommendation shelves independently foldable, hideable and reorderable, then All Media, Movies and TV Shows. Never infer admission from file timestamps or metadata scans, or create history from recommendations. Preserve exact identities, saved profiles and immediate same-series episode autoplay.
+
+## Library view modes (owner correction, 2026-12-17)
+Only the original Grid/Cards and List view controls are approved. Do not add a third Summary view, or change any existing layout, icons, or view controls without explicit owner approval.

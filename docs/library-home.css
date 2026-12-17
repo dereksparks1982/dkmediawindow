@@ -2175,5 +2175,3 @@ html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-section:n
 html.dk-standalone body .dk-cinema.dk-unified-library main.dk-custom-poster-size .library-section:not(.dk-library-list-view) :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list):not([hidden]){
  grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dk-library-poster-size)),1fr))!important;
 }
-html.dk-standalone body .dk-cinema .library-section.dk-library-summary-view .dk-list-card-facts{white-space:normal!important;}
-html.dk-standalone body .dk-cinema .library-section.dk-library-summary-view .dk-list-fact:last-child{display:block;flex-basis:100%;white-space:normal;}

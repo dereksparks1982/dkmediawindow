@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.431.0** (17 December 2026).
+Current source development version: **1.432.0** (17 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -123,3 +123,4 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.429.0 | Owner-authorized correction | — | Require independently confirmed missing paths for scan omission reconciliation; restore unchanged false-missing cached entries; preserve title search, viewing history and layouts. Guard automatic scan launch after entering Live TV/DVR. Automated isolated checks; installed recovery pending. |
 | 1.430.0 | Owner-authorized Library correction | — | Restore Continue Watching and Up Next at the top and independently collapsible All Media, Movies, TV Shows underneath on one Library page; Windows sidebar label white, using shared title filtering and independent card/list settings; preserve category tabs, series navigation and Windows/sidebar layouts. Focused checks; installed acceptance pending. |
 | 1.431.0 | Owner-authorized library discovery and upper scan toolbar | — | Configurable collapsible discovery shelves; true first catalogue admission dates for new files, exact existing-provider release dates, optional director/genre/collection rows, summary view, poster sizing, folder/season/episode/version browser, filtered ordered/shuffled playlist drafts. Existing smart filters/collections, history and autoplay rules preserved. Focused checks; installed acceptance pending. |
+| 1.432.0 | Owner-authorized Summary view removal | — | Restore original Grid/List buttons exclusively, retain independent settings; any saved Summary setting resolves to List. No other Library, player or layout changes. Focused checks; installed acceptance pending. |

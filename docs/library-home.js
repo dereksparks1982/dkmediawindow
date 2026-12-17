@@ -24,7 +24,7 @@ const viewKeys=[...discoveryShelfKeys.map(k=>"discovery-"+k),"home-continue","ho
  const libraryViews=(()=>{try{
   const legacy=localStorage.getItem(libraryViewKey)==="list"?"list":"cards";
   const saved=JSON.parse(localStorage.getItem(libraryViewKey+".sections")||"{}");
-  return Object.fromEntries(viewKeys.map(key=>[key,["list","cards","summary"].includes(saved?.[key])?saved[key]:legacy]));
+  return Object.fromEntries(viewKeys.map(key=>[key,saved?.[key]==="summary"?"list":["list","cards"].includes(saved?.[key])?saved[key]:legacy]));
  }catch(_){return Object.fromEntries(viewKeys.map(key=>[key,"cards"]));}})();
  const collectionViewKey=()=>homePage==="home"?"all":homePage==="collections"?"collections":mode;
  const shelfViewKey=kind=>(homePage==="watch"?"watch-":"home-")+kind;
@@ -1166,9 +1166,8 @@ function createCard(row,{resume=false,series=false,next=false,viewKey=null,brows
   card.append(box,title,detail);card.dataset.metadataArtId=artId(row,series);drawMetadataActivity(card,card.dataset.metadataArtId);
   if(!series&&versionsFor(row).length>1)detail.textContent=[detail.textContent,versionsFor(row).length+" versions"].filter(Boolean).join(" · ");
   const chosenView=libraryViews[viewKey||cardViewKey(row,resume,next,series)];
-  if(cinema&&["list","summary"].includes(chosenView)&&!resume&&!next){
+  if(cinema&&chosenView==="list"&&!resume&&!next){
    const facts=listCardFacts(row,series);
-   if(chosenView==="summary"){const description=String((series?cinemaDetails(row):row.kind==="tv"?row.episodeDetails:row.movieDetails)?.description||"").trim();if(description)facts.push(description.length>450?description.slice(0,447)+"…":description);}
    if(facts.length){
     const meta=create("span","dk-list-card-facts");
     for(const fact of facts)meta.append(create("span","dk-list-fact",fact));
@@ -5997,7 +5996,7 @@ function setupCinema(){
  function makeViewSwitch(key,label,section){
   const group=create("div","dk-library-view-switch");
   group.setAttribute("role","group");group.setAttribute("aria-label",label+" view");
-  for(const [value,symbol,name] of [["cards","▦","Cards view"],["list","☷","List view"],...((label==="Collection"||label==="Your Movies"||label==="Your TV Shows"||Object.values(window.DKUnifiedLibrary.shelfLabels).includes(label))?[["summary","≡","Summary view"]]:[])]){
+  for(const [value,symbol,name] of [["cards","▦","Cards view"],["list","☷","List view"]]){
    const choice=cinemaButton(symbol,symbol,()=>{
     const activeKey=key();
     if(libraryViews[activeKey]===value)return;
@@ -6005,7 +6004,7 @@ function setupCinema(){
     try{localStorage.setItem(libraryViewKey+".sections",JSON.stringify(libraryViews));}catch(_){}
     syncViewSwitches();void render();
    },"dk-library-view-choice");
-   choice.classList.add("dk-shared-view-choice");choice.innerHTML=value==="cards"?"<svg viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>":"<svg viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 6h12M9 12h12M9 18h12M3 6h.01M3 12h.01M3 18h.01\"/></svg>";if(value==="summary")choice.textContent="≡";choice.dataset.view=value;choice.title=name;choice.setAttribute("aria-label",label+" "+name);
+   choice.classList.add("dk-shared-view-choice");choice.innerHTML=value==="cards"?"<svg viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>":"<svg viewBox=\"0 0 24 24\" width=\"23\" height=\"23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9 6h12M9 12h12M9 18h12M3 6h.01M3 12h.01M3 18h.01\"/></svg>";choice.dataset.view=value;choice.title=name;choice.setAttribute("aria-label",label+" "+name);
    group.append(choice);
   }
   viewSwitches.push({group,key,section});
@@ -6014,7 +6013,7 @@ function setupCinema(){
  function syncViewSwitches(){
   for(const {group,key,section} of viewSwitches){
    const value=libraryViews[key()];
-   section.classList.toggle("dk-library-list-view",value==="list"||value==="summary");section.classList.toggle("dk-library-summary-view",value==="summary");
+   section.classList.toggle("dk-library-list-view",value==="list");
    for(const b of group.querySelectorAll("[data-view]"))b.setAttribute("aria-pressed",String(b.dataset.view===value));
   }
  }
