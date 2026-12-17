@@ -3819,11 +3819,29 @@ async function automaticLibraryTick(){
  finally{autoScanChecking=false;if(reconnectPending&&autoScanEnabled&&Date.now()>=autoScanPausedUntil&&!window.DKLibraryPlaybackPriority){clearTimeout(autoWatchTimer);autoWatchTimer=setTimeout(()=>void automaticLibraryTick(),3000);}}
 }
 
+// Only inspect omitted, in-scope records; neither omission nor uncertain
+// disk status is sufficient evidence to hide a known library title.
+async function confirmScanAbsences(rows,discovered,check,isCancelled,eligible){
+ if(discovered.complete!==true||discovered.cancelled||!check||isCancelled())return [];
+ const seen=new Set(discovered.items.map(r=>r.id)),rejected=new Set(discovered.rejected||[]);
+ const omitted=rows.filter(r=>!r.missing&&!seen.has(r.id)&&!rejected.has(r.id)&&eligible(r));
+ const confirmed=[];
+ for(let i=0;i<omitted.length;i+=128){
+  if(isCancelled())return [];
+  const batch=omitted.slice(i,i+128);
+  let checked;try{checked=await check(batch.map(({id,nativePath,volumeIdentity})=>({id,nativePath,volumeIdentity})));}catch(_){continue;}
+  if(isCancelled())return [];
+  if(!Array.isArray(checked))continue;
+  const gone=new Set(checked.filter(r=>r?.state==="missing").map(r=>r.id));
+  for(const r of batch)if(gone.has(r.id))confirmed.push({...scanFingerprint(r),nativeRoot:r.nativeRoot,sourceId:r.sourceId,state:"missing"});
+ }
+ return isCancelled()?[]:confirmed;
+}
 async function scan(manual=false,scopeKind=null,full=false,automatic=false){
   if(profileSwitchPreparing)return;
   if(shadowBenchmark)void window.DKCancelMetadataBenchmark?.().catch(()=>{});
   if(scopeKind!==null&&!["movie","tv"].includes(scopeKind))return;
-  if(maintaining||automatic&&(window.DKLibraryPlaybackPriority||scanning||Date.now()<autoScanPausedUntil))return;
+  if(maintaining||automatic&&(window.DKLibraryPlaybackPriority||scanning||Date.now()<autoScanPausedUntil||cinema?.main.classList.contains("dk-live-active")||cinema?.main.classList.contains("dk-dvr-active")))return;
   if(scanning){
     if(controller?.signal.aborted)return;
     pauseAutomaticScan();
@@ -3861,7 +3879,19 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
           "Проверка выбранных папок: найдено видео "+progress.found+"…");
       });
       const selectedRoots=new Set(selectedSources.map(source=>source.path));
-      const priorRows=(await store.entries()).filter(row=>row.source==="native"&&selectedRoots.has(row.nativeRoot));
+      let priorRows=(await store.entries()).filter(row=>row.source==="native"&&selectedRoots.has(row.nativeRoot));
+      // Recover older false-missing flags without reclassifying the episode
+      // or rewriting saved history. The host verifies the actual fingerprint.
+      if(nativeBridge.restoreCachedPaths&&store.restoreCachedAvailability){
+       const restore=priorRows.filter(r=>(r.missing||r.unavailable)&&!store.excludedDiscovery(r));
+       let restored=0;
+       for(let start=0;start<restore.length&&!controller.signal.aborted;start+=128){
+        const batch=restore.slice(start,start+128).map(({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable})=>({id,nativePath,nativeRoot,sourceId,size,modified,fileNode,volumeIdentity,missing,unavailable}));
+        try{const evidence=await nativeBridge.restoreCachedPaths(batch);if(controller.signal.aborted)break;restored+=await store.restoreCachedAvailability(evidence);}catch(_){}
+       }
+       if(controller.signal.aborted)return;
+       if(restored){priorRows=(await store.entries()).filter(row=>row.source==="native"&&selectedRoots.has(row.nativeRoot));flushMaintenanceCatalogue();await render();}
+      }
       const prior=new Map(priorRows.map(row=>[row.id,row]));
       const known=full?[]:priorRows.filter(row=>!row.missing&&!row.unavailable&&!row.libraryExcluded&&!row.resetArchived&&!row.scopeExcluded&&!row.userHidden).map(scanFingerprint);
       if(controller.signal.aborted)return;
@@ -3882,8 +3912,10 @@ async function scan(manual=false,scopeKind=null,full=false,automatic=false){
       let cancelled=!!discovered.cancelled||controller.signal.aborted;
       if(cancelled)return;
       if(!cancelled)status("Saving library catalogue…","Сохранение медиатеки…");
+      const confirmedMissing=await confirmScanAbsences(priorRows,discovered,nativeBridge.checkCatalogPaths?.bind(nativeBridge),()=>controller.signal.aborted,row=>connectedLibraryItem(row)&&!store.excludedDiscovery(row));
+      if(controller.signal.aborted)return;
       const {sources:_alreadyApplied,...finalDiscovery}=discovered;
-      const counts=await store.ingestNative(cancelled?{...finalDiscovery,complete:false}:finalDiscovery);
+      const counts=await store.ingestNative({...finalDiscovery,confirmedMissing});
       counts.added+=streamed.added;counts.updated+=streamed.updated;
       if(controller.signal.aborted)return;
       if(!cancelled)status("Reconciling library records…","Сверка записей медиатеки…");

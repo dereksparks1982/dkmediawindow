@@ -9,7 +9,7 @@ DK Media Window is a free, offline-first desktop media player, personal cinema l
 ## Features
 
 - **Media Player:** Local video and audio playback, subtitles, playback queues, resume positions, chapter navigation, picture and audio controls.
-- **Library:** Movies, television, metadata, collections, favourites, Continue Watching and Up Next.
+- **Library:** Movies, television, metadata, collections, favourites, Continue Watching and Up Next. Disk-confirmed missing-file reconciliation protects existing catalogue entries from incomplete discovery.
 - **Live TV:** Supported antenna broadcasts, IPTV, programme guides and personal My TV channels.
 - **Radio:** Local music, internet radio and personal My Radio stations.
 - **DVR Centre:** Supported recordings, downloads, transfer management and media conversion.

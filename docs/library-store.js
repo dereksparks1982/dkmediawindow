@@ -654,6 +654,30 @@ async function resetNativeLibrary(kind,keepHistory){
  });
  changed({entries:true,native:true,libraryReset:true,keepHistory:!!keepHistory,kind,removed});return removed;
 }
+// A completed walk is not proof that every omitted path is gone. Only
+// independently verified missing paths can change catalogue availability.
+function confirmedScanMissingPatch(row,snapshot){
+ if(!row||!snapshot||row.source!=="native"||row.missing||excludedDiscovery(row)||snapshot.state!=="missing")return null;
+ for(const key of ["id","nativePath","nativeRoot","sourceId","size","modified","fileNode","volumeIdentity"]){
+  if(row[key]!==snapshot[key])return null;
+ }
+ return {...row,missing:true};
+}
+async function applyConfirmedScanMissing(snapshots){
+ if(!snapshots.length)return 0;
+ const db=await open();let count=0;
+ for(let i=0;i<snapshots.length;i+=80){
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("entries","readwrite"),table=tx.objectStore("entries");
+   for(const snapshot of snapshots.slice(i,i+80)){
+    const req=table.get(snapshot.id);
+    req.onsuccess=()=>{const patch=confirmedScanMissingPatch(req.result,snapshot);if(patch){table.put(patch);count++;}};
+   }
+   tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||Error("Could not reconcile confirmed missing media"));
+  });
+ }
+ return count;
+}
 async function ingestNative(scan){
   if(!scan||!Array.isArray(scan.items))
     throw new Error("Invalid native library scan");
@@ -722,17 +746,13 @@ async function ingestNative(scan){
   if(!preview)for(const row of existing){
     if(!seen.has(row.id)&&(rejected.has(row.id)||excludedDiscovery(row))&&!row.libraryExcluded){changes.push({...row,libraryExcluded:true});}
   }
-  if(!preview&&scan.complete===true){
-    for(const row of existing){
-      if(!seen.has(row.id)&&!row.missing&&!rejected.has(row.id)&&!excludedDiscovery(row)){
-        changes.push({...row,missing:true});
-        missing++;
-      }
-    }
-  }
   for(let i=0;i<changes.length;i+=80)
     await putBatch("entries",changes.slice(i,i+80));
-  if(changes.length)changed({entries:true,native:true});
+  if(!preview&&scan.complete===true&&!scan.cancelled&&Array.isArray(scan.confirmedMissing)){
+    const confirmed=new Map(scan.confirmedMissing.filter(r=>r?.state==="missing").map(r=>[r.id,r]));
+    missing=await applyConfirmedScanMissing(existing.filter(row=>!seen.has(row.id)&&!rejected.has(row.id)&&!excludedDiscovery(row)&&confirmed.has(row.id)).map(row=>confirmed.get(row.id)));
+  }
+  if(changes.length||missing)changed({entries:true,native:true});
   return {added,updated,missing,found:seen.size,complete:!preview&&scan.complete===true};
 }
 // Consolidate obsolete catalog records, not physical media. Keep two
@@ -1514,7 +1534,7 @@ async function saveArtwork(id,blob,credit="",manual=false){
 }
 return Object.freeze({workerProbe,forwardWorkerChange,prepareNativeCatalogue,excludedDiscovery,knownFeatureSpecial,repairCachedFeature,repairKnownEpisode,
   folders,addFolder,removeFolder,entries,item,profileEntries,profileItem,profileRow:historyView,classify,scanFolder,scanAll,
-  ingestNative,restoreCachedAvailability,cachedReconnectPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
+  ingestNative,restoreCachedAvailability,cachedReconnectPatch,confirmedScanMissingPatch,applyNativeScope,resetNativeLibrary,classifyAssigned,reconcileNative,relocationMatches,relocateNative,setUnavailable,emptyTrash,removeEntry,hideEntry,
   checkReadPermission,openFile,resolvePlaybackEntry,updateProgress,markPlaybackStarted,markContinueSelected,setWatched,setContinueHidden,updateMetadata,applyVerifiedClassification,reclassifyNative,editLocalMetadata,hierarchyMetadata,hierarchyMetadataBatch,saveHierarchyMetadata,personCache,savePersonCache,recordScanAttempt,recordDuplicateEvidence,inheritDuplicateHistory,loadScanJournal,hasScanJournal,beginScanJournal,advanceScanJournal,artwork,artworkBatch,artworkPresenceBatch,metadataShadowSnapshots,prepareCanonicalMovieSnapshot,commitCanonicalMovieRepair,prepareCanonicalEpisodeSnapshot,commitCanonicalEpisodeRepair,saveArtwork,removeArtwork,onChange,
   MAX_FILES,MAX_VISITS
 });

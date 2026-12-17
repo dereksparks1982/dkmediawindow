@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.429.0 — Library scan integrity
+
+Owner reports Dexter vanished after switching to Live TV. Scan omissions alone no longer set missing; independently confirm absent files, revalidate current catalogue fingerprint in the write transaction, and restore previously false-missing/unavailable unchanged paths before scan using the existing host evidence route. Automatic scan launch rechecks Live TV/DVR route. Preserve exact title search, series identity, viewing history and layout. Isolated regression checks; owner installation and actual Dexter recovery pending. No local update. Continue VLC and metadata priorities after correction.
+
 ## 1.428.0 — Full TV descriptions
 
 Remove the one-line clamp in flat-ui.css for series and season summaries; allow natural wrapping and preserve compact margins and empty-summary hiding. Existing movie/episode detail dialog text path unchanged. Cache version and development stamp updated. Installed visual acceptance pending. Owner requested local update.
