@@ -43,7 +43,7 @@ const run=async()=>{calls.length=0;await ctx.renderUnified(1);};
  check(html.indexOf('id="continueSection"')<html.indexOf('id="libraryUpNextSection"')&&html.indexOf('id="libraryUpNextSection"')<html.indexOf('id="libraryCollection"'),"Continue Watching then Up Next above catalogue");
  check(source.includes('$("continueSection").hidden=!showHistory;')&&source.includes('$("libraryUpNextSection").hidden=!showHistory;'),"both history shelves visible on Library landing page");
  check(flat.includes("button#dkNavHome>.dk-cinema-nav-label{color:#fff!important;}"),"Windows sidebar label only white");
- check(source.includes('if(cinema&&libraryViews[viewKey||cardViewKey(row,resume,next,series)]==="list"'),"card view settings separate");
+ check(source.includes('const chosenView=libraryViews[viewKey||cardViewKey(row,resume,next,series)]'),"card view settings separate");
  check(source.includes("selectedSeries=seriesIdentity(row)")&&source.includes("selectedSeason=firstSeriesSeason(selectedSeries)"),"existing TV hierarchy navigation retained");
  check(helper.titleSections([]).movie.length===0&&helper.librarySectionFolds({all:false,movie:true,tv:true}).all===false,"empty catalogue and persisted fold state");
  console.log("Library sections: "+assertions+" assertions passed.");

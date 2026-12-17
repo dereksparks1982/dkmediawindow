@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.431.0 — Library discovery and management toolbar
+
+Move Add Folder, Scan/Stop Scan, Full Scan and dedicated folder controls to upper browse toolbar. Keep Continue Watching and Up Next first, independent All Media/Movies/TV folds. Add collapsed, per-profile optional recommendations (recent admission/release/airdate, start, rediscover, rating, director, genre, saved collection) with hide/reorder. Exact admission timestamps only for newly indexed records, no inferred legacy dates; actual provider dates where available. Add poster sizing, summary view, folder/season/episode/version browser and filtered playlist drafts in current or shuffled order; no forced playback queue replacement or autoplay changes. Existing advanced filters and smart collections retained. Source checks: 25 section + 21 integrity + 20 discovery assertions; Chromium unavailable. Installed acceptance pending, owner requested local update. Continue VLC and metadata priorities.
+
 ## 1.430.0 — Collapsible Library sections
 
 Owner clarified that All Media remains first, with independent collapsible Movies and TV Shows sections beneath on the same Library page. Reuse the existing edition-aware catalogue representatives, virtual grids, title search, separate card/list settings and show/season navigation. Folds persist independently; initially combined All Media collapsed and Movies/TV open to avoid a duplicated wall. Restore Continue Watching and Up Next in that order above All Media using existing history and recommendation paths, and fix Windows sidebar label colour to white. Keep existing category tabs, sidebar, Windows tiles, controls and favourites unchanged. Source and focused checks; installed visual acceptance pending. Owner requested local update. Continue VLC and metadata priorities.

@@ -1023,12 +1023,12 @@ html.dk-standalone body .dk-library-view-choice{
 }
 html.dk-standalone body .dk-library-view-choice[aria-pressed="true"]{background:#f5f7fb!important;color:#17243b!important}
 .dk-library-view-switch[hidden]{display:none!important}
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv){
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list){
  display:flex!important;flex-direction:column!important;align-items:stretch!important;
  gap:5px!important;overflow:visible!important;grid-auto-flow:row!important;
  min-height:0!important;padding:1px 0 6px!important;
 }
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv) .library-card{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list) .library-card{
  display:grid!important;grid-template-columns:58px minmax(0,1fr)!important;
  grid-template-rows:auto auto!important;align-items:center!important;
  width:100%!important;max-width:none!important;height:78px!important;min-height:78px!important;
@@ -1098,7 +1098,7 @@ html.dk-standalone .dk-cinema-home .dk-discover-local-side .dk-title-reference-l
 html.dk-standalone .dk-cinema .library-section.dk-library-list-view .dk-shelf-scroll-arrow{display:none!important}
 
 /* List mode must never unhide a collapsed section with an !important display. */
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv)[hidden]{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list)[hidden]{
  display:none!important;
 }
 
@@ -1418,21 +1418,21 @@ html.dk-standalone body .dk-cinema #dkDiscoverSection .dk-discover-heading .dk-c
  text-decoration:underline!important;text-decoration-thickness:1px;text-underline-offset:3px;
 }
 /* Each List row has a real portrait thumbnail and two legible text lines. */
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv) .library-card{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list) .library-card{
  grid-template-columns:94px minmax(0,1fr)!important;
  height:130px!important;min-height:130px!important;max-height:none!important;
  padding:9px 16px 9px 10px!important;column-gap:16px!important;
  border-radius:6px!important;
 }
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv) .library-card .library-poster{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list) .library-card .library-poster{
  width:74px!important;height:111px!important;min-width:74px!important;
  aspect-ratio:2/3!important;
 }
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv) .library-card .library-card-title{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list) .library-card .library-card-title{
  font-size:clamp(17px,1.6vw,21px)!important;font-weight:700!important;
  line-height:1.4!important;
 }
-html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv) .library-card .library-card-detail{
+html.dk-standalone body .dk-cinema .library-section.dk-library-list-view :is(#libraryCollection,#continueWatching,#libraryUpNext,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list) .library-card .library-card-detail{
  font-size:clamp(14px,1.15vw,16px)!important;line-height:1.5!important;
 }
 
@@ -1779,19 +1779,19 @@ html.dk-standalone main.dk-studio-active>#dkStudio.dk-studio-page{
 /* Add real library facts to Movies and TV Shows List view without
  * changing Cards mode, history rows or their existing button surfaces. */
 html.dk-standalone body .dk-cinema .library-section.dk-library-list-view
- :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv)
+ :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list)
  .library-card:has(>.dk-list-card-facts){
  grid-template-rows:auto auto minmax(32px,auto)!important;
  min-height:142px!important;height:auto!important;
  align-content:center!important;
 }
 html.dk-standalone body .dk-cinema .library-section.dk-library-list-view
- :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv)
+ :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list)
  .library-card:has(>.dk-list-card-facts)>.library-poster{
  grid-row:1 / span 3!important;
 }
 html.dk-standalone body .dk-cinema .library-section.dk-library-list-view
- :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv)
+ :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list)
  .dk-list-card-facts{
  grid-column:2!important;grid-row:3!important;align-self:start;
  display:flex!important;flex-wrap:wrap;align-items:center;
@@ -1808,7 +1808,7 @@ html.dk-standalone body .dk-cinema .library-section.dk-library-list-view .dk-lis
 }
 @media(max-width:760px){
  html.dk-standalone body .dk-cinema .library-section.dk-library-list-view
- :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv)
+ :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list)
  .library-card:has(>.dk-list-card-facts){min-height:152px!important}
 }
 
@@ -2156,7 +2156,24 @@ html.dk-standalone body #dkCinemaFilters > input#dkCinemaSearch[type="search"]:f
 html.dk-standalone body .dk-cinema #dkCinemaCollection #libraryCollection[hidden]{display:none!important;}
 html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves:not([hidden]){display:block;margin-top:12px;}
 html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section{margin:0 0 22px;}
-html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv):not([hidden]){
+html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list):not([hidden]){
  grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(240px,21.5vw,340px)),1fr))!important;column-gap:18px;row-gap:24px;
 }
-@media(max-width:700px){html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv):not([hidden]){grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))!important;}}
+@media(max-width:700px){html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list):not([hidden]){grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))!important;}}
+
+/* v1.431: management controls share the existing upper browse toolbar. */
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-browse-links>.dk-library-title-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0;margin:0;}
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-title-actions button{white-space:nowrap;min-height:40px;}
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-title-actions button.dk-scan-running:not(:disabled){background:#b82020!important;border-color:#e3a3a3!important;color:#fff!important;}
+html.dk-standalone body .dk-cinema #dkCinemaFilters .dk-library-browse-actions{flex-wrap:wrap;}
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves[hidden],
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-section[hidden],
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-posters[hidden]{display:none!important;}
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-section{margin:0 0 12px;}
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-posters:not([hidden]){min-height:0;}
+html.dk-standalone body .dk-cinema #dkLibraryDiscoveryShelves .library-section:not(.dk-library-list-view) .library-posters:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;}
+html.dk-standalone body .dk-cinema.dk-unified-library main.dk-custom-poster-size .library-section:not(.dk-library-list-view) :is(#libraryCollection,#dkCinemaShelf-movie,#dkCinemaShelf-tv,.dk-library-discovery-list):not([hidden]){
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--dk-library-poster-size)),1fr))!important;
+}
+html.dk-standalone body .dk-cinema .library-section.dk-library-summary-view .dk-list-card-facts{white-space:normal!important;}
+html.dk-standalone body .dk-cinema .library-section.dk-library-summary-view .dk-list-fact:last-child{display:block;flex-basis:100%;white-space:normal;}

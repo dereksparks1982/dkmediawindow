@@ -188,8 +188,8 @@ async function putBatch(table,rows){
         const live=request.result;
         if(live?.userHidden) return;
         const protectedMeta={};if(live&&live.kind===row.kind){for(const key of ["manualMatch","manualFields","localizations","jellyfinIdentity"])if(live[key]!==undefined)protectedMeta[key]=live[key];if(live.manualMatch||live.manualFields){for(const key of ["title","year","episodeTitle","episodeDetails","episodeDescription","metadataVerified","movieDetails","movieProvider","movieMetadataVerified"])if(live[key]!==undefined)protectedMeta[key]=live[key];}}
-        s.put(live?{...row,...protectedMeta,position:live.position||0,duration:live.duration||0,
-          lastPlayed:live.lastPlayed||0,completed:!!live.completed,continueHidden:!!live.continueHidden,watchedSeconds:live.watchedSeconds,sequenceStartedAt:live.sequenceStartedAt,continueSelectedAt:live.continueSelectedAt,watchResetAt:live.watchResetAt,watchedChangedAt:live.watchedChangedAt,profileHistory:live.profileHistory}:row);
+        s.put(live?{...row,...protectedMeta,firstAddedAt:live.firstAddedAt||null,position:live.position||0,duration:live.duration||0,
+          lastPlayed:live.lastPlayed||0,completed:!!live.completed,continueHidden:!!live.continueHidden,watchedSeconds:live.watchedSeconds,sequenceStartedAt:live.sequenceStartedAt,continueSelectedAt:live.continueSelectedAt,watchResetAt:live.watchResetAt,watchedChangedAt:live.watchedChangedAt,profileHistory:live.profileHistory}:{...row,firstAddedAt:Date.now()});
       };
     }
     tx.oncomplete=()=>resolve();
@@ -487,7 +487,7 @@ async function scanFolder(folder,{manual=false,onProgress=()=>{},signal}={}){
       const previous=oldMatches.get(key)||[];
       if(previous.length!==1||discovered.length!==1)continue;
       const from=previous[0],to=discovered[0];
-      const merged={...to,profileHistory:mergeProfileHistory(from,to),
+      const merged={...to,firstAddedAt:from.firstAddedAt||null,profileHistory:mergeProfileHistory(from,to),
         position:from.position||0,duration:from.duration||0,
         lastPlayed:from.lastPlayed||0,completed:from.completed||false,watchedSeconds:from.watchedSeconds,sequenceStartedAt:from.sequenceStartedAt,continueSelectedAt:from.continueSelectedAt,watchResetAt:from.watchResetAt,watchedChangedAt:from.watchedChangedAt,continueHidden:!!from.continueHidden,
         episodeTitle:from.metadataVerified?
@@ -814,7 +814,7 @@ async function mergeNativeRows(old,target,candidate=null){
         const other=recent===from?to:from;
         if(!recent.completed&&!(Number(recent.position)>2)&&
           !other.completed&&Number(other.position)>2)recent=other;
-        const updated={...to,profileHistory:mergeProfileHistory(from,b.result||to),localizations:{...from.localizations,...to.localizations},position:recent.position||0,duration:recent.duration||to.duration||0,
+        const updated={...to,firstAddedAt:from.firstAddedAt||null,profileHistory:mergeProfileHistory(from,b.result||to),localizations:{...from.localizations,...to.localizations},position:recent.position||0,duration:recent.duration||to.duration||0,
           lastPlayed:recent.lastPlayed||0,completed:!!recent.completed,watchedSeconds:recent.watchedSeconds,sequenceStartedAt:recent.sequenceStartedAt,continueSelectedAt:recent.continueSelectedAt,watchResetAt:recent.watchResetAt,watchedChangedAt:recent.watchedChangedAt,continueHidden:!!recent.continueHidden};
         const watchedSource=(from.watchedChangedAt||0)>(to.watchedChangedAt||0)?from:(to.watchedChangedAt?to:(from.completed?from:to.completed?to:recent));
         updated.completed=!!watchedSource.completed;updated.watchedChangedAt=watchedSource.watchedChangedAt;

@@ -215,3 +215,7 @@ Never crop, stretch, or cover the Profiles tile picture or animal glyph with a l
 
 ## Library sections (owner clarification, 2026-12-17)
 Keep one main Library entry. Within its landing page retain All Media at the top, Movies below it and TV Shows below Movies; each is independently collapsible, with its own card/list state. Preserve existing category tabs, show/season/episode routes, title-only search, profile and catalogue data, and all approved Windows/sidebar geometry. Do not replace the stacked sections with a single mixed grid or remove All Media. Continue Watching and Up Next must remain visible as the top two independently collapsible history shelves, in that order. Windows sidebar tile caption is white on the approved dark surface; leave glyph and geometry alone.
+
+
+## Library discovery and toolbar (owner-approved, 2026-12-17)
+Add Folder, Scan Library/Stop Scan and Full Scan belong in the upper Library toolbar alongside existing browsing buttons, not the All Media heading. Keep Continue Watching and Up Next fixed first, optional recommendation shelves independently foldable, hideable and reorderable, then All Media, Movies and TV Shows. Never infer admission from file timestamps or metadata scans, or create history from recommendations. Preserve exact identities, saved profiles and immediate same-series episode autoplay.

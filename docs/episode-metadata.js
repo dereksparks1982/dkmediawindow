@@ -304,6 +304,10 @@
    const list=Array.isArray(value)?value:typeof value==="string"?value.split(","):[];
    return [...new Set(list.map(v=>detailText(v,100)).filter(Boolean))].slice(0,24);
  }
+ function exactReleaseDate(value){
+   const date=String(value||"").slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return "";
+   const n=Date.parse(date+"T00:00:00Z");return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===date?date:"";
+ }
  function movieDetails(row,provider){
    const runtime=provider==="Apple"?Math.round(Number(row.trackTimeMillis)/60000):
      parseInt(String(row.runtime||""),10);
@@ -313,6 +317,7 @@
      cast:detailNames(row.cast||row.actors),
      directors:detailNames(row.director||row.directors||(provider==="Apple"?row.artistName:null)),
      runtime:Number.isFinite(runtime)&&runtime>0&&runtime<1500?runtime:null,
+     ...(exactReleaseDate(row.releaseDate||row.release_date||row.released||row.premiered)?{releaseDate:exactReleaseDate(row.releaseDate||row.release_date||row.released||row.premiered)}:{}),
      rating:detailText(row.imdbRating||row.contentAdvisoryRating,40),
      backdrop:allowedImage(row.background,"Cinemeta")||allowedImage(row.background,"TMDb")||null,
      ...(detailText(row.collectionName||row.belongs_to_collection?.name,180)?{collectionName:detailText(row.collectionName||row.belongs_to_collection?.name,180)}:{})
@@ -517,7 +522,7 @@
      const matches=cinemaEpisodeRows(m).filter(e=>e.season===Number(info.season)&&e.number===Number(info.episode));
      if(matches.length!==1)return null;
      const e=matches[0],record=cinemaSeriesRecord(m);
-     return {title:e.name,show:m.name,year:record.year,still:cinemaArt(e.thumbnail),series:record.seriesUrl,provider:"Cinemeta",credit:record.credit,details:{description:String(e.overview||e.description||""),runtime:e.runtime||null}};
+     return {title:e.name,show:m.name,year:record.year,still:cinemaArt(e.thumbnail),series:record.seriesUrl,provider:"Cinemeta",credit:record.credit,details:{description:String(e.overview||e.description||""),runtime:e.runtime||null,...(exactReleaseDate(e.released||e.airdate)?{releaseDate:exactReleaseDate(e.released||e.airdate)}:{})}};
    }
    async function preferredEpisode(info){return info.tvmazeId&&!info.imdbId?await tvEpisode(info)||await cinemaEpisode(info):await cinemaEpisode(info)||await tvEpisode(info);}
    const seriesCache=new RecentCache(256);
@@ -609,7 +614,7 @@
      const series=allowedImage(show.image?.medium||show.image?.original,"TVmaze");
      if(!episode&&!series)return null;
      const still=allowedImage(episode?.image?.medium||episode?.image?.original,"TVmaze");
-     return {still,series,title:episode?.name||"",show:show.name||"",details:episode?{description:String(episode.summary||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),runtime:episode.runtime||null}:null,
+     return {still,series,title:episode?.name||"",show:show.name||"",details:episode?{description:String(episode.summary||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(),runtime:episode.runtime||null,...(exactReleaseDate(episode.airdate)?{releaseDate:exactReleaseDate(episode.airdate)}:{})}:null,
        provider:"TVmaze",credit:allowedCredit(episode?.url||show.url,"TVmaze")||
          "https://www.tvmaze.com"};
    }
@@ -641,7 +646,7 @@
      if(!ep)return null;
      return {still:tmdbImage(ep.still_path,"w300"),
        series:tmdbImage(found.backdrop_path,"w300")||tmdbImage(found.poster_path,"w185"),
-       title:ep.name||"",show:found.name||"",provider:"TMDb",
+       title:ep.name||"",show:found.name||"",provider:"TMDb",details:{...(exactReleaseDate(ep.air_date)?{releaseDate:exactReleaseDate(ep.air_date)}:{})},
        credit:"https://www.themoviedb.org/tv/"+found.id+
          "/season/"+info.season+"/episode/"+info.episode};
    }
