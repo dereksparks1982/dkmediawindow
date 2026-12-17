@@ -1,6 +1,6 @@
 # DK Media Window development version register
 
-Current source development version: **1.429.0** (17 December 2026).
+Current source development version: **1.430.0** (17 December 2026).
 Last previously stamped version: 1.360.0 (5da439cd).
 The following numbers are assigned retrospectively to actual source batches; they were not separately stamped or published at the time. 24 commits are grouped into 22 batches. The numbering reconciliation itself is not an additional feature build. Version must match the native window title and maintenance/release-gate.json. Installed and public package versions are separate and must be verified independently.
 
@@ -121,3 +121,4 @@ Increment the middle component once per substantive cohesive build, include vers
 | 1.427.0 | Owner-authorized correction | — | Reduce Live TV/Radio tile startup delays on Windows and Library: bounded optional discovery and artwork waits, independent Radio scheduling, prompt retry of missing TV preview grants. Existing rotation, layout, toggles and artwork unchanged. Installed station timing pending. |
 | 1.428.0 | Owner-authorized correction | — | Remove single-line clamp from TV series and season summaries; preserve compact controls and empty-summary hiding. Installed visual acceptance pending. |
 | 1.429.0 | Owner-authorized correction | — | Require independently confirmed missing paths for scan omission reconciliation; restore unchanged false-missing cached entries; preserve title search, viewing history and layouts. Guard automatic scan launch after entering Live TV/DVR. Automated isolated checks; installed recovery pending. |
+| 1.430.0 | Owner-authorized Library correction | — | Restore Continue Watching and Up Next at the top and independently collapsible All Media, Movies, TV Shows underneath on one Library page; Windows sidebar label white, using shared title filtering and independent card/list settings; preserve category tabs, series navigation and Windows/sidebar layouts. Focused checks; installed acceptance pending. |

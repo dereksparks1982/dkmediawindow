@@ -36,6 +36,10 @@ let discoverMinimized=(()=>{try{return localStorage.getItem(discoverMinKey)==="1
 const homeShelfFoldKey="dk-kinehall.home.folded-shelves.v1";
 let homeShelfFolds=(()=>{try{const x=JSON.parse(localStorage.getItem(homeShelfFoldKey)||"{}");return {continue:!!x.continue,upNext:!!x.upNext};}catch(_){return {continue:false,upNext:false};}})();
 function persistHomeShelfFolds(){try{localStorage.setItem(homeShelfFoldKey,JSON.stringify(homeShelfFolds));}catch(_){}}
+// Separate from history-shelf preferences and Favourite shelf expansion.
+const librarySectionFoldKey=window.DKProfile?.key("dk-media-window.library.section-folds.v1")||"dk-media-window.library.section-folds.v1";
+let librarySectionFolds=(()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem(librarySectionFoldKey)||"null");}catch(_){}return window.DKUnifiedLibrary.librarySectionFolds(saved);})();
+function toggleLibrarySection(kind){librarySectionFolds=window.DKUnifiedLibrary.toggleSectionFold(librarySectionFolds,kind);try{localStorage.setItem(librarySectionFoldKey,JSON.stringify(librarySectionFolds));}catch(_){}}
 function applyHomeShelfFolds(){
  const resume=$("continueWatching"),continueToggle=$("continueToggle");
  if(resume&&continueToggle){
@@ -1140,7 +1144,7 @@ async function refreshArtworkTracked(row,id,series=false,force=false,isCancelled
  return art;
  }catch(error){metadataStage(id,4,"Metadata refresh failed: "+String(error?.message||error).slice(0,100),true);throw error;}
 }
-function createCard(row,{resume=false,series=false,next=false}={}){
+function createCard(row,{resume=false,series=false,next=false,viewKey=null}={}){
   // Separate native buttons for playback and watched status. A button
   // inside another button is invalid and can trigger the wrong action.
   const card=create(nativeBridge?"div":"button","library-card"+((row.missing||row.unavailable)?" library-unavailable":""));
@@ -1158,7 +1162,7 @@ function createCard(row,{resume=false,series=false,next=false}={}){
   if(row.classificationReview||row.kind==="tv"&&!Number(row.episode)&&!series){detail.textContent=[detail.textContent,say("Check classification","Проверить категорию")].filter(Boolean).join(" · ");}
   card.append(box,title,detail);card.dataset.metadataArtId=artId(row,series);drawMetadataActivity(card,card.dataset.metadataArtId);
   if(!series&&versionsFor(row).length>1)detail.textContent=[detail.textContent,versionsFor(row).length+" versions"].filter(Boolean).join(" · ");
-  if(cinema&&libraryViews[cardViewKey(row,resume,next,series)]==="list"&&!resume&&!next){
+  if(cinema&&libraryViews[viewKey||cardViewKey(row,resume,next,series)]==="list"&&!resume&&!next){
    const facts=listCardFacts(row,series);
    if(facts.length){
     const meta=create("span","dk-list-card-facts");
@@ -1167,7 +1171,7 @@ function createCard(row,{resume=false,series=false,next=false}={}){
     card.append(meta);
    }
   }
-  if(cinema&&homePage==="home"&&!resume&&!next){detail.textContent=[detail.textContent,row.kind==="tv"?"TV Show":"Movie"].filter(Boolean).join(" · ");}
+  if(cinema&&homePage==="home"&&(!viewKey||viewKey==="all")&&!resume&&!next){detail.textContent=[detail.textContent,row.kind==="tv"?"TV Show":"Movie"].filter(Boolean).join(" · ");}
   if(nativeBridge){
     const open=create("button","dk-library-open-card");
     open.type="button";
@@ -5968,7 +5972,22 @@ function setupCinema(){
  // No application-wide footer; the workspace uses the full height.
  for(const id of ["addLibraryFolder","scanLibrary","libraryEmptyTrash","libraryRefreshMetadata"])$(id)?.classList.add("dk-management-only");
  const heading=create("h1","dk-cinema-heading");
- const titleLine=create("div","dk-cinema-title-line"),titleCount=create("span","dk-cinema-title-count");
+ const titleLine=create("div","dk-cinema-title-line"),titleCount=create("h2","dk-cinema-title-count");
+ const allMediaArrow=create("span","dk-shelf-chevron"),allMediaLabel=create("span","dk-shelf-label","All Media");
+ allMediaArrow.setAttribute("aria-hidden","true");
+ const allMediaToggle=cinemaButton("All Media","Все медиа",()=>{
+  toggleLibrarySection("all");applyAllMediaFold();void render();
+ },"dk-cinema-shelf-toggle");
+ allMediaToggle.id="dkAllMediaToggle";allMediaToggle.setAttribute("aria-controls","libraryCollection");allMediaToggle.replaceChildren(allMediaArrow,allMediaLabel);
+ function applyAllMediaFold(){
+  const collapsed=homePage==="home"&&librarySectionFolds.all;
+  $("libraryCollection").hidden=collapsed;
+  allMediaToggle.setAttribute("aria-expanded",String(!collapsed));allMediaArrow.textContent=collapsed?"▸":"▾";
+ }
+ function setTitleCount(text,home){
+  if(home){if(!titleCount.contains(allMediaToggle))titleCount.replaceChildren(allMediaToggle);allMediaLabel.textContent=text;}
+  else if(titleCount.textContent!==text||titleCount.contains(allMediaToggle))titleCount.textContent=text;
+ }
  const viewSwitches=[];
  function makeViewSwitch(key,label,section){
   const group=create("div","dk-library-view-switch");
@@ -6038,11 +6057,13 @@ function setupCinema(){
  const shelves=create("div","dk-cinema-shelves");shelves.id="dkCinemaShelves";
  function shelf(kind,en,ru){
   const section=create("section","library-section"),head=create("div","section-heading"),title=create("h2"),list=create("div","library-posters dk-cinema-shelf");
-  let collapsed=false; // Both shelves open on each application launch.
+  let favouriteCollapsed=false;
+  const inLibrary=()=>homePage==="home"&&(kind==="movie"||kind==="tv");
+  const isCollapsed=()=>inLibrary()?librarySectionFolds[kind]:favouriteCollapsed;
   list.id="dkCinemaShelf-"+kind;
-  const toggle=cinemaButton(en,ru,()=>{collapsed=!collapsed;apply();if(!collapsed)void render();},"dk-cinema-shelf-toggle");
+  const toggle=cinemaButton(en,ru,()=>{if(inLibrary()){toggleLibrarySection(kind);apply();void render();}else{favouriteCollapsed=!favouriteCollapsed;apply();if(!favouriteCollapsed)void render();}},"dk-cinema-shelf-toggle");
   const arrow=create("span","dk-shelf-chevron"),label=create("span","dk-shelf-label",say(en,ru));arrow.setAttribute("aria-hidden","true");toggle.replaceChildren(arrow,label);toggle.setAttribute("aria-controls",list.id);
-  function apply(){list.hidden=collapsed;toggle.setAttribute("aria-expanded",String(!collapsed));arrow.textContent=collapsed?"▸":"▾";}
+  function apply(){const collapsed=isCollapsed();list.hidden=collapsed;toggle.setAttribute("aria-expanded",String(!collapsed));arrow.textContent=collapsed?"▸":"▾";}
   title.append(toggle);head.append(title,makeViewSwitch(()=>shelfViewKey(kind),en,section));section.append(head,list);shelves.append(section);apply();
   return {title:label,list,toggle,apply};
  }
@@ -6082,7 +6103,10 @@ function setupCinema(){
  }
  main.prepend($("libraryStatus"));$("libraryStatus").after(discoverSection);discoverSection.append(discoverHeading,hero);discoverSection.after(filters);$("libraryUpNextSection").after(shelves);
  const collection=$("libraryCollection").closest(".library-section");collection.id="dkCinemaCollection";
- cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,tabs,allMedia,collectionsTab,favouritesTab,viewSwitches,syncViewSwitches,collectionView,browseActions,browseLinks,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
+ // The existing header/actions and mixed grid remain first, then the two
+ // category shelves. Favourite routes hide the collection as before.
+ collection.after(shelves);
+ cinema={shell,main,side,nav,bottom,collapse,heading,titleCount,setTitleCount,applyAllMediaFold,tabs,allMedia,collectionsTab,favouritesTab,viewSwitches,syncViewSwitches,collectionView,browseActions,browseLinks,addFolder,clearCollection:clearCollectionButton,forgetFolder,rescan,fullScan,hero,discoverSection,discoverHeading,discoverToggle,discoverChevron,filters,input,controls,reset,advanced,advancedTV,history,watchLater,creditsBrowser,metadataAudit,playlists,shelves,movies,tv,episodes,favStations,favTV,favRadio,collection};
  window.addEventListener("dk-live-route-change",()=>{if(cinema)syncCinema();});
  $("languageSelect").addEventListener("change",()=>queueMicrotask(()=>{clearFeature();void render();}));
 }
@@ -6242,7 +6266,8 @@ function syncCinema(){
  if(collectionTools)collectionTools.bar.hidden=true;
  n.discoverSection.hidden=true;
  n.discoverHeading.hidden=true;n.hero.hidden=true;
- n.shelves.hidden=!watch||live;n.collection.hidden=start||watch||live||studioOpen||discovering;
+ n.shelves.hidden=(!watch&&!home)||live||studioOpen||discovering;n.collection.hidden=start||watch||live||studioOpen||discovering;
+ n.applyAllMediaFold();
  n.filters.hidden=start||live||studioOpen||discovering;
  document.documentElement.classList.toggle("dk-compact-series-view",!start&&!live&&!studioOpen&&!discovering&&mode==="tv"&&!!selectedSeries);for(const control of Object.values(n.controls))control.hidden=collections;
  const dedicated=!start&&!watch&&!collections&&!live&&!studioOpen&&!discovering;n.advanced.hidden=!dedicated||home||mode!=="movie";n.advancedTV.hidden=!dedicated||home||mode!=="tv"||!!selectedSeries;n.advancedTV.textContent=tvSmartActive()?"Advanced TV Filters (active)":"Advanced TV Filters";n.history.hidden=!dedicated;n.watchLater.hidden=true;n.creditsBrowser.hidden=!dedicated;n.metadataAudit.hidden=!dedicated;n.playlists.hidden=!dedicated;n.browseLinks.hidden=!dedicated;n.browseActions.hidden=!dedicated&&!collections;n.collectionView.hidden=!dedicated&&!collections;
@@ -6255,8 +6280,9 @@ function syncCinema(){
  if(!n.addFolder.hidden){
   n.addFolder.setAttribute("aria-label",home?"Add media folder":"Add "+(mode==="tv"?"TV Shows":"Movies")+" folder");
  }
- $("continueSection").hidden=true;
- $("libraryUpNextSection").hidden=true;
+ const showHistory=home&&!live&&!studioOpen&&!discovering;
+ $("continueSection").hidden=!showHistory;
+ $("libraryUpNextSection").hidden=!showHistory;
  if(!home||live){if(featureTimer||externalBusy||externalShowing)clearFeature();}
  n.heading.textContent=studioOpen?"Studio":recordings?say("DVR Centre","DVR Centre"):live?(window.DKLiveTV?.isRadio?.()?"Radio":say("Live TV","Прямой эфир")):discovering?"Discover":start?"Windows":say("Library","Медиатека");
  // Count available library titles, not individual TV episodes. Preserve
@@ -6265,7 +6291,7 @@ function syncCinema(){
  const summary=cinemaFacets();
  if(!n.titleCount.hidden){
   const total=home?summary.movie.count+summary.tv.count:summary[mode].count;
-  n.titleCount.textContent=(home?"All Media":mode==="tv"?"TV Shows":"Movies")+" ("+total.toLocaleString("en-US")+")";
+  n.setTitleCount((home?"All Media":mode==="tv"?"TV Shows":"Movies")+" ("+total.toLocaleString("en-US")+")",home);
  }
  const settingsOpen=Boolean(document.getElementById("dkInlineLibrarySettings")?.open);
  const skinsOpen=Boolean(document.getElementById("dkStudioSkins")?.open);
@@ -6536,13 +6562,31 @@ async function renderUnifiedLibrary(epoch){
  list.classList.remove("dk-cinema-episodes");
  $("collectionTitle").textContent=say("All Media","Все медиа");
  $("collectionCount").textContent=cards.length.toLocaleString("en-US")+" titles";
- n.titleCount.textContent="All Media ("+cards.length.toLocaleString("en-US")+")";
- $("emptyLibrary").hidden=all.some(cinemaEligible);
- for(const s of [n.movies,n.tv,n.episodes])s.list.replaceChildren();
+ const sections=window.DKUnifiedLibrary.titleSections(cards);
+ n.setTitleCount("All Media ("+sections.all.length.toLocaleString("en-US")+")",true);
+ n.movies.title.textContent="Movies ("+sections.movie.length.toLocaleString("en-US")+")";
+ n.tv.title.textContent="TV Shows ("+sections.tv.length.toLocaleString("en-US")+")";
+ const hasLibrary=all.some(cinemaEligible);
+ n.applyAllMediaFold();n.movies.apply();n.tv.apply();
+ $("emptyLibrary").hidden=list.hidden||hasLibrary;
+ n.episodes.list.replaceChildren();
  n.favTV.replaceChildren();n.favRadio.replaceChildren();
- $("continueWatching").replaceChildren();$("libraryUpNext").replaceChildren();
- virtualGrid(list,cards,r=>createCard(r,{series:r.kind==="tv"}),r=>artId(r,r.kind==="tv"));
- if(!cards.length&&all.some(cinemaEligible))list.append(create("p","helper","No matching titles."));
+ // Restore the original top-of-Library history shelves. Keep exact
+ // progress eligibility, recency, recommendation logic and horizontal scroll.
+ const resume=$("continueWatching"),resumeFirst=resume.firstElementChild?.dataset.libraryId,resumeScroll=resume.scrollLeft;
+ resume.replaceChildren(...orderedContinueRows().filter(cinemaEligible).filter(matchesCinema).map(r=>createCard(r,{resume:true})));
+ resume.scrollLeft=resumeScroll;revealNewestContinue(resume,resumeFirst);
+ const next=$("libraryUpNext"),nextFirst=next.firstElementChild?.dataset.libraryId,nextScroll=next.scrollLeft;
+ next.replaceChildren();paintLibraryUpNext();if(nextFirst&&next.firstElementChild?.dataset.libraryId===nextFirst)next.scrollLeft=nextScroll;
+ applyHomeShelfFolds();
+ // All three sections use the same filtered, edition-aware representatives
+ // and existing virtual grids. Never mount cards for a collapsed section.
+ for(const [kind,grid] of [["all",list],["movie",n.movies.list],["tv",n.tv.list]]){
+  if(grid.hidden){grid.replaceChildren();continue;}
+  const items=sections[kind],viewKey=kind==="all"?"all":shelfViewKey(kind);
+  virtualGrid(grid,items,r=>createCard(r,{series:r.kind==="tv",viewKey}),r=>artId(r,r.kind==="tv"));
+  if(!items.length&&hasLibrary)grid.append(create("p","helper","No matching titles."));
+ }
  $("loadMoreLibrary").hidden=true;$("loadMoreLibrary").onclick=null;
  $("folderSummary").textContent=scanFolderSummary();
  if(!scanning&&!maintaining)status("Library loaded from local cache.","Медиатека загружена из локального хранилища.");

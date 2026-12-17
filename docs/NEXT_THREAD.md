@@ -1,5 +1,9 @@
 # START HERE — DK Media Window continuation checkpoint
 
+## 1.430.0 — Collapsible Library sections
+
+Owner clarified that All Media remains first, with independent collapsible Movies and TV Shows sections beneath on the same Library page. Reuse the existing edition-aware catalogue representatives, virtual grids, title search, separate card/list settings and show/season navigation. Folds persist independently; initially combined All Media collapsed and Movies/TV open to avoid a duplicated wall. Restore Continue Watching and Up Next in that order above All Media using existing history and recommendation paths, and fix Windows sidebar label colour to white. Keep existing category tabs, sidebar, Windows tiles, controls and favourites unchanged. Source and focused checks; installed visual acceptance pending. Owner requested local update. Continue VLC and metadata priorities.
+
 ## 1.429.0 — Library scan integrity
 
 Owner reports Dexter vanished after switching to Live TV. Scan omissions alone no longer set missing; independently confirm absent files, revalidate current catalogue fingerprint in the write transaction, and restore previously false-missing/unavailable unchanged paths before scan using the existing host evidence route. Automatic scan launch rechecks Live TV/DVR route. Preserve exact title search, series identity, viewing history and layout. Isolated regression checks; owner installation and actual Dexter recovery pending. No local update. Continue VLC and metadata priorities after correction.

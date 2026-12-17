@@ -212,3 +212,6 @@ Follow docs/METADATA_ENGINE_ROADMAP.md. One authoritative identity and field pro
 ## Profile tile artwork (permanent)
 
 Never crop, stretch, or cover the Profiles tile picture or animal glyph with a label. The entire image must fit in a bounded artwork area; visible identifying text occupies a separate non-overlapping area. Keep user-defined tile dimensions and placement. Check square, narrow, wide, short and list sizes, with preset animals and custom photos. No reintroduction of cover sizing or caption scrim over the picture.
+
+## Library sections (owner clarification, 2026-12-17)
+Keep one main Library entry. Within its landing page retain All Media at the top, Movies below it and TV Shows below Movies; each is independently collapsible, with its own card/list state. Preserve existing category tabs, show/season/episode routes, title-only search, profile and catalogue data, and all approved Windows/sidebar geometry. Do not replace the stacked sections with a single mixed grid or remove All Media. Continue Watching and Up Next must remain visible as the top two independently collapsible history shelves, in that order. Windows sidebar tile caption is white on the approved dark surface; leave glyph and geometry alone.

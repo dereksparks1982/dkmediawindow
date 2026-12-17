@@ -2150,3 +2150,13 @@ html.dk-standalone body #dkCinemaFilters > input#dkCinemaSearch[type="search"]:f
   outline: 2px solid #a7a7a7 !important;
   outline-offset: 1px;
 }
+
+/* v1.430.0: the Library's collapsible category sections use the same title
+   grid as All Media, without touching dedicated views or favourite shelves. */
+html.dk-standalone body .dk-cinema #dkCinemaCollection #libraryCollection[hidden]{display:none!important;}
+html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves:not([hidden]){display:block;margin-top:12px;}
+html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section{margin:0 0 22px;}
+html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv):not([hidden]){
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(240px,21.5vw,340px)),1fr))!important;column-gap:18px;row-gap:24px;
+}
+@media(max-width:700px){html.dk-standalone body .dk-cinema.dk-unified-library #dkCinemaShelves>.library-section:not(.dk-library-list-view) :is(#dkCinemaShelf-movie,#dkCinemaShelf-tv):not([hidden]){grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))!important;}}

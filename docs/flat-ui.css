@@ -381,3 +381,10 @@ html body #dkCinemaSidebar #dkSidebarServer>#dkSidebarServerLight{visibility:vis
  html body #dkSeriesMore #tvMetadataActions .btn{justify-content:flex-start;text-align:left;}
  html body #dkSeriesMore #tvMetadataActions .dk-series-file-actions{border-top:1px solid #666!important;padding-top:5px!important;}
 }
+
+/* Windows label: the retired light-tile ink must not leak into its dark sidebar face. */
+@layer dk-flat-finish {
+ @media(forced-colors:none){
+  html body #dkCinemaSidebar.dk-sidebar-tiles-active .dk-sidebar-grid button#dkNavHome>.dk-cinema-nav-label{color:#fff!important;}
+ }
+}
